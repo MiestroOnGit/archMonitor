@@ -1,5 +1,6 @@
 mod plugin;
 mod registry;
+mod rules;
 
 use anyhow::{Context, Result};
 use archmonitor_core::{
@@ -175,7 +176,7 @@ fn run_graph(format: GraphFormat) -> Result<u8> {
 
 fn run_rules() {
     for rule_id in BUILTIN_RULE_IDS {
-        println!("{rule_id}\t{}", rule_summary(rule_id));
+        println!("{rule_id}\t{}", rules::rule_summary(rule_id));
     }
 }
 
@@ -196,33 +197,4 @@ fn check_options(format: OutputFormat, config: Option<PathBuf>) -> Result<CheckO
         config_path: config,
         format,
     })
-}
-
-fn rule_summary(rule_id: &str) -> &'static str {
-    match rule_id {
-        "min_interface_implementations" => {
-            "each contract must have at least N concrete implementations"
-        }
-        "max_package_width" => "a package may have at most N immediate children",
-        "max_package_depth" => "package nesting from each source root may be at most N",
-        "max_injected_dependencies" => "an injection site may take at most N collaborators",
-        "package_dependency_direction" => {
-            "named layers may depend only in the configured direction"
-        }
-        "no_package_cycles" => "packages may not form dependency cycles",
-        "max_package_fan_out" => "a package may depend on at most N other packages",
-        "no_internal_imports" => "other packages may use only a package's public entry points",
-        "no_nested_types" => "types may not be declared inside another type or function",
-        "no_production_depends_on_test" => "production packages may not depend on test packages",
-        "forbidden_dependencies" => "configured package pairs may not depend on each other",
-        "max_types_per_package" => "a package may contain at most N types",
-        "max_types_per_file" => "a source file may declare at most N top-level types",
-        "max_lines_per_file" => "a source file may have at most N lines",
-        "max_function_lines" => "a function or method may have at most N lines",
-        "max_nesting_depth" => "control-flow nesting inside a function may be at most N",
-        "max_cyclomatic_complexity" => {
-            "a function or method may have at most N cyclomatic complexity"
-        }
-        _ => "built-in architecture rule",
-    }
 }
