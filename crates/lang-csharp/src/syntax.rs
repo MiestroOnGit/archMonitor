@@ -1,0 +1,196 @@
+use extract_common::node_text;
+use tree_sitter::Node;
+
+pub fn line_of(node: Node<'_>) -> u32 {
+    node.start_position().row as u32 + 1
+}
+
+pub fn named_children<'a>(node: Node<'a>) -> Vec<Node<'a>> {
+    let mut cursor = node.walk();
+    node.named_children(&mut cursor).collect()
+}
+
+pub fn children<'a>(node: Node<'a>) -> Vec<Node<'a>> {
+    let mut cursor = node.walk();
+    node.children(&mut cursor).collect()
+}
+
+pub fn child_of_kind<'a>(node: Node<'a>, kind: &str) -> Option<Node<'a>> {
+    named_children(node)
+        .into_iter()
+        .find(|child| child.kind() == kind)
+}
+
+pub fn has_modifier(node: Node<'_>, source: &str, modifier: &str) -> bool {
+    named_children(node)
+        .into_iter()
+        .any(|child| child.kind() == "modifier" && node_text(child, source) == modifier)
+}
+
+pub fn attribute_names(node: Node<'_>, source: &str) -> Vec<String> {
+    named_children(node)
+        .into_iter()
+        .filter(|child| child.kind() == "attribute_list")
+        .flat_map(named_children)
+        .filter(|child| child.kind() == "attribute")
+        .filter_map(|attribute| {
+            attribute
+                .child_by_field_name("name")
+                .map(|name| normalize_type_name(node_text(name, source)))
+        })
+        .collect()
+}
+
+pub fn simple_name(name: &str) -> &str {
+    name.rsplit('.').next().unwrap_or(name)
+}
+
+pub fn is_inject_attribute(name: &str) -> bool {
+    simple_name(name) == "Inject"
+}
+
+pub fn declaration_name<'a>(node: Node<'a>, source: &'a str) -> Option<&'a str> {
+    let name = node.child_by_field_name("name")?;
+    if name.is_missing() || name.is_error() {
+        return None;
+    }
+    let text = node_text(name, source).trim();
+    if text.is_empty() {
+        None
+    } else {
+        Some(text)
+    }
+}
+
+pub fn namespace_name(node: Node<'_>, source: &str) -> String {
+    node.child_by_field_name("name")
+        .map(|name| normalize_type_name(node_text(name, source)))
+        .unwrap_or_default()
+}
+
+pub fn dotted_name(node: Node<'_>, source: &str) -> String {
+    node_text(node, source)
+        .chars()
+        .filter(|ch| !ch.is_whitespace())
+        .collect()
+}
+
+pub fn type_node_name(node: Node<'_>, source: &str) -> Option<String> {
+    let name = match node.kind() {
+        "identifier" | "predefined_type" => normalize_type_name(node_text(node, source)),
+        "qualified_name" | "alias_qualified_name" | "generic_name" => {
+            normalize_type_name(&dotted_name(node, source))
+        }
+        "nullable_type" | "array_type" | "pointer_type" | "ref_type" | "scoped_type" => {
+            return nested_type_name(node, source);
+        }
+        _ => normalize_type_name(node_text(node, source)),
+    };
+    if name.is_empty() {
+        None
+    } else {
+        Some(name)
+    }
+}
+
+fn nested_type_name(node: Node<'_>, source: &str) -> Option<String> {
+    if let Some(ty) = node.child_by_field_name("type") {
+        return type_node_name(ty, source);
+    }
+    named_children(node)
+        .into_iter()
+        .find_map(|child| type_node_name(child, source))
+}
+
+pub fn normalize_type_name(raw: &str) -> String {
+    let mut text = raw.trim().to_string();
+    if let Some(idx) = text.find('<') {
+        text.truncate(idx);
+    }
+    text = text.replace("[]", "");
+    text = text.replace('?', "");
+    text = text.replace('*', "");
+    text.split_whitespace()
+        .filter(|part| !matches!(*part, "ref" | "out" | "in" | "params" | "this"))
+        .collect::<Vec<_>>()
+        .join("")
+}
+
+pub fn is_type_declaration(kind: &str) -> bool {
+    matches!(
+        kind,
+        "class_declaration"
+            | "interface_declaration"
+            | "enum_declaration"
+            | "record_declaration"
+            | "struct_declaration"
+    )
+}
+
+pub fn is_function_boundary(kind: &str) -> bool {
+    matches!(
+        kind,
+        "method_declaration"
+            | "constructor_declaration"
+            | "local_function_statement"
+            | "lambda_expression"
+            | "anonymous_method_expression"
+            | "destructor_declaration"
+            | "operator_declaration"
+            | "accessor_declaration"
+    )
+}
+
+pub fn qualify(package: &str, name: &str) -> String {
+    if package.is_empty() {
+        name.to_string()
+    } else {
+        format!("{package}.{name}")
+    }
+}
+
+pub fn parent_package_name(package: &str) -> Option<String> {
+    if package.is_empty() {
+        return None;
+    }
+    package
+        .rsplit_once('.')
+        .map(|(parent, _)| parent.to_string())
+}
+
+pub fn is_primitive_or_string(type_name: &str) -> bool {
+    matches!(
+        simple_name(type_name),
+        "bool"
+            | "byte"
+            | "sbyte"
+            | "short"
+            | "ushort"
+            | "int"
+            | "uint"
+            | "long"
+            | "ulong"
+            | "char"
+            | "float"
+            | "double"
+            | "decimal"
+            | "nint"
+            | "nuint"
+            | "string"
+            | "String"
+            | "void"
+    )
+}
+
+pub fn is_bcl_or_external_prefix(target: &str) -> bool {
+    const PREFIXES: &[&str] = &["System.", "Microsoft.", "Windows."];
+    PREFIXES.iter().any(|prefix| target.starts_with(prefix))
+        || matches!(target, "System" | "Microsoft" | "Windows")
+}
+
+pub fn is_skipped_base(name: &str) -> bool {
+    matches!(
+        name,
+        "object" | "Object" | "System.Object" | "ValueType" | "System.ValueType"
+    )
+}

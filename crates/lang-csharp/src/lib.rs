@@ -1,0 +1,81 @@
+//! C# language frontend for archMonitor.
+//!
+//! Packages come from `namespace` declarations, including file-scoped
+//! namespaces. The frontend extracts types, nested types, implementations,
+//! constructor and `[Inject]` injection, and resolves `using` directives
+//! against the analyzed project.
+
+mod extract;
+mod functions;
+mod implementations;
+mod imports;
+mod index;
+mod injections;
+mod names;
+mod packages;
+mod partials;
+mod resolve;
+mod syntax;
+mod walker;
+
+use archmonitor_plugin_api::{
+    ExtractContext, FrontendError, LanguageFacts, LanguageFrontend, LanguageId, SourceFile,
+};
+use extract_common::{run_frontend_pipeline, FrontendHooks, FunctionSyntax};
+use tree_sitter::{Language, Tree};
+
+pub struct CSharpFrontend;
+
+impl LanguageFrontend for CSharpFrontend {
+    fn id(&self) -> LanguageId {
+        LanguageId::csharp()
+    }
+
+    fn file_extensions(&self) -> &[&str] {
+        &["cs"]
+    }
+
+    fn extract(
+        &self,
+        cx: &ExtractContext,
+        files: &[SourceFile],
+    ) -> Result<LanguageFacts, FrontendError> {
+        run_frontend_pipeline(self, cx, files)
+    }
+}
+
+impl FrontendHooks for CSharpFrontend {
+    fn language_id(&self) -> LanguageId {
+        LanguageId::csharp()
+    }
+
+    fn language_for_file(&self, _file: &SourceFile) -> Language {
+        let language: tree_sitter::Language = tree_sitter_c_sharp::LANGUAGE.into();
+        language
+    }
+
+    fn collect_file(
+        &self,
+        cx: &ExtractContext,
+        file: &SourceFile,
+        tree: &Tree,
+        facts: &mut LanguageFacts,
+    ) -> Result<(), FrontendError> {
+        extract::collect_file(cx, file, tree, facts);
+        Ok(())
+    }
+
+    fn resolve(
+        &self,
+        cx: &ExtractContext,
+        files: &[SourceFile],
+        facts: &mut LanguageFacts,
+    ) -> Result<(), FrontendError> {
+        resolve::resolve(cx, files, facts);
+        Ok(())
+    }
+
+    fn function_syntax(&self) -> Option<&'static FunctionSyntax> {
+        Some(&functions::FUNCTION_SYNTAX)
+    }
+}

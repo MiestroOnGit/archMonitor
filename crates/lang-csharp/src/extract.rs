@@ -1,0 +1,230 @@
+use crate::imports::collect_file_usings;
+use crate::injections::collect_injections;
+use crate::packages::ensure_package_chain;
+use crate::syntax::{
+    declaration_name, has_modifier, is_function_boundary, is_type_declaration, line_of,
+    named_children, namespace_name, qualify,
+};
+use archmonitor_plugin_api::{
+    slash_path, ExtractContext, LanguageFacts, LanguageId, PackageId, SourceFile, TypeFact, TypeId,
+    TypeKind,
+};
+use std::path::PathBuf;
+use tree_sitter::{Node, Tree};
+
+struct TypeFrame {
+    id: TypeId,
+    qualified_name: String,
+}
+
+struct CollectCtx<'a> {
+    package: String,
+    package_id: PackageId,
+    file: PathBuf,
+    source: &'a str,
+    types: Vec<TypeFrame>,
+    in_function: bool,
+}
+
+pub fn collect_file(
+    _cx: &ExtractContext,
+    file: &SourceFile,
+    tree: &Tree,
+    facts: &mut LanguageFacts,
+) {
+    let source = file.contents.as_str();
+    let root = tree.root_node();
+    let relative = file.relative_path.clone();
+    let namespaces = file_namespaces(root, source);
+    for namespace in &namespaces {
+        ensure_package_chain(facts, namespace, &relative);
+    }
+    if namespaces.is_empty() {
+        ensure_package_chain(facts, "", &relative);
+    }
+    collect_file_usings(root, source, &relative, facts, &namespaces);
+
+    let mut ctx = CollectCtx {
+        package: String::new(),
+        package_id: PackageId::new(&LanguageId::csharp(), ""),
+        file: relative,
+        source,
+        types: Vec::new(),
+        in_function: false,
+    };
+    visit_compilation_unit(root, &mut ctx, facts);
+}
+
+fn file_namespaces(root: Node<'_>, source: &str) -> Vec<String> {
+    let mut names = Vec::new();
+    collect_namespace_names(root, source, "", &mut names);
+    names.sort();
+    names.dedup();
+    names
+}
+
+fn collect_namespace_names(node: Node<'_>, source: &str, parent: &str, out: &mut Vec<String>) {
+    for child in named_children(node) {
+        match child.kind() {
+            "namespace_declaration" | "file_scoped_namespace_declaration" => {
+                let name = join_namespace(parent, &namespace_name(child, source));
+                if !name.is_empty() {
+                    out.push(name.clone());
+                }
+                collect_namespace_names(child, source, &name, out);
+            }
+            "declaration_list" => collect_namespace_names(child, source, parent, out),
+            _ => {}
+        }
+    }
+}
+
+fn visit_compilation_unit(node: Node<'_>, ctx: &mut CollectCtx<'_>, facts: &mut LanguageFacts) {
+    for child in named_children(node) {
+        if child.kind() == "file_scoped_namespace_declaration" {
+            apply_file_scoped_namespace(child, ctx);
+            continue;
+        }
+        visit_node(child, ctx, facts);
+    }
+}
+
+fn apply_file_scoped_namespace(node: Node<'_>, ctx: &mut CollectCtx<'_>) {
+    ctx.package = namespace_name(node, ctx.source);
+    ctx.package_id = PackageId::new(&LanguageId::csharp(), &ctx.package);
+}
+
+fn visit_node(node: Node<'_>, ctx: &mut CollectCtx<'_>, facts: &mut LanguageFacts) {
+    if node.is_error() {
+        visit_children(node, ctx, facts);
+        return;
+    }
+
+    if node.kind() == "namespace_declaration" || node.kind() == "file_scoped_namespace_declaration"
+    {
+        visit_namespace(node, ctx, facts);
+        return;
+    }
+
+    if is_type_declaration(node.kind()) {
+        visit_type_declaration(node, ctx, facts);
+        return;
+    }
+
+    let entered_function = is_function_boundary(node.kind());
+    let previous = ctx.in_function;
+    if entered_function {
+        ctx.in_function = true;
+    }
+    visit_children(node, ctx, facts);
+    ctx.in_function = previous;
+}
+
+fn visit_children(node: Node<'_>, ctx: &mut CollectCtx<'_>, facts: &mut LanguageFacts) {
+    for child in named_children(node) {
+        visit_node(child, ctx, facts);
+    }
+}
+
+fn visit_namespace(node: Node<'_>, ctx: &mut CollectCtx<'_>, facts: &mut LanguageFacts) {
+    let previous_package = ctx.package.clone();
+    let previous_id = ctx.package_id.clone();
+    ctx.package = join_namespace(&previous_package, &namespace_name(node, ctx.source));
+    ctx.package_id = PackageId::new(&LanguageId::csharp(), &ctx.package);
+    if let Some(body) = node.child_by_field_name("body") {
+        visit_children(body, ctx, facts);
+    } else {
+        visit_children(node, ctx, facts);
+    }
+    ctx.package = previous_package;
+    ctx.package_id = previous_id;
+}
+
+fn visit_type_declaration(node: Node<'_>, ctx: &mut CollectCtx<'_>, facts: &mut LanguageFacts) {
+    let Some(name) = declaration_name(node, ctx.source) else {
+        visit_children(node, ctx, facts);
+        return;
+    };
+
+    let fact = named_type_fact(node, name, ctx);
+    let id = fact.id.clone();
+    facts.types.push(fact.clone());
+    collect_injections(node, &id, ctx.source, &ctx.file, facts);
+
+    ctx.types.push(TypeFrame {
+        id,
+        qualified_name: fact.qualified_name,
+    });
+    let previous_function = ctx.in_function;
+    ctx.in_function = false;
+    if let Some(body) = node.child_by_field_name("body") {
+        visit_children(body, ctx, facts);
+    }
+    ctx.in_function = previous_function;
+    ctx.types.pop();
+}
+
+fn named_type_fact(node: Node<'_>, name: &str, ctx: &CollectCtx<'_>) -> TypeFact {
+    let parent = ctx.types.last();
+    let qualified_name = match parent {
+        Some(frame) => format!("{}.{}", frame.qualified_name, name),
+        None => qualify(&ctx.package, name),
+    };
+    let line = line_of(node);
+    let id = TypeId::new(
+        &LanguageId::csharp(),
+        &slash_path(&ctx.file),
+        &qualified_name,
+        line,
+    );
+    let (kind, is_contract, is_concrete) = classify_type(node, ctx.source);
+    let is_nested = parent.is_some() || ctx.in_function;
+    TypeFact {
+        id,
+        name: name.to_string(),
+        qualified_name,
+        package_id: ctx.package_id.clone(),
+        file: ctx.file.clone(),
+        line,
+        kind,
+        parent_type: parent.map(|frame| frame.id.clone()),
+        is_contract,
+        is_concrete,
+        is_nested,
+        nested_in_function: ctx.in_function,
+        is_static_nested: is_nested && !ctx.in_function,
+    }
+}
+
+fn classify_type(node: Node<'_>, source: &str) -> (TypeKind, bool, bool) {
+    match node.kind() {
+        "interface_declaration" => (TypeKind::Interface, true, false),
+        "enum_declaration" => (TypeKind::Enum, false, true),
+        "struct_declaration" => (TypeKind::Struct, false, true),
+        "record_declaration" if is_record_struct(node, source) => (TypeKind::Struct, false, true),
+        "record_declaration" => (TypeKind::Class, false, true),
+        _ => {
+            if has_modifier(node, source, "abstract") {
+                (TypeKind::AbstractClass, true, false)
+            } else {
+                (TypeKind::Class, false, true)
+            }
+        }
+    }
+}
+
+fn is_record_struct(node: Node<'_>, source: &str) -> bool {
+    crate::syntax::children(node)
+        .into_iter()
+        .any(|child| extract_common::node_text(child, source) == "struct")
+}
+
+fn join_namespace(parent: &str, name: &str) -> String {
+    if parent.is_empty() {
+        name.to_string()
+    } else if name.is_empty() {
+        parent.to_string()
+    } else {
+        format!("{parent}.{name}")
+    }
+}
