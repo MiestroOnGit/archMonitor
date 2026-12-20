@@ -12,6 +12,7 @@ members = [
     "crates/lang-c",
     "crates/lang-cpp",
     "crates/lang-rust",
+    "crates/lang-csharp",
     "crates/lang-stub",
     "xtask",
 ]
@@ -33,6 +34,7 @@ lang-python = { path = "crates/lang-python" }
 lang-c = { path = "crates/lang-c" }
 lang-cpp = { path = "crates/lang-cpp" }
 lang-rust = { path = "crates/lang-rust" }
+lang-csharp = { path = "crates/lang-csharp" }
 lang-stub = { path = "crates/lang-stub" }
 
 anyhow = "1.0"
@@ -52,6 +54,7 @@ tree-sitter-java = "0.23"
 tree-sitter-javascript = "0.25"
 tree-sitter-python = "0.25"
 tree-sitter-rust = "0.24"
+tree-sitter-c-sharp = "0.23.5"
 tree-sitter-typescript = "0.23"
 walkdir = "2.5"
 

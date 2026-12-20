@@ -1,0 +1,164 @@
+mod common;
+
+use archmonitor_plugin_api::slash_path;
+use common::{extract, source};
+
+#[test]
+fn resolves_project_usings_and_records_unresolved() {
+    let facts = extract(vec![
+        source(
+            "src/Com/Example/Api/Greeter.cs",
+            "namespace Com.Example.Api;\npublic interface Greeter { string Greet(); }\n",
+        ),
+        source(
+            "src/Com/Example/App/App.cs",
+            r#"
+using Com.Example.Api;
+using Com.Example.Api.MissingType;
+using System.Collections.Generic;
+using Newtonsoft.Json;
+
+namespace Com.Example.App;
+
+public class App
+{
+    private readonly Greeter greeter;
+    public App(Greeter greeter) { this.greeter = greeter; }
+}
+"#,
+        ),
+    ]);
+
+    let edge = facts
+        .edges
+        .iter()
+        .find(|edge| edge.raw_target == "Com.Example.Api")
+        .expect("resolved project using");
+    assert_eq!(edge.to_package.as_str(), "csharp:Com.Example.Api");
+    assert_eq!(edge.from_package.as_str(), "csharp:Com.Example.App");
+
+    let typed = facts
+        .edges
+        .iter()
+        .find(|edge| edge.raw_target == "Com.Example.Api.Greeter");
+    if let Some(edge) = typed {
+        assert_eq!(
+            edge.to_file.as_ref().map(|path| slash_path(path)),
+            Some("src/Com/Example/Api/Greeter.cs".to_string())
+        );
+    }
+
+    assert!(
+        facts
+            .edges
+            .iter()
+            .all(|edge| edge.raw_target != "Com.Example.Api.MissingType"),
+        "unresolved usings must not become edges"
+    );
+    let missing = facts
+        .unresolved
+        .iter()
+        .find(|item| item.target == "Com.Example.Api.MissingType")
+        .expect("project-looking unresolved using");
+    assert!(!missing.external);
+
+    let bcl = facts
+        .unresolved
+        .iter()
+        .find(|item| item.target == "System.Collections.Generic")
+        .expect("bcl using recorded as unresolved");
+    assert!(bcl.external);
+    assert!(facts
+        .edges
+        .iter()
+        .all(|edge| !edge.raw_target.starts_with("System.")));
+
+    let json = facts
+        .unresolved
+        .iter()
+        .find(|item| item.target == "Newtonsoft.Json")
+        .expect("external library using");
+    assert!(json.external);
+}
+
+#[test]
+fn resolves_global_using_from_declaring_file() {
+    let facts = extract(vec![
+        source(
+            "src/Com/Example/Api/Greeter.cs",
+            "namespace Com.Example.Api;\npublic interface Greeter {}\n",
+        ),
+        source("src/GlobalUsings.cs", "global using Com.Example.Api;\n"),
+        source(
+            "src/Com/Example/App/Hello.cs",
+            r#"
+namespace Com.Example.App;
+public class HelloGreeter : Greeter {}
+"#,
+        ),
+    ]);
+
+    assert!(facts
+        .edges
+        .iter()
+        .any(|edge| edge.raw_target == "Com.Example.Api"));
+    let hello = facts
+        .types
+        .iter()
+        .find(|ty| ty.name == "HelloGreeter")
+        .expect("HelloGreeter");
+    let greeter = facts
+        .types
+        .iter()
+        .find(|ty| ty.name == "Greeter")
+        .expect("Greeter");
+    assert!(facts
+        .implementations
+        .iter()
+        .any(|item| item.implementor == hello.id && item.contract == greeter.id));
+}
+
+#[test]
+fn resolves_alias_and_static_usings() {
+    let facts = extract(vec![
+        source(
+            "src/Com/Example/Api/Greeter.cs",
+            "namespace Com.Example.Api;\npublic interface Greeter {}\n",
+        ),
+        source(
+            "src/Com/Example/App/AliasApp.cs",
+            r#"
+using G = Com.Example.Api.Greeter;
+namespace Com.Example.App;
+public class AliasApp : G {}
+"#,
+        ),
+        source(
+            "src/Com/Example/App/StaticApp.cs",
+            r#"
+using static Com.Example.Api.Greeter;
+namespace Com.Example.App;
+public class StaticApp {}
+"#,
+        ),
+    ]);
+
+    assert!(facts
+        .edges
+        .iter()
+        .any(|edge| edge.raw_target == "Com.Example.Api.Greeter"));
+    let alias_app = facts
+        .types
+        .iter()
+        .find(|ty| ty.name == "AliasApp")
+        .expect("AliasApp");
+    let greeter = facts
+        .types
+        .iter()
+        .find(|ty| ty.name == "Greeter")
+        .expect("Greeter");
+    assert!(facts
+        .implementations
+        .iter()
+        .any(|item| item.implementor == alias_app.id && item.contract == greeter.id));
+}

@@ -35,6 +35,9 @@ impl LanguageId {
     pub fn rust() -> Self {
         Self::new("rust")
     }
+    pub fn csharp() -> Self {
+        Self::new("csharp")
+    }
     pub fn stub() -> Self {
         Self::new("stub")
     }
