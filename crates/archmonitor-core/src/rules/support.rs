@@ -263,10 +263,12 @@ pub(crate) fn concrete_implementation_count(graph: &ArchGraph, contract: &GraphT
                 continue;
             }
             queue.push_back(child_id.clone());
-            if let Some(child) = graph.types.get(child_id) {
-                if child.is_concrete {
-                    concrete.insert(child.id.clone());
-                }
+            if graph
+                .types
+                .get(child_id)
+                .is_some_and(|child| child.is_concrete)
+            {
+                concrete.insert(child_id.clone());
             }
         }
     }

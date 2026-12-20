@@ -1,6 +1,7 @@
 use archmonitor_plugin_api::{
-    FunctionFact, ImplementationFact, InjectionFact, LanguageFacts, LanguageId, PackageId,
-    ParseDiagnostic, SourceFile, TypeId, TypeKind, UnresolvedDependency,
+    EdgeFact, FunctionFact, ImplementationFact, InjectionFact, LanguageFacts, LanguageId,
+    PackageFact, PackageId, ParseDiagnostic, SourceFile, TypeFact, TypeId, TypeKind,
+    UnresolvedDependency,
 };
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -79,98 +80,133 @@ pub struct ResolvedEdge {
 pub fn merge_graph(facts: &[LanguageFacts]) -> ArchGraph {
     let mut graph = ArchGraph::default();
     for item in facts {
-        graph.diagnostics.extend(item.diagnostics.clone());
-        graph.unresolved.extend(item.unresolved.clone());
-        graph.implementations.extend(item.implementations.clone());
-        graph.injections.extend(item.injections.clone());
-        graph.functions.extend(
-            item.functions
-                .iter()
-                .map(|function| graph_function(item, function)),
-        );
-        for package in &item.packages {
-            match graph.packages.get_mut(&package.id) {
-                Some(existing) => {
-                    if existing.name.is_empty() {
-                        existing.name = package.name.clone();
-                    }
-                    if existing.path.as_os_str().is_empty() {
-                        existing.path = package.path.clone();
-                    }
-                    if existing.parent.is_none() {
-                        existing.parent = package.parent.clone();
-                    }
-                    for file in &package.files {
-                        if !existing.files.contains(file) {
-                            existing.files.push(file.clone());
-                        }
-                    }
-                }
-                None => {
-                    graph.packages.insert(
-                        package.id.clone(),
-                        GraphPackage {
-                            id: package.id.clone(),
-                            name: package.name.clone(),
-                            language: package.language.clone(),
-                            path: package.path.clone(),
-                            parent: package.parent.clone(),
-                            children: Vec::new(),
-                            files: package.files.clone(),
-                        },
-                    );
-                }
-            }
-        }
-        for ty in &item.types {
-            graph.types.insert(
-                ty.id.clone(),
-                GraphType {
-                    id: ty.id.clone(),
-                    name: ty.name.clone(),
-                    qualified_name: ty.qualified_name.clone(),
-                    package_id: ty.package_id.clone(),
-                    language: item.language.clone(),
-                    file: ty.file.clone(),
-                    line: ty.line,
-                    kind: ty.kind,
-                    parent_type: ty.parent_type.clone(),
-                    is_contract: ty.is_contract,
-                    is_concrete: ty.is_concrete,
-                    is_nested: ty.is_nested,
-                    nested_in_function: ty.nested_in_function,
-                    is_static_nested: ty.is_static_nested,
-                },
-            );
-        }
-        for edge in &item.edges {
-            graph.edges.push(ResolvedEdge {
-                from_package: edge.from_package.clone(),
-                from_file: edge.from_file.clone(),
-                to_package: edge.to_package.clone(),
-                to_file: edge.to_file.clone(),
-                line: edge.line,
-                raw_target: edge.raw_target.clone(),
-            });
+        absorb_language_facts(&mut graph, item);
+    }
+    fill_package_children(&mut graph);
+    sort_package_members(&mut graph);
+    graph
+}
+
+fn absorb_language_facts(graph: &mut ArchGraph, item: &LanguageFacts) {
+    graph.diagnostics.extend(item.diagnostics.clone());
+    graph.unresolved.extend(item.unresolved.clone());
+    graph.implementations.extend(item.implementations.clone());
+    graph.injections.extend(item.injections.clone());
+    graph.functions.extend(
+        item.functions
+            .iter()
+            .map(|function| graph_function(item, function)),
+    );
+    for package in &item.packages {
+        merge_package(graph, package);
+    }
+    for ty in &item.types {
+        graph.types.insert(ty.id.clone(), graph_type(item, ty));
+    }
+    for edge in &item.edges {
+        graph.edges.push(graph_edge(edge));
+    }
+}
+
+fn merge_package(graph: &mut ArchGraph, package: &PackageFact) {
+    match graph.packages.get_mut(&package.id) {
+        Some(existing) => fill_existing_package(existing, package),
+        None => {
+            graph
+                .packages
+                .insert(package.id.clone(), new_graph_package(package));
         }
     }
+}
+
+fn fill_existing_package(existing: &mut GraphPackage, package: &PackageFact) {
+    if existing.name.is_empty() {
+        existing.name = package.name.clone();
+    }
+    if existing.path.as_os_str().is_empty() {
+        existing.path = package.path.clone();
+    }
+    if existing.parent.is_none() {
+        existing.parent = package.parent.clone();
+    }
+    union_package_files(existing, &package.files);
+}
+
+fn union_package_files(existing: &mut GraphPackage, files: &[PathBuf]) {
+    for file in files {
+        if !existing.files.contains(file) {
+            existing.files.push(file.clone());
+        }
+    }
+}
+
+fn new_graph_package(package: &PackageFact) -> GraphPackage {
+    GraphPackage {
+        id: package.id.clone(),
+        name: package.name.clone(),
+        language: package.language.clone(),
+        path: package.path.clone(),
+        parent: package.parent.clone(),
+        children: Vec::new(),
+        files: package.files.clone(),
+    }
+}
+
+fn graph_type(item: &LanguageFacts, ty: &TypeFact) -> GraphType {
+    GraphType {
+        id: ty.id.clone(),
+        name: ty.name.clone(),
+        qualified_name: ty.qualified_name.clone(),
+        package_id: ty.package_id.clone(),
+        language: item.language.clone(),
+        file: ty.file.clone(),
+        line: ty.line,
+        kind: ty.kind,
+        parent_type: ty.parent_type.clone(),
+        is_contract: ty.is_contract,
+        is_concrete: ty.is_concrete,
+        is_nested: ty.is_nested,
+        nested_in_function: ty.nested_in_function,
+        is_static_nested: ty.is_static_nested,
+    }
+}
+
+fn graph_edge(edge: &EdgeFact) -> ResolvedEdge {
+    ResolvedEdge {
+        from_package: edge.from_package.clone(),
+        from_file: edge.from_file.clone(),
+        to_package: edge.to_package.clone(),
+        to_file: edge.to_file.clone(),
+        line: edge.line,
+        raw_target: edge.raw_target.clone(),
+    }
+}
+
+fn fill_package_children(graph: &mut ArchGraph) {
     let parents: Vec<(PackageId, PackageId)> = graph
         .packages
         .values()
         .filter_map(|pkg| pkg.parent.clone().map(|parent| (parent, pkg.id.clone())))
         .collect();
     for (parent, child) in parents {
-        if let Some(pkg) = graph.packages.get_mut(&parent) {
-            if !pkg.children.contains(&child) {
-                pkg.children.push(child);
-            }
-        }
+        add_child_package(graph, parent, child);
     }
+}
+
+fn add_child_package(graph: &mut ArchGraph, parent: PackageId, child: PackageId) {
+    let Some(pkg) = graph.packages.get_mut(&parent) else {
+        return;
+    };
+    if !pkg.children.contains(&child) {
+        pkg.children.push(child);
+    }
+}
+
+fn sort_package_members(graph: &mut ArchGraph) {
     for pkg in graph.packages.values_mut() {
         pkg.children.sort();
         pkg.files.sort();
     }
-    graph
 }
 
 /// Record discovered source files and their line counts on the graph.

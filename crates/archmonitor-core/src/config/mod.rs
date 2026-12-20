@@ -1,0 +1,210 @@
+mod error;
+mod overrides;
+mod raw;
+mod rule;
+
+use globset::Glob;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+pub use error::{ConfigError, ConfigFormat};
+pub use overrides::OverrideConfig;
+pub use raw::{LoadedConfig, RawConfig};
+pub use rule::{EncapsulationConfig, RuleTable, RuleValue, Severity};
+
+pub fn default_exclude_patterns() -> Vec<String> {
+    vec![
+        "**/node_modules/**".into(),
+        "**/target/**".into(),
+        "**/build/**".into(),
+        "**/dist/**".into(),
+    ]
+}
+
+/// Discover `archmonitor.yaml`, then `.yml`, then `.toml`. YAML wins if both exist.
+pub fn load_config(
+    project_root: &Path,
+    explicit: Option<&Path>,
+) -> Result<LoadedConfig, ConfigError> {
+    let (path, format, ignored_toml) = resolve_config_path(project_root, explicit)?;
+    let text = fs::read_to_string(&path).map_err(|source| ConfigError::Io {
+        path: path.clone(),
+        source,
+    })?;
+    let mut raw = parse_raw(&path, format, &text)?;
+    if raw.version != 1 {
+        return Err(ConfigError::Parse {
+            path: path.clone(),
+            message: format!("unsupported config version {}", raw.version),
+        });
+    }
+    if raw.severity.is_none() {
+        raw.severity = Some(Severity::Warn);
+    }
+    let exclude_patterns = collect_exclude_patterns(project_root, &path, &raw)?;
+    validate_globs(&path, &exclude_patterns)?;
+    for override_cfg in &raw.overrides {
+        validate_globs(&path, &override_cfg.paths)?;
+    }
+    Ok(LoadedConfig {
+        path,
+        format,
+        ignored_toml,
+        raw,
+        exclude_patterns,
+    })
+}
+
+fn resolve_config_path(
+    project_root: &Path,
+    explicit: Option<&Path>,
+) -> Result<(PathBuf, ConfigFormat, Option<PathBuf>), ConfigError> {
+    let toml_path = project_root.join("archmonitor.toml");
+    let toml_exists = toml_path.is_file();
+
+    if let Some(explicit) = explicit {
+        return resolve_explicit_config(project_root, explicit, toml_path, toml_exists);
+    }
+
+    for name in ["archmonitor.yaml", "archmonitor.yml"] {
+        let path = project_root.join(name);
+        if path.is_file() {
+            let ignored_toml = if toml_exists { Some(toml_path) } else { None };
+            return Ok((path, ConfigFormat::Yaml, ignored_toml));
+        }
+    }
+    if toml_exists {
+        return Ok((toml_path, ConfigFormat::Toml, None));
+    }
+    Err(ConfigError::NotFound(project_root.to_path_buf()))
+}
+
+fn resolve_explicit_config(
+    project_root: &Path,
+    explicit: &Path,
+    toml_path: PathBuf,
+    toml_exists: bool,
+) -> Result<(PathBuf, ConfigFormat, Option<PathBuf>), ConfigError> {
+    let path = if explicit.is_absolute() {
+        explicit.to_path_buf()
+    } else {
+        project_root.join(explicit)
+    };
+    if !path.is_file() {
+        return Err(ConfigError::NotFound(path));
+    }
+    let format = format_from_path(&path);
+    let ignored_toml = if format == ConfigFormat::Yaml && toml_exists {
+        Some(toml_path)
+    } else {
+        None
+    };
+    Ok((path, format, ignored_toml))
+}
+
+fn format_from_path(path: &Path) -> ConfigFormat {
+    match path
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .map(|ext| ext.to_ascii_lowercase())
+        .as_deref()
+    {
+        Some("toml") => ConfigFormat::Toml,
+        _ => ConfigFormat::Yaml,
+    }
+}
+
+fn parse_raw(path: &Path, format: ConfigFormat, text: &str) -> Result<RawConfig, ConfigError> {
+    match format {
+        ConfigFormat::Yaml => serde_yaml_ng::from_str(text).map_err(|err| ConfigError::Parse {
+            path: path.to_path_buf(),
+            message: err.to_string(),
+        }),
+        ConfigFormat::Toml => toml::from_str(text).map_err(|err| ConfigError::Parse {
+            path: path.to_path_buf(),
+            message: err.to_string(),
+        }),
+    }
+}
+
+fn collect_exclude_patterns(
+    project_root: &Path,
+    config_path: &Path,
+    raw: &RawConfig,
+) -> Result<Vec<String>, ConfigError> {
+    let mut patterns = if raw.exclude.is_empty() {
+        default_exclude_patterns()
+    } else {
+        raw.exclude.clone()
+    };
+    if let Some(exclude_from) = &raw.exclude_from {
+        append_exclude_file(project_root, config_path, exclude_from, &mut patterns)?;
+    }
+    Ok(patterns)
+}
+
+fn append_exclude_file(
+    project_root: &Path,
+    config_path: &Path,
+    exclude_from: &str,
+    patterns: &mut Vec<String>,
+) -> Result<(), ConfigError> {
+    let exclude_path = resolve_relative(project_root, config_path, exclude_from);
+    let text = fs::read_to_string(&exclude_path).map_err(|source| ConfigError::Io {
+        path: exclude_path.clone(),
+        source,
+    })?;
+    for line in text.lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') {
+            continue;
+        }
+        patterns.push(trimmed.to_string());
+    }
+    Ok(())
+}
+
+fn resolve_relative(project_root: &Path, config_path: &Path, value: &str) -> PathBuf {
+    let candidate = PathBuf::from(value);
+    if candidate.is_absolute() {
+        return candidate;
+    }
+    let beside_config = config_path
+        .parent()
+        .unwrap_or(project_root)
+        .join(&candidate);
+    if beside_config.is_file() {
+        return beside_config;
+    }
+    project_root.join(candidate)
+}
+
+fn validate_globs(config_path: &Path, patterns: &[String]) -> Result<(), ConfigError> {
+    for pattern in patterns {
+        Glob::new(pattern).map_err(|err| ConfigError::Parse {
+            path: config_path.to_path_buf(),
+            message: format!("invalid glob '{pattern}': {err}"),
+        })?;
+    }
+    Ok(())
+}
+
+pub const BUILTIN_RULE_IDS: &[&str] = &[
+    "min_interface_implementations",
+    "max_package_width",
+    "max_package_depth",
+    "max_injected_dependencies",
+    "package_dependency_direction",
+    "no_package_cycles",
+    "max_package_fan_out",
+    "no_internal_imports",
+    "no_nested_types",
+    "no_production_depends_on_test",
+    "forbidden_dependencies",
+    "max_types_per_package",
+    "max_types_per_file",
+    "max_lines_per_file",
+    "max_function_lines",
+    "max_nesting_depth",
+    "max_cyclomatic_complexity",
+];
