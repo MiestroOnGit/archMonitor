@@ -1,0 +1,292 @@
+//! jsconfig/tsconfig compiler options and path-alias mapping.
+
+use crate::jsonc::strip_jsonc;
+use crate::paths::{is_bare_specifier, looks_like_framework_alias, normalize_rel, parent_dir};
+use serde_json::Value;
+use std::collections::{BTreeMap, HashSet};
+use std::fs;
+use std::path::{Path, PathBuf};
+
+#[derive(Clone, Debug, Default)]
+pub struct CompilerOptions {
+    pub base_url: Option<PathBuf>,
+    pub paths: BTreeMap<String, Vec<String>>,
+    pub config_dir: PathBuf,
+}
+
+pub fn load_compiler_options(
+    project_root: &Path,
+    from_file: &Path,
+    config_names: &[&str],
+) -> CompilerOptions {
+    let mut dir = project_root.join(parent_dir(from_file));
+    loop {
+        if let Some(options) = read_first_config(&dir, project_root, config_names) {
+            return options;
+        }
+        if dir == project_root || !dir.starts_with(project_root) {
+            break;
+        }
+        if !dir.pop() {
+            break;
+        }
+    }
+    CompilerOptions {
+        config_dir: project_root.to_path_buf(),
+        ..CompilerOptions::default()
+    }
+}
+
+fn read_first_config(
+    dir: &Path,
+    project_root: &Path,
+    config_names: &[&str],
+) -> Option<CompilerOptions> {
+    for name in config_names {
+        if let Some(options) = read_named_config(dir, name, project_root) {
+            return Some(options);
+        }
+    }
+    None
+}
+
+fn read_named_config(dir: &Path, name: &str, project_root: &Path) -> Option<CompilerOptions> {
+    let candidate = dir.join(name);
+    if !candidate.is_file() {
+        return None;
+    }
+    read_compiler_options(&candidate, project_root)
+}
+
+fn read_compiler_options(config_path: &Path, project_root: &Path) -> Option<CompilerOptions> {
+    let mut visited = HashSet::new();
+    read_compiler_options_inner(config_path, project_root, &mut visited)
+}
+
+fn read_compiler_options_inner(
+    config_path: &Path,
+    project_root: &Path,
+    visited: &mut HashSet<PathBuf>,
+) -> Option<CompilerOptions> {
+    let canonical = config_path
+        .canonicalize()
+        .unwrap_or_else(|_| config_path.to_path_buf());
+    if !visited.insert(canonical) {
+        return None;
+    }
+    let value = read_config_value(config_path)?;
+    let config_dir = config_path.parent().unwrap_or(project_root).to_path_buf();
+    let mut merged = CompilerOptions {
+        config_dir: config_dir.clone(),
+        ..CompilerOptions::default()
+    };
+    apply_extends(&value, &config_dir, project_root, visited, &mut merged);
+    apply_compiler_options(&value, project_root, &config_dir, &mut merged);
+    merged.config_dir = config_dir;
+    Some(merged)
+}
+
+fn read_config_value(config_path: &Path) -> Option<Value> {
+    let raw = fs::read_to_string(config_path).ok()?;
+    serde_json::from_str(&strip_jsonc(&raw)).ok()
+}
+
+fn apply_extends(
+    value: &Value,
+    config_dir: &Path,
+    project_root: &Path,
+    visited: &mut HashSet<PathBuf>,
+    merged: &mut CompilerOptions,
+) {
+    let Some(extends) = value.get("extends") else {
+        return;
+    };
+    for parent in extends_parents(extends) {
+        merge_parent_config(&parent, config_dir, project_root, visited, merged);
+    }
+}
+
+fn extends_parents(extends: &Value) -> Vec<String> {
+    match extends {
+        Value::String(path) => vec![path.clone()],
+        Value::Array(items) => items
+            .iter()
+            .filter_map(|item| item.as_str().map(ToOwned::to_owned))
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+fn merge_parent_config(
+    parent: &str,
+    config_dir: &Path,
+    project_root: &Path,
+    visited: &mut HashSet<PathBuf>,
+    merged: &mut CompilerOptions,
+) {
+    let parent_path = resolve_extends_path(config_dir, parent);
+    let Some(parent_options) = read_compiler_options_inner(&parent_path, project_root, visited)
+    else {
+        return;
+    };
+    if parent_options.base_url.is_some() {
+        merged.base_url = parent_options.base_url;
+    }
+    if !parent_options.paths.is_empty() {
+        merged.paths = parent_options.paths;
+    }
+}
+
+fn apply_compiler_options(
+    value: &Value,
+    project_root: &Path,
+    config_dir: &Path,
+    merged: &mut CompilerOptions,
+) {
+    let Some(options) = value.get("compilerOptions") else {
+        return;
+    };
+    if let Some(base_url) = options.get("baseUrl").and_then(Value::as_str) {
+        merged.base_url = Some(project_relative(project_root, &config_dir.join(base_url)));
+    }
+    if let Some(paths) = options.get("paths").and_then(Value::as_object) {
+        merged.paths = parse_paths_map(paths);
+    }
+}
+
+fn parse_paths_map(paths: &serde_json::Map<String, Value>) -> BTreeMap<String, Vec<String>> {
+    let mut mapped_paths = BTreeMap::new();
+    for (pattern, targets) in paths {
+        insert_path_mapping(&mut mapped_paths, pattern, targets);
+    }
+    mapped_paths
+}
+
+fn insert_path_mapping(
+    mapped_paths: &mut BTreeMap<String, Vec<String>>,
+    pattern: &str,
+    targets: &Value,
+) {
+    let mapped = path_targets(targets);
+    if !mapped.is_empty() {
+        mapped_paths.insert(pattern.to_string(), mapped);
+    }
+}
+
+fn path_targets(targets: &Value) -> Vec<String> {
+    targets
+        .as_array()
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(|item| item.as_str().map(ToOwned::to_owned))
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_default()
+}
+
+fn resolve_extends_path(config_dir: &Path, extends: &str) -> PathBuf {
+    let mut path = if Path::new(extends).is_absolute() {
+        PathBuf::from(extends)
+    } else {
+        config_dir.join(extends)
+    };
+    if path.extension().is_none() {
+        path.set_extension("json");
+    }
+    path
+}
+
+pub fn map_alias(specifier: &str, options: &CompilerOptions, project_root: &Path) -> Vec<PathBuf> {
+    let mut matches: Vec<(usize, Vec<PathBuf>)> = Vec::new();
+    for (pattern, targets) in &options.paths {
+        if let Some(mapped) = map_pattern(pattern, targets, specifier, options, project_root) {
+            matches.push(mapped);
+        }
+    }
+    matches.sort_by_key(|a| std::cmp::Reverse(a.0));
+    if let Some((_, mapped)) = matches.into_iter().next() {
+        return mapped;
+    }
+    base_url_candidate(specifier, options, project_root)
+}
+
+fn map_pattern(
+    pattern: &str,
+    targets: &[String],
+    specifier: &str,
+    options: &CompilerOptions,
+    project_root: &Path,
+) -> Option<(usize, Vec<PathBuf>)> {
+    let star = match_pattern(pattern, specifier)?;
+    let mapped = targets
+        .iter()
+        .map(|target| substitute_star(target, star.as_deref()))
+        .map(|target| alias_target_path(&target, options, project_root))
+        .collect::<Vec<_>>();
+    Some((pattern.len(), mapped))
+}
+
+fn base_url_candidate(
+    specifier: &str,
+    options: &CompilerOptions,
+    project_root: &Path,
+) -> Vec<PathBuf> {
+    let Some(base_url) = &options.base_url else {
+        return Vec::new();
+    };
+    if is_bare_specifier(specifier) && !looks_like_framework_alias(specifier) {
+        return vec![project_relative(project_root, &base_url.join(specifier))];
+    }
+    Vec::new()
+}
+
+fn alias_target_path(target: &str, options: &CompilerOptions, project_root: &Path) -> PathBuf {
+    let base = options
+        .base_url
+        .clone()
+        .unwrap_or_else(|| options.config_dir.clone());
+    project_relative(project_root, &base.join(target))
+}
+
+fn project_relative(project_root: &Path, path: &Path) -> PathBuf {
+    let absolute = if path.is_absolute() {
+        path.to_path_buf()
+    } else {
+        project_root.join(path)
+    };
+    let relative = absolute
+        .strip_prefix(project_root)
+        .unwrap_or(path)
+        .to_path_buf();
+    normalize_rel(&relative)
+}
+
+fn match_pattern(pattern: &str, specifier: &str) -> Option<Option<String>> {
+    if let Some((prefix, suffix)) = pattern.split_once('*') {
+        return match_star_pattern(prefix, suffix, specifier);
+    }
+    if pattern == specifier {
+        Some(None)
+    } else {
+        None
+    }
+}
+
+fn match_star_pattern(prefix: &str, suffix: &str, specifier: &str) -> Option<Option<String>> {
+    if specifier.starts_with(prefix) && specifier.ends_with(suffix) {
+        let start = prefix.len();
+        let end = specifier.len() - suffix.len();
+        if start <= end {
+            return Some(Some(specifier[start..end].to_string()));
+        }
+    }
+    None
+}
+
+fn substitute_star(target: &str, star: Option<&str>) -> String {
+    match star {
+        Some(value) => target.replace('*', value),
+        None => target.to_string(),
+    }
+}

@@ -1,11 +1,11 @@
 //! Resolve TypeScript imports, aliases, and implementation targets.
 
-use crate::extract::{ImportBinding, PendingFacts, PendingImpl, PendingImport};
+use crate::config::{load_compiler_options, map_alias, CompilerOptions};
 use crate::paths::{
-    is_relative_specifier, load_compiler_options, looks_like_framework_alias, map_alias,
-    normalize_rel, package_name, parent_dir, CompilerOptions, FileIndex, TS_EXTENSIONS,
-    TS_INDEX_FILES,
+    is_relative_specifier, looks_like_framework_alias, normalize_rel, package_name, parent_dir,
+    FileIndex, TS_EXTENSIONS, TS_INDEX_FILES,
 };
+use crate::pending::{ImportBinding, PendingFacts, PendingImpl, PendingImport};
 use archmonitor_plugin_api::{
     EdgeFact, ExtractContext, ImplementationFact, LanguageFacts, LanguageId, PackageId, TypeFact,
     TypeId, UnresolvedDependency,

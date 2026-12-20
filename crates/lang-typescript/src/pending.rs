@@ -1,0 +1,50 @@
+//! Pending TypeScript facts collected before import and implementation resolution.
+
+use archmonitor_plugin_api::{InjectionFact, PackageFact, PackageId, TypeFact, TypeId};
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+
+#[derive(Clone, Debug)]
+pub struct PendingImport {
+    pub from_file: PathBuf,
+    pub from_package: PackageId,
+    pub line: u32,
+    pub specifier: String,
+}
+
+#[derive(Clone, Debug)]
+pub struct PendingImpl {
+    pub implementor: TypeId,
+    pub implementor_concrete: bool,
+    pub contract_name: String,
+    pub file: PathBuf,
+    pub line: u32,
+}
+
+#[derive(Clone, Debug)]
+pub struct ImportBinding {
+    pub file: PathBuf,
+    pub local_name: String,
+    pub specifier: String,
+    pub imported_name: String,
+}
+
+#[derive(Default)]
+pub struct PendingFacts {
+    pub packages: BTreeMap<String, PackageFact>,
+    pub types: Vec<TypeFact>,
+    pub injections: Vec<InjectionFact>,
+    pub imports: Vec<PendingImport>,
+    pub implementations: Vec<PendingImpl>,
+    pub bindings: Vec<ImportBinding>,
+}
+
+#[derive(Clone)]
+pub(crate) struct WalkCtx {
+    pub(crate) package_id: PackageId,
+    pub(crate) file: PathBuf,
+    pub(crate) name_prefix: String,
+    pub(crate) parent_type: Option<TypeId>,
+    pub(crate) in_function: bool,
+    pub(crate) in_namespace: bool,
+}

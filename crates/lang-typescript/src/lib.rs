@@ -5,12 +5,21 @@
 //! `baseUrl`. Unresolved specifiers stay unresolved and are never guessed into
 //! project edges.
 
+mod config;
 mod extract;
 mod functions;
+mod heritage;
+mod imports;
+mod jsonc;
+mod packages;
 mod paths;
+mod pending;
 mod resolve;
+mod syntax;
 
-use crate::extract::{collect_file, collect_packages, PendingFacts};
+use crate::extract::collect_file;
+use crate::packages::collect_packages;
+use crate::pending::PendingFacts;
 use crate::resolve::resolve_pending;
 use archmonitor_plugin_api::{
     ExtractContext, FrontendError, LanguageFacts, LanguageFrontend, LanguageId, SourceFile,
