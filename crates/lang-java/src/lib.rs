@@ -6,8 +6,15 @@
 
 mod extract;
 mod functions;
+mod implementations;
+mod imports;
+mod index;
+mod injections;
+mod names;
+mod packages;
 mod resolve;
 mod syntax;
+mod walker;
 
 use archmonitor_plugin_api::{
     ExtractContext, FrontendError, LanguageFacts, LanguageFrontend, LanguageId, SourceFile,

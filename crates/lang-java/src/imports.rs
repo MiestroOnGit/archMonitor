@@ -1,0 +1,189 @@
+use crate::index::{is_external_import, package_of_type, TypeIndex};
+use crate::syntax::{line_of, named_children};
+use archmonitor_plugin_api::{
+    EdgeFact, LanguageFacts, LanguageId, PackageId, UnresolvedDependency,
+};
+use std::path::{Path, PathBuf};
+use tree_sitter::Node;
+
+pub(crate) fn collect_imports(
+    root: Node<'_>,
+    source: &str,
+    package_id: &PackageId,
+    file: &Path,
+    facts: &mut LanguageFacts,
+) {
+    for child in named_children(root) {
+        if child.kind() != "import_declaration" {
+            continue;
+        }
+        if let Some(target) = import_target(child, source) {
+            facts.unresolved.push(UnresolvedDependency {
+                from_package: Some(package_id.clone()),
+                from_file: file.to_path_buf(),
+                line: line_of(child),
+                target,
+                external: false,
+            });
+        }
+    }
+}
+
+pub(crate) fn file_imports(root: Node<'_>, source: &str) -> Vec<String> {
+    let children = named_children(root);
+    children
+        .into_iter()
+        .filter(|child| child.kind() == "import_declaration")
+        .filter_map(|child| import_target(child, source))
+        .collect()
+}
+
+fn import_target(node: Node<'_>, source: &str) -> Option<String> {
+    let mut parts = Vec::new();
+    let mut wildcard = false;
+    for child in named_children(node) {
+        match child.kind() {
+            "identifier" | "scoped_identifier" => {
+                parts.push(crate::syntax::dotted_name(child, source))
+            }
+            "asterisk" => wildcard = true,
+            _ => {}
+        }
+    }
+    let mut target = parts.join(".");
+    if target.is_empty() {
+        return None;
+    }
+    if wildcard {
+        target.push_str(".*");
+    }
+    Some(target)
+}
+
+pub(crate) fn resolve_imports(facts: &mut LanguageFacts) {
+    let pending = std::mem::take(&mut facts.unresolved);
+    let index = TypeIndex::new(facts);
+
+    for item in pending {
+        match resolve_import_target(&item.target, &index) {
+            ImportResolution::Package { package, file } => {
+                push_resolved_import(facts, item, package, file);
+            }
+            ImportResolution::Unresolved { external } => {
+                facts
+                    .unresolved
+                    .push(UnresolvedDependency { external, ..item });
+            }
+        }
+    }
+}
+
+enum ImportResolution {
+    Package {
+        package: String,
+        file: Option<PathBuf>,
+    },
+    Unresolved {
+        external: bool,
+    },
+}
+
+fn push_resolved_import(
+    facts: &mut LanguageFacts,
+    item: UnresolvedDependency,
+    package: String,
+    file: Option<PathBuf>,
+) {
+    if let Some(from_package) = item.from_package.clone() {
+        facts.edges.push(EdgeFact {
+            from_package,
+            from_file: item.from_file,
+            to_package: PackageId::new(&LanguageId::java(), &package),
+            to_file: file,
+            line: item.line,
+            raw_target: item.target,
+        });
+    }
+}
+
+fn resolve_import_target(target: &str, index: &TypeIndex) -> ImportResolution {
+    let wildcard = target.ends_with(".*");
+    let path = target.trim_end_matches(".*");
+
+    if wildcard {
+        return resolve_wildcard_import(path, index);
+    }
+    resolve_exact_import(path, index)
+}
+
+fn resolve_wildcard_import(path: &str, index: &TypeIndex) -> ImportResolution {
+    if index.packages.contains(path) {
+        return ImportResolution::Package {
+            package: path.to_string(),
+            file: None,
+        };
+    }
+    if let Some(ty) = index.unique_qualified(path) {
+        return ImportResolution::Package {
+            package: package_of_type(ty).to_string(),
+            file: Some(ty.file.clone()),
+        };
+    }
+    unresolved_import(path, index)
+}
+
+fn resolve_exact_import(path: &str, index: &TypeIndex) -> ImportResolution {
+    if let Some(ty) = index.unique_qualified(path) {
+        return ImportResolution::Package {
+            package: package_of_type(ty).to_string(),
+            file: Some(ty.file.clone()),
+        };
+    }
+
+    if let Some(resolution) = resolve_member_import(path, index) {
+        return resolution;
+    }
+
+    if index.packages.contains(path) {
+        return ImportResolution::Package {
+            package: path.to_string(),
+            file: None,
+        };
+    }
+
+    unresolved_import(path, index)
+}
+
+fn resolve_member_import(path: &str, index: &TypeIndex) -> Option<ImportResolution> {
+    let (parent, _) = path.rsplit_once('.')?;
+    if let Some(ty) = index.unique_qualified(parent) {
+        return Some(ImportResolution::Package {
+            package: package_of_type(ty).to_string(),
+            file: Some(ty.file.clone()),
+        });
+    }
+    if !index.packages.contains(parent) {
+        return None;
+    }
+    Some(resolve_package_member(path, parent, index))
+}
+
+fn resolve_package_member(path: &str, parent: &str, index: &TypeIndex) -> ImportResolution {
+    let simple = path.rsplit('.').next().unwrap_or(path);
+    let matches = index.types_in_package(parent, simple);
+    if matches.len() == 1 {
+        return ImportResolution::Package {
+            package: parent.to_string(),
+            file: Some(matches[0].file.clone()),
+        };
+    }
+    ImportResolution::Unresolved {
+        external: is_external_import(path, index),
+    }
+}
+
+fn unresolved_import(path: &str, index: &TypeIndex) -> ImportResolution {
+    ImportResolution::Unresolved {
+        external: is_external_import(path, index),
+    }
+}
