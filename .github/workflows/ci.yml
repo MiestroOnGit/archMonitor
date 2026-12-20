@@ -24,10 +24,16 @@ jobs:
       - name: Cache Cargo
         uses: Swatinem/rust-cache@v2
 
+      - name: Install Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
       - name: Install adapter toolchains
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake gcc g++ default-jdk gradle
+          sudo apt-get install -y cmake gcc g++
 
       - name: Run tests
         run: cargo test --workspace --locked
@@ -47,7 +53,7 @@ jobs:
         working-directory: integrations/gradle/fixture
         env:
           ARCHMONITOR_BIN: ${{ github.workspace }}/target/release/archmonitor
-        run: gradle check --offline --quiet || gradle check --quiet
+        run: sh ../gradlew check --offline --quiet || sh ../gradlew check --quiet
 
       - name: Verify CMake fixture
         env:

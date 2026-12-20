@@ -9,7 +9,8 @@ GitHub Actions covers pull requests, merge releases, and manually triggered full
 - runs `cargo test --workspace --locked`
 - builds the release binaries
 - runs the repository self-check
-- verifies adapter wrappers plus the Gradle and CMake fixtures
+- installs Temurin 21 and verifies adapter wrappers plus the Gradle and CMake fixtures
+- runs the Gradle fixture through the committed wrapper in `integrations/gradle`
 
 ## Merge releases
 
