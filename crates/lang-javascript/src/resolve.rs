@@ -1,10 +1,10 @@
 //! Resolve JavaScript imports, aliases, and CommonJS requires.
 
+use crate::config::{load_compiler_options, map_alias, CompilerOptions};
 use crate::extract::{PendingFacts, PendingImport};
 use crate::paths::{
-    is_relative_specifier, load_compiler_options, looks_like_framework_alias, map_alias,
-    normalize_rel, package_name, parent_dir, CompilerOptions, FileIndex, JS_EXTENSIONS,
-    JS_INDEX_FILES,
+    is_relative_specifier, looks_like_framework_alias, normalize_rel, package_name, parent_dir,
+    FileIndex, JS_EXTENSIONS, JS_INDEX_FILES,
 };
 use archmonitor_plugin_api::{
     EdgeFact, ExtractContext, LanguageFacts, LanguageId, PackageId, UnresolvedDependency,

@@ -4,8 +4,10 @@
 //! resolved through relative paths and `jsconfig`/`tsconfig` aliases.
 //! Unresolved specifiers stay unresolved and are never guessed into edges.
 
+mod config;
 mod extract;
 mod functions;
+mod jsonc;
 mod paths;
 mod resolve;
 
