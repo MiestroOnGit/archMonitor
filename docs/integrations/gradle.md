@@ -65,7 +65,7 @@ export PATH="$PWD/target/release:$PATH"
 
 ```bash
 cd integrations/gradle/fixture
-gradle check
+sh ../gradlew check
 ```
 
 The fixture includes the plugin build from `..` and applies `dev.archmonitor`.

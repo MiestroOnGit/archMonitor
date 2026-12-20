@@ -160,19 +160,25 @@ def check_cargo(env: dict[str, str], log_file: Path, work: Path) -> str:
     return "cargo archmonitor invoked archmonitor check"
 
 
+def gradle_command() -> list[str]:
+    wrapper = INTEGRATIONS / "gradle" / "gradlew"
+    expect(wrapper.is_file(), "gradle wrapper missing: integrations/gradle/gradlew")
+    return ["sh", str(wrapper)]
+
+
 def check_gradle(env: dict[str, str], log_file: Path) -> str:
-    if shutil.which("gradle") is None:
-        return "gradle skipped: gradle not installed"
+    gradle = gradle_command()
     log_file.write_text("", encoding="utf-8")
+    fixture = INTEGRATIONS / "gradle" / "fixture"
     result = run(
-        ["gradle", "archMonitorCheck", "--offline", "--quiet"],
-        cwd=INTEGRATIONS / "gradle" / "fixture",
+        [*gradle, "archMonitorCheck", "--offline", "--quiet"],
+        cwd=fixture,
         env=env,
     )
     if result.returncode != 0:
         result = run(
-            ["gradle", "archMonitorCheck", "--quiet"],
-            cwd=INTEGRATIONS / "gradle" / "fixture",
+            [*gradle, "archMonitorCheck", "--quiet"],
+            cwd=fixture,
             env=env,
         )
     expect(result.returncode == 0, f"gradle task failed: {result.stderr}\n{result.stdout}")
