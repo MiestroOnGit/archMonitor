@@ -30,6 +30,39 @@ fn detects_java_maven_project() {
 }
 
 #[test]
+fn detects_csharp_from_source_and_project_files() {
+    let from_source = TempDir::new().unwrap();
+    write(
+        &from_source.path().join("src/App.cs"),
+        "namespace Demo; public class App {}",
+    );
+    assert_eq!(
+        detect_languages(from_source.path()),
+        vec!["csharp".to_string()]
+    );
+
+    let from_project = TempDir::new().unwrap();
+    write(
+        &from_project.path().join("App.csproj"),
+        "<Project Sdk=\"Microsoft.NET.Sdk\" />",
+    );
+    assert_eq!(
+        detect_languages(from_project.path()),
+        vec!["csharp".to_string()]
+    );
+
+    let from_solution = TempDir::new().unwrap();
+    write(
+        &from_solution.path().join("App.sln"),
+        "Microsoft Visual Studio Solution File",
+    );
+    assert_eq!(
+        detect_languages(from_solution.path()),
+        vec!["csharp".to_string()]
+    );
+}
+
+#[test]
 fn detects_polyglot_build_files_and_languages() {
     let dir = TempDir::new().unwrap();
     write(&dir.path().join("pom.xml"), "<project/>");
@@ -71,6 +104,8 @@ fn init_writes_commented_config_with_warn_defaults() {
     assert!(yaml.contains("# Detected languages: java"));
     assert!(yaml.contains("# Detected build files: pom.xml"));
     assert!(yaml.contains("severity: warn"));
+    assert!(yaml.contains("**/bin/**"));
+    assert!(yaml.contains("**/obj/**"));
     assert!(yaml.contains("max_package_width: 20"));
     assert!(yaml.contains("max_package_depth: 8"));
     assert!(yaml.contains("max_injected_dependencies: 8"));
@@ -231,5 +266,13 @@ fn detect_languages_skips_dependency_trees() {
     );
     write(&dir.path().join("target/debug/build.rs"), "fn main() {}");
     write(&dir.path().join("src/lib.rs"), "pub fn n() {}");
+    write(
+        &dir.path().join("bin/Debug/Generated.cs"),
+        "namespace Generated; class G {}",
+    );
+    write(
+        &dir.path().join("obj/Debug/Generated.cs"),
+        "namespace Generated; class G {}",
+    );
     assert_eq!(detect_languages(dir.path()), vec!["rust".to_string()]);
 }

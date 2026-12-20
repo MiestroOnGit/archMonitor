@@ -60,6 +60,10 @@ fn all_frontends() -> Vec<FakeFrontend> {
             extensions: &["rs"],
         },
         FakeFrontend {
+            id: "csharp",
+            extensions: &["cs"],
+        },
+        FakeFrontend {
             id: "stub",
             extensions: &["stub"],
         },
@@ -102,6 +106,7 @@ fn assigns_each_file_to_one_language_by_extension() {
     write(dir.path(), "src/app.js", "export {}");
     write(dir.path(), "src/mod.py", "x = 1");
     write(dir.path(), "src/lib.rs", "fn main() {}");
+    write(dir.path(), "src/App.cs", "class App {}");
     write(dir.path(), "src/a.stub", "stub");
     write(dir.path(), "src/only.c", "int x;");
 
@@ -112,6 +117,7 @@ fn assigns_each_file_to_one_language_by_extension() {
     assert_eq!(language_of(&result, "src/app.js"), "javascript");
     assert_eq!(language_of(&result, "src/mod.py"), "python");
     assert_eq!(language_of(&result, "src/lib.rs"), "rust");
+    assert_eq!(language_of(&result, "src/App.cs"), "csharp");
     assert_eq!(language_of(&result, "src/a.stub"), "stub");
     assert_eq!(language_of(&result, "src/only.c"), "c");
 }
@@ -141,6 +147,8 @@ fn omitted_roots_walk_project_root_and_default_excludes_apply() {
     write(dir.path(), "src/Main.java", "class Main {}");
     write(dir.path(), "node_modules/pkg/index.js", "export {}");
     write(dir.path(), "target/debug/skip.rs", "fn main() {}");
+    write(dir.path(), "src/bin/Generated.cs", "class Generated {}");
+    write(dir.path(), "src/obj/Generated.cs", "class Generated {}");
     let result = discover(&dir);
     assert!(result
         .files
@@ -154,6 +162,10 @@ fn omitted_roots_walk_project_root_and_default_excludes_apply() {
         .files
         .iter()
         .any(|file| file.relative_path.to_string_lossy().contains("target")));
+    assert!(!result.files.iter().any(|file| {
+        let path = file.relative_path.to_string_lossy();
+        path.contains("/bin/") || path.contains("/obj/")
+    }));
 }
 
 #[test]

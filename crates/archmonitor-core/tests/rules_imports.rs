@@ -251,6 +251,41 @@ fn java_public_entries_are_types_in_the_package_root() {
 }
 
 #[test]
+fn csharp_public_entries_are_types_in_the_package_root() {
+    let csharp = LanguageId::csharp();
+    let mut graph = ArchGraph::default();
+    insert_package(
+        &mut graph,
+        package(&csharp, "App", "App", None, &["App/Main.cs"]),
+    );
+    insert_package(
+        &mut graph,
+        package(
+            &csharp,
+            "Api",
+            "Api",
+            None,
+            &["Api/Port.cs", "Api/nested/Helper.cs"],
+        ),
+    );
+    graph.edges = vec![
+        edge(&csharp, "App", "App/Main.cs", "Api", Some("Api/Port.cs"), 1),
+        edge(
+            &csharp,
+            "App",
+            "App/Main.cs",
+            "Api",
+            Some("Api/nested/Helper.cs"),
+            2,
+        ),
+    ];
+    let policies = policies_from_values(&[("no_internal_imports", RuleValue::Bool(true))]);
+    let findings = findings_for(evaluate(&graph, &policies), "no_internal_imports");
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].line, Some(2));
+}
+
+#[test]
 fn c_public_entries_are_headers_in_include_or_package_root() {
     let c = LanguageId::c();
     let mut graph = ArchGraph::default();
