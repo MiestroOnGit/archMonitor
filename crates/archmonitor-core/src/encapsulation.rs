@@ -38,7 +38,7 @@ pub fn default_public_entries(language: &LanguageId) -> Vec<String> {
             vec!["index.ts".into(), "index.js".into(), "index.tsx".into()]
         }
         "python" => vec!["__init__.py".into()],
-        "java" => Vec::new(),
+        "java" | "csharp" => Vec::new(),
         "c" | "cpp" => Vec::new(),
         "rust" => vec!["lib.rs".into(), "mod.rs".into(), "main.rs".into()],
         _ => Vec::new(),
@@ -48,6 +48,7 @@ pub fn default_public_entries(language: &LanguageId) -> Vec<String> {
 pub fn known_encapsulation_languages() -> &'static [&'static str] {
     &[
         "java",
+        "csharp",
         "typescript",
         "javascript",
         "python",

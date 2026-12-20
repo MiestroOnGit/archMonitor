@@ -18,6 +18,8 @@ pub fn default_exclude_patterns() -> Vec<String> {
         "**/target/**".into(),
         "**/build/**".into(),
         "**/dist/**".into(),
+        "**/bin/**".into(),
+        "**/obj/**".into(),
     ]
 }
 

@@ -147,6 +147,13 @@ fn run_init(add_hooks: bool) -> Result<u8> {
             );
         }
     }
+    if result
+        .detected_languages
+        .iter()
+        .any(|name| name == "csharp")
+    {
+        println!(".NET: run `archmonitor check` once the CLI is on PATH.");
+    }
     println!("Run `archmonitor check` after editing the config.");
     Ok(0)
 }
