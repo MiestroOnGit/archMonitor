@@ -1,0 +1,140 @@
+# Rules
+
+Rules read the merged architecture graph, the resolved policy for the subject, and source locations. They evaluate the same way in every language.
+
+Each rule has `severity: error|warn|off` and optional path excludes. If a rule omits severity, it inherits the top-level severity. The default top-level severity is `warn`.
+
+`archmonitor rules` lists the built-in rule ids.
+
+## Requested rules
+
+### `min_interface_implementations`
+
+Each interface or abstract contract must have at least N concrete implementations.
+
+Counted contracts:
+
+- Java interfaces and abstract classes
+- TypeScript interfaces and abstract classes
+- Python `ABC` / `Protocol`
+- C++ abstract classes
+- Rust traits
+
+Plain JavaScript and C skip this rule with an explicit “not applicable” note.
+
+`init` default: `min: 1`.
+
+### `max_package_width`
+
+A package or directory may have at most N immediate children. Children are subpackages plus source modules.
+
+`init` default: `20`.
+
+### `max_package_depth`
+
+Package nesting from each source root may be at most N.
+
+`init` default: `8`.
+
+### `max_injected_dependencies`
+
+Constructor or initializer injection sites may take at most N collaborators.
+
+Counted sites:
+
+- Java constructors and `@Inject` / `@Autowired` fields
+- TypeScript and JavaScript constructor parameters
+- Python `__init__` parameters
+- C++ constructors
+- Rust `new` / `from_*` constructor parameters
+
+Ordinary Rust struct fields are outside this count. Field injection counts toward the same budget as constructor parameters.
+
+`init` default: `8`.
+
+### `package_dependency_direction`
+
+Named layers or packages may depend only in the configured direction. The rule accepts ordered `layers` and explicit `may_depend_on` lists.
+
+`init` leaves this rule commented until layers are named.
+
+```yaml
+package_dependency_direction:
+  severity: error
+  layers: [api, domain, infrastructure]
+```
+
+```yaml
+package_dependency_direction:
+  may_depend_on:
+    api: [domain]
+    domain: []
+    infrastructure: [domain]
+```
+
+## Additional v1 rules
+
+### `no_package_cycles`
+
+Package dependency cycles fail the rule. `init` enables this rule.
+
+Unresolved and external targets are skipped and reported as unresolved.
+
+### `max_package_fan_out`
+
+A package may depend on at most N other project packages.
+
+### `no_internal_imports`
+
+Other packages may depend only on a package’s public entry points. Internal modules stay inside the package.
+
+This is architectural encapsulation. Language visibility already enforced by compilers stays out of scope.
+
+### `no_nested_types`
+
+Types may not be declared inside another type or function. Nested modules in Rust are packages.
+
+What counts as nested:
+
+- Java: member, inner, local, and anonymous classes; nested interfaces and enums
+- TypeScript/JavaScript: classes or interfaces declared inside another class, namespace, or function
+- Python: classes declared inside another class or function
+- C: nested structs and unions
+- C++: nested classes, structs, and unions
+- Rust: types declared inside another type, function, or impl block
+
+```yaml
+no_nested_types:
+  severity: error
+  allow_static_nested: false
+  exclude: ["**/*Test.java", "**/*Builder*"]
+```
+
+`allow_static_nested` can permit Java and C++ static nested types used as namespaced helpers. `init` leaves this rule off.
+
+### `no_production_depends_on_test`
+
+Production packages may not depend on test packages.
+
+### `forbidden_dependencies`
+
+Configured `{from, to}` package pairs are rejected.
+
+```yaml
+forbidden_dependencies:
+  forbidden:
+    - from: domain
+      to: infrastructure
+```
+
+### `max_types_per_package`
+
+A package may declare at most N types.
+
+## Unresolved dependencies
+
+If a frontend cannot resolve an import, include, or `use` to a project unit, it records an unresolved dependency with file and line. Direction, cycle, and encapsulation rules skip that target and report it as unresolved. External libraries stay external.
+
+## Reports
+
+Findings include rule id, message, file/line, and the offending package or type. Use `--format text`, `--format json`, or `--format sarif`.

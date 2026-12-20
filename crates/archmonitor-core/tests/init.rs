@@ -1,0 +1,225 @@
+use archmonitor_core::{detect_languages, init_project, load_config, InitError, InitOptions};
+use std::fs;
+use std::path::Path;
+use tempfile::TempDir;
+
+fn write(path: &Path, contents: &str) {
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).unwrap();
+    }
+    fs::write(path, contents).unwrap();
+}
+
+fn init_in(dir: &TempDir) -> archmonitor_core::InitResult {
+    init_project(&InitOptions {
+        project_root: dir.path().to_path_buf(),
+        add_hooks: false,
+    })
+    .expect("init")
+}
+
+#[test]
+fn detects_java_maven_project() {
+    let dir = TempDir::new().unwrap();
+    write(&dir.path().join("pom.xml"), "<project/>");
+    write(
+        &dir.path().join("src/main/java/com/example/App.java"),
+        "package com.example; class App {}",
+    );
+    assert_eq!(detect_languages(dir.path()), vec!["java".to_string()]);
+}
+
+#[test]
+fn detects_polyglot_build_files_and_languages() {
+    let dir = TempDir::new().unwrap();
+    write(&dir.path().join("pom.xml"), "<project/>");
+    write(&dir.path().join("package.json"), "{}");
+    write(&dir.path().join("tsconfig.json"), "{}");
+    write(
+        &dir.path().join("frontend/src/app.ts"),
+        "export const n = 1;",
+    );
+    write(&dir.path().join("CMakeLists.txt"), "project(demo)");
+    write(&dir.path().join("native/lib.cpp"), "int n = 1;");
+    write(&dir.path().join("Cargo.toml"), "[package]\nname='demo'\n");
+    write(&dir.path().join("src/lib.rs"), "pub fn n() {}");
+    write(&dir.path().join("MODULE.bazel"), "module(name='demo')");
+
+    let languages = detect_languages(dir.path());
+    assert!(languages.contains(&"java".into()));
+    assert!(languages.contains(&"typescript".into()));
+    assert!(languages.contains(&"cpp".into()));
+    assert!(languages.contains(&"rust".into()));
+}
+
+#[test]
+fn init_writes_commented_config_with_warn_defaults() {
+    let dir = TempDir::new().unwrap();
+    write(&dir.path().join("pom.xml"), "<project/>");
+    write(&dir.path().join("src/main/java/App.java"), "class App {}");
+
+    let result = init_in(&dir);
+    assert_eq!(result.detected_languages, vec!["java".to_string()]);
+    assert!(result
+        .detected_build_files
+        .iter()
+        .any(|name| name == "pom.xml"));
+
+    let yaml = fs::read_to_string(dir.path().join("archmonitor.yaml")).unwrap();
+    let exclude = fs::read_to_string(dir.path().join("archmonitor.exclude")).unwrap();
+
+    assert!(yaml.contains("# Detected languages: java"));
+    assert!(yaml.contains("# Detected build files: pom.xml"));
+    assert!(yaml.contains("severity: warn"));
+    assert!(yaml.contains("max_package_width: 20"));
+    assert!(yaml.contains("max_package_depth: 8"));
+    assert!(yaml.contains("max_injected_dependencies: 8"));
+    assert!(yaml.contains("min: 1"));
+    assert!(yaml.contains("no_package_cycles: true"));
+
+    for rule in [
+        "min_interface_implementations",
+        "max_package_width",
+        "max_package_depth",
+        "max_injected_dependencies",
+        "package_dependency_direction",
+        "no_package_cycles",
+        "max_package_fan_out",
+        "no_internal_imports",
+        "no_nested_types",
+        "no_production_depends_on_test",
+        "forbidden_dependencies",
+        "max_types_per_package",
+    ] {
+        assert!(yaml.contains(rule), "missing rule {rule} in\n{yaml}");
+    }
+
+    assert!(yaml.contains("  max_package_width: 20"));
+    assert!(yaml.contains("  no_package_cycles: true"));
+    assert!(yaml.contains("  # no_internal_imports: true"));
+    assert!(yaml.contains("  # no_nested_types:"));
+    assert!(yaml.contains("  # max_package_fan_out: 12"));
+    assert!(yaml.contains("  # no_production_depends_on_test: true"));
+    assert!(yaml.contains("  # forbidden_dependencies:"));
+    assert!(yaml.contains("  # max_types_per_package: 20"));
+    assert!(yaml.contains("  # package_dependency_direction:"));
+    assert!(yaml.contains("  #   layers: []"));
+    assert!(!yaml.contains("\n  no_nested_types:"));
+    assert!(!yaml.contains("\noverrides:"));
+    assert!(exclude.contains("legacy"));
+
+    let loaded = load_config(dir.path(), None).expect("generated config loads");
+    assert_eq!(loaded.raw.severity, Some(archmonitor_core::Severity::Warn));
+    assert!(loaded.raw.rules.contains_key("max_package_width"));
+    assert!(loaded.raw.rules.contains_key("no_package_cycles"));
+    assert!(!loaded.raw.rules.contains_key("no_nested_types"));
+    assert!(!loaded
+        .raw
+        .rules
+        .contains_key("package_dependency_direction"));
+}
+
+#[test]
+fn init_polyglot_adds_commented_override_examples() {
+    let dir = TempDir::new().unwrap();
+    write(&dir.path().join("pom.xml"), "<project/>");
+    write(&dir.path().join("src/App.java"), "class App {}");
+    write(&dir.path().join("package.json"), "{}");
+    write(&dir.path().join("src/app.ts"), "export const n = 1;");
+
+    let result = init_in(&dir);
+    assert!(result.detected_languages.len() > 1);
+
+    let yaml = fs::read_to_string(dir.path().join("archmonitor.yaml")).unwrap();
+    assert!(yaml.contains("# Detected languages:"));
+    assert!(yaml.contains("java"));
+    assert!(yaml.contains("typescript"));
+    assert!(yaml.contains("# overrides:"));
+    assert!(yaml.contains("#   - languages: [java]"));
+    assert!(yaml.contains("#   - languages: [typescript]"));
+    assert!(yaml.contains("severity: warn"));
+}
+
+#[test]
+fn init_refuses_to_overwrite_existing_config() {
+    let dir = TempDir::new().unwrap();
+    write(&dir.path().join("archmonitor.yaml"), "version: 1\n");
+    let err = init_project(&InitOptions {
+        project_root: dir.path().to_path_buf(),
+        add_hooks: false,
+    })
+    .unwrap_err();
+    assert!(matches!(err, InitError::AlreadyInitialized(_)));
+}
+
+#[test]
+fn init_writes_cargo_gradle_and_cmake_hooks() {
+    let dir = TempDir::new().unwrap();
+    write(&dir.path().join("Cargo.toml"), "[package]\nname='demo'\n");
+    write(&dir.path().join("src/lib.rs"), "pub fn n() {}");
+    write(&dir.path().join("build.gradle"), "plugins { id 'java' }\n");
+    write(&dir.path().join("src/main/java/App.java"), "class App {}");
+    write(&dir.path().join("CMakeLists.txt"), "project(demo)\n");
+    write(&dir.path().join("native/lib.cpp"), "int n = 1;");
+
+    let result = init_project(&InitOptions {
+        project_root: dir.path().to_path_buf(),
+        add_hooks: true,
+    })
+    .expect("init");
+
+    assert!(!dir.path().join(".cargo/config.toml").exists());
+    assert!(dir.path().join("archmonitor.gradle").exists());
+    let gradle = fs::read_to_string(dir.path().join("build.gradle")).unwrap();
+    assert!(gradle.contains("apply from: \"archmonitor.gradle\""));
+    assert!(dir.path().join("cmake/ArchMonitor.cmake").exists());
+    assert!(dir.path().join("cmake/archmonitor_run.cmake").exists());
+    let cmake = fs::read_to_string(dir.path().join("CMakeLists.txt")).unwrap();
+    assert!(cmake.contains("archmonitor_check()"));
+    assert!(result
+        .written
+        .iter()
+        .any(|path| path.ends_with("archmonitor.gradle")));
+}
+
+#[test]
+fn init_skips_hooks_when_disabled() {
+    let dir = TempDir::new().unwrap();
+    write(&dir.path().join("build.gradle"), "plugins { id 'java' }\n");
+    write(&dir.path().join("src/main/java/App.java"), "class App {}");
+
+    init_in(&dir);
+    assert!(!dir.path().join("archmonitor.gradle").exists());
+}
+
+#[test]
+fn init_skips_gradle_hook_when_plugin_already_applied() {
+    let dir = TempDir::new().unwrap();
+    write(
+        &dir.path().join("build.gradle"),
+        "plugins { id 'dev.archmonitor' }\n",
+    );
+    write(&dir.path().join("src/main/java/App.java"), "class App {}");
+
+    init_project(&InitOptions {
+        project_root: dir.path().to_path_buf(),
+        add_hooks: true,
+    })
+    .expect("init");
+
+    assert!(!dir.path().join("archmonitor.gradle").exists());
+    let gradle = fs::read_to_string(dir.path().join("build.gradle")).unwrap();
+    assert!(!gradle.contains("apply from: \"archmonitor.gradle\""));
+}
+
+#[test]
+fn detect_languages_skips_dependency_trees() {
+    let dir = TempDir::new().unwrap();
+    write(
+        &dir.path().join("node_modules/pkg/index.js"),
+        "module.exports = 1;",
+    );
+    write(&dir.path().join("target/debug/build.rs"), "fn main() {}");
+    write(&dir.path().join("src/lib.rs"), "pub fn n() {}");
+    assert_eq!(detect_languages(dir.path()), vec!["rust".to_string()]);
+}

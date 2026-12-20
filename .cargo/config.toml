@@ -1,0 +1,4 @@
+# archMonitor self-check. Analysis stays in the CLI.
+# `cargo archmonitor` uses the `cargo-archmonitor` binary from the CLI crate.
+[alias]
+xtask = "run -p xtask --"

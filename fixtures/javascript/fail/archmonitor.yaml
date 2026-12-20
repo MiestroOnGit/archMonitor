@@ -1,0 +1,9 @@
+version: 1
+roots: [src]
+severity: error
+rules:
+  max_injected_dependencies:
+    max: 2
+    severity: error
+  max_package_width: 20
+  no_package_cycles: true

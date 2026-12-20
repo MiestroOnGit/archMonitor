@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plugin>
+  <name>archmonitor-maven-plugin</name>
+  <description>Thin Maven plugin that binds archmonitor check to the verify phase</description>
+  <groupId>dev.archmonitor</groupId>
+  <artifactId>archmonitor-maven-plugin</artifactId>
+  <version>0.1.0</version>
+  <goalPrefix>archmonitor</goalPrefix>
+  <isolatedRealm>false</isolatedRealm>
+  <inheritedByDefault>true</inheritedByDefault>
+  <mojos>
+    <mojo>
+      <goal>check</goal>
+      <description>Run archmonitor check</description>
+      <requiresDirectInvocation>false</requiresDirectInvocation>
+      <requiresProject>true</requiresProject>
+      <requiresReports>false</requiresReports>
+      <aggregator>false</aggregator>
+      <requiresOnline>false</requiresOnline>
+      <inheritedByDefault>true</inheritedByDefault>
+      <phase>verify</phase>
+      <implementation>dev.archmonitor.maven.CheckMojo</implementation>
+      <language>java</language>
+      <instantiationStrategy>per-lookup</instantiationStrategy>
+      <executionStrategy>once-per-session</executionStrategy>
+      <threadSafe>true</threadSafe>
+      <parameters>
+        <parameter>
+          <name>basedir</name>
+          <type>java.io.File</type>
+          <required>true</required>
+          <editable>false</editable>
+          <description>Project base directory</description>
+        </parameter>
+        <parameter>
+          <name>binary</name>
+          <type>java.lang.String</type>
+          <required>false</required>
+          <editable>true</editable>
+          <description>Native archmonitor binary path or command name</description>
+        </parameter>
+        <parameter>
+          <name>config</name>
+          <type>java.lang.String</type>
+          <required>false</required>
+          <editable>true</editable>
+          <description>Optional config path passed as --config</description>
+        </parameter>
+        <parameter>
+          <name>format</name>
+          <type>java.lang.String</type>
+          <required>false</required>
+          <editable>true</editable>
+          <description>Report format passed as --format</description>
+        </parameter>
+        <parameter>
+          <name>skip</name>
+          <type>boolean</type>
+          <required>false</required>
+          <editable>true</editable>
+          <description>Skip the architecture check</description>
+        </parameter>
+      </parameters>
+      <configuration>
+        <basedir implementation="java.io.File" default-value="${project.basedir}"/>
+        <binary implementation="java.lang.String">${archmonitor.binary}</binary>
+        <config implementation="java.lang.String">${archmonitor.config}</config>
+        <format implementation="java.lang.String" default-value="text">${archmonitor.format}</format>
+        <skip implementation="boolean" default-value="false">${archmonitor.skip}</skip>
+      </configuration>
+    </mojo>
+  </mojos>
+  <dependencies>
+    <dependency>
+      <groupId>org.apache.maven</groupId>
+      <artifactId>maven-plugin-api</artifactId>
+      <type>jar</type>
+      <version>3.9.9</version>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.maven.plugin-tools</groupId>
+      <artifactId>maven-plugin-annotations</artifactId>
+      <type>jar</type>
+      <version>3.15.1</version>
+    </dependency>
+  </dependencies>
+</plugin>

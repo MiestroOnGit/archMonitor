@@ -1,0 +1,11 @@
+[package]
+name = "archmonitor-plugin-api"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Language-neutral frontend contract and architecture facts for archMonitor"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }

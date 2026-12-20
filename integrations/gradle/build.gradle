@@ -1,0 +1,22 @@
+plugins {
+    id "java-gradle-plugin"
+}
+
+group = "dev.archmonitor"
+version = "0.1.0"
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+gradlePlugin {
+    plugins {
+        archmonitor {
+            id = "dev.archmonitor"
+            implementationClass = "dev.archmonitor.ArchMonitorPlugin"
+            displayName = "archMonitor"
+            description = "Runs archmonitor check as part of the Gradle verification lifecycle"
+        }
+    }
+}

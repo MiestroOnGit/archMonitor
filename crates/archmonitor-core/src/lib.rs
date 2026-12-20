@@ -1,0 +1,31 @@
+//! archMonitor core: discovery, config, policy, graph, rules, and reports.
+//!
+//! This crate depends on `archmonitor-plugin-api` only. Language frontends are
+//! injected by the CLI.
+
+mod config;
+mod discovery;
+mod encapsulation;
+mod facade;
+mod graph;
+mod init;
+mod init_hooks;
+mod policy;
+mod report;
+mod rules;
+
+pub use crate::config::BUILTIN_RULE_IDS;
+pub use config::{
+    load_config, ConfigError, ConfigFormat, EncapsulationConfig, LoadedConfig, OverrideConfig,
+    RawConfig, RuleValue, Severity,
+};
+pub use discovery::{discover_files, DiscoveryResult};
+pub use encapsulation::{classify_visibility, ResolvedEncapsulation, Visibility};
+pub use facade::{CheckFacade, CheckOptions, FacadeError};
+pub use graph::{merge_graph, ArchGraph, GraphPackage, GraphType, ResolvedEdge};
+pub use init::{detect_languages, init_project, InitError, InitOptions, InitResult};
+pub use policy::{resolve_policy, PolicyIndex, ResolvedPolicy, ResolvedRule, RuleParams};
+pub use report::{render_report, CheckReport, Finding, OutputFormat};
+pub use rules::{builtin_rules, Rule, RuleEngine};
+
+pub use archmonitor_plugin_api::{LanguageFrontend, LanguageId};

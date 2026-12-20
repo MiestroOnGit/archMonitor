@@ -1,0 +1,249 @@
+use crate::config::{ConfigError, LoadedConfig};
+use archmonitor_plugin_api::{slash_path, LanguageFrontend, LanguageId, SourceFile};
+use globset::{Glob, GlobSet, GlobSetBuilder};
+use std::fs;
+use std::path::{Path, PathBuf};
+use walkdir::WalkDir;
+
+#[derive(Clone, Debug, Default)]
+pub struct DiscoveryResult {
+    pub files: Vec<SourceFile>,
+    pub skipped: Vec<PathBuf>,
+}
+
+/// Walk roots, apply excludes, and assign each file to one language by extension.
+pub fn discover_files(
+    project_root: &Path,
+    config: &LoadedConfig,
+    frontends: &[&dyn LanguageFrontend],
+) -> Result<DiscoveryResult, ConfigError> {
+    let globs = compile_globs(config)?;
+    let roots = discovery_roots(project_root, config);
+
+    let mut candidates: Vec<(PathBuf, PathBuf, String)> = Vec::new();
+    let mut skipped = Vec::new();
+
+    for root in &roots {
+        if !root.exists() {
+            continue;
+        }
+        let walker = WalkDir::new(root).into_iter().filter_entry(|entry| {
+            if entry.depth() == 0 {
+                return true;
+            }
+            let rel = relative_to(project_root, entry.path());
+            if is_git_dir(entry.path()) {
+                return false;
+            }
+            if entry.file_type().is_dir() && path_excluded(&rel, &globs) {
+                return false;
+            }
+            true
+        });
+        for entry in walker {
+            let entry = match entry {
+                Ok(entry) => entry,
+                Err(_) => continue,
+            };
+            if !entry.file_type().is_file() {
+                continue;
+            }
+            let abs = entry.path().to_path_buf();
+            let rel = relative_to(project_root, &abs);
+            if path_excluded(&rel, &globs) {
+                skipped.push(rel);
+                continue;
+            }
+            let Some(ext) = extension_of(&abs) else {
+                continue;
+            };
+            candidates.push((abs, rel, ext));
+        }
+    }
+
+    let cpp_present = candidates.iter().any(|(_, _, ext)| is_cpp_source_ext(ext));
+    let mut files = Vec::new();
+    for (abs, rel, ext) in candidates {
+        let Some(language) = assign_language(&ext, cpp_present, frontends) else {
+            continue;
+        };
+        let bytes = fs::read(&abs).map_err(|source| ConfigError::Io {
+            path: abs.clone(),
+            source,
+        })?;
+        files.push(SourceFile {
+            path: abs,
+            relative_path: PathBuf::from(slash_path(&rel)),
+            language,
+            contents: String::from_utf8_lossy(&bytes).into_owned(),
+        });
+    }
+
+    files.sort_by(|a, b| a.relative_path.cmp(&b.relative_path));
+    skipped.sort();
+    skipped.dedup();
+    Ok(DiscoveryResult { files, skipped })
+}
+
+pub fn language_for_extension<'a>(
+    extension: &str,
+    frontends: &'a [&dyn LanguageFrontend],
+) -> Option<(LanguageId, &'a dyn LanguageFrontend)> {
+    let extension = extension.trim_start_matches('.');
+    if let Some(language) = language_id_for_extension(extension, false) {
+        if let Some(frontend) = frontends
+            .iter()
+            .copied()
+            .find(|frontend| frontend.id().as_str() == language)
+        {
+            return Some((LanguageId::new(language), frontend));
+        }
+    }
+    for frontend in frontends {
+        if frontend
+            .file_extensions()
+            .iter()
+            .any(|ext| ext.trim_start_matches('.') == extension)
+        {
+            return Some((frontend.id(), *frontend));
+        }
+    }
+    None
+}
+
+fn discovery_roots(project_root: &Path, config: &LoadedConfig) -> Vec<PathBuf> {
+    if config.raw.roots.is_empty() {
+        vec![project_root.to_path_buf()]
+    } else {
+        config
+            .raw
+            .roots
+            .iter()
+            .map(|root| {
+                let path = PathBuf::from(root);
+                if path.is_absolute() {
+                    path
+                } else {
+                    project_root.join(path)
+                }
+            })
+            .collect()
+    }
+}
+
+fn compile_globs(config: &LoadedConfig) -> Result<GlobSet, ConfigError> {
+    let mut builder = GlobSetBuilder::new();
+    for pattern in &config.exclude_patterns {
+        for expanded in expand_exclude_pattern(pattern) {
+            let glob = Glob::new(&expanded).map_err(|err| ConfigError::Parse {
+                path: config.path.clone(),
+                message: format!("invalid glob '{expanded}': {err}"),
+            })?;
+            builder.add(glob);
+        }
+    }
+    builder.build().map_err(|err| ConfigError::Parse {
+        path: config.path.clone(),
+        message: format!("invalid exclude globs: {err}"),
+    })
+}
+
+fn expand_exclude_pattern(pattern: &str) -> Vec<String> {
+    let normalized = pattern.replace('\\', "/");
+    let mut out = vec![normalized.clone()];
+    if let Some(stripped) = normalized.strip_suffix("/**") {
+        out.push(stripped.to_string());
+        out.push(format!("{stripped}/**"));
+    }
+    if !normalized.contains('*') && !normalized.contains('?') && !normalized.contains('[') {
+        out.push(format!("{normalized}/**"));
+        out.push(format!("**/{normalized}"));
+        out.push(format!("**/{normalized}/**"));
+    }
+    out
+}
+
+fn path_excluded(relative: &Path, globs: &GlobSet) -> bool {
+    let slash = slash_path(relative);
+    if slash.is_empty() {
+        return false;
+    }
+    if globs.is_match(&slash) {
+        return true;
+    }
+    let mut current = PathBuf::new();
+    for component in relative.components() {
+        current.push(component);
+        if globs.is_match(slash_path(&current)) {
+            return true;
+        }
+    }
+    false
+}
+
+fn relative_to(project_root: &Path, path: &Path) -> PathBuf {
+    path.strip_prefix(project_root)
+        .unwrap_or(path)
+        .to_path_buf()
+}
+
+fn is_git_dir(path: &Path) -> bool {
+    path.file_name().and_then(|name| name.to_str()) == Some(".git")
+}
+
+fn extension_of(path: &Path) -> Option<String> {
+    path.extension()
+        .and_then(|ext| ext.to_str())
+        .map(|ext| ext.to_ascii_lowercase())
+}
+
+fn is_cpp_source_ext(ext: &str) -> bool {
+    matches!(ext, "cc" | "cpp" | "cxx" | "hpp" | "hh" | "hxx")
+}
+
+fn language_id_for_extension(ext: &str, cpp_present: bool) -> Option<&'static str> {
+    Some(match ext {
+        "java" => "java",
+        "ts" | "tsx" => "typescript",
+        "js" | "jsx" | "mjs" | "cjs" => "javascript",
+        "py" => "python",
+        "c" => "c",
+        "cc" | "cpp" | "cxx" | "hpp" | "hh" | "hxx" => "cpp",
+        "rs" => "rust",
+        "stub" => "stub",
+        "h" => {
+            if cpp_present {
+                "cpp"
+            } else {
+                "c"
+            }
+        }
+        _ => return None,
+    })
+}
+
+fn assign_language(
+    ext: &str,
+    cpp_present: bool,
+    frontends: &[&dyn LanguageFrontend],
+) -> Option<LanguageId> {
+    if let Some(id) = language_id_for_extension(ext, cpp_present) {
+        if frontends
+            .iter()
+            .any(|frontend| frontend.id().as_str() == id)
+        {
+            return Some(LanguageId::new(id));
+        }
+        if ext == "h" {
+            let fallback = if id == "cpp" { "c" } else { "cpp" };
+            if frontends
+                .iter()
+                .any(|frontend| frontend.id().as_str() == fallback)
+            {
+                return Some(LanguageId::new(fallback));
+            }
+        }
+        return None;
+    }
+    language_for_extension(ext, frontends).map(|(id, _)| id)
+}

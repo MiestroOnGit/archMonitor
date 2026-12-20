@@ -1,0 +1,35 @@
+[package]
+name = "archmonitor-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "archMonitor command-line interface"
+default-run = "archmonitor"
+
+[[bin]]
+name = "archmonitor"
+path = "src/main.rs"
+
+[[bin]]
+name = "cargo-archmonitor"
+path = "src/bin/cargo-archmonitor.rs"
+
+[dependencies]
+archmonitor-core = { workspace = true }
+archmonitor-plugin-api = { workspace = true }
+lang-c = { workspace = true }
+lang-cpp = { workspace = true }
+lang-java = { workspace = true }
+lang-javascript = { workspace = true }
+lang-python = { workspace = true }
+lang-rust = { workspace = true }
+lang-stub = { workspace = true }
+lang-typescript = { workspace = true }
+anyhow = { workspace = true }
+clap = { workspace = true }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+assert_cmd = "2"
+predicates = "3"
+tempfile = "3"

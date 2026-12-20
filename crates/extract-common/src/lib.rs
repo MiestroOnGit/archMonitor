@@ -1,0 +1,12 @@
+//! Shared tree-sitter helpers and the frontend template-method pipeline.
+
+mod pipeline;
+mod ts;
+
+pub use pipeline::{run_frontend_pipeline, FrontendHooks};
+pub use ts::{
+    collect_error_diagnostics, has_error_nodes, language_from_fn, node_text, parse_source, walk_named,
+    ParseFailure,
+};
+
+pub use tree_sitter::{Language, Node, Parser, Tree};

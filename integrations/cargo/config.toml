@@ -1,0 +1,6 @@
+# Cargo aliases can only expand to other Cargo commands.
+# After installing the CLI, run:
+#   cargo archmonitor
+#   archmonitor check
+#
+# A workspace can also add an xtask launcher that execs `archmonitor check`.

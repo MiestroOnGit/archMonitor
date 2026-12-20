@@ -1,0 +1,195 @@
+use assert_cmd::cargo::cargo_bin_cmd;
+use std::fs;
+use std::os::unix::fs::PermissionsExt;
+use std::path::Path;
+use tempfile::TempDir;
+
+fn bin() -> assert_cmd::Command {
+    cargo_bin_cmd!("archmonitor")
+}
+
+fn write(path: &Path, contents: &str) {
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).unwrap();
+    }
+    fs::write(path, contents).unwrap();
+}
+
+#[test]
+fn help_lists_commands() {
+    bin()
+        .arg("--help")
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("init"))
+        .stdout(predicates::str::contains("check"))
+        .stdout(predicates::str::contains("graph"))
+        .stdout(predicates::str::contains("rules"))
+        .stdout(predicates::str::contains("languages"));
+}
+
+#[test]
+fn languages_lists_builtin_frontends() {
+    bin()
+        .arg("languages")
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("java"))
+        .stdout(predicates::str::contains("typescript"))
+        .stdout(predicates::str::contains("javascript"))
+        .stdout(predicates::str::contains("python"))
+        .stdout(predicates::str::contains("cpp"))
+        .stdout(predicates::str::contains("rust"))
+        .stdout(predicates::str::contains("stub"));
+}
+
+#[test]
+fn rules_lists_every_builtin_rule() {
+    let assert = bin().arg("rules").assert().success();
+    let stdout = String::from_utf8_lossy(&assert.get_output().stdout);
+    for rule in [
+        "min_interface_implementations",
+        "max_package_width",
+        "max_package_depth",
+        "max_injected_dependencies",
+        "package_dependency_direction",
+        "no_package_cycles",
+        "max_package_fan_out",
+        "no_internal_imports",
+        "no_nested_types",
+        "no_production_depends_on_test",
+        "forbidden_dependencies",
+        "max_types_per_package",
+    ] {
+        assert!(stdout.contains(rule), "missing {rule} in {stdout}");
+    }
+}
+
+#[test]
+fn init_writes_config_and_exclude() {
+    let dir = TempDir::new().unwrap();
+    write(&dir.path().join("pom.xml"), "<project/>");
+    write(&dir.path().join("src/main/java/App.java"), "class App {}");
+
+    bin()
+        .current_dir(dir.path())
+        .arg("init")
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("java"));
+
+    let yaml = fs::read_to_string(dir.path().join("archmonitor.yaml")).unwrap();
+    assert!(yaml.contains("severity: warn"));
+    assert!(yaml.contains("  # no_nested_types:"));
+    assert!(dir.path().join("archmonitor.exclude").exists());
+}
+
+#[test]
+fn init_writes_gradle_hook_and_no_hooks_skips_it() {
+    let with_hooks = TempDir::new().unwrap();
+    write(
+        &with_hooks.path().join("build.gradle"),
+        "plugins { id 'java' }\n",
+    );
+    write(
+        &with_hooks.path().join("src/main/java/App.java"),
+        "class App {}",
+    );
+
+    bin()
+        .current_dir(with_hooks.path())
+        .arg("init")
+        .assert()
+        .success();
+    assert!(with_hooks.path().join("archmonitor.gradle").exists());
+
+    let without_hooks = TempDir::new().unwrap();
+    write(
+        &without_hooks.path().join("build.gradle"),
+        "plugins { id 'java' }\n",
+    );
+    write(
+        &without_hooks.path().join("src/main/java/App.java"),
+        "class App {}",
+    );
+
+    bin()
+        .current_dir(without_hooks.path())
+        .args(["init", "--no-hooks"])
+        .assert()
+        .success();
+    assert!(!without_hooks.path().join("archmonitor.gradle").exists());
+}
+
+#[test]
+fn cargo_archmonitor_runs_check() {
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/rust/pass");
+    cargo_bin_cmd!("cargo-archmonitor")
+        .current_dir(fixture)
+        .arg("archmonitor")
+        .assert()
+        .success();
+}
+
+#[test]
+fn check_without_config_exits_2() {
+    let dir = TempDir::new().unwrap();
+    bin().current_dir(dir.path()).arg("check").assert().code(2);
+}
+
+#[test]
+fn check_after_init_does_not_require_language_extractors() {
+    let dir = TempDir::new().unwrap();
+    write(&dir.path().join("src/lib.rs"), "pub fn n() {}");
+    write(
+        &dir.path().join("Cargo.toml"),
+        "[package]\nname='demo'\nversion='0.1.0'\n",
+    );
+
+    bin().current_dir(dir.path()).arg("init").assert().success();
+
+    let output = bin()
+        .current_dir(dir.path())
+        .args(["check", "--format", "json"])
+        .output()
+        .unwrap();
+    let code = output.status.code().unwrap_or(2);
+    assert_eq!(
+        code,
+        0,
+        "check failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let value: serde_json::Value = serde_json::from_str(&stdout).expect("json report");
+    assert!(value.get("findings").is_some());
+}
+
+#[test]
+fn languages_loads_external_plugin_from_path() {
+    let dir = TempDir::new().unwrap();
+    let plugin = dir.path().join("archmonitor-plugin-demo");
+    write(
+        &plugin,
+        r#"#!/bin/sh
+cat >/dev/null
+printf '%s\n' '{"protocol_version":1,"file_extensions":["demo"],"facts":{"language":"demo","packages":[],"types":[],"edges":[],"implementations":[],"injections":[],"unresolved":[],"diagnostics":[]}}'
+"#,
+    );
+    let mut permissions = fs::metadata(&plugin).unwrap().permissions();
+    permissions.set_mode(0o755);
+    fs::set_permissions(&plugin, permissions).unwrap();
+
+    let path = format!(
+        "{}:{}",
+        dir.path().display(),
+        std::env::var("PATH").unwrap_or_default()
+    );
+
+    bin()
+        .env("PATH", path)
+        .arg("languages")
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("demo"));
+}

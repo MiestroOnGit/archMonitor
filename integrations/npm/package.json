@@ -1,0 +1,20 @@
+{
+  "name": "archmonitor",
+  "version": "0.1.0",
+  "description": "Thin npm/bun wrapper that execs the native archmonitor CLI",
+  "license": "MIT",
+  "private": true,
+  "bin": {
+    "archmonitor": "bin/archmonitor.js"
+  },
+  "files": [
+    "bin",
+    "lib"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  }
+}

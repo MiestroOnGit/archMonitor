@@ -1,0 +1,22 @@
+[package]
+name = "archmonitor-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Discovery, config, graph, policy, rules, and reports for archMonitor"
+
+[dependencies]
+archmonitor-plugin-api = { workspace = true }
+anyhow = { workspace = true }
+globset = { workspace = true }
+ignore = { workspace = true }
+regex = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+serde_yaml_ng = { workspace = true }
+thiserror = { workspace = true }
+toml = { workspace = true }
+walkdir = { workspace = true }
+
+[dev-dependencies]
+tempfile = "3"

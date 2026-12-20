@@ -1,0 +1,7 @@
+version: 1
+roots: [src, include]
+severity: warn
+rules:
+  max_package_width: 20
+  max_package_depth: 8
+  no_package_cycles: true

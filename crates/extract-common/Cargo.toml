@@ -1,0 +1,11 @@
+[package]
+name = "extract-common"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Shared tree-sitter helpers and frontend pipeline for archMonitor language plugins"
+
+[dependencies]
+archmonitor-plugin-api = { workspace = true }
+tree-sitter = { workspace = true }
+thiserror = { workspace = true }

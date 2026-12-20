@@ -1,0 +1,12 @@
+[
+  {
+    "directory": ".",
+    "file": "src/app/service.cpp",
+    "arguments": ["c++", "-Iinclude", "-c", "src/app/service.cpp"]
+  },
+  {
+    "directory": ".",
+    "file": "src/app/memory.cpp",
+    "command": "c++ -Iinclude -c src/app/memory.cpp"
+  }
+]

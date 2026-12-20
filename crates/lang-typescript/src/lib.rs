@@ -1,0 +1,95 @@
+//! TypeScript/TSX language frontend for archMonitor.
+//!
+//! Packages are directories. Interfaces and abstract classes are contracts.
+//! Imports resolve through relative paths, `tsconfig`/`jsconfig` aliases, and
+//! `baseUrl`. Unresolved specifiers stay unresolved and are never guessed into
+//! project edges.
+
+mod extract;
+mod paths;
+mod resolve;
+
+use crate::extract::{collect_file, collect_packages, PendingFacts};
+use crate::resolve::resolve_pending;
+use archmonitor_plugin_api::{
+    ExtractContext, FrontendError, LanguageFacts, LanguageFrontend, LanguageId, SourceFile,
+};
+use extract_common::{run_frontend_pipeline, FrontendHooks};
+use std::cell::RefCell;
+use tree_sitter::{Language, Tree};
+
+pub struct TypeScriptFrontend;
+
+impl LanguageFrontend for TypeScriptFrontend {
+    fn id(&self) -> LanguageId {
+        LanguageId::typescript()
+    }
+
+    fn file_extensions(&self) -> &[&str] {
+        &["ts", "tsx"]
+    }
+
+    fn extract(
+        &self,
+        cx: &ExtractContext,
+        files: &[SourceFile],
+    ) -> Result<LanguageFacts, FrontendError> {
+        let hooks = TypeScriptHooks {
+            pending: RefCell::new(PendingFacts {
+                packages: collect_packages(files, &LanguageId::typescript()),
+                ..PendingFacts::default()
+            }),
+        };
+        run_frontend_pipeline(&hooks, cx, files)
+    }
+}
+
+struct TypeScriptHooks {
+    pending: RefCell<PendingFacts>,
+}
+
+impl FrontendHooks for TypeScriptHooks {
+    fn language_id(&self) -> LanguageId {
+        LanguageId::typescript()
+    }
+
+    fn language_for_file(&self, file: &SourceFile) -> Language {
+        let extension = file
+            .relative_path
+            .extension()
+            .and_then(|ext| ext.to_str())
+            .unwrap_or("ts");
+        if extension == "tsx" {
+            tree_sitter_typescript::LANGUAGE_TSX.into()
+        } else {
+            tree_sitter_typescript::LANGUAGE_TYPESCRIPT.into()
+        }
+    }
+
+    fn collect_file(
+        &self,
+        _cx: &ExtractContext,
+        file: &SourceFile,
+        tree: &Tree,
+        _facts: &mut LanguageFacts,
+    ) -> Result<(), FrontendError> {
+        collect_file(
+            file,
+            tree,
+            &LanguageId::typescript(),
+            &mut self.pending.borrow_mut(),
+        );
+        Ok(())
+    }
+
+    fn resolve(
+        &self,
+        cx: &ExtractContext,
+        _files: &[SourceFile],
+        facts: &mut LanguageFacts,
+    ) -> Result<(), FrontendError> {
+        let pending = self.pending.replace(PendingFacts::default());
+        resolve_pending(cx, &LanguageId::typescript(), pending, facts);
+        Ok(())
+    }
+}

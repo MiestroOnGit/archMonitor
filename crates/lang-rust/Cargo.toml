@@ -1,0 +1,13 @@
+[package]
+name = "lang-rust"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+archmonitor-plugin-api = { workspace = true }
+extract-common = { workspace = true }
+serde = { workspace = true }
+toml = { workspace = true }
+tree-sitter = { workspace = true }
+tree-sitter-rust = { workspace = true }

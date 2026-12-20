@@ -1,0 +1,16 @@
+# Polyglot fixture: Java max_package_width 8 should fail,
+# TypeScript max_package_width 15 should pass.
+version: 1
+roots: ["."]
+severity: error
+exclude:
+  - "**/node_modules/**"
+  - "**/target/**"
+  - "**/build/**"
+  - "**/dist/**"
+rules:
+  max_package_width: 8
+overrides:
+  - languages: [typescript]
+    rules:
+      max_package_width: 15

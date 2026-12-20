@@ -1,0 +1,22 @@
+# Self-check configuration for archMonitor's own Rust sources.
+version: 1
+roots: [crates]
+severity: warn
+exclude:
+  - "**/target/**"
+  - "**/node_modules/**"
+  - "**/build/**"
+  - "**/dist/**"
+exclude_from: archmonitor.exclude
+rules:
+  min_interface_implementations:
+    min: 1
+  max_package_width: 20
+  max_package_depth: 8
+  max_injected_dependencies: 8
+  no_package_cycles: true
+  # no_internal_imports: true
+  # no_nested_types: true
+  # max_package_fan_out: 12
+  # package_dependency_direction:
+  #   layers: []

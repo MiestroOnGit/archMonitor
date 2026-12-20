@@ -1,0 +1,38 @@
+# archMonitor
+
+Architecture fitness checker. It reads source, builds a language-neutral graph of packages, types, implementations, injections, and dependencies, then reports configured architecture rules.
+
+One repository uses one config file. Build tools only invoke `archmonitor check`.
+
+## Install
+
+v1 is installed from this repository:
+
+```bash
+cargo build --release
+export PATH="$PWD/target/release:$PATH"
+```
+
+The release directory contains `archmonitor` and `cargo-archmonitor`.
+
+## First run
+
+```bash
+archmonitor init
+archmonitor check
+```
+
+`init` writes Gradle and CMake hooks when those build files are at the project root. Cargo projects run `cargo archmonitor` after the CLI is installed. This repository also supports `cargo archmonitor` and `cargo xtask` for the self-check.
+
+Exit `0` means the check completed without error-severity findings. Exit `1` means architecture violations. Exit `2` means a config or tool error.
+
+## Docs
+
+- [Getting started](docs/getting-started.md)
+- [Configuration](docs/configuration.md)
+- [Rules](docs/rules.md)
+- [Languages](docs/languages.md)
+- [Plugin guide](docs/plugin-guide.md)
+- [Integrations](docs/integrations/README.md)
+
+The v1 design notes remain in [PLAN.md](PLAN.md).

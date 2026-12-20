@@ -1,0 +1,100 @@
+//! Rust language frontend for archMonitor.
+//!
+//! Packages are modules. Crate roots come from `Cargo.toml`. Traits are contracts,
+//! `impl Trait for Type` is an implementation, and injection is `new`/`from_*`
+//! constructor parameters only.
+
+mod cargo;
+mod collect;
+mod modules;
+mod paths;
+mod resolve;
+
+use crate::cargo::discover_crates;
+use crate::collect::{collect_file, Collected};
+use crate::modules::{build_module_index, normalize_rel, ModuleIndex};
+use crate::resolve::resolve_facts;
+use archmonitor_plugin_api::{
+    ExtractContext, FrontendError, LanguageFacts, LanguageFrontend, LanguageId, SourceFile,
+};
+use extract_common::{run_frontend_pipeline, FrontendHooks};
+use std::cell::RefCell;
+use tree_sitter::{Language, Tree};
+
+pub struct RustFrontend;
+
+impl LanguageFrontend for RustFrontend {
+    fn id(&self) -> LanguageId {
+        LanguageId::rust()
+    }
+
+    fn file_extensions(&self) -> &[&str] {
+        &["rs"]
+    }
+
+    fn extract(
+        &self,
+        cx: &ExtractContext,
+        files: &[SourceFile],
+    ) -> Result<LanguageFacts, FrontendError> {
+        let normalized: Vec<SourceFile> = files
+            .iter()
+            .map(|file| {
+                let mut file = file.clone();
+                file.relative_path = normalize_rel(&file.relative_path);
+                file
+            })
+            .collect();
+        let rust_paths: Vec<_> = normalized
+            .iter()
+            .map(|file| file.relative_path.clone())
+            .collect();
+        let crates = discover_crates(&cx.project_root, &rust_paths);
+        let index = build_module_index(&crates, &normalized);
+        let hooks = RustHooks {
+            index: RefCell::new(index),
+            collected: RefCell::new(Collected::default()),
+        };
+        let mut facts = run_frontend_pipeline(&hooks, cx, &normalized)?;
+        let index = hooks.index.into_inner();
+        let collected = hooks.collected.into_inner();
+        resolve_facts(&index, &collected, &mut facts);
+        Ok(facts)
+    }
+}
+
+struct RustHooks {
+    index: RefCell<ModuleIndex>,
+    collected: RefCell<Collected>,
+}
+
+impl FrontendHooks for RustHooks {
+    fn language_id(&self) -> LanguageId {
+        LanguageId::rust()
+    }
+
+    fn language_for_file(&self, _file: &SourceFile) -> Language {
+        tree_sitter_rust::LANGUAGE.into()
+    }
+
+    fn collect_file(
+        &self,
+        _cx: &ExtractContext,
+        file: &SourceFile,
+        tree: &Tree,
+        _facts: &mut LanguageFacts,
+    ) -> Result<(), FrontendError> {
+        let mut collected = self.collected.borrow_mut();
+        collect_file(&self.index.borrow(), file, tree, &mut collected);
+        Ok(())
+    }
+
+    fn resolve(
+        &self,
+        _cx: &ExtractContext,
+        _files: &[SourceFile],
+        _facts: &mut LanguageFacts,
+    ) -> Result<(), FrontendError> {
+        Ok(())
+    }
+}

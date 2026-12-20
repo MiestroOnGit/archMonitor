@@ -1,0 +1,6 @@
+version: 1
+roots: [src]
+severity: error
+rules:
+  max_package_width: 2
+  max_package_depth: 8

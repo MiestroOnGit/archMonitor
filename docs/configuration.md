@@ -1,0 +1,180 @@
+# Configuration
+
+archMonitor reads one declarative config file per repository. YAML is the primary format (`archmonitor.yaml` or `archmonitor.yml`). TOML is also accepted (`archmonitor.toml`).
+
+Rules are data. Built-in checks do not require rule code.
+
+## Discovery
+
+`archmonitor check` looks for config in the project root unless `--config` is set:
+
+1. `archmonitor.yaml`
+2. `archmonitor.yml`
+3. `archmonitor.toml`
+
+## Top-level fields
+
+```yaml
+version: 1
+roots: [src]
+severity: warn
+exclude: ["**/node_modules/**", "**/target/**", "**/build/**", "**/dist/**"]
+exclude_from: archmonitor.exclude
+rules:
+  min_interface_implementations:
+    min: 1
+  max_package_width: 20
+  max_package_depth: 8
+  max_injected_dependencies: 8
+  no_package_cycles: true
+  # no_internal_imports: true
+  # no_nested_types: true
+  # max_package_fan_out: 12
+  # package_dependency_direction:
+  #   layers: []
+```
+
+| Field | Role |
+| --- | --- |
+| `version` | Config schema version. v1 uses `1`. |
+| `roots` | Source roots to walk. Empty means the project root. |
+| `severity` | Default severity inherited by rules: `error`, `warn`, or `off`. Default is `warn`. |
+| `exclude` | Glob list skipped by discovery and package metrics. |
+| `exclude_from` | Newline-delimited exclude file for long legacy path lists. |
+| `rules` | Default policy for every language and path. |
+| `overrides` | Language and/or path replacements for selected rules and encapsulation. |
+| `encapsulation` | Public entry points and internal names used by `no_internal_imports`. |
+
+`init` writes every built-in rule. Enabled rules are uncommented. Rules that start off stay commented with their defaults.
+
+Loose defaults written by `init`:
+
+- `max_package_width`: 20
+- `max_package_depth`: 8
+- `max_injected_dependencies`: 8
+- `min_interface_implementations`: 1
+- top-level `severity`: `warn`
+- `no_package_cycles`: on
+- `no_nested_types`: off
+
+## Rule values
+
+A rule entry may be a boolean, a number, or a table:
+
+```yaml
+rules:
+  no_package_cycles: true
+  max_package_width: 20
+  max_injected_dependencies:
+    max: 8
+    severity: error
+    exclude: ["**/generated/**"]
+```
+
+Table fields:
+
+| Field | Role |
+| --- | --- |
+| `enabled` | Turn the rule on or off. |
+| `severity` | `error`, `warn`, or `off`. Omitted severity inherits the top-level value. |
+| `exclude` | Path globs skipped by this rule. |
+| `min` / `max` | Numeric thresholds. |
+| `allow_static_nested` | Used by `no_nested_types`. |
+| `layers` | Ordered layers for `package_dependency_direction`. |
+| `may_depend_on` | Explicit allowed edges for `package_dependency_direction`. |
+| `forbidden` | `{from, to}` pairs for `forbidden_dependencies`. |
+
+## Overrides
+
+Top-level `rules` are the default policy. `overrides` replace selected values for matching languages and/or paths.
+
+```yaml
+rules:
+  max_package_width: 8
+  max_types_per_package: 12
+overrides:
+  - languages: [typescript]
+    rules:
+      max_package_width: 15
+      max_types_per_package: 15
+  - languages: [java]
+    paths: ["backend/**"]
+    rules:
+      max_package_width: 8
+  - paths: ["frontend/src/legacy/**"]
+    rules:
+      max_package_width: 20
+      severity: warn
+```
+
+Resolution for each package or type:
+
+1. Start with top-level `rules`.
+2. Apply matching overrides from least specific to most specific: language, then path, then language + path.
+3. Within the same specificity, later overrides win.
+4. Unmentioned keys inherit the current resolved value.
+
+Packages are language-scoped. A Java package uses the Java-resolved limits. A TypeScript directory uses the TypeScript-resolved limits. Type-level rules such as `max_injected_dependencies` resolve against the type’s language and file path.
+
+Overrides may also replace `encapsulation.internal_names` and `encapsulation.public_entries`.
+
+`init` writes only top-level defaults. It adds commented override examples when it detects more than one language.
+
+## Encapsulation
+
+Frontends emit paths and module names. Core classifies a unit as public or internal from `encapsulation` config.
+
+Defaults:
+
+- TypeScript/JavaScript public entries: `index.ts`, `index.js`, `index.tsx`
+- Python public entries: `__init__.py`
+- Java public entries: types in the package root
+- C/C++ public entries: headers in `include/` or the package root
+- Rust public entries: `lib.rs`, `mod.rs`, and `main.rs`
+- Internal directory/file names: `internal`, `impl`
+
+```yaml
+encapsulation:
+  internal_names: [internal, impl]
+  public_entries:
+    typescript: [index.ts, index.tsx, api.ts]
+    rust: [lib.rs, mod.rs]
+overrides:
+  - languages: [java]
+    encapsulation:
+      internal_names: [internal, spi, hidden]
+  - paths: ["frontend/**"]
+    encapsulation:
+      public_entries:
+        typescript: [index.ts, public.ts]
+```
+
+A name matches a path segment or a file stem. `internal_names: [detail]` matches `detail/` and `detail.rs`. It does not match `OrderDetail` as a type-name substring.
+
+A package with no declared or default entry point is treated as fully public.
+
+## Legacy exclusions
+
+```yaml
+exclude: ["**/node_modules/**", "**/generated/**"]
+exclude_from: archmonitor.exclude
+```
+
+`archmonitor.exclude` is a newline-delimited list. Each line is a glob or a concrete path. Blank lines and `#` comments are ignored.
+
+A finding in an excluded file is omitted. Package metrics ignore excluded files.
+
+## TOML
+
+The same keys are accepted in TOML:
+
+```toml
+version = 1
+roots = ["src"]
+severity = "warn"
+exclude = ["**/target/**"]
+
+[rules]
+max_package_width = 20
+no_package_cycles = true
+```

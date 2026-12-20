@@ -1,0 +1,22 @@
+//! Language-neutral frontend contract for archMonitor.
+//!
+//! Frontends extract and resolve language facts. Core never sees a language AST.
+//! External plugins speak the same [`LanguageFacts`] JSON protocol.
+
+mod context;
+mod facts;
+mod frontend;
+mod ids;
+mod protocol;
+
+pub use context::{slash_path, ExtractContext, SourceFile};
+pub use facts::{
+    EdgeFact, ImplementationFact, InjectionFact, InjectionSite, LanguageFacts, PackageFact,
+    ParseDiagnostic, TypeFact, TypeKind, UnresolvedDependency,
+};
+pub use frontend::{FrontendError, LanguageFrontend};
+pub use ids::{LanguageId, PackageId, TypeId};
+pub use protocol::{PluginRequest, PluginResponse, PROTOCOL_VERSION};
+
+/// Crate-level result type used by frontends.
+pub type Result<T> = std::result::Result<T, FrontendError>;

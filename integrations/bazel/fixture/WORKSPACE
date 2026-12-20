@@ -1,0 +1,1 @@
+workspace(name = "archmonitor_bazel_fixture")

@@ -1,0 +1,12 @@
+[
+  {
+    "directory": ".",
+    "file": "src/app/math.c",
+    "arguments": ["cc", "-Iinclude", "-c", "src/app/math.c"]
+  },
+  {
+    "directory": ".",
+    "file": "src/main.c",
+    "command": "cc -Iinclude -c src/main.c"
+  }
+]

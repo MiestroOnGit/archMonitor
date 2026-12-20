@@ -1,0 +1,13 @@
+# Example Make targets that invoke the native CLI.
+# Copy into a project Makefile. Analysis stays in archmonitor.
+
+ARCHMONITOR ?= archmonitor
+ARCHMONITOR_FORMAT ?= text
+
+.PHONY: archmonitor check-architecture
+archmonitor check-architecture:
+	$(ARCHMONITOR) check --format $(ARCHMONITOR_FORMAT)
+
+# Optional: fail the default build when architecture rules fail.
+# .PHONY: all
+# all: check-architecture

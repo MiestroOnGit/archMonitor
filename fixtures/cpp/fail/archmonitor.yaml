@@ -1,0 +1,10 @@
+version: 1
+roots: [src]
+severity: error
+rules:
+  min_interface_implementations:
+    min: 1
+    severity: error
+  max_injected_dependencies: 3
+  no_nested_types: true
+  no_package_cycles: true

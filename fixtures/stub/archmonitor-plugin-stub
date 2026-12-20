@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""Teaching external plugin for the stub language.
+
+Reads PluginRequest JSON on stdin and writes PluginResponse JSON on stdout.
+Directories become packages. This process does not evaluate architecture rules.
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+PROTOCOL_VERSION = 1
+
+
+def package_name(relative_path: str) -> str:
+    parent = Path(relative_path).parent.as_posix()
+    return "." if parent in ("", ".") else parent
+
+
+def extract(request: dict) -> dict:
+    packages: dict[str, dict] = {}
+    for source in request.get("files", []):
+        relative = source.get("relative_path") or source.get("relativePath") or ""
+        name = package_name(relative)
+        package_id = f"stub:{name}"
+        package = packages.setdefault(
+            name,
+            {
+                "id": package_id,
+                "name": name,
+                "language": "stub",
+                "path": name,
+                "parent": None,
+                "files": [],
+            },
+        )
+        package["files"].append(relative)
+    return {
+        "language": "stub",
+        "packages": list(packages.values()),
+        "types": [],
+        "edges": [],
+        "implementations": [],
+        "injections": [],
+        "unresolved": [],
+        "diagnostics": [],
+    }
+
+
+def main() -> int:
+    request = json.load(sys.stdin)
+    version = request.get("protocol_version", PROTOCOL_VERSION)
+    if version != PROTOCOL_VERSION:
+        json.dump(
+            {"protocol_version": PROTOCOL_VERSION, "error": f"unsupported protocol {version}"},
+            sys.stdout,
+        )
+        return 2
+    response = {
+        "protocol_version": PROTOCOL_VERSION,
+        "facts": extract(request),
+    }
+    json.dump(response, sys.stdout)
+    sys.stdout.write("\n")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

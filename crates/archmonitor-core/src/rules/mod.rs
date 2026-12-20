@@ -1,0 +1,65 @@
+use crate::config::Severity;
+use crate::graph::ArchGraph;
+use crate::policy::PolicyIndex;
+use crate::report::Finding;
+
+mod forbidden_dependencies;
+mod max_injected_dependencies;
+mod max_package_depth;
+mod max_package_fan_out;
+mod max_package_width;
+mod max_types_per_package;
+mod min_interface_implementations;
+mod no_internal_imports;
+mod no_nested_types;
+mod no_package_cycles;
+mod no_production_depends_on_test;
+mod package_dependency_direction;
+mod support;
+
+/// Rule strategy. Core iterates rules and never switches on rule id in the pipeline.
+/// Rules may read the merged graph, resolved policy, and source locations.
+/// Rules may not read YAML, CLI flags, or a language AST.
+pub trait Rule: Send + Sync {
+    fn id(&self) -> &'static str;
+    fn evaluate(&self, graph: &ArchGraph, policies: &PolicyIndex) -> Vec<Finding>;
+}
+
+pub struct RuleEngine {
+    rules: Vec<Box<dyn Rule>>,
+}
+
+impl RuleEngine {
+    pub fn new(rules: Vec<Box<dyn Rule>>) -> Self {
+        Self { rules }
+    }
+
+    pub fn evaluate(&self, graph: &ArchGraph, policies: &PolicyIndex) -> Vec<Finding> {
+        let mut findings = Vec::new();
+        for rule in &self.rules {
+            findings.extend(rule.evaluate(graph, policies));
+        }
+        findings
+            .into_iter()
+            .filter(|finding| finding.severity != Severity::Off)
+            .collect()
+    }
+}
+
+/// Built-in rules. The rules agent fills this list.
+pub fn builtin_rules() -> Vec<Box<dyn Rule>> {
+    vec![
+        Box::new(min_interface_implementations::MinInterfaceImplementations),
+        Box::new(max_package_width::MaxPackageWidth),
+        Box::new(max_package_depth::MaxPackageDepth),
+        Box::new(max_injected_dependencies::MaxInjectedDependencies),
+        Box::new(package_dependency_direction::PackageDependencyDirection),
+        Box::new(no_package_cycles::NoPackageCycles),
+        Box::new(max_package_fan_out::MaxPackageFanOut),
+        Box::new(no_internal_imports::NoInternalImports),
+        Box::new(no_nested_types::NoNestedTypes),
+        Box::new(no_production_depends_on_test::NoProductionDependsOnTest),
+        Box::new(forbidden_dependencies::ForbiddenDependencies),
+        Box::new(max_types_per_package::MaxTypesPerPackage),
+    ]
+}

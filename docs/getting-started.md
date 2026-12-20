@@ -1,0 +1,67 @@
+# Getting started
+
+archMonitor is an architecture fitness checker. It reads source, builds a language-neutral graph of packages, types, implementations, injections, and dependencies, then reports configured architecture rule results.
+
+One repository uses one config file. Build tools only invoke the CLI.
+
+## Install locally
+
+v1 is installed from this repository. Packages are not published to npm, Maven Central, or Bazel Central.
+
+```bash
+cargo build --release
+export PATH="$PWD/target/release:$PATH"
+archmonitor --help
+```
+
+The release directory contains `archmonitor` and `cargo-archmonitor`. Keep `archmonitor` on `PATH` for Gradle, Maven, npm/bun, Bazel, CMake, Cargo, and shell hooks. Adapters also accept `ARCHMONITOR_BIN` or a configured binary path.
+
+## First run
+
+From the project you want to check:
+
+```bash
+archmonitor init
+archmonitor check
+```
+
+`init` detects languages and build files, writes a commented `archmonitor.yaml`, and writes matching Gradle and CMake hooks when those root build files are present. Cargo projects run `cargo archmonitor` or `archmonitor check` after the CLI is installed. Pass `--no-hooks` to write only the config and exclude files. `check` loads config, discovers source, runs the language frontends, evaluates rules, and prints a report.
+
+Config discovery order:
+
+1. `archmonitor.yaml`
+2. `archmonitor.yml`
+3. `archmonitor.toml`
+
+If both YAML and TOML exist, YAML wins and the run reports the ignored TOML file.
+
+## Useful commands
+
+```bash
+archmonitor check --format text
+archmonitor check --format json
+archmonitor check --format sarif
+archmonitor check --config path/to/archmonitor.yaml
+archmonitor graph --format json
+archmonitor graph --format dot
+archmonitor rules
+archmonitor languages
+```
+
+## Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| `0` | Check completed with no error-severity findings |
+| `1` | One or more findings at `severity: error` |
+| `2` | Config or tool error, including a missing binary in adapters |
+
+The default top-level severity is `warn`. Warnings appear in the report and leave the exit code at `0` unless a rule or override sets `severity: error`.
+
+## Next steps
+
+- [Configuration](configuration.md)
+- [Rules](rules.md)
+- [Languages and source-level limits](languages.md)
+- [Plugin guide](plugin-guide.md)
+- [Integrations](integrations/README.md)

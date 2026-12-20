@@ -1,0 +1,7 @@
+load("//:archmonitor.bzl", "archmonitor_test")
+
+archmonitor_test(
+    name = "architecture",
+    srcs = glob(["src/**/*.java"]),
+    config = "archmonitor.yaml",
+)
