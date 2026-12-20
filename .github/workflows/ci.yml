@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    name: Test and build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install adapter toolchains
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake gcc g++ default-jdk gradle
+
+      - name: Run tests
+        run: cargo test --workspace --locked
+
+      - name: Build release binaries
+        run: cargo build --workspace --locked --release
+
+      - name: Self-check
+        run: |
+          export PATH="$PWD/target/release:$PATH"
+          archmonitor check --config archmonitor.yaml
+
+      - name: Verify adapter wrappers
+        run: python3 integrations/wrapper_check.py
+
+      - name: Verify Gradle fixture
+        working-directory: integrations/gradle/fixture
+        env:
+          ARCHMONITOR_BIN: ${{ github.workspace }}/target/release/archmonitor
+        run: gradle check --offline --quiet || gradle check --quiet
+
+      - name: Verify CMake fixture
+        env:
+          ARCHMONITOR_BIN: ${{ github.workspace }}/target/release/archmonitor
+        run: |
+          cmake -S integrations/cmake/fixture -B "$RUNNER_TEMP/archmonitor-cmake"
+          cmake --build "$RUNNER_TEMP/archmonitor-cmake" --target archmonitor_check

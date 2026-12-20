@@ -34,5 +34,6 @@ Exit `0` means the check completed without error-severity findings. Exit `1` mea
 - [Languages](docs/languages.md)
 - [Plugin guide](docs/plugin-guide.md)
 - [Integrations](docs/integrations/README.md)
+- [CI and releases](docs/ci.md)
 
 The v1 design notes remain in [PLAN.md](PLAN.md).

@@ -65,3 +65,4 @@ The default top-level severity is `warn`. Warnings appear in the report and leav
 - [Languages and source-level limits](languages.md)
 - [Plugin guide](plugin-guide.md)
 - [Integrations](integrations/README.md)
+- [CI and releases](ci.md)
