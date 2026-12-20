@@ -98,6 +98,23 @@ fn package_without_entry_point_is_fully_public() {
         classify_visibility(&java, &policy.encapsulation),
         Visibility::FullyPublic
     );
+
+    let csharp_policy = resolve_policy(&loaded, &LanguageId::csharp(), Path::new("Com/Example"));
+    assert!(csharp_policy
+        .encapsulation
+        .public_entries
+        .get("csharp")
+        .map(|entries| entries.is_empty())
+        .unwrap_or(true));
+    let csharp = package(
+        LanguageId::csharp(),
+        "src/Com/Example",
+        &["src/Com/Example/Order.cs"],
+    );
+    assert_eq!(
+        classify_visibility(&csharp, &csharp_policy.encapsulation),
+        Visibility::FullyPublic
+    );
 }
 
 #[test]

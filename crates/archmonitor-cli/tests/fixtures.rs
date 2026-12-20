@@ -34,6 +34,7 @@ fn language_pass_fixtures_succeed() {
         "fixtures/c/pass",
         "fixtures/cpp/pass",
         "fixtures/rust/pass",
+        "fixtures/csharp/pass",
         "fixtures/stub/pass",
     ] {
         let (code, output) = check(path);
@@ -55,6 +56,7 @@ fn language_fail_fixtures_report_violations() {
         "fixtures/c/fail",
         "fixtures/cpp/fail",
         "fixtures/rust/fail",
+        "fixtures/csharp/fail",
         "fixtures/stub/fail",
     ] {
         let (code, output) = check(path);

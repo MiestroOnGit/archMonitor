@@ -40,6 +40,8 @@ fn languages_lists_builtin_frontends() {
         .stdout(predicates::str::contains("python"))
         .stdout(predicates::str::contains("cpp"))
         .stdout(predicates::str::contains("rust"))
+        .stdout(predicates::str::contains("csharp"))
+        .stdout(predicates::str::contains("cs"))
         .stdout(predicates::str::contains("stub"));
 }
 
@@ -86,7 +88,32 @@ fn init_writes_config_and_exclude() {
     let yaml = fs::read_to_string(dir.path().join("archmonitor.yaml")).unwrap();
     assert!(yaml.contains("severity: warn"));
     assert!(yaml.contains("  # no_nested_types:"));
+    assert!(yaml.contains("**/bin/**"));
+    assert!(yaml.contains("**/obj/**"));
     assert!(dir.path().join("archmonitor.exclude").exists());
+}
+
+#[test]
+fn init_detects_csharp_and_prints_dotnet_hint() {
+    let dir = TempDir::new().unwrap();
+    write(
+        &dir.path().join("App.csproj"),
+        "<Project Sdk=\"Microsoft.NET.Sdk\" />",
+    );
+    write(
+        &dir.path().join("src/App.cs"),
+        "namespace Demo; public class App {}",
+    );
+
+    bin()
+        .current_dir(dir.path())
+        .arg("init")
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("csharp"))
+        .stdout(predicates::str::contains(
+            ".NET: run `archmonitor check` once the CLI is on PATH.",
+        ));
 }
 
 #[test]
