@@ -1,0 +1,36 @@
+use archmonitor_plugin_api::{PackageId, TypeId};
+use std::collections::HashMap;
+use std::path::PathBuf;
+
+#[derive(Default)]
+pub(crate) struct Pending {
+    pub(crate) imports: Vec<PendingImport>,
+    pub(crate) bases: Vec<PendingBase>,
+    pub(crate) aliases: HashMap<PathBuf, HashMap<String, String>>,
+    pub(crate) class_meta: HashMap<TypeId, ClassMeta>,
+}
+
+pub(crate) struct PendingImport {
+    pub(crate) from_file: PathBuf,
+    pub(crate) from_package: PackageId,
+    pub(crate) line: u32,
+    pub(crate) module: String,
+    pub(crate) names: Vec<String>,
+    pub(crate) relative_level: usize,
+    pub(crate) from_import: bool,
+}
+
+pub(crate) struct PendingBase {
+    pub(crate) implementor: TypeId,
+    pub(crate) file: PathBuf,
+    pub(crate) line: u32,
+    pub(crate) base: String,
+}
+
+#[derive(Default)]
+pub(crate) struct ClassMeta {
+    pub(crate) direct_contract: bool,
+    pub(crate) protocol: bool,
+    pub(crate) method_count: u32,
+    pub(crate) has_abstractmethod: bool,
+}
