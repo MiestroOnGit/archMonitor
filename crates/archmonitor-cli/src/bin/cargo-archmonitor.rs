@@ -24,42 +24,57 @@ fn main() -> ExitCode {
 }
 
 fn resolve_binary() -> PathBuf {
-    if let Ok(configured) = env::var("ARCHMONITOR_BIN") {
-        if !configured.is_empty() {
-            return PathBuf::from(configured);
-        }
+    if let Some(configured) = configured_binary() {
+        return configured;
     }
-    if let Ok(current) = env::current_exe() {
-        if let Some(dir) = current.parent() {
-            let sibling = dir.join("archmonitor");
-            if sibling.is_file() {
-                return sibling;
-            }
-        }
+    if let Some(sibling) = sibling_binary() {
+        return sibling;
     }
-    if let Ok(path) = env::var("PATH") {
-        for dir in env::split_paths(&path) {
-            let candidate = dir.join("archmonitor");
-            if candidate.is_file() {
-                return candidate;
-            }
-        }
+    if let Some(from_path) = binary_on_path() {
+        return from_path;
     }
-    if let Ok(target_dir) = env::var("CARGO_TARGET_DIR") {
-        if !target_dir.is_empty() {
-            for profile in ["release", "debug"] {
-                let candidate = PathBuf::from(&target_dir).join(profile).join("archmonitor");
-                if candidate.is_file() {
-                    return candidate;
-                }
-            }
-        }
+    if let Some(from_target) = binary_in_target_dir() {
+        return from_target;
     }
-    for candidate in ["target/release/archmonitor", "target/debug/archmonitor"] {
-        let path = PathBuf::from(candidate);
-        if path.is_file() {
-            return path;
-        }
+    local_binary().unwrap_or_else(|| PathBuf::from("archmonitor"))
+}
+
+fn configured_binary() -> Option<PathBuf> {
+    let configured = env::var("ARCHMONITOR_BIN").ok()?;
+    if configured.is_empty() {
+        None
+    } else {
+        Some(PathBuf::from(configured))
     }
-    PathBuf::from("archmonitor")
+}
+
+fn sibling_binary() -> Option<PathBuf> {
+    let current = env::current_exe().ok()?;
+    let sibling = current.parent()?.join("archmonitor");
+    sibling.is_file().then_some(sibling)
+}
+
+fn binary_on_path() -> Option<PathBuf> {
+    let path = env::var("PATH").ok()?;
+    env::split_paths(&path)
+        .map(|dir| dir.join("archmonitor"))
+        .find(|candidate| candidate.is_file())
+}
+
+fn binary_in_target_dir() -> Option<PathBuf> {
+    let target_dir = env::var("CARGO_TARGET_DIR").ok()?;
+    if target_dir.is_empty() {
+        return None;
+    }
+    ["release", "debug"].into_iter().find_map(|profile| {
+        let candidate = PathBuf::from(&target_dir).join(profile).join("archmonitor");
+        candidate.is_file().then_some(candidate)
+    })
+}
+
+fn local_binary() -> Option<PathBuf> {
+    ["target/release/archmonitor", "target/debug/archmonitor"]
+        .into_iter()
+        .map(PathBuf::from)
+        .find(|path| path.is_file())
 }
