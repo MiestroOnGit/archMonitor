@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import json
 import os
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -13,12 +12,22 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = ROOT / "docs-site" / "examples"
-BIN = Path(
-	os.environ.get(
-		"ARCHMONITOR_BIN",
-		"/tmp/cursor-sandbox-cache/a1259180f682cf10776b688f98ee03d1/cargo-target/debug/archmonitor",
-	)
-)
+
+
+def default_bin() -> Path:
+	env = os.environ.get("ARCHMONITOR_BIN")
+	if env:
+		return Path(env)
+	for candidate in (
+		ROOT / "target" / "release" / "archmonitor",
+		ROOT / "target" / "debug" / "archmonitor",
+	):
+		if candidate.is_file():
+			return candidate
+	return ROOT / "target" / "release" / "archmonitor"
+
+
+BIN = default_bin()
 
 
 def run_case(rule: str, files: dict[str, str]) -> tuple[int, str]:

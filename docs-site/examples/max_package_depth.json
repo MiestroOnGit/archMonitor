@@ -3,17 +3,17 @@
   "languages": {
     "java": {
       "pass": {
-        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Leaf.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n```\n\n`src/api/Leaf.java`\n\n```java\npackage api;\n\nclass Leaf {}\n```\n\n**Result:** the check reports no finding.\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Leaf.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n```\n\n`src/api/Leaf.java`\n\n```java\npackage api;\n\npublic class Leaf {}\n```\n\n**Result:** the check reports no finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n",
-          "src/api/Leaf.java": "package api;\n\nclass Leaf {}\n"
+          "src/api/Leaf.java": "package api;\n\npublic class Leaf {}\n"
         }
       },
       "fail": {
-        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/a/b/c/d/Leaf.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n```\n\n`src/a/b/c/d/Leaf.java`\n\n```java\npackage a.b.c.d;\n\nclass Leaf {}\n```\n\n**Result:** the check reports a finding because the package is deeper than the limit.\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/a/b/c/d/Leaf.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n```\n\n`src/a/b/c/d/Leaf.java`\n\n```java\npackage a.b.c.d;\n\npublic class Leaf {}\n```\n\n**Result:** the check reports a finding because the package is deeper than the limit.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n",
-          "src/a/b/c/d/Leaf.java": "package a.b.c.d;\n\nclass Leaf {}\n"
+          "src/a/b/c/d/Leaf.java": "package a.b.c.d;\n\npublic class Leaf {}\n"
         }
       },
       "expect_pass": true,
@@ -135,21 +135,21 @@
     },
     "stub": {
       "pass": {
-        "markdown": "Stub packages have no parent link, so depth stays 0.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n\n**Result:** the check reports no finding.\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n\n**Result:** the check reports no finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n",
           "src/api/one.stub": "one\n"
         }
       },
       "fail": {
-        "markdown": "Stub packages have no parent link, so a deeper directory still has depth 0.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/a/b/c/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n```\n\n`src/a/b/c/one.stub`\n\n```text\none\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/a/b/c/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n```\n\n`src/a/b/c/one.stub`\n\n```text\none\n```\n\n**Result:** the check reports a finding because the package is deeper than the limit.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n",
           "src/a/b/c/one.stub": "one\n"
         }
       },
       "expect_pass": true,
-      "expect_fail": false
+      "expect_fail": true
     }
   }
 }

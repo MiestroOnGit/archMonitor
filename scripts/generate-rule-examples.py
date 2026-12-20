@@ -39,8 +39,11 @@ def fence(lang: str, code: str) -> str:
 	return f"```{FENCE.get(lang, lang)}\n{code.rstrip()}\n```"
 
 
-def config(rules: str, roots: str = "[src]") -> str:
-	return f"version: 1\nroots: {roots}\nrules:\n{rules.rstrip()}\n"
+def config(rules: str, roots: str = "[src]", extra: str = "") -> str:
+	body = f"version: 1\nroots: {roots}\nrules:\n{rules.rstrip()}\n"
+	if extra:
+		body += extra.rstrip() + "\n"
+	return body
 
 
 def render(files: dict[str, str], note: str, result: str, lang: str) -> str:
@@ -61,9 +64,24 @@ def cargo() -> str:
 	return '[package]\nname = "demo"\nversion = "0.1.0"\nedition = "2021"\n'
 
 
+def java_source(package: str, name: str, body: str = "", imports: list[str] | None = None, kind: str = "class") -> tuple[str, str]:
+	path = f"src/{package.replace('.', '/')}/{name}.java"
+	lines = [f"package {package};", ""]
+	if imports:
+		lines.extend(f"import {item};" for item in imports)
+		lines.append("")
+	if body:
+		lines.append(f"public {kind} {name} {{")
+		lines.append(body.rstrip("\n"))
+		lines.append("}")
+	else:
+		lines.append(f"public {kind} {name} {{}}")
+	return path, "\n".join(lines) + "\n"
+
+
 def unit(lang: str) -> tuple[str, str]:
 	return {
-		"java": ("src/api/One.java", "package api;\n\nclass One {}\n"),
+		"java": java_source("api", "One"),
 		"typescript": ("src/api/one.ts", "export const one = 1;\n"),
 		"javascript": ("src/api/one.js", "export const one = 1;\n"),
 		"python": ("src/api/one.py", "VALUE = 1\n"),
@@ -77,7 +95,7 @@ def unit(lang: str) -> tuple[str, str]:
 def extra_file(lang: str, name: str) -> tuple[str, str]:
 	stem = name.lower()
 	return {
-		"java": (f"src/api/{name}.java", f"package api;\n\nclass {name} {{}}\n"),
+		"java": java_source("api", name),
 		"typescript": (f"src/api/{stem}.ts", f"export const {stem} = 1;\n"),
 		"javascript": (f"src/api/{stem}.js", f"export const {stem} = 1;\n"),
 		"python": (f"src/api/{stem}.py", f"VALUE = 1\n"),
@@ -132,8 +150,8 @@ def depth_files(lang: str, deep: bool) -> dict[str, str]:
 	files = {"archmonitor.yaml": config("  max_package_depth: 2")}
 	if lang == "java":
 		pkg = "a.b.c.d" if deep else "api"
-		path = f"src/{pkg.replace('.', '/')}/Leaf.java"
-		files[path] = f"package {pkg};\n\nclass Leaf {{}}\n"
+		path, content = java_source(pkg, "Leaf")
+		files[path] = content
 	elif lang == "rust":
 		if deep:
 			files["src/lib.rs"] = "mod a;\n"
@@ -162,20 +180,27 @@ def fan_files(lang: str, count: int) -> dict[str, str]:
 	files = {"archmonitor.yaml": config("  max_package_fan_out: 1")}
 	targets = ["billing", "catalog", "shipping"][:count]
 	if lang == "java":
-		imports = "".join(f"import {name}.Item;\n" for name in targets)
-		files["src/api/Api.java"] = f"package api;\n\n{imports}\nclass Api {{}}\n"
+		imports = [f"{name}.{name.capitalize()}" for name in targets]
+		path, content = java_source("api", "Api", imports=imports)
+		files[path] = content
 		for name in targets:
-			files[f"src/{name}/Item.java"] = f"package {name};\n\npublic class Item {{}}\n"
+			type_name = name.capitalize()
+			path, content = java_source(name, type_name)
+			files[path] = content
 	elif lang == "typescript":
-		imports = "".join(f'import {{ item }} from "../{name}/item";\n' for name in targets)
+		imports = "".join(
+			f'import {{ {name} }} from "../{name}/{name}";\n' for name in targets
+		)
 		files["src/api/api.ts"] = imports + "export const api = 1;\n"
 		for name in targets:
-			files[f"src/{name}/item.ts"] = "export const item = 1;\n"
+			files[f"src/{name}/{name}.ts"] = f"export const {name} = 1;\n"
 	elif lang == "javascript":
-		imports = "".join(f'import {{ item }} from "../{name}/item.js";\n' for name in targets)
+		imports = "".join(
+			f'import {{ {name} }} from "../{name}/{name}.js";\n' for name in targets
+		)
 		files["src/api/api.js"] = imports + "export const api = 1;\n"
 		for name in targets:
-			files[f"src/{name}/item.js"] = "export const item = 1;\n"
+			files[f"src/{name}/{name}.js"] = f"export const {name} = 1;\n"
 	elif lang == "python":
 		imports = "".join(f"from {name}.item import ITEM\n" for name in targets)
 		files["src/api/api.py"] = imports + "VALUE = 1\n"
@@ -208,36 +233,71 @@ def fan_files(lang: str, count: int) -> dict[str, str]:
 def cycle_files(lang: str, cyclic: bool) -> dict[str, str]:
 	files = {"archmonitor.yaml": config("  no_package_cycles: true")}
 	if lang == "java":
-		files["src/api/Api.java"] = (
-			"package api;\n\nimport domain.Domain;\n\nclass Api { Domain domain; }\n"
-			if cyclic
-			else "package api;\n\nimport domain.Domain;\n\nclass Api { Domain domain; }\n"
+		path, content = java_source(
+			"api",
+			"Api",
+			"    Domain domain;",
+			imports=["domain.Domain"],
 		)
-		files["src/domain/Domain.java"] = (
-			"package domain;\n\nimport api.Api;\n\npublic class Domain { Api api; }\n"
-			if cyclic
-			else "package domain;\n\npublic class Domain {}\n"
-		)
+		files[path] = content
+		if cyclic:
+			path, content = java_source(
+				"domain",
+				"Domain",
+				"    Api api;",
+				imports=["api.Api"],
+			)
+		else:
+			path, content = java_source("domain", "Domain")
+		files[path] = content
 	elif lang == "typescript":
-		files["src/api/api.ts"] = 'import { domain } from "../domain/domain";\nexport const api = domain;\n'
+		files["src/api/api.ts"] = (
+			'import { domain } from "../domain/domain";\n'
+			"export function api(): number {\n"
+			"  return 1;\n"
+			"}\n"
+			"export function readDomain(): number {\n"
+			"  return domain();\n"
+			"}\n"
+		)
 		files["src/domain/domain.ts"] = (
-			'import { api } from "../api/api";\nexport const domain = api;\n'
+			'import { api } from "../api/api";\n'
+			"export function domain(): number {\n"
+			"  return 1;\n"
+			"}\n"
+			"export function readApi(): number {\n"
+			"  return api();\n"
+			"}\n"
 			if cyclic
-			else "export const domain = 1;\n"
+			else "export function domain(): number {\n  return 1;\n}\n"
 		)
 	elif lang == "javascript":
-		files["src/api/api.js"] = 'import { domain } from "../domain/domain.js";\nexport const api = domain;\n'
+		files["src/api/api.js"] = (
+			'import { domain } from "../domain/domain.js";\n'
+			"export function api() {\n"
+			"  return 1;\n"
+			"}\n"
+			"export function readDomain() {\n"
+			"  return domain();\n"
+			"}\n"
+		)
 		files["src/domain/domain.js"] = (
-			'import { api } from "../api/api.js";\nexport const domain = api;\n'
+			'import { api } from "../api/api.js";\n'
+			"export function domain() {\n"
+			"  return 1;\n"
+			"}\n"
+			"export function readApi() {\n"
+			"  return api();\n"
+			"}\n"
 			if cyclic
-			else "export const domain = 1;\n"
+			else "export function domain() {\n  return 1;\n}\n"
 		)
 	elif lang == "python":
 		files["src/api/__init__.py"] = ""
 		files["src/domain/__init__.py"] = ""
-		files["src/api/api.py"] = "from domain.domain import DOMAIN\nAPI = DOMAIN\n"
+		files["src/api/api.py"] = "import domain.domain\nAPI = 1\n"
 		files["src/domain/domain.py"] = (
-			"from api.api import API\nDOMAIN = API\n" if cyclic else "DOMAIN = 1\n"
+			"import api.api\nDOMAIN = 1\n" if cyclic else "DOMAIN = 1\n"
 		)
 	elif lang == "c":
 		files["src/api/api.c"] = '#include "../domain/domain.h"\nint api(void) { return domain(); }\n'
@@ -279,31 +339,64 @@ def direction_files(lang: str, bad: bool) -> dict[str, str]:
 	}
 	# layers highest to lowest: api may depend on domain. domain may not depend on api.
 	if lang == "java":
-		files["src/api/Api.java"] = "package api;\n\nimport domain.Domain;\n\nclass Api { Domain domain; }\n"
-		files["src/domain/Domain.java"] = (
-			"package domain;\n\nimport api.Api;\n\npublic class Domain { Api api; }\n"
-			if bad
-			else "package domain;\n\npublic class Domain {}\n"
+		path, content = java_source(
+			"api",
+			"Api",
+			"    Domain domain;",
+			imports=["domain.Domain"],
 		)
+		files[path] = content
+		if bad:
+			path, content = java_source(
+				"domain",
+				"Domain",
+				"    Api api;",
+				imports=["api.Api"],
+			)
+		else:
+			path, content = java_source("domain", "Domain")
+		files[path] = content
 	elif lang == "typescript":
-		files["src/api/api.ts"] = 'import { domain } from "../domain/domain";\nexport const api = domain;\n'
+		files["src/api/api.ts"] = (
+			'import { domain } from "../domain/domain";\n'
+			"export function api(): number {\n"
+			"  return domain();\n"
+			"}\n"
+		)
 		files["src/domain/domain.ts"] = (
-			'import { api } from "../api/api";\nexport const domain = api;\n'
+			'import { api } from "../api/api";\n'
+			"export function domain(): number {\n"
+			"  return 1;\n"
+			"}\n"
+			"export function readApi(): number {\n"
+			"  return api();\n"
+			"}\n"
 			if bad
-			else "export const domain = 1;\n"
+			else "export function domain(): number {\n  return 1;\n}\n"
 		)
 	elif lang == "javascript":
-		files["src/api/api.js"] = 'import { domain } from "../domain/domain.js";\nexport const api = domain;\n'
+		files["src/api/api.js"] = (
+			'import { domain } from "../domain/domain.js";\n'
+			"export function api() {\n"
+			"  return domain();\n"
+			"}\n"
+		)
 		files["src/domain/domain.js"] = (
-			'import { api } from "../api/api.js";\nexport const domain = api;\n'
+			'import { api } from "../api/api.js";\n'
+			"export function domain() {\n"
+			"  return 1;\n"
+			"}\n"
+			"export function readApi() {\n"
+			"  return api();\n"
+			"}\n"
 			if bad
-			else "export const domain = 1;\n"
+			else "export function domain() {\n  return 1;\n}\n"
 		)
 	elif lang == "python":
 		files["src/api/__init__.py"] = ""
 		files["src/domain/__init__.py"] = ""
-		files["src/api/api.py"] = "from domain.domain import DOMAIN\n"
-		files["src/domain/domain.py"] = "from api.api import API\n" if bad else "DOMAIN = 1\n"
+		files["src/api/api.py"] = "import domain.domain\nAPI = 1\n"
+		files["src/domain/domain.py"] = "import api.api\nDOMAIN = 1\n" if bad else "DOMAIN = 1\n"
 		if bad:
 			files["src/api/api.py"] = "API = 1\n"
 	elif lang == "c":
@@ -347,14 +440,37 @@ def forbidden_files(lang: str, bad: bool) -> dict[str, str]:
 
 
 def internal_files(lang: str, bad: bool) -> dict[str, str]:
-	files = {"archmonitor.yaml": config("  no_internal_imports: true")}
+	files = {
+		"archmonitor.yaml": config(
+			"  no_internal_imports: true",
+			extra=(
+				"encapsulation:\n  internal_names: [internal, impl, hidden]"
+				if lang == "java"
+				else ""
+			),
+		)
+	}
 	if lang == "java":
-		files["src/api/Api.java"] = "package api;\n\npublic class Api {}\n"
+		path, content = java_source("api", "Api")
+		files[path] = content
 		if bad:
-			files["src/api/hidden/Secret.java"] = "package api;\n\npublic class Secret {}\n"
-			files["src/app/App.java"] = "package app;\n\nimport api.Secret;\n\nclass App { Secret secret; }\n"
+			path, content = java_source("api.hidden", "Secret")
+			files[path] = content
+			path, content = java_source(
+				"app",
+				"App",
+				"    Secret secret;",
+				imports=["api.hidden.Secret"],
+			)
+			files[path] = content
 		else:
-			files["src/app/App.java"] = "package app;\n\nimport api.Api;\n\nclass App { Api api; }\n"
+			path, content = java_source(
+				"app",
+				"App",
+				"    Api api;",
+				imports=["api.Api"],
+			)
+			files[path] = content
 	elif lang == "typescript":
 		files["src/api/index.ts"] = "export const api = 1;\n"
 		files["src/api/secret.ts"] = "export const secret = 1;\n"
@@ -380,7 +496,9 @@ def internal_files(lang: str, bad: bool) -> dict[str, str]:
 		)
 	elif lang == "c":
 		files["src/api/api.h"] = "int api(void);\n"
+		files["src/api/api.c"] = '#include "api.h"\nint api(void) { return 1; }\n'
 		files["src/api/internal/secret.h"] = "int secret(void);\n"
+		files["src/api/internal/secret.c"] = '#include "secret.h"\nint secret(void) { return 1; }\n'
 		files["src/app/app.c"] = (
 			'#include "../api/internal/secret.h"\nint app(void) { return secret(); }\n'
 			if bad
@@ -388,7 +506,9 @@ def internal_files(lang: str, bad: bool) -> dict[str, str]:
 		)
 	elif lang == "cpp":
 		files["src/api/api.hpp"] = "int api();\n"
+		files["src/api/api.cpp"] = '#include "api.hpp"\nint api() { return 1; }\n'
 		files["src/api/internal/secret.hpp"] = "int secret();\n"
+		files["src/api/internal/secret.cpp"] = '#include "secret.hpp"\nint secret() { return 1; }\n'
 		files["src/app/app.cpp"] = (
 			'#include "../api/internal/secret.hpp"\nint app() { return secret(); }\n'
 			if bad
@@ -415,13 +535,25 @@ def internal_files(lang: str, bad: bool) -> dict[str, str]:
 def prod_test_files(lang: str, bad: bool) -> dict[str, str]:
 	files = {"archmonitor.yaml": config("  no_production_depends_on_test: true")}
 	if lang == "java":
-		files["src/api/Api.java"] = "package api;\n\npublic class Api {}\n"
-		files["src/test/Fixture.java"] = "package test;\n\npublic class Fixture {}\n"
-		files["src/app/App.java"] = (
-			"package app;\n\nimport test.Fixture;\n\nclass App { Fixture fixture; }\n"
-			if bad
-			else "package app;\n\nimport api.Api;\n\nclass App { Api api; }\n"
-		)
+		path, content = java_source("api", "Api")
+		files[path] = content
+		path, content = java_source("test", "Fixture")
+		files[path] = content
+		if bad:
+			path, content = java_source(
+				"app",
+				"App",
+				"    Fixture fixture;",
+				imports=["test.Fixture"],
+			)
+		else:
+			path, content = java_source(
+				"app",
+				"App",
+				"    Api api;",
+				imports=["api.Api"],
+			)
+		files[path] = content
 	elif lang == "typescript":
 		files["src/api/api.ts"] = "export const api = 1;\n"
 		files["src/test/fixture.ts"] = "export const fixture = 1;\n"
@@ -483,9 +615,12 @@ def prod_test_files(lang: str, bad: bool) -> dict[str, str]:
 def contract_files(lang: str, implemented: bool) -> dict[str, str] | None:
 	files = {"archmonitor.yaml": config("  min_interface_implementations:\n    min: 1")}
 	if lang == "java":
-		files["src/api/Store.java"] = "package api;\n\npublic interface Store {}\n"
+		path, content = java_source("api", "Store", kind="interface")
+		files[path] = content
 		if implemented:
-			files["src/api/MemoryStore.java"] = "package api;\n\npublic class MemoryStore implements Store {}\n"
+			files["src/api/MemoryStore.java"] = (
+				"package api;\n\npublic class MemoryStore implements Store {}\n"
+			)
 	elif lang == "typescript":
 		files["src/api/store.ts"] = "export interface Store { get(): void }\n"
 		if implemented:
@@ -511,13 +646,17 @@ def inject_files(lang: str, count: int) -> dict[str, str] | None:
 	files = {"archmonitor.yaml": config("  max_injected_dependencies: 1")}
 	names = ["Repo", "Clock"][:count]
 	if lang == "java":
+		for name in names:
+			path, content = java_source("api", name)
+			files[path] = content
 		params = ", ".join(f"{name} {name.lower()}" for name in names)
 		fields = "\n".join(f"    {name} {name.lower()};" for name in names)
-		files["src/api/Service.java"] = (
-			"package api;\n\n"
-			+ "".join(f"class {name} {{}}\n" for name in names)
-			+ f"\nclass Service {{\n{fields}\n    Service({params}) {{}}\n}}\n"
+		path, content = java_source(
+			"api",
+			"Service",
+			f"{fields}\n    public Service({params}) {{}}",
 		)
+		files[path] = content
 	elif lang == "typescript":
 		params = ", ".join(f"private {name.lower()}: {name}" for name in names)
 		files["src/api/service.ts"] = (
@@ -555,11 +694,14 @@ def inject_files(lang: str, count: int) -> dict[str, str] | None:
 def nested_files(lang: str, nested: bool) -> dict[str, str] | None:
 	files = {"archmonitor.yaml": config("  no_nested_types: true")}
 	if lang == "java":
-		files["src/api/Reader.java"] = (
-			"package api;\n\nclass Reader {\n    class State {}\n}\n"
-			if nested
-			else "package api;\n\nclass Reader {}\n\nclass State {}\n"
-		)
+		if nested:
+			path, content = java_source("api", "Reader", "    class State {}")
+			files[path] = content
+		else:
+			path, content = java_source("api", "Reader")
+			files[path] = content
+			path, content = java_source("api", "State")
+			files[path] = content
 	elif lang == "typescript":
 		files["src/api/reader.ts"] = (
 			"export function reader() {\n  class State {}\n  return State;\n}\n"
@@ -602,7 +744,11 @@ def types_package_files(lang: str, count: int) -> dict[str, str] | None:
 		return None
 	files = {"archmonitor.yaml": config("  max_types_per_package: 1")}
 	if lang == "java":
-		files["src/api/Types.java"] = "package api;\n\nclass One {}\n" + ("class Two {}\n" if count > 1 else "")
+		path, content = java_source("api", "One")
+		files[path] = content
+		if count > 1:
+			path, content = java_source("api", "Two")
+			files[path] = content
 	elif lang == "typescript":
 		files["src/api/types.ts"] = "export interface One { value: number }\n" + (
 			"export interface Two { value: number }\n" if count > 1 else ""
@@ -627,6 +773,14 @@ def types_file_files(lang: str, count: int) -> dict[str, str] | None:
 	files = types_package_files(lang, count)
 	if files is None:
 		return None
+	if lang == "java":
+		files = {"archmonitor.yaml": files["archmonitor.yaml"]}
+		if count > 1:
+			# Two package-private types in one file is valid Java and trips the limit.
+			files["src/api/Types.java"] = "package api;\n\nclass Types {}\n\nclass Extra {}\n"
+		else:
+			path, content = java_source("api", "One")
+			files[path] = content
 	if lang == "javascript":
 		files["src/api/types.js"] = "export class One {}\n" + ("export class Two {}\n" if count > 1 else "")
 	files["archmonitor.yaml"] = config("  max_types_per_file: 1")
@@ -640,23 +794,34 @@ def lines_file(lang: str, long: bool) -> dict[str, str]:
 		path = "src/lib.rs"
 	if lang == "stub":
 		body = "one\n" if not long else "one\ntwo\nthree\nfour\nfive\nsix\n"
+	elif long:
+		body = long_file_body(lang)
 	else:
-		body = short if not long else short + long_file_padding(lang)
+		body = short
 	files[path] = body
 	return files
 
 
-def long_file_padding(lang: str) -> str:
-	line = {
-		"java": "class Extra{} ",
-		"typescript": "export const extra = 1;",
-		"javascript": "export const extra = 1;",
-		"python": "EXTRA = 1",
-		"c": "int extra = 1;",
-		"cpp": "int extra = 1;",
-		"rust": "pub fn extra() {}",
+def long_file_body(lang: str) -> str:
+	return {
+		"java": (
+			"package api;\n"
+			"\n"
+			"public class One {\n"
+			"    int extra1 = 1;\n"
+			"    int extra2 = 2;\n"
+			"    int extra3 = 3;\n"
+			"    int extra4 = 4;\n"
+			"    int extra5 = 5;\n"
+			"}\n"
+		),
+		"typescript": "".join(f"export const extra{i} = {i};\n" for i in range(1, 7)),
+		"javascript": "".join(f"export const extra{i} = {i};\n" for i in range(1, 7)),
+		"python": "".join(f"EXTRA{i} = {i}\n" for i in range(1, 7)),
+		"c": "int one(void) { return 1; }\n" + "".join(f"int extra{i} = {i};\n" for i in range(1, 6)),
+		"cpp": "int one() { return 1; }\n" + "".join(f"int extra{i} = {i};\n" for i in range(1, 6)),
+		"rust": "pub fn one() {}\n" + "".join(f"pub fn extra{i}() {{}}\n" for i in range(1, 6)),
 	}[lang]
-	return "\n".join(f"{line.rstrip()} // {i}" if lang != "python" else f"{line}  # {i}" for i in range(1, 6)) + "\n"
 
 
 def function_files(lang: str, rule: str, failing: bool) -> dict[str, str] | None:
@@ -674,7 +839,9 @@ def function_files(lang: str, rule: str, failing: bool) -> dict[str, str] | None
 			inner = "    if (n > 0) {\n      if (n > 1) {\n        return n;\n      }\n    }\n    return 0;\n"
 		else:
 			inner = "    if (n > 0) {\n      return n;\n    }\n    return 0;\n"
-		files["src/api/Handler.java"] = f"package api;\n\nclass Handler {{\n  int handle(int n) {{\n{inner}  }}\n}}\n"
+		files["src/api/Handler.java"] = (
+			f"package api;\n\npublic class Handler {{\n  int handle(int n) {{\n{inner}  }}\n}}\n"
+		)
 	elif lang == "typescript":
 		if not failing:
 			inner = "  return n;\n"
@@ -786,14 +953,6 @@ def pair_for(rule: str, lang: str) -> dict:
 			"expect_fail": True,
 		}
 	if rule == "max_package_depth":
-		if lang == "stub":
-			files = depth_files(lang, True)
-			return {
-				"pass": example(lang, depth_files(lang, False), "Stub packages have no parent link, so depth stays 0.", "**Result:** the check reports no finding."),
-				"fail": na(lang, files, "Stub packages have no parent link, so a deeper directory still has depth 0."),
-				"expect_pass": True,
-				"expect_fail": False,
-			}
 		return {
 			"pass": example(lang, depth_files(lang, False), note, "**Result:** the check reports no finding."),
 			"fail": example(lang, depth_files(lang, True), note, "**Result:** the check reports a finding because the package is deeper than the limit."),
@@ -877,6 +1036,8 @@ def pair_for(rule: str, lang: str) -> dict:
 		internal_fail = (
 			"The failing import targets a module named `internal`. A Rust module file with no `mod.rs` entry is otherwise treated as public."
 			if lang == "rust"
+			else "The failing import targets `api.hidden.Secret` in the nested `hidden` package."
+			if lang == "java"
 			else "The failing import targets an internal unit."
 		)
 		return {

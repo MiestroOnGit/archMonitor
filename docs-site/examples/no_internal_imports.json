@@ -3,20 +3,20 @@
   "languages": {
     "java": {
       "pass": {
-        "markdown": "The passing import targets the package entry.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.java\nsrc/app/App.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_internal_imports: true\n```\n\n`src/api/Api.java`\n\n```java\npackage api;\n\npublic class Api {}\n```\n\n`src/app/App.java`\n\n```java\npackage app;\n\nimport api.Api;\n\nclass App { Api api; }\n```\n\n**Result:** the check reports no finding.\n",
+        "markdown": "The passing import targets the package entry.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.java\nsrc/app/App.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_internal_imports: true\nencapsulation:\n  internal_names: [internal, impl, hidden]\n```\n\n`src/api/Api.java`\n\n```java\npackage api;\n\npublic class Api {}\n```\n\n`src/app/App.java`\n\n```java\npackage app;\n\nimport api.Api;\n\npublic class App {\n    Api api;\n}\n```\n\n**Result:** the check reports no finding.\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_internal_imports: true\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_internal_imports: true\nencapsulation:\n  internal_names: [internal, impl, hidden]\n",
           "src/api/Api.java": "package api;\n\npublic class Api {}\n",
-          "src/app/App.java": "package app;\n\nimport api.Api;\n\nclass App { Api api; }\n"
+          "src/app/App.java": "package app;\n\nimport api.Api;\n\npublic class App {\n    Api api;\n}\n"
         }
       },
       "fail": {
-        "markdown": "The failing import targets an internal unit.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.java\nsrc/api/hidden/Secret.java\nsrc/app/App.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_internal_imports: true\n```\n\n`src/api/Api.java`\n\n```java\npackage api;\n\npublic class Api {}\n```\n\n`src/api/hidden/Secret.java`\n\n```java\npackage api;\n\npublic class Secret {}\n```\n\n`src/app/App.java`\n\n```java\npackage app;\n\nimport api.Secret;\n\nclass App { Secret secret; }\n```\n\n**Result:** the check reports a finding.\n",
+        "markdown": "The failing import targets `api.hidden.Secret` in the nested `hidden` package.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.java\nsrc/api/hidden/Secret.java\nsrc/app/App.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_internal_imports: true\nencapsulation:\n  internal_names: [internal, impl, hidden]\n```\n\n`src/api/Api.java`\n\n```java\npackage api;\n\npublic class Api {}\n```\n\n`src/api/hidden/Secret.java`\n\n```java\npackage api.hidden;\n\npublic class Secret {}\n```\n\n`src/app/App.java`\n\n```java\npackage app;\n\nimport api.hidden.Secret;\n\npublic class App {\n    Secret secret;\n}\n```\n\n**Result:** the check reports a finding.\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_internal_imports: true\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_internal_imports: true\nencapsulation:\n  internal_names: [internal, impl, hidden]\n",
           "src/api/Api.java": "package api;\n\npublic class Api {}\n",
-          "src/api/hidden/Secret.java": "package api;\n\npublic class Secret {}\n",
-          "src/app/App.java": "package app;\n\nimport api.Secret;\n\nclass App { Secret secret; }\n"
+          "src/api/hidden/Secret.java": "package api.hidden;\n\npublic class Secret {}\n",
+          "src/app/App.java": "package app;\n\nimport api.hidden.Secret;\n\npublic class App {\n    Secret secret;\n}\n"
         }
       },
       "expect_pass": true,
@@ -92,20 +92,24 @@
     },
     "c": {
       "pass": {
-        "markdown": "The passing import targets the package entry.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.h\nsrc/api/internal/secret.h\nsrc/app/app.c\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_internal_imports: true\n```\n\n`src/api/api.h`\n\n```c\nint api(void);\n```\n\n`src/api/internal/secret.h`\n\n```c\nint secret(void);\n```\n\n`src/app/app.c`\n\n```c\n#include \"../api/api.h\"\nint app(void) { return api(); }\n```\n\n**Result:** the check reports no finding.\n",
+        "markdown": "The passing import targets the package entry.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.c\nsrc/api/api.h\nsrc/api/internal/secret.c\nsrc/api/internal/secret.h\nsrc/app/app.c\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_internal_imports: true\n```\n\n`src/api/api.h`\n\n```c\nint api(void);\n```\n\n`src/api/api.c`\n\n```c\n#include \"api.h\"\nint api(void) { return 1; }\n```\n\n`src/api/internal/secret.h`\n\n```c\nint secret(void);\n```\n\n`src/api/internal/secret.c`\n\n```c\n#include \"secret.h\"\nint secret(void) { return 1; }\n```\n\n`src/app/app.c`\n\n```c\n#include \"../api/api.h\"\nint app(void) { return api(); }\n```\n\n**Result:** the check reports no finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_internal_imports: true\n",
           "src/api/api.h": "int api(void);\n",
+          "src/api/api.c": "#include \"api.h\"\nint api(void) { return 1; }\n",
           "src/api/internal/secret.h": "int secret(void);\n",
+          "src/api/internal/secret.c": "#include \"secret.h\"\nint secret(void) { return 1; }\n",
           "src/app/app.c": "#include \"../api/api.h\"\nint app(void) { return api(); }\n"
         }
       },
       "fail": {
-        "markdown": "The failing import targets an internal unit.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.h\nsrc/api/internal/secret.h\nsrc/app/app.c\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_internal_imports: true\n```\n\n`src/api/api.h`\n\n```c\nint api(void);\n```\n\n`src/api/internal/secret.h`\n\n```c\nint secret(void);\n```\n\n`src/app/app.c`\n\n```c\n#include \"../api/internal/secret.h\"\nint app(void) { return secret(); }\n```\n\n**Result:** the check reports a finding.\n",
+        "markdown": "The failing import targets an internal unit.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.c\nsrc/api/api.h\nsrc/api/internal/secret.c\nsrc/api/internal/secret.h\nsrc/app/app.c\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_internal_imports: true\n```\n\n`src/api/api.h`\n\n```c\nint api(void);\n```\n\n`src/api/api.c`\n\n```c\n#include \"api.h\"\nint api(void) { return 1; }\n```\n\n`src/api/internal/secret.h`\n\n```c\nint secret(void);\n```\n\n`src/api/internal/secret.c`\n\n```c\n#include \"secret.h\"\nint secret(void) { return 1; }\n```\n\n`src/app/app.c`\n\n```c\n#include \"../api/internal/secret.h\"\nint app(void) { return secret(); }\n```\n\n**Result:** the check reports a finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_internal_imports: true\n",
           "src/api/api.h": "int api(void);\n",
+          "src/api/api.c": "#include \"api.h\"\nint api(void) { return 1; }\n",
           "src/api/internal/secret.h": "int secret(void);\n",
+          "src/api/internal/secret.c": "#include \"secret.h\"\nint secret(void) { return 1; }\n",
           "src/app/app.c": "#include \"../api/internal/secret.h\"\nint app(void) { return secret(); }\n"
         }
       },
@@ -114,20 +118,24 @@
     },
     "cpp": {
       "pass": {
-        "markdown": "The passing import targets the package entry.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.hpp\nsrc/api/internal/secret.hpp\nsrc/app/app.cpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_internal_imports: true\n```\n\n`src/api/api.hpp`\n\n```cpp\nint api();\n```\n\n`src/api/internal/secret.hpp`\n\n```cpp\nint secret();\n```\n\n`src/app/app.cpp`\n\n```cpp\n#include \"../api/api.hpp\"\nint app() { return api(); }\n```\n\n**Result:** the check reports no finding.\n",
+        "markdown": "The passing import targets the package entry.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.cpp\nsrc/api/api.hpp\nsrc/api/internal/secret.cpp\nsrc/api/internal/secret.hpp\nsrc/app/app.cpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_internal_imports: true\n```\n\n`src/api/api.hpp`\n\n```cpp\nint api();\n```\n\n`src/api/api.cpp`\n\n```cpp\n#include \"api.hpp\"\nint api() { return 1; }\n```\n\n`src/api/internal/secret.hpp`\n\n```cpp\nint secret();\n```\n\n`src/api/internal/secret.cpp`\n\n```cpp\n#include \"secret.hpp\"\nint secret() { return 1; }\n```\n\n`src/app/app.cpp`\n\n```cpp\n#include \"../api/api.hpp\"\nint app() { return api(); }\n```\n\n**Result:** the check reports no finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_internal_imports: true\n",
           "src/api/api.hpp": "int api();\n",
+          "src/api/api.cpp": "#include \"api.hpp\"\nint api() { return 1; }\n",
           "src/api/internal/secret.hpp": "int secret();\n",
+          "src/api/internal/secret.cpp": "#include \"secret.hpp\"\nint secret() { return 1; }\n",
           "src/app/app.cpp": "#include \"../api/api.hpp\"\nint app() { return api(); }\n"
         }
       },
       "fail": {
-        "markdown": "The failing import targets an internal unit.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.hpp\nsrc/api/internal/secret.hpp\nsrc/app/app.cpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_internal_imports: true\n```\n\n`src/api/api.hpp`\n\n```cpp\nint api();\n```\n\n`src/api/internal/secret.hpp`\n\n```cpp\nint secret();\n```\n\n`src/app/app.cpp`\n\n```cpp\n#include \"../api/internal/secret.hpp\"\nint app() { return secret(); }\n```\n\n**Result:** the check reports a finding.\n",
+        "markdown": "The failing import targets an internal unit.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.cpp\nsrc/api/api.hpp\nsrc/api/internal/secret.cpp\nsrc/api/internal/secret.hpp\nsrc/app/app.cpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_internal_imports: true\n```\n\n`src/api/api.hpp`\n\n```cpp\nint api();\n```\n\n`src/api/api.cpp`\n\n```cpp\n#include \"api.hpp\"\nint api() { return 1; }\n```\n\n`src/api/internal/secret.hpp`\n\n```cpp\nint secret();\n```\n\n`src/api/internal/secret.cpp`\n\n```cpp\n#include \"secret.hpp\"\nint secret() { return 1; }\n```\n\n`src/app/app.cpp`\n\n```cpp\n#include \"../api/internal/secret.hpp\"\nint app() { return secret(); }\n```\n\n**Result:** the check reports a finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_internal_imports: true\n",
           "src/api/api.hpp": "int api();\n",
+          "src/api/api.cpp": "#include \"api.hpp\"\nint api() { return 1; }\n",
           "src/api/internal/secret.hpp": "int secret();\n",
+          "src/api/internal/secret.cpp": "#include \"secret.hpp\"\nint secret() { return 1; }\n",
           "src/app/app.cpp": "#include \"../api/internal/secret.hpp\"\nint app() { return secret(); }\n"
         }
       },

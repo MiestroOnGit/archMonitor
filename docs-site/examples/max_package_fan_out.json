@@ -3,21 +3,21 @@
   "languages": {
     "java": {
       "pass": {
-        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.java\nsrc/billing/Item.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n```\n\n`src/api/Api.java`\n\n```java\npackage api;\n\nimport billing.Item;\n\nclass Api {}\n```\n\n`src/billing/Item.java`\n\n```java\npackage billing;\n\npublic class Item {}\n```\n\n**Result:** the check reports no finding.\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.java\nsrc/billing/Billing.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n```\n\n`src/api/Api.java`\n\n```java\npackage api;\n\nimport billing.Billing;\n\npublic class Api {}\n```\n\n`src/billing/Billing.java`\n\n```java\npackage billing;\n\npublic class Billing {}\n```\n\n**Result:** the check reports no finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n",
-          "src/api/Api.java": "package api;\n\nimport billing.Item;\n\nclass Api {}\n",
-          "src/billing/Item.java": "package billing;\n\npublic class Item {}\n"
+          "src/api/Api.java": "package api;\n\nimport billing.Billing;\n\npublic class Api {}\n",
+          "src/billing/Billing.java": "package billing;\n\npublic class Billing {}\n"
         }
       },
       "fail": {
-        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.java\nsrc/billing/Item.java\nsrc/catalog/Item.java\nsrc/shipping/Item.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n```\n\n`src/api/Api.java`\n\n```java\npackage api;\n\nimport billing.Item;\nimport catalog.Item;\nimport shipping.Item;\n\nclass Api {}\n```\n\n`src/billing/Item.java`\n\n```java\npackage billing;\n\npublic class Item {}\n```\n\n`src/catalog/Item.java`\n\n```java\npackage catalog;\n\npublic class Item {}\n```\n\n`src/shipping/Item.java`\n\n```java\npackage shipping;\n\npublic class Item {}\n```\n\n**Result:** the check reports a finding because the package depends on more packages than the limit.\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.java\nsrc/billing/Billing.java\nsrc/catalog/Catalog.java\nsrc/shipping/Shipping.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n```\n\n`src/api/Api.java`\n\n```java\npackage api;\n\nimport billing.Billing;\nimport catalog.Catalog;\nimport shipping.Shipping;\n\npublic class Api {}\n```\n\n`src/billing/Billing.java`\n\n```java\npackage billing;\n\npublic class Billing {}\n```\n\n`src/catalog/Catalog.java`\n\n```java\npackage catalog;\n\npublic class Catalog {}\n```\n\n`src/shipping/Shipping.java`\n\n```java\npackage shipping;\n\npublic class Shipping {}\n```\n\n**Result:** the check reports a finding because the package depends on more packages than the limit.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n",
-          "src/api/Api.java": "package api;\n\nimport billing.Item;\nimport catalog.Item;\nimport shipping.Item;\n\nclass Api {}\n",
-          "src/billing/Item.java": "package billing;\n\npublic class Item {}\n",
-          "src/catalog/Item.java": "package catalog;\n\npublic class Item {}\n",
-          "src/shipping/Item.java": "package shipping;\n\npublic class Item {}\n"
+          "src/api/Api.java": "package api;\n\nimport billing.Billing;\nimport catalog.Catalog;\nimport shipping.Shipping;\n\npublic class Api {}\n",
+          "src/billing/Billing.java": "package billing;\n\npublic class Billing {}\n",
+          "src/catalog/Catalog.java": "package catalog;\n\npublic class Catalog {}\n",
+          "src/shipping/Shipping.java": "package shipping;\n\npublic class Shipping {}\n"
         }
       },
       "expect_pass": true,
@@ -25,21 +25,21 @@
     },
     "typescript": {
       "pass": {
-        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.ts\nsrc/billing/item.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n```\n\n`src/api/api.ts`\n\n```ts\nimport { item } from \"../billing/item\";\nexport const api = 1;\n```\n\n`src/billing/item.ts`\n\n```ts\nexport const item = 1;\n```\n\n**Result:** the check reports no finding.\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.ts\nsrc/billing/billing.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n```\n\n`src/api/api.ts`\n\n```ts\nimport { billing } from \"../billing/billing\";\nexport const api = 1;\n```\n\n`src/billing/billing.ts`\n\n```ts\nexport const billing = 1;\n```\n\n**Result:** the check reports no finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n",
-          "src/api/api.ts": "import { item } from \"../billing/item\";\nexport const api = 1;\n",
-          "src/billing/item.ts": "export const item = 1;\n"
+          "src/api/api.ts": "import { billing } from \"../billing/billing\";\nexport const api = 1;\n",
+          "src/billing/billing.ts": "export const billing = 1;\n"
         }
       },
       "fail": {
-        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.ts\nsrc/billing/item.ts\nsrc/catalog/item.ts\nsrc/shipping/item.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n```\n\n`src/api/api.ts`\n\n```ts\nimport { item } from \"../billing/item\";\nimport { item } from \"../catalog/item\";\nimport { item } from \"../shipping/item\";\nexport const api = 1;\n```\n\n`src/billing/item.ts`\n\n```ts\nexport const item = 1;\n```\n\n`src/catalog/item.ts`\n\n```ts\nexport const item = 1;\n```\n\n`src/shipping/item.ts`\n\n```ts\nexport const item = 1;\n```\n\n**Result:** the check reports a finding because the package depends on more packages than the limit.\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.ts\nsrc/billing/billing.ts\nsrc/catalog/catalog.ts\nsrc/shipping/shipping.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n```\n\n`src/api/api.ts`\n\n```ts\nimport { billing } from \"../billing/billing\";\nimport { catalog } from \"../catalog/catalog\";\nimport { shipping } from \"../shipping/shipping\";\nexport const api = 1;\n```\n\n`src/billing/billing.ts`\n\n```ts\nexport const billing = 1;\n```\n\n`src/catalog/catalog.ts`\n\n```ts\nexport const catalog = 1;\n```\n\n`src/shipping/shipping.ts`\n\n```ts\nexport const shipping = 1;\n```\n\n**Result:** the check reports a finding because the package depends on more packages than the limit.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n",
-          "src/api/api.ts": "import { item } from \"../billing/item\";\nimport { item } from \"../catalog/item\";\nimport { item } from \"../shipping/item\";\nexport const api = 1;\n",
-          "src/billing/item.ts": "export const item = 1;\n",
-          "src/catalog/item.ts": "export const item = 1;\n",
-          "src/shipping/item.ts": "export const item = 1;\n"
+          "src/api/api.ts": "import { billing } from \"../billing/billing\";\nimport { catalog } from \"../catalog/catalog\";\nimport { shipping } from \"../shipping/shipping\";\nexport const api = 1;\n",
+          "src/billing/billing.ts": "export const billing = 1;\n",
+          "src/catalog/catalog.ts": "export const catalog = 1;\n",
+          "src/shipping/shipping.ts": "export const shipping = 1;\n"
         }
       },
       "expect_pass": true,
@@ -47,21 +47,21 @@
     },
     "javascript": {
       "pass": {
-        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.js\nsrc/billing/item.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n```\n\n`src/api/api.js`\n\n```js\nimport { item } from \"../billing/item.js\";\nexport const api = 1;\n```\n\n`src/billing/item.js`\n\n```js\nexport const item = 1;\n```\n\n**Result:** the check reports no finding.\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.js\nsrc/billing/billing.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n```\n\n`src/api/api.js`\n\n```js\nimport { billing } from \"../billing/billing.js\";\nexport const api = 1;\n```\n\n`src/billing/billing.js`\n\n```js\nexport const billing = 1;\n```\n\n**Result:** the check reports no finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n",
-          "src/api/api.js": "import { item } from \"../billing/item.js\";\nexport const api = 1;\n",
-          "src/billing/item.js": "export const item = 1;\n"
+          "src/api/api.js": "import { billing } from \"../billing/billing.js\";\nexport const api = 1;\n",
+          "src/billing/billing.js": "export const billing = 1;\n"
         }
       },
       "fail": {
-        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.js\nsrc/billing/item.js\nsrc/catalog/item.js\nsrc/shipping/item.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n```\n\n`src/api/api.js`\n\n```js\nimport { item } from \"../billing/item.js\";\nimport { item } from \"../catalog/item.js\";\nimport { item } from \"../shipping/item.js\";\nexport const api = 1;\n```\n\n`src/billing/item.js`\n\n```js\nexport const item = 1;\n```\n\n`src/catalog/item.js`\n\n```js\nexport const item = 1;\n```\n\n`src/shipping/item.js`\n\n```js\nexport const item = 1;\n```\n\n**Result:** the check reports a finding because the package depends on more packages than the limit.\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.js\nsrc/billing/billing.js\nsrc/catalog/catalog.js\nsrc/shipping/shipping.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n```\n\n`src/api/api.js`\n\n```js\nimport { billing } from \"../billing/billing.js\";\nimport { catalog } from \"../catalog/catalog.js\";\nimport { shipping } from \"../shipping/shipping.js\";\nexport const api = 1;\n```\n\n`src/billing/billing.js`\n\n```js\nexport const billing = 1;\n```\n\n`src/catalog/catalog.js`\n\n```js\nexport const catalog = 1;\n```\n\n`src/shipping/shipping.js`\n\n```js\nexport const shipping = 1;\n```\n\n**Result:** the check reports a finding because the package depends on more packages than the limit.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n",
-          "src/api/api.js": "import { item } from \"../billing/item.js\";\nimport { item } from \"../catalog/item.js\";\nimport { item } from \"../shipping/item.js\";\nexport const api = 1;\n",
-          "src/billing/item.js": "export const item = 1;\n",
-          "src/catalog/item.js": "export const item = 1;\n",
-          "src/shipping/item.js": "export const item = 1;\n"
+          "src/api/api.js": "import { billing } from \"../billing/billing.js\";\nimport { catalog } from \"../catalog/catalog.js\";\nimport { shipping } from \"../shipping/shipping.js\";\nexport const api = 1;\n",
+          "src/billing/billing.js": "export const billing = 1;\n",
+          "src/catalog/catalog.js": "export const catalog = 1;\n",
+          "src/shipping/shipping.js": "export const shipping = 1;\n"
         }
       },
       "expect_pass": true,

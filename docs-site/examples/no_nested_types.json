@@ -3,17 +3,18 @@
   "languages": {
     "java": {
       "pass": {
-        "markdown": "Each type is declared at the top level.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Reader.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_nested_types: true\n```\n\n`src/api/Reader.java`\n\n```java\npackage api;\n\nclass Reader {}\n\nclass State {}\n```\n\n**Result:** the check reports no finding.\n",
+        "markdown": "Each type is declared at the top level.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Reader.java\nsrc/api/State.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_nested_types: true\n```\n\n`src/api/Reader.java`\n\n```java\npackage api;\n\npublic class Reader {}\n```\n\n`src/api/State.java`\n\n```java\npackage api;\n\npublic class State {}\n```\n\n**Result:** the check reports no finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_nested_types: true\n",
-          "src/api/Reader.java": "package api;\n\nclass Reader {}\n\nclass State {}\n"
+          "src/api/Reader.java": "package api;\n\npublic class Reader {}\n",
+          "src/api/State.java": "package api;\n\npublic class State {}\n"
         }
       },
       "fail": {
-        "markdown": "One type is declared inside another type or function.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Reader.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_nested_types: true\n```\n\n`src/api/Reader.java`\n\n```java\npackage api;\n\nclass Reader {\n    class State {}\n}\n```\n\n**Result:** the check reports a finding.\n",
+        "markdown": "One type is declared inside another type or function.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Reader.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_nested_types: true\n```\n\n`src/api/Reader.java`\n\n```java\npackage api;\n\npublic class Reader {\n    class State {}\n}\n```\n\n**Result:** the check reports a finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_nested_types: true\n",
-          "src/api/Reader.java": "package api;\n\nclass Reader {\n    class State {}\n}\n"
+          "src/api/Reader.java": "package api;\n\npublic class Reader {\n    class State {}\n}\n"
         }
       },
       "expect_pass": true,

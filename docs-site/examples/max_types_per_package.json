@@ -3,17 +3,18 @@
   "languages": {
     "java": {
       "pass": {
-        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Types.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_types_per_package: 1\n```\n\n`src/api/Types.java`\n\n```java\npackage api;\n\nclass One {}\n```\n\n**Result:** the check reports no finding.\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/One.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_types_per_package: 1\n```\n\n`src/api/One.java`\n\n```java\npackage api;\n\npublic class One {}\n```\n\n**Result:** the check reports no finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_types_per_package: 1\n",
-          "src/api/Types.java": "package api;\n\nclass One {}\n"
+          "src/api/One.java": "package api;\n\npublic class One {}\n"
         }
       },
       "fail": {
-        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Types.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_types_per_package: 1\n```\n\n`src/api/Types.java`\n\n```java\npackage api;\n\nclass One {}\nclass Two {}\n```\n\n**Result:** the check reports a finding.\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/One.java\nsrc/api/Two.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_types_per_package: 1\n```\n\n`src/api/One.java`\n\n```java\npackage api;\n\npublic class One {}\n```\n\n`src/api/Two.java`\n\n```java\npackage api;\n\npublic class Two {}\n```\n\n**Result:** the check reports a finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_types_per_package: 1\n",
-          "src/api/Types.java": "package api;\n\nclass One {}\nclass Two {}\n"
+          "src/api/One.java": "package api;\n\npublic class One {}\n",
+          "src/api/Two.java": "package api;\n\npublic class Two {}\n"
         }
       },
       "expect_pass": true,
