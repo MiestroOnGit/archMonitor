@@ -26,3 +26,16 @@ fn extracts_function_metrics() {
     assert!(function.cyclomatic_complexity >= 3);
     assert!(function.nesting_depth >= 1);
 }
+
+#[test]
+fn crate_root_file_is_listed_once() {
+    let project = TempProject::new();
+    write_crate(&project.root, "demo", &[("src/lib.rs", "pub fn n() {}\n")]);
+    let facts = extract_root(&project.root);
+    let demo = facts
+        .packages
+        .iter()
+        .find(|package| package.name == "demo")
+        .expect("demo package");
+    assert_eq!(demo.files, vec![std::path::PathBuf::from("src/lib.rs")]);
+}

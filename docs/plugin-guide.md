@@ -106,7 +106,7 @@ The teaching binary is [`fixtures/stub/archmonitor-plugin-stub`](../fixtures/stu
 
 Current stub behavior:
 
-- Each directory that contains `.stub` files becomes a package.
+- Each directory that contains `.stub` files becomes a package, and parent directories are linked so package depth can be measured.
 - Types, edges, implementations, injections, and functions stay empty.
 - `max_package_width` can still run on package children once the rule engine is wired.
 

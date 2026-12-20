@@ -47,7 +47,9 @@ fn visit(
 ) {
     match node.kind() {
         "class_declaration" | "abstract_class_declaration" | "class" => {
-            emit_class(node, source, language, ctx, pending);
+            if node.child_by_field_name("body").is_some() {
+                emit_class(node, source, language, ctx, pending);
+            }
             return;
         }
         "interface_declaration" => {

@@ -345,6 +345,15 @@ fn collect_ts(root: &Path, dir: &Path, files: &mut Vec<SourceFile>) {
 }
 
 #[test]
+fn empty_classes_are_not_anonymous_nested_types() {
+    let project = TempProject::new();
+    let facts = project.extract(&[("src/app.ts", "export class Outer {}\nclass Sibling {}\n")]);
+    let names: Vec<_> = facts.types.iter().map(|ty| ty.name.as_str()).collect();
+    assert_eq!(names, vec!["Outer", "Sibling"]);
+    assert!(facts.types.iter().all(|ty| !ty.is_nested));
+}
+
+#[test]
 fn extracts_function_metrics() {
     let project = TempProject::new();
     let facts = project.extract(&[(
