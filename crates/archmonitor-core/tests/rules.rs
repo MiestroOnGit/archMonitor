@@ -29,9 +29,11 @@ fn findings_for(
 }
 
 fn loaded_config(rules: BTreeMap<String, RuleValue>) -> LoadedConfig {
-    let mut raw = RawConfig::default();
-    raw.severity = Some(Severity::Warn);
-    raw.rules = rules;
+    let raw = RawConfig {
+        severity: Some(Severity::Warn),
+        rules,
+        ..RawConfig::default()
+    };
     LoadedConfig {
         path: PathBuf::from("archmonitor.yaml"),
         format: ConfigFormat::Yaml,
@@ -101,6 +103,13 @@ fn insert_package(graph: &mut ArchGraph, package: GraphPackage) {
     graph.packages.insert(package.id.clone(), package);
 }
 
+#[derive(Clone, Copy)]
+enum TypeRole {
+    Contract,
+    Concrete,
+    Neither,
+}
+
 fn graph_type(
     language: &LanguageId,
     package: &str,
@@ -108,9 +117,13 @@ fn graph_type(
     name: &str,
     line: u32,
     kind: TypeKind,
-    is_contract: bool,
-    is_concrete: bool,
+    role: TypeRole,
 ) -> GraphType {
+    let (is_contract, is_concrete) = match role {
+        TypeRole::Contract => (true, false),
+        TypeRole::Concrete => (false, true),
+        TypeRole::Neither => (false, false),
+    };
     GraphType {
         id: type_id(language, file, name, line),
         name: name.into(),
@@ -244,8 +257,7 @@ fn min_interface_implementations_counts_only_concrete_and_transitive() {
             "Port",
             1,
             TypeKind::Interface,
-            true,
-            false,
+            TypeRole::Contract,
         ),
     );
     insert_type(
@@ -257,8 +269,7 @@ fn min_interface_implementations_counts_only_concrete_and_transitive() {
             "ApiRequester",
             1,
             TypeKind::AbstractClass,
-            true,
-            false,
+            TypeRole::Contract,
         ),
     );
     insert_type(
@@ -270,8 +281,7 @@ fn min_interface_implementations_counts_only_concrete_and_transitive() {
             "TvDbRequester",
             1,
             TypeKind::Class,
-            false,
-            true,
+            TypeRole::Concrete,
         ),
     );
     insert_type(
@@ -283,8 +293,7 @@ fn min_interface_implementations_counts_only_concrete_and_transitive() {
             "TheMovieDbRequester",
             1,
             TypeKind::Class,
-            false,
-            true,
+            TypeRole::Concrete,
         ),
     );
     graph.implementations = vec![
@@ -352,8 +361,7 @@ fn min_interface_implementations_flags_too_few_concrete_types() {
             "Port",
             4,
             TypeKind::Interface,
-            true,
-            false,
+            TypeRole::Contract,
         ),
     );
     insert_type(
@@ -365,8 +373,7 @@ fn min_interface_implementations_flags_too_few_concrete_types() {
             "AbstractPort",
             2,
             TypeKind::AbstractClass,
-            false,
-            false,
+            TypeRole::Neither,
         ),
     );
     graph.implementations = vec![implementation(
@@ -407,8 +414,7 @@ fn javascript_and_c_graphs_without_contracts_emit_no_interface_findings() {
                 "Widget",
                 1,
                 TypeKind::Class,
-                false,
-                true,
+                TypeRole::Concrete,
             ),
         );
         let policies =
@@ -534,8 +540,7 @@ fn max_injected_dependencies_adds_field_injection_to_constructor_budget() {
             "WatchTogetherService",
             10,
             TypeKind::Class,
-            false,
-            true,
+            TypeRole::Concrete,
         ),
     );
     let ty = type_id(
@@ -843,8 +848,7 @@ fn no_nested_types_honors_allow_static_nested_and_excludes() {
         "CsvReader.ParseState",
         20,
         TypeKind::Class,
-        false,
-        true,
+        TypeRole::Concrete,
     );
     nested.is_nested = true;
     nested.is_static_nested = true;
@@ -858,8 +862,7 @@ fn no_nested_types_honors_allow_static_nested_and_excludes() {
         "LocalHelper",
         40,
         TypeKind::Class,
-        false,
-        true,
+        TypeRole::Concrete,
     );
     local.is_nested = true;
     local.nested_in_function = true;
@@ -926,8 +929,7 @@ fn rust_nested_modules_are_packages_not_nested_types() {
             "Client",
             1,
             TypeKind::Struct,
-            false,
-            true,
+            TypeRole::Concrete,
         ),
     );
     let (_dir, policies) = load_yaml(
@@ -1046,8 +1048,7 @@ fn max_types_per_package_counts_types_including_nested() {
             "CsvReader",
             1,
             TypeKind::Class,
-            false,
-            true,
+            TypeRole::Concrete,
         ),
     );
     let mut nested = graph_type(
@@ -1057,8 +1058,7 @@ fn max_types_per_package_counts_types_including_nested() {
         "ParseState",
         8,
         TypeKind::Enum,
-        false,
-        true,
+        TypeRole::Concrete,
     );
     nested.is_nested = true;
     insert_type(&mut graph, nested);
@@ -1262,8 +1262,7 @@ fn javascript_contracts_are_skipped_even_if_marked() {
             "Port",
             1,
             TypeKind::Interface,
-            true,
-            false,
+            TypeRole::Contract,
         ),
     );
     let policies = policies_from_values(&[("min_interface_implementations", RuleValue::Number(1))]);

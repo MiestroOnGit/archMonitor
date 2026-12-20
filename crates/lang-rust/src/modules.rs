@@ -49,12 +49,15 @@ impl ModuleIndex {
         path: PathBuf,
         file: Option<&Path>,
     ) {
-        let entry = self.modules.entry(name.to_string()).or_insert_with(|| ModuleInfo {
-            name: name.to_string(),
-            parent: parent.clone(),
-            path: path.clone(),
-            files: BTreeSet::new(),
-        });
+        let entry = self
+            .modules
+            .entry(name.to_string())
+            .or_insert_with(|| ModuleInfo {
+                name: name.to_string(),
+                parent: parent.clone(),
+                path: path.clone(),
+                files: BTreeSet::new(),
+            });
         if entry.parent.is_none() {
             entry.parent = parent;
         }
@@ -87,7 +90,10 @@ impl ModuleIndex {
                 name: module.name.clone(),
                 language: LanguageId::rust(),
                 path: module.path.clone(),
-                parent: module.parent.as_ref().map(|parent| Self::package_id(parent)),
+                parent: module
+                    .parent
+                    .as_ref()
+                    .map(|parent| Self::package_id(parent)),
                 files: module.files.iter().cloned().collect(),
             })
             .collect()
@@ -120,7 +126,6 @@ pub fn build_module_index(crates: &[CrateTarget], files: &[SourceFile]) -> Modul
                 &mut index,
                 file,
                 &target.root_module,
-                target,
                 &file_map,
                 &mut visited,
             );
@@ -135,21 +140,9 @@ pub fn build_module_index(crates: &[CrateTarget], files: &[SourceFile]) -> Modul
         if let Some(target) = crate_for_file(crates, &relative) {
             if let Some(inferred) = infer_module_from_path(target, &relative) {
                 let parent = parent_module_path(&inferred);
-                index.ensure_module(
-                    &inferred,
-                    parent,
-                    relative.clone(),
-                    Some(&relative),
-                );
+                index.ensure_module(&inferred, parent, relative.clone(), Some(&relative));
                 index.assign_file(&relative, &inferred);
-                discover_mods_in_file(
-                    &mut index,
-                    file,
-                    &inferred,
-                    target,
-                    &file_map,
-                    &mut visited,
-                );
+                discover_mods_in_file(&mut index, file, &inferred, &file_map, &mut visited);
             }
         }
     }
@@ -162,7 +155,6 @@ fn discover_mods_in_file(
     index: &mut ModuleIndex,
     file: &SourceFile,
     module: &str,
-    target: &CrateTarget,
     file_map: &BTreeMap<PathBuf, &SourceFile>,
     visited: &mut BTreeSet<PathBuf>,
 ) {
@@ -202,12 +194,8 @@ fn discover_mods_in_file(
             continue;
         }
 
-        let child_file = resolve_mod_file(
-            &relative,
-            &item.name,
-            item.path_attr.as_deref(),
-            file_map,
-        );
+        let child_file =
+            resolve_mod_file(&relative, &item.name, item.path_attr.as_deref(), file_map);
         let child_module = format!("{}::{}", item.parent_module, item.name);
         if let Some(child_file) = child_file.clone() {
             index.ensure_module(
@@ -218,14 +206,7 @@ fn discover_mods_in_file(
             );
             index.assign_file(&child_file, &child_module);
             if let Some(child_source) = file_map.get(&child_file) {
-                discover_mods_in_file(
-                    index,
-                    child_source,
-                    &child_module,
-                    target,
-                    file_map,
-                    visited,
-                );
+                discover_mods_in_file(index, child_source, &child_module, file_map, visited);
             }
         } else {
             index.ensure_module(
@@ -286,13 +267,7 @@ fn collect_mod_items(
                 });
                 if inline {
                     if let Some(body) = child.child_by_field_name("body") {
-                        collect_mod_items(
-                            body,
-                            source,
-                            &format!("{module}::{name}"),
-                            _file,
-                            out,
-                        );
+                        collect_mod_items(body, source, &format!("{module}::{name}"), _file, out);
                     }
                 }
             }

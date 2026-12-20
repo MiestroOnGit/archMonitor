@@ -359,10 +359,7 @@ fn path_matches_any(path: &Path, patterns: &[String]) -> bool {
         return false;
     };
     let slash = slash_path(path);
-    if glob_matches_path(&globs, &slash) {
-        return true;
-    }
-    false
+    glob_matches_path(&globs, &slash)
 }
 
 fn compile_path_globs(patterns: &[String]) -> Result<GlobSet, globset::Error> {

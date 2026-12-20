@@ -11,9 +11,11 @@ fn evaluate(graph: &ArchGraph, rules: &[(&str, RuleValue)]) -> Vec<archmonitor_c
     for (id, value) in rules {
         map.insert((*id).to_string(), value.clone());
     }
-    let mut raw = RawConfig::default();
-    raw.severity = Some(Severity::Error);
-    raw.rules = map;
+    let raw = RawConfig {
+        severity: Some(Severity::Error),
+        rules: map,
+        ..RawConfig::default()
+    };
     let policies = PolicyIndex::new(LoadedConfig {
         path: PathBuf::from("archmonitor.yaml"),
         format: ConfigFormat::Yaml,

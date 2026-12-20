@@ -58,7 +58,11 @@ enum ResolveResult {
     Unresolved,
 }
 
-fn resolve_specifier(cx: &ExtractContext, index: &FileIndex, import: &PendingImport) -> ResolveResult {
+fn resolve_specifier(
+    cx: &ExtractContext,
+    index: &FileIndex,
+    import: &PendingImport,
+) -> ResolveResult {
     if is_relative_specifier(&import.specifier) {
         let joined = parent_dir(&import.from_file).join(&import.specifier);
         return match index.resolve_module(&normalize_rel(&joined), JS_EXTENSIONS, JS_INDEX_FILES) {

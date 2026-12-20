@@ -29,7 +29,10 @@ fn run_check() -> Result<u8, String> {
 }
 
 fn run_fmt() -> Result<(), String> {
-    run_cargo(&["fmt", "--all", "--", "--check"], "cargo fmt --all -- --check")
+    run_cargo(
+        &["fmt", "--all", "--", "--check"],
+        "cargo fmt --all -- --check",
+    )
 }
 
 fn run_clippy() -> Result<(), String> {

@@ -7,7 +7,7 @@ use archmonitor_plugin_api::{
 };
 use extract_common::node_text;
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use tree_sitter::{Node, Tree};
 
 #[derive(Clone, Debug)]
@@ -35,7 +35,10 @@ struct WalkCtx {
     in_function: bool,
 }
 
-pub fn collect_packages(files: &[SourceFile], language: &LanguageId) -> BTreeMap<String, PackageFact> {
+pub fn collect_packages(
+    files: &[SourceFile],
+    language: &LanguageId,
+) -> BTreeMap<String, PackageFact> {
     let mut packages = BTreeMap::new();
     for file in files {
         let dir = parent_dir(&file.relative_path);
@@ -52,16 +55,19 @@ pub fn collect_packages(files: &[SourceFile], language: &LanguageId) -> BTreeMap
 fn ensure_package_chain(
     packages: &mut BTreeMap<String, PackageFact>,
     language: &LanguageId,
-    dir: &PathBuf,
+    dir: &Path,
 ) {
-    let mut current = dir.clone();
+    let mut current = dir.to_path_buf();
     loop {
         let name = package_name(&current);
         packages.entry(name.clone()).or_insert_with(|| {
             let parent = if name == "." {
                 None
             } else {
-                Some(PackageId::new(language, &package_name(&parent_dir(&current))))
+                Some(PackageId::new(
+                    language,
+                    &package_name(&parent_dir(&current)),
+                ))
             };
             PackageFact {
                 id: PackageId::new(language, &name),
@@ -83,7 +89,12 @@ fn ensure_package_chain(
     }
 }
 
-pub fn collect_file(file: &SourceFile, tree: &Tree, language: &LanguageId, pending: &mut PendingFacts) {
+pub fn collect_file(
+    file: &SourceFile,
+    tree: &Tree,
+    language: &LanguageId,
+    pending: &mut PendingFacts,
+) {
     let dir = parent_dir(&file.relative_path);
     let package_id = PackageId::new(language, &package_name(&dir));
     let ctx = WalkCtx {
@@ -93,10 +104,22 @@ pub fn collect_file(file: &SourceFile, tree: &Tree, language: &LanguageId, pendi
         parent_type: None,
         in_function: false,
     };
-    visit(tree.root_node(), file.contents.as_str(), language, &ctx, pending);
+    visit(
+        tree.root_node(),
+        file.contents.as_str(),
+        language,
+        &ctx,
+        pending,
+    );
 }
 
-fn visit(node: Node<'_>, source: &str, language: &LanguageId, ctx: &WalkCtx, pending: &mut PendingFacts) {
+fn visit(
+    node: Node<'_>,
+    source: &str,
+    language: &LanguageId,
+    ctx: &WalkCtx,
+    pending: &mut PendingFacts,
+) {
     match node.kind() {
         "class_declaration" | "class" => {
             emit_class(node, source, language, ctx, pending);
@@ -214,7 +237,12 @@ fn constructor_params(parameters: Node<'_>, source: &str) -> Vec<String> {
     names
 }
 
-fn collect_import_statement(node: Node<'_>, source: &str, ctx: &WalkCtx, pending: &mut PendingFacts) {
+fn collect_import_statement(
+    node: Node<'_>,
+    source: &str,
+    ctx: &WalkCtx,
+    pending: &mut PendingFacts,
+) {
     if let Some(source_node) = node.child_by_field_name("source") {
         push_import(ctx, source_node, source, pending);
     }

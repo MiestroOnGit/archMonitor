@@ -6,11 +6,14 @@ use archmonitor_plugin_api::{
     UnresolvedDependency,
 };
 use std::collections::BTreeSet;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug)]
 enum ResolvedTarget {
-    Package { module: String, file: Option<PathBuf> },
+    Package {
+        module: String,
+        file: Option<PathBuf>,
+    },
     External,
     Missing,
 }
@@ -51,12 +54,14 @@ pub fn resolve_facts(index: &ModuleIndex, collected: &Collected, facts: &mut Lan
             push_edge(
                 &mut edges,
                 &mut seen_edges,
-                &edge.from_module,
-                &edge.from_file,
-                &edge.child_module,
-                Some(child_file.clone()),
-                edge.line,
-                edge.raw_target.clone(),
+                EdgeDraft {
+                    from_module: &edge.from_module,
+                    from_file: &edge.from_file,
+                    to_module: &edge.child_module,
+                    to_file: Some(child_file.clone()),
+                    line: edge.line,
+                    raw_target: edge.raw_target.clone(),
+                },
             );
         } else if index.modules.contains_key(&edge.child_module) {
             unresolved.push(UnresolvedDependency {
@@ -79,12 +84,14 @@ pub fn resolve_facts(index: &ModuleIndex, collected: &Collected, facts: &mut Lan
                     push_edge(
                         &mut edges,
                         &mut seen_edges,
-                        &pending.from_module,
-                        &pending.from_file,
-                        &module,
-                        file,
-                        pending.line,
-                        raw_use_target(&pending.item),
+                        EdgeDraft {
+                            from_module: &pending.from_module,
+                            from_file: &pending.from_file,
+                            to_module: &module,
+                            to_file: file,
+                            line: pending.line,
+                            raw_target: raw_use_target(&pending.item),
+                        },
                     );
                 }
             }
@@ -116,12 +123,14 @@ pub fn resolve_facts(index: &ModuleIndex, collected: &Collected, facts: &mut Lan
                     push_edge(
                         &mut edges,
                         &mut seen_edges,
-                        &pending.from_module,
-                        &pending.from_file,
-                        &root,
-                        file,
-                        pending.line,
-                        format!("extern crate {}", pending.name),
+                        EdgeDraft {
+                            from_module: &pending.from_module,
+                            from_file: &pending.from_file,
+                            to_module: &root,
+                            to_file: file,
+                            line: pending.line,
+                            raw_target: format!("extern crate {}", pending.name),
+                        },
                     );
                 }
             }
@@ -155,7 +164,11 @@ pub fn resolve_facts(index: &ModuleIndex, collected: &Collected, facts: &mut Lan
     facts.implementations = implementations;
     facts.unresolved = unresolved;
     facts.packages.sort_by(|a, b| a.name.cmp(&b.name));
-    facts.types.sort_by(|a, b| a.qualified_name.cmp(&b.qualified_name).then(a.line.cmp(&b.line)));
+    facts.types.sort_by(|a, b| {
+        a.qualified_name
+            .cmp(&b.qualified_name)
+            .then(a.line.cmp(&b.line))
+    });
 }
 
 fn resolve_use(index: &ModuleIndex, pending: &PendingUse) -> ResolvedTarget {
@@ -237,7 +250,9 @@ fn longest_module_prefix(index: &ModuleIndex, absolute: &[String]) -> Option<Str
 }
 
 fn crate_known(index: &ModuleIndex, name: &str) -> bool {
-    index.crate_names.contains(name) || index.modules.contains_key(name) || index.crate_roots.contains_key(name)
+    index.crate_names.contains(name)
+        || index.modules.contains_key(name)
+        || index.crate_roots.contains_key(name)
 }
 
 fn crate_root_for_name(index: &ModuleIndex, name: &str) -> Option<String> {
@@ -257,26 +272,22 @@ fn lookup_type<'a>(
     pending: &PendingImpl,
     path: &[String],
 ) -> Option<&'a TypeFact> {
-    lookup_type_fact(
-        index,
-        types,
-        &pending.from_module,
-        path,
-        &pending.aliases,
-    )
+    lookup_type_fact(index, types, &pending.from_module, path, &pending.aliases)
 }
 
 fn lookup_named_type(
     index: &ModuleIndex,
     types: &[TypeFact],
     from_module: &str,
-    file: &PathBuf,
+    file: &Path,
     type_name: &str,
     type_path: &[String],
     aliases: &[UseItem],
 ) -> Option<TypeId> {
     if let Some(found) = types.iter().find(|ty| {
-        ty.file == *file && ty.name == type_name && ty.package_id == ModuleIndex::package_id(from_module)
+        ty.file == file
+            && ty.name == type_name
+            && ty.package_id == ModuleIndex::package_id(from_module)
     }) {
         return Some(found.id.clone());
     }
@@ -336,32 +347,35 @@ fn expand_alias(path: &[String], aliases: &[UseItem]) -> Vec<String> {
     path.to_vec()
 }
 
-fn push_edge(
-    edges: &mut Vec<EdgeFact>,
-    seen: &mut BTreeSet<(String, String, String, u32)>,
-    from_module: &str,
-    from_file: &PathBuf,
-    to_module: &str,
+struct EdgeDraft<'a> {
+    from_module: &'a str,
+    from_file: &'a Path,
+    to_module: &'a str,
     to_file: Option<PathBuf>,
     line: u32,
     raw_target: String,
+}
+
+fn push_edge(
+    edges: &mut Vec<EdgeFact>,
+    seen: &mut BTreeSet<(String, String, String, u32)>,
+    draft: EdgeDraft<'_>,
 ) {
     let key = (
-        from_module.to_string(),
-        slash_path(from_file),
-        to_module.to_string(),
-        line,
+        draft.from_module.to_string(),
+        slash_path(draft.from_file),
+        draft.to_module.to_string(),
+        draft.line,
     );
     if !seen.insert(key) {
         return;
     }
     edges.push(EdgeFact {
-        from_package: ModuleIndex::package_id(from_module),
-        from_file: from_file.clone(),
-        to_package: ModuleIndex::package_id(to_module),
-        to_file,
-        line,
-        raw_target,
+        from_package: ModuleIndex::package_id(draft.from_module),
+        from_file: draft.from_file.to_path_buf(),
+        to_package: ModuleIndex::package_id(draft.to_module),
+        to_file: draft.to_file,
+        line: draft.line,
+        raw_target: draft.raw_target,
     });
 }
-

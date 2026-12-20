@@ -98,8 +98,7 @@ pub fn discover_crates(project_root: &Path, rust_files: &[PathBuf]) -> Vec<Crate
             }
             // Keep standalone crates that sit outside discovered workspaces.
             if !workspace_roots.iter().any(|root| {
-                manifest.starts_with(root.parent().unwrap_or(project_root))
-                    && manifest != *root
+                manifest.starts_with(root.parent().unwrap_or(project_root)) && manifest != *root
             }) {
                 selected.insert(manifest);
             }
@@ -151,7 +150,10 @@ fn walk_manifests(dir: &Path, out: &mut Vec<PathBuf>) {
         let name = entry.file_name();
         let name = name.to_string_lossy();
         if path.is_dir() {
-            if matches!(name.as_ref(), "target" | ".git" | "node_modules" | "dist" | "build") {
+            if matches!(
+                name.as_ref(),
+                "target" | ".git" | "node_modules" | "dist" | "build"
+            ) {
                 continue;
             }
             walk_manifests(&path, out);
@@ -238,10 +240,7 @@ fn load_crate_targets(
     let Some(package) = parsed.package else {
         return Ok(Vec::new());
     };
-    let manifest_dir = manifest_path
-        .parent()
-        .unwrap_or(project_root)
-        .to_path_buf();
+    let manifest_dir = manifest_path.parent().unwrap_or(project_root).to_path_buf();
     let manifest_rel = relative_to(project_root, &manifest_dir);
     let package_crate_name = rust_crate_name(&package.name);
     let mut targets = Vec::new();
@@ -302,12 +301,18 @@ fn load_crate_targets(
             let prefix = if manifest_rel == Path::new(".") {
                 "src/bin/".to_string()
             } else {
-                format!("{}/src/bin/", manifest_rel.to_string_lossy().replace('\\', "/"))
+                format!(
+                    "{}/src/bin/",
+                    manifest_rel.to_string_lossy().replace('\\', "/")
+                )
             };
             if let Some(rest) = slash.strip_prefix(&prefix) {
                 if rest.ends_with(".rs") && !rest.contains('/') {
                     let stem = rest.trim_end_matches(".rs").to_string();
-                    if !bins.iter().any(|bin| bin.name.as_deref() == Some(stem.as_str())) {
+                    if !bins
+                        .iter()
+                        .any(|bin| bin.name.as_deref() == Some(stem.as_str()))
+                    {
                         bins.push(BinSection {
                             name: Some(stem.clone()),
                             path: Some(format!("src/bin/{stem}.rs")),
@@ -324,10 +329,7 @@ fn load_crate_targets(
         .map(|target| target.root_module.clone());
 
     for bin in bins {
-        let bin_name = bin
-            .name
-            .clone()
-            .unwrap_or_else(|| package.name.clone());
+        let bin_name = bin.name.clone().unwrap_or_else(|| package.name.clone());
         let bin_path = bin.path.unwrap_or_else(|| {
             if bin_name == package.name {
                 "src/main.rs".to_string()
@@ -407,8 +409,7 @@ fn infer_crates(project_root: &Path, rust_files: &[PathBuf]) -> Vec<CrateTarget>
 }
 
 fn file_known(project_root: &Path, rust_files: &[PathBuf], relative: &Path) -> bool {
-    rust_files.iter().any(|file| file == relative)
-        || project_root.join(relative).is_file()
+    rust_files.iter().any(|file| file == relative) || project_root.join(relative).is_file()
 }
 
 fn relative_to(project_root: &Path, path: &Path) -> PathBuf {
@@ -423,6 +424,8 @@ fn relative_to(project_root: &Path, path: &Path) -> PathBuf {
 pub fn crate_for_file<'a>(crates: &'a [CrateTarget], file: &Path) -> Option<&'a CrateTarget> {
     crates
         .iter()
-        .filter(|target| file.starts_with(&target.manifest_dir) || target.manifest_dir == Path::new("."))
+        .filter(|target| {
+            file.starts_with(&target.manifest_dir) || target.manifest_dir == Path::new(".")
+        })
         .max_by_key(|target| target.manifest_dir.as_os_str().len())
 }

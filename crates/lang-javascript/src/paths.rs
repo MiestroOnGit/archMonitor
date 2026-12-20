@@ -105,7 +105,10 @@ pub fn package_name(dir: &Path) -> String {
 }
 
 pub fn is_relative_specifier(specifier: &str) -> bool {
-    specifier.starts_with("./") || specifier.starts_with("../") || specifier == "." || specifier == ".."
+    specifier.starts_with("./")
+        || specifier.starts_with("../")
+        || specifier == "."
+        || specifier == ".."
 }
 
 pub fn looks_like_framework_alias(specifier: &str) -> bool {
@@ -245,7 +248,7 @@ pub fn map_alias(specifier: &str, options: &CompilerOptions, project_root: &Path
             matches.push((pattern.len(), mapped));
         }
     }
-    matches.sort_by(|a, b| b.0.cmp(&a.0));
+    matches.sort_by_key(|a| std::cmp::Reverse(a.0));
     if let Some((_, mapped)) = matches.into_iter().next() {
         return mapped;
     }

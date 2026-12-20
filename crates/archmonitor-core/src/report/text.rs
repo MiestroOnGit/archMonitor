@@ -8,7 +8,7 @@ pub(crate) fn render_text(report: &CheckReport) -> String {
     }
 
     for finding in &report.findings {
-        let location = location_label(finding.file.as_ref(), finding.line);
+        let location = location_label(finding.file.as_deref(), finding.line);
         let subject = subject_label(finding.package.as_deref(), finding.type_name.as_deref());
         match subject {
             Some(subject) => out.push_str(&format!(
@@ -30,7 +30,7 @@ pub(crate) fn render_text(report: &CheckReport) -> String {
     }
 
     for diagnostic in &report.diagnostics {
-        let location = location_label(Some(&diagnostic.file), diagnostic.line);
+        let location = location_label(Some(diagnostic.file.as_path()), diagnostic.line);
         out.push_str(&format!(
             "warn parse_diagnostic {location} {}\n",
             diagnostic.message
@@ -38,7 +38,7 @@ pub(crate) fn render_text(report: &CheckReport) -> String {
     }
 
     for unresolved in &report.unresolved {
-        let location = location_label(Some(&unresolved.from_file), Some(unresolved.line));
+        let location = location_label(Some(unresolved.from_file.as_path()), Some(unresolved.line));
         let kind = if unresolved.external {
             "external"
         } else {

@@ -557,12 +557,10 @@ fn class_has_pure_virtual(body: Node<'_>, source: &str) -> bool {
 
 fn find_base_clause(node: Node<'_>) -> Option<Node<'_>> {
     let mut cursor = node.walk();
-    for child in node.children(&mut cursor) {
-        if child.kind() == "base_class_clause" {
-            return Some(child);
-        }
-    }
-    None
+    let found = node
+        .children(&mut cursor)
+        .find(|child| child.kind() == "base_class_clause");
+    found
 }
 
 fn base_names(clause: Node<'_>, source: &str) -> Vec<String> {

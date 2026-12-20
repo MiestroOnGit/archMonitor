@@ -31,7 +31,10 @@ pub fn resolve_pending(
     for import in pending.imports {
         match resolve_specifier(cx, &index, &import) {
             ResolveResult::Project(target) => {
-                resolved_imports.insert((import.from_file.clone(), import.specifier.clone()), target.clone());
+                resolved_imports.insert(
+                    (import.from_file.clone(), import.specifier.clone()),
+                    target.clone(),
+                );
                 facts.edges.push(EdgeFact {
                     from_package: import.from_package,
                     from_file: import.from_file,
@@ -75,7 +78,11 @@ enum ResolveResult {
     Unresolved,
 }
 
-fn resolve_specifier(cx: &ExtractContext, index: &FileIndex, import: &PendingImport) -> ResolveResult {
+fn resolve_specifier(
+    cx: &ExtractContext,
+    index: &FileIndex,
+    import: &PendingImport,
+) -> ResolveResult {
     if is_relative_specifier(&import.specifier) {
         let joined = parent_dir(&import.from_file).join(&import.specifier);
         return match index.resolve_module(&normalize_rel(&joined), TS_EXTENSIONS, TS_INDEX_FILES) {
@@ -164,7 +171,8 @@ fn find_contract(
     item: &PendingImpl,
 ) -> Option<TypeId> {
     if let Some(found) = types.iter().find(|ty| {
-        ty.file == item.file && (ty.name == item.contract_name || ty.qualified_name == item.contract_name)
+        ty.file == item.file
+            && (ty.name == item.contract_name || ty.qualified_name == item.contract_name)
     }) {
         return Some(found.id.clone());
     }
@@ -173,10 +181,12 @@ fn find_contract(
         .iter()
         .find(|binding| binding.file == item.file && binding.local_name == item.contract_name)
     {
-        if let Some(target) = resolved_imports.get(&(item.file.clone(), binding.specifier.clone())) {
+        if let Some(target) = resolved_imports.get(&(item.file.clone(), binding.specifier.clone()))
+        {
             if let Some(found) = types.iter().find(|ty| {
                 ty.file == *target
-                    && (ty.name == binding.imported_name || ty.qualified_name == binding.imported_name)
+                    && (ty.name == binding.imported_name
+                        || ty.qualified_name == binding.imported_name)
             }) {
                 return Some(found.id.clone());
             }
@@ -191,7 +201,9 @@ fn find_contract(
 
     let same_package: Vec<_> = types
         .iter()
-        .filter(|ty| ty.package_id == package_of(types, &item.implementor) && ty.name == item.contract_name)
+        .filter(|ty| {
+            ty.package_id == package_of(types, &item.implementor) && ty.name == item.contract_name
+        })
         .collect();
     if same_package.len() == 1 {
         return Some(same_package[0].id.clone());

@@ -31,10 +31,7 @@ pub struct FileIndex {
 impl FileIndex {
     pub fn new(paths: impl IntoIterator<Item = PathBuf>) -> Self {
         Self {
-            files: paths
-                .into_iter()
-                .map(|path| slash_path(&path))
-                .collect(),
+            files: paths.into_iter().map(|path| slash_path(&path)).collect(),
         }
     }
 
@@ -42,7 +39,12 @@ impl FileIndex {
         self.files.contains(&slash_path(path))
     }
 
-    pub fn resolve_module(&self, candidate: &Path, extensions: &[&str], index_files: &[&str]) -> Option<PathBuf> {
+    pub fn resolve_module(
+        &self,
+        candidate: &Path,
+        extensions: &[&str],
+        index_files: &[&str],
+    ) -> Option<PathBuf> {
         let normalized = normalize_rel(candidate);
         if self.contains(&normalized) {
             return Some(normalized);
@@ -120,7 +122,10 @@ pub fn package_name(dir: &Path) -> String {
 }
 
 pub fn is_relative_specifier(specifier: &str) -> bool {
-    specifier.starts_with("./") || specifier.starts_with("../") || specifier == "." || specifier == ".."
+    specifier.starts_with("./")
+        || specifier.starts_with("../")
+        || specifier == "."
+        || specifier == ".."
 }
 
 pub fn looks_like_framework_alias(specifier: &str) -> bool {
@@ -131,7 +136,11 @@ pub fn is_bare_specifier(specifier: &str) -> bool {
     !is_relative_specifier(specifier) && !specifier.starts_with('/')
 }
 
-pub fn load_compiler_options(project_root: &Path, from_file: &Path, config_names: &[&str]) -> CompilerOptions {
+pub fn load_compiler_options(
+    project_root: &Path,
+    from_file: &Path,
+    config_names: &[&str],
+) -> CompilerOptions {
     let start = project_root.join(parent_dir(from_file));
     let mut dir = start;
     loop {
@@ -174,10 +183,7 @@ fn read_compiler_options_inner(
     }
     let raw = fs::read_to_string(config_path).ok()?;
     let value: Value = serde_json::from_str(&strip_jsonc(&raw)).ok()?;
-    let config_dir = config_path
-        .parent()
-        .unwrap_or(project_root)
-        .to_path_buf();
+    let config_dir = config_path.parent().unwrap_or(project_root).to_path_buf();
 
     let mut merged = CompilerOptions {
         config_dir: config_dir.clone(),
@@ -195,7 +201,9 @@ fn read_compiler_options_inner(
         };
         for parent in parents {
             let parent_path = resolve_extends_path(&config_dir, &parent);
-            if let Some(parent_options) = read_compiler_options_inner(&parent_path, project_root, visited) {
+            if let Some(parent_options) =
+                read_compiler_options_inner(&parent_path, project_root, visited)
+            {
                 if parent_options.base_url.is_some() {
                     merged.base_url = parent_options.base_url;
                 }
@@ -206,7 +214,7 @@ fn read_compiler_options_inner(
         }
     }
 
-        if let Some(options) = value.get("compilerOptions") {
+    if let Some(options) = value.get("compilerOptions") {
         if let Some(base_url) = options.get("baseUrl").and_then(Value::as_str) {
             merged.base_url = Some(project_relative(project_root, &config_dir.join(base_url)));
         }
@@ -257,7 +265,7 @@ pub fn map_alias(specifier: &str, options: &CompilerOptions, project_root: &Path
             matches.push((pattern.len(), mapped));
         }
     }
-    matches.sort_by(|a, b| b.0.cmp(&a.0));
+    matches.sort_by_key(|a| std::cmp::Reverse(a.0));
     if let Some((_, mapped)) = matches.into_iter().next() {
         return mapped;
     }

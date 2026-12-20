@@ -5,7 +5,7 @@ mod text;
 use crate::config::Severity;
 use archmonitor_plugin_api::{ParseDiagnostic, UnresolvedDependency};
 use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum OutputFormat {
@@ -66,7 +66,7 @@ pub(crate) fn severity_label(severity: Severity) -> &'static str {
     }
 }
 
-pub(crate) fn location_label(file: Option<&PathBuf>, line: Option<u32>) -> String {
+pub(crate) fn location_label(file: Option<&Path>, line: Option<u32>) -> String {
     match (file, line) {
         (Some(file), Some(line)) => format!("{}:{}", file.display(), line),
         (Some(file), None) => file.display().to_string(),
