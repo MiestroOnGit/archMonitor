@@ -37,3 +37,7 @@ Exit `0` means the check completed without error-severity findings. Exit `1` mea
 - [CI and releases](docs/ci.md)
 
 The v1 design notes remain in [PLAN.md](PLAN.md).
+
+## License
+
+archMonitor is available under the [MIT License](LICENSE).
