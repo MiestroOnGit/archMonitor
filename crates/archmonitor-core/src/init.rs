@@ -169,52 +169,61 @@ fn scan_project(project_root: &Path) -> ProjectScan {
 
     let walker = WalkDir::new(project_root)
         .into_iter()
-        .filter_entry(|entry| {
-            if entry.depth() == 0 {
-                return true;
-            }
-            let name = entry.file_name().to_string_lossy();
-            if entry.file_type().is_dir() {
-                return !SKIP_DIRS.iter().any(|skip| *skip == name);
-            }
-            true
-        });
+        .filter_entry(keep_scan_entry);
 
     for entry in walker.filter_map(Result::ok) {
-        if !entry.file_type().is_file() {
-            continue;
-        }
-        let name = entry.file_name().to_string_lossy();
-        if BUILD_FILES.iter().any(|build| *build == name.as_ref()) {
-            scan.build_files.insert(name.as_ref().to_string());
-        }
-        if is_dotnet_project_file(name.as_ref()) {
-            scan.saw_dotnet_project = true;
-            scan.build_files.insert(name.as_ref().to_string());
-        }
-        if name.as_ref() == "tsconfig.json" {
-            scan.saw_tsconfig = true;
-        }
-        match entry
-            .path()
-            .extension()
-            .and_then(|ext| ext.to_str())
-            .unwrap_or("")
-        {
-            "java" => scan.saw_java_source = true,
-            "ts" | "tsx" => scan.saw_typescript_source = true,
-            "js" | "jsx" | "mjs" | "cjs" => scan.saw_javascript_source = true,
-            "py" => scan.saw_python_source = true,
-            "c" => scan.saw_c_source = true,
-            "h" => scan.saw_c_header = true,
-            "cc" | "cpp" | "cxx" | "hpp" | "hh" | "hxx" => scan.saw_cpp_source = true,
-            "rs" => scan.saw_rust_source = true,
-            "cs" => scan.saw_csharp_source = true,
-            "stub" => scan.saw_stub_source = true,
-            _ => {}
-        }
+        record_scan_entry(&mut scan, &entry);
     }
     scan
+}
+
+fn keep_scan_entry(entry: &walkdir::DirEntry) -> bool {
+    if entry.depth() == 0 {
+        return true;
+    }
+    if !entry.file_type().is_dir() {
+        return true;
+    }
+    let name = entry.file_name().to_string_lossy();
+    !SKIP_DIRS.contains(&name.as_ref())
+}
+
+fn record_scan_entry(scan: &mut ProjectScan, entry: &walkdir::DirEntry) {
+    if !entry.file_type().is_file() {
+        return;
+    }
+    let name = entry.file_name().to_string_lossy();
+    record_build_file(scan, name.as_ref());
+    record_source_extension(scan, entry.path());
+}
+
+fn record_build_file(scan: &mut ProjectScan, name: &str) {
+    if BUILD_FILES.contains(&name) {
+        scan.build_files.insert(name.to_string());
+    }
+    if is_dotnet_project_file(name) {
+        scan.saw_dotnet_project = true;
+        scan.build_files.insert(name.to_string());
+    }
+    if name == "tsconfig.json" {
+        scan.saw_tsconfig = true;
+    }
+}
+
+fn record_source_extension(scan: &mut ProjectScan, path: &Path) {
+    match path.extension().and_then(|ext| ext.to_str()).unwrap_or("") {
+        "java" => scan.saw_java_source = true,
+        "ts" | "tsx" => scan.saw_typescript_source = true,
+        "js" | "jsx" | "mjs" | "cjs" => scan.saw_javascript_source = true,
+        "py" => scan.saw_python_source = true,
+        "c" => scan.saw_c_source = true,
+        "h" => scan.saw_c_header = true,
+        "cc" | "cpp" | "cxx" | "hpp" | "hh" | "hxx" => scan.saw_cpp_source = true,
+        "rs" => scan.saw_rust_source = true,
+        "cs" => scan.saw_csharp_source = true,
+        "stub" => scan.saw_stub_source = true,
+        _ => {}
+    }
 }
 
 fn is_dotnet_project_file(name: &str) -> bool {
