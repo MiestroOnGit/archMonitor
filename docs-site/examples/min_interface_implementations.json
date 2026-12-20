@@ -1,0 +1,155 @@
+{
+  "rule": "min_interface_implementations",
+  "languages": {
+    "java": {
+      "pass": {
+        "markdown": "The contract has one concrete implementation.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/MemoryStore.java\nsrc/api/Store.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n```\n\n`src/api/Store.java`\n\n```java\npackage api;\n\npublic interface Store {}\n```\n\n`src/api/MemoryStore.java`\n\n```java\npackage api;\n\npublic class MemoryStore implements Store {}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n",
+          "src/api/Store.java": "package api;\n\npublic interface Store {}\n",
+          "src/api/MemoryStore.java": "package api;\n\npublic class MemoryStore implements Store {}\n"
+        }
+      },
+      "fail": {
+        "markdown": "The contract has no concrete implementation.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Store.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n```\n\n`src/api/Store.java`\n\n```java\npackage api;\n\npublic interface Store {}\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n",
+          "src/api/Store.java": "package api;\n\npublic interface Store {}\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "typescript": {
+      "pass": {
+        "markdown": "The contract has one concrete implementation.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/memory.ts\nsrc/api/store.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n```\n\n`src/api/store.ts`\n\n```ts\nexport interface Store { get(): void }\n```\n\n`src/api/memory.ts`\n\n```ts\nimport { Store } from \"./store\";\nexport class MemoryStore implements Store { get() {} }\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n",
+          "src/api/store.ts": "export interface Store { get(): void }\n",
+          "src/api/memory.ts": "import { Store } from \"./store\";\nexport class MemoryStore implements Store { get() {} }\n"
+        }
+      },
+      "fail": {
+        "markdown": "The contract has no concrete implementation.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/store.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n```\n\n`src/api/store.ts`\n\n```ts\nexport interface Store { get(): void }\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n",
+          "src/api/store.ts": "export interface Store { get(): void }\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "javascript": {
+      "pass": {
+        "markdown": "Plain JavaScript has no interface contracts. This check skips JavaScript.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n```\n\n`src/api/one.js`\n\n```js\nexport const one = 1;\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n",
+          "src/api/one.js": "export const one = 1;\n"
+        }
+      },
+      "fail": {
+        "markdown": "Plain JavaScript has no interface contracts. This check skips JavaScript.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n```\n\n`src/api/one.js`\n\n```js\nexport const one = 1;\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n",
+          "src/api/one.js": "export const one = 1;\n"
+        }
+      },
+      "expect_pass": false,
+      "expect_fail": false
+    },
+    "python": {
+      "pass": {
+        "markdown": "The contract has one concrete implementation.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/memory.py\nsrc/api/store.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n```\n\n`src/api/store.py`\n\n```python\nfrom abc import ABC, abstractmethod\n\nclass Store(ABC):\n    @abstractmethod\n    def get(self):\n        raise NotImplementedError\n```\n\n`src/api/memory.py`\n\n```python\nfrom api.store import Store\n\nclass MemoryStore(Store):\n    def get(self):\n        return None\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n",
+          "src/api/store.py": "from abc import ABC, abstractmethod\n\nclass Store(ABC):\n    @abstractmethod\n    def get(self):\n        raise NotImplementedError\n",
+          "src/api/memory.py": "from api.store import Store\n\nclass MemoryStore(Store):\n    def get(self):\n        return None\n"
+        }
+      },
+      "fail": {
+        "markdown": "The contract has no concrete implementation.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/store.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n```\n\n`src/api/store.py`\n\n```python\nfrom abc import ABC, abstractmethod\n\nclass Store(ABC):\n    @abstractmethod\n    def get(self):\n        raise NotImplementedError\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n",
+          "src/api/store.py": "from abc import ABC, abstractmethod\n\nclass Store(ABC):\n    @abstractmethod\n    def get(self):\n        raise NotImplementedError\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "c": {
+      "pass": {
+        "markdown": "C has no interface contracts. This check skips C.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.c\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n```\n\n`src/api/one.c`\n\n```c\nint one(void) { return 1; }\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n",
+          "src/api/one.c": "int one(void) { return 1; }\n"
+        }
+      },
+      "fail": {
+        "markdown": "C has no interface contracts. This check skips C.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.c\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n```\n\n`src/api/one.c`\n\n```c\nint one(void) { return 1; }\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n",
+          "src/api/one.c": "int one(void) { return 1; }\n"
+        }
+      },
+      "expect_pass": false,
+      "expect_fail": false
+    },
+    "cpp": {
+      "pass": {
+        "markdown": "The contract has one concrete implementation.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/memory.hpp\nsrc/api/store.hpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n```\n\n`src/api/store.hpp`\n\n```cpp\nclass Store {\npublic:\n    virtual ~Store() = default;\n    virtual void get() = 0;\n};\n```\n\n`src/api/memory.hpp`\n\n```cpp\n#include \"store.hpp\"\n\nclass MemoryStore : public Store {\npublic:\n    void get() override {}\n};\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n",
+          "src/api/store.hpp": "class Store {\npublic:\n    virtual ~Store() = default;\n    virtual void get() = 0;\n};\n",
+          "src/api/memory.hpp": "#include \"store.hpp\"\n\nclass MemoryStore : public Store {\npublic:\n    void get() override {}\n};\n"
+        }
+      },
+      "fail": {
+        "markdown": "The contract has no concrete implementation.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/store.hpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n```\n\n`src/api/store.hpp`\n\n```cpp\nclass Store {\npublic:\n    virtual ~Store() = default;\n    virtual void get() = 0;\n};\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n",
+          "src/api/store.hpp": "class Store {\npublic:\n    virtual ~Store() = default;\n    virtual void get() = 0;\n};\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "rust": {
+      "pass": {
+        "markdown": "The contract has one concrete implementation.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/lib.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\npub trait Store { fn get(&self); }\n\npub struct MemoryStore;\n\nimpl Store for MemoryStore {\n    fn get(&self) {}\n}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n",
+          "src/lib.rs": "pub trait Store { fn get(&self); }\n\npub struct MemoryStore;\n\nimpl Store for MemoryStore {\n    fn get(&self) {}\n}\n",
+          "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+        }
+      },
+      "fail": {
+        "markdown": "The contract has no concrete implementation.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/lib.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\npub trait Store { fn get(&self); }\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n",
+          "src/lib.rs": "pub trait Store { fn get(&self); }\n",
+          "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "stub": {
+      "pass": {
+        "markdown": "Stub emits no types, so this check has no contract to score.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n",
+          "src/api/one.stub": "one\n"
+        }
+      },
+      "fail": {
+        "markdown": "Stub emits no types, so this check has no contract to score.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n",
+          "src/api/one.stub": "one\n"
+        }
+      },
+      "expect_pass": false,
+      "expect_fail": false
+    }
+  }
+}

@@ -1,0 +1,89 @@
+<p>archMonitor reads one declarative config file per repository. YAML is the primary format. TOML is also accepted.</p>
+
+<h2>Discovery</h2>
+<p><code>archmonitor check</code> looks in the project root unless <code>--config</code> is set:</p>
+<ol>
+	<li><code>archmonitor.yaml</code></li>
+	<li><code>archmonitor.yml</code></li>
+	<li><code>archmonitor.toml</code></li>
+</ol>
+<p>Config schema version for v1 is <code>1</code>. Any other <code>version</code> is a config error.</p>
+
+<h2>Top-level fields</h2>
+<table>
+	<thead>
+		<tr><th>Field</th><th>Role</th></tr>
+	</thead>
+	<tbody>
+		<tr><td><code>version</code></td><td>Config schema version. v1 uses <code>1</code>.</td></tr>
+		<tr><td><code>roots</code></td><td>Source roots to walk. Empty means the project root.</td></tr>
+		<tr><td><code>severity</code></td><td>Default severity inherited by rules: <code>error</code>, <code>warn</code>, or <code>off</code>. Default is <code>warn</code>.</td></tr>
+		<tr><td><code>exclude</code></td><td>Glob list skipped by discovery and package metrics.</td></tr>
+		<tr><td><code>exclude_from</code></td><td>Newline-delimited exclude file for long legacy path lists.</td></tr>
+		<tr><td><code>rules</code></td><td>Default policy for every language and path.</td></tr>
+		<tr><td><code>overrides</code></td><td>Language and path replacements for selected rules and encapsulation.</td></tr>
+		<tr><td><code>encapsulation</code></td><td>Public entry points and internal names used by <code>no_internal_imports</code>.</td></tr>
+	</tbody>
+</table>
+
+<h2>Rule values</h2>
+<p>A rule entry may be a boolean, a number, or a table.</p>
+<pre><code>rules:
+  no_package_cycles: true
+  max_package_width: 20
+  max_injected_dependencies:
+    max: 8
+    severity: error
+    exclude: ["**/generated/**"]</code></pre>
+<table>
+	<thead>
+		<tr><th>Table field</th><th>Role</th></tr>
+	</thead>
+	<tbody>
+		<tr><td><code>enabled</code></td><td>Turn the rule on or off.</td></tr>
+		<tr><td><code>severity</code></td><td><code>error</code>, <code>warn</code>, or <code>off</code>. Omitted severity inherits the top-level value.</td></tr>
+		<tr><td><code>exclude</code></td><td>Path globs skipped by this rule.</td></tr>
+		<tr><td><code>min</code> and <code>max</code></td><td>Numeric thresholds.</td></tr>
+		<tr><td><code>allow_static_nested</code></td><td>Used by <code>no_nested_types</code>.</td></tr>
+		<tr><td><code>layers</code></td><td>Ordered layers for <code>package_dependency_direction</code>.</td></tr>
+		<tr><td><code>may_depend_on</code></td><td>Explicit allowed edges for <code>package_dependency_direction</code>.</td></tr>
+		<tr><td><code>forbidden</code></td><td><code>from</code> and <code>to</code> pairs for <code>forbidden_dependencies</code>.</td></tr>
+	</tbody>
+</table>
+<p>A rule starts disabled unless the config enables it. <code>severity: off</code> disables it. Numeric defaults fill in only for enabled rules that omit <code>min</code> or <code>max</code>.</p>
+
+<h2>Init defaults</h2>
+<ul>
+	<li><code>max_package_width</code>: 20</li>
+	<li><code>max_package_depth</code>: 8</li>
+	<li><code>max_injected_dependencies</code>: 8</li>
+	<li><code>min_interface_implementations</code>: 1</li>
+	<li>top-level <code>severity</code>: <code>warn</code></li>
+	<li><code>no_package_cycles</code>: on</li>
+	<li>file, function, fan-out, nested-type, encapsulation, and direction rules: commented out</li>
+</ul>
+
+<h2>Overrides</h2>
+<p>See <a href="overrides.html">set language and path overrides</a> and <a href="policy.html">policy resolution</a>.</p>
+
+<h2>Encapsulation</h2>
+<p>Frontends emit paths and module names. Core classifies a unit as public or internal from <code>encapsulation</code>.</p>
+<ul>
+	<li>TypeScript and JavaScript public entries: <code>index.ts</code>, <code>index.js</code>, <code>index.tsx</code></li>
+	<li>Python public entries: <code>__init__.py</code></li>
+	<li>Java public entries: types in the package root</li>
+	<li>C and C++ public entries: headers in <code>include/</code> or the package root</li>
+	<li>Rust public entries: <code>lib.rs</code>, <code>mod.rs</code>, and <code>main.rs</code></li>
+	<li>Internal directory and file names: <code>internal</code>, <code>impl</code></li>
+</ul>
+<p>A name matches a path segment or a file stem. <code>internal_names: [detail]</code> matches <code>detail/</code> and <code>detail.rs</code>. It does not match <code>OrderDetail</code> as a type-name substring. A package with no declared or default entry point is treated as fully public.</p>
+
+<h2>TOML</h2>
+<pre><code>version = 1
+roots = ["src"]
+severity = "warn"
+exclude = ["**/target/**"]
+
+[rules]
+max_package_width = 20
+no_package_cycles = true</code></pre>

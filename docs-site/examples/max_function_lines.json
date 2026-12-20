@@ -1,0 +1,151 @@
+{
+  "rule": "max_function_lines",
+  "languages": {
+    "java": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Handler.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n```\n\n`src/api/Handler.java`\n\n```java\npackage api;\n\nclass Handler {\n  int handle(int n) {\n    return n;\n  }\n}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n",
+          "src/api/Handler.java": "package api;\n\nclass Handler {\n  int handle(int n) {\n    return n;\n  }\n}\n"
+        }
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Handler.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n```\n\n`src/api/Handler.java`\n\n```java\npackage api;\n\nclass Handler {\n  int handle(int n) {\n    int a = 1;\n    int b = 2;\n    int c = 3;\n    return a + b + c + n;\n  }\n}\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n",
+          "src/api/Handler.java": "package api;\n\nclass Handler {\n  int handle(int n) {\n    int a = 1;\n    int b = 2;\n    int c = 3;\n    return a + b + c + n;\n  }\n}\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "typescript": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/handler.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n```\n\n`src/api/handler.ts`\n\n```ts\nexport function handle(n: number): number {\n  return n;\n}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n",
+          "src/api/handler.ts": "export function handle(n: number): number {\n  return n;\n}\n"
+        }
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/handler.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n```\n\n`src/api/handler.ts`\n\n```ts\nexport function handle(n: number): number {\n  const a = 1;\n  const b = 2;\n  const c = 3;\n  return a + b + c + n;\n}\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n",
+          "src/api/handler.ts": "export function handle(n: number): number {\n  const a = 1;\n  const b = 2;\n  const c = 3;\n  return a + b + c + n;\n}\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "javascript": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/handler.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n```\n\n`src/api/handler.js`\n\n```js\nexport function handle(n) {\n  return n;\n}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n",
+          "src/api/handler.js": "export function handle(n) {\n  return n;\n}\n"
+        }
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/handler.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n```\n\n`src/api/handler.js`\n\n```js\nexport function handle(n) {\n  const a = 1;\n  const b = 2;\n  const c = 3;\n  return a + b + c + n;\n}\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n",
+          "src/api/handler.js": "export function handle(n) {\n  const a = 1;\n  const b = 2;\n  const c = 3;\n  return a + b + c + n;\n}\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "python": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/handler.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n```\n\n`src/api/handler.py`\n\n```python\ndef handle(n):\n    return n\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n",
+          "src/api/handler.py": "def handle(n):\n    return n\n"
+        }
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/handler.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n```\n\n`src/api/handler.py`\n\n```python\ndef handle(n):\n    a = 1\n    b = 2\n    c = 3\n    return a + b + c + n\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n",
+          "src/api/handler.py": "def handle(n):\n    a = 1\n    b = 2\n    c = 3\n    return a + b + c + n\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "c": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/handler.c\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n```\n\n`src/api/handler.c`\n\n```c\nint handle(int n) {\n    return n;\n}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n",
+          "src/api/handler.c": "int handle(int n) {\n    return n;\n}\n"
+        }
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/handler.c\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n```\n\n`src/api/handler.c`\n\n```c\nint handle(int n) {\n    int a = 1;\n    int b = 2;\n    int c = 3;\n    return a + b + c + n;\n}\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n",
+          "src/api/handler.c": "int handle(int n) {\n    int a = 1;\n    int b = 2;\n    int c = 3;\n    return a + b + c + n;\n}\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "cpp": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/handler.cpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n```\n\n`src/api/handler.cpp`\n\n```cpp\nint handle(int n) {\n    return n;\n}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n",
+          "src/api/handler.cpp": "int handle(int n) {\n    return n;\n}\n"
+        }
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/handler.cpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n```\n\n`src/api/handler.cpp`\n\n```cpp\nint handle(int n) {\n    int a = 1;\n    int b = 2;\n    int c = 3;\n    return a + b + c + n;\n}\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n",
+          "src/api/handler.cpp": "int handle(int n) {\n    int a = 1;\n    int b = 2;\n    int c = 3;\n    return a + b + c + n;\n}\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "rust": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/lib.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\npub fn handle(n: i32) -> i32 {\n    n\n}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n",
+          "src/lib.rs": "pub fn handle(n: i32) -> i32 {\n    n\n}\n",
+          "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+        }
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/lib.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\npub fn handle(n: i32) -> i32 {\n    let a = 1;\n    let b = 2;\n    let c = 3;\n    a + b + c + n\n}\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n",
+          "src/lib.rs": "pub fn handle(n: i32) -> i32 {\n    let a = 1;\n    let b = 2;\n    let c = 3;\n    a + b + c + n\n}\n",
+          "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "stub": {
+      "pass": {
+        "markdown": "Stub emits no functions, so function-limit checks skip stub.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n",
+          "src/api/one.stub": "one\n"
+        }
+      },
+      "fail": {
+        "markdown": "Stub emits no functions, so function-limit checks skip stub.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n",
+          "src/api/one.stub": "one\n"
+        }
+      },
+      "expect_pass": false,
+      "expect_fail": false
+    }
+  }
+}

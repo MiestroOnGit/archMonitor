@@ -1,0 +1,39 @@
+<p>Package nesting from each source root may be at most N.</p>
+
+<h2>What it reads</h2>
+<p>The rule reads each package and walks parent links on the graph.</p>
+
+<h2>How the value is calculated</h2>
+<p>Depth is the number of parent steps from the package to its source root. The source-root package has depth 0. See <a href="../metrics.html">how metrics are calculated</a>.</p>
+<div class="dimension">
+	<div class="dimension-line"><span class="dimension-value">depth from the source root</span></div>
+	<p class="dimension-subject">one package</p>
+</div>
+
+<h2>Configuration</h2>
+<pre><code>rules:
+  max_package_depth: 8</code></pre>
+<p><code>init</code> enables this rule with <code>8</code>. If an enabled entry omits <code>max</code>, the default is 8.</p>
+
+<h2>Finding</h2>
+<pre class="finding finding-warn"><code>warn max_package_depth src/a/b/c/d package a.b.c.d: package a.b.c.d has nesting depth 9 from its source root; maximum is 8</code></pre>
+
+<h2>Diagram</h2>
+<div class="rule-diagram">
+<pre class="mermaid">
+flowchart TD
+  src[source root] --> a[a]
+  a --> b[a.b]
+  b --> c[a.b.c]
+  c --> d[a.b.c.d]
+</pre>
+</div>
+
+<h2>Examples</h2>
+<p>Use the language menu in the header. The page then shows a passing tree and a failing tree for that language. These trees lower the limit so the files stay short.</p>
+<section class="rule-examples" data-rule="max_package_depth">
+	<h3>Passing example</h3>
+	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>
+	<h3>Failing example</h3>
+	<div class="example-body" data-outcome="fail"><p class="example-status">Loading examples.</p></div>
+</section>

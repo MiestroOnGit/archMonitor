@@ -1,0 +1,32 @@
+<p>Write one config file at the repository root, enable the checks you want, and run <code>archmonitor check</code>.</p>
+
+<h2>Create the file</h2>
+<p>If the repository has no config yet:</p>
+<pre><code>archmonitor init</code></pre>
+<p>If you already have a config, edit that file. <code>init</code> refuses to overwrite an existing <code>archmonitor.yaml</code>, <code>archmonitor.yml</code>, or <code>archmonitor.toml</code>.</p>
+
+<h2>Enable a check</h2>
+<p>A rule that is absent from the file stays off. Turn a commented rule on by uncommenting it, or add the rule id:</p>
+<pre><code>rules:
+  max_cyclomatic_complexity: 15
+  max_function_lines:
+    max: 80
+    severity: error</code></pre>
+<p>A boolean <code>true</code>, a number, or a table enables the rule. A table can also set <code>severity</code> and <code>exclude</code>.</p>
+
+<h2>Choose severity</h2>
+<p>Set top-level <code>severity</code> to <code>warn</code> or <code>error</code>. A rule that omits severity inherits that value. <code>severity: off</code> disables the rule.</p>
+<pre><code>severity: error
+rules:
+  max_package_width: 12
+  no_package_cycles:
+    severity: warn</code></pre>
+
+<h2>Point the check at source roots</h2>
+<p>Set <code>roots</code> to the directories that hold source. An empty list walks the project root. <code>init</code> writes <code>src</code> when that directory exists, otherwise <code>.</code>.</p>
+<pre><code>roots: [src, frontend/src]</code></pre>
+
+<h2>Run the check</h2>
+<pre><code>archmonitor check
+archmonitor check --config path/to/archmonitor.yaml</code></pre>
+<p>See the <a href="config.html">configuration reference</a> for every field. See <a href="overrides.html">overrides</a> when one language or path needs a different limit.</p>

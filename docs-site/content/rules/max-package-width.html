@@ -1,0 +1,38 @@
+<p>A package or directory may have at most N immediate children.</p>
+
+<h2>What it reads</h2>
+<p>The rule reads each package, its child packages, and its files.</p>
+
+<h2>How the value is calculated</h2>
+<p>Width is child packages plus source files that live directly in the package. If a package has files but none live directly in it, the rule counts every file on the package. See <a href="../metrics.html">how metrics are calculated</a>.</p>
+<div class="dimension">
+	<div class="dimension-line"><span class="dimension-value">width 9, maximum 8</span></div>
+	<p class="dimension-subject">package api</p>
+</div>
+
+<h2>Configuration</h2>
+<pre><code>rules:
+  max_package_width: 20</code></pre>
+<p><code>init</code> enables this rule with <code>20</code>. If an enabled entry omits <code>max</code>, the default is 20.</p>
+
+<h2>Finding</h2>
+<pre class="finding finding-warn"><code>warn max_package_width src/api package api: package api has width 9 (subpackages + source modules); maximum is 8</code></pre>
+
+<h2>Diagram</h2>
+<div class="rule-diagram">
+<pre class="mermaid">
+flowchart TD
+  api[package api] --> one[One]
+  api --> two[Two]
+  api --> three[Three]
+</pre>
+</div>
+
+<h2>Examples</h2>
+<p>Use the language menu in the header. The page then shows a passing tree and a failing tree for that language. These trees lower the limit so the files stay short.</p>
+<section class="rule-examples" data-rule="max_package_width">
+	<h3>Passing example</h3>
+	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>
+	<h3>Failing example</h3>
+	<div class="example-body" data-outcome="fail"><p class="example-status">Loading examples.</p></div>
+</section>

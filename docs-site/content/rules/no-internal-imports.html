@@ -1,0 +1,37 @@
+<p>Other packages may depend only on a package's public entry points.</p>
+
+<h2>What it reads</h2>
+<p>The rule reads resolved edges that cross package boundaries. Core classifies the target as public or internal from <code>encapsulation</code> config.</p>
+
+<h2>How the value is calculated</h2>
+<p>An import fails when it targets an internal package name, an internal path, or a non-entry file in a package that has a public entry. A package with no declared or default entry point is treated as fully public. This is architectural encapsulation. Language visibility already enforced by compilers stays out of scope.</p>
+
+<h2>Configuration</h2>
+<pre><code>rules:
+  no_internal_imports: true
+encapsulation:
+  internal_names: [internal, impl]
+  public_entries:
+    typescript: [index.ts, index.tsx]</code></pre>
+<p><code>init</code> leaves this rule commented. See <a href="../config.html">configuration reference</a> for default entry points.</p>
+
+<h2>Finding</h2>
+<pre class="finding finding-warn"><code>warn no_internal_imports src/app/main.ts package app: package app imports internal unit of package api (api/internal/secret)</code></pre>
+
+<h2>Diagram</h2>
+<div class="rule-diagram">
+<pre class="mermaid">
+flowchart LR
+  app -->|public entry| index[api/index]
+  app -->|internal unit| secret[api/secret]
+</pre>
+</div>
+
+<h2>Examples</h2>
+<p>Use the language menu in the header. The page then shows a passing tree and a failing tree for that language. These trees lower the limit so the files stay short.</p>
+<section class="rule-examples" data-rule="no_internal_imports">
+	<h3>Passing example</h3>
+	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>
+	<h3>Failing example</h3>
+	<div class="example-body" data-outcome="fail"><p class="example-status">Loading examples.</p></div>
+</section>

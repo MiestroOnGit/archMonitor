@@ -1,0 +1,45 @@
+<p>This tutorial installs the CLI from this repository, writes a config, and runs one check. You should see a text report and an exit code.</p>
+
+<h2>Install the CLI</h2>
+<p>v1 is installed from this repository. Packages are not published to npm, Maven Central, or Bazel Central.</p>
+<ol>
+	<li>Clone or open the archMonitor repository.</li>
+	<li>Build the release binaries.</li>
+</ol>
+<pre><code>cargo build --release
+export PATH="$PWD/target/release:$PATH"
+archmonitor --help</code></pre>
+<p>The release directory contains <code>archmonitor</code> and <code>cargo-archmonitor</code>. Keep <code>archmonitor</code> on <code>PATH</code>.</p>
+
+<h2>Write a config</h2>
+<p>From the project you want to check:</p>
+<pre><code>archmonitor init</code></pre>
+<p><code>init</code> detects languages and build files. It writes <code>archmonitor.yaml</code> and <code>archmonitor.exclude</code>. When <code>build.gradle</code>, <code>build.gradle.kts</code>, or <code>CMakeLists.txt</code> is at the project root, it also writes the matching hook. Pass <code>--no-hooks</code> to write only the config and exclude files.</p>
+<p>The generated config enables <code>min_interface_implementations</code>, <code>max_package_width</code>, <code>max_package_depth</code>, <code>max_injected_dependencies</code>, and <code>no_package_cycles</code>. Top-level severity is <code>warn</code>.</p>
+
+<h2>Run the check</h2>
+<pre><code>archmonitor check</code></pre>
+<p>A clean run prints a summary such as:</p>
+<pre><code>0 error(s), 0 warning(s)</code></pre>
+<p>A package that exceeds <code>max_package_width</code> prints a line like this:</p>
+<pre class="finding finding-warn"><code>warn max_package_width src/api package api: package api has width 9 (subpackages + source modules); maximum is 8</code></pre>
+<p>With the default <code>severity: warn</code>, that finding leaves the exit code at <code>0</code>. Set the rule or the top-level severity to <code>error</code> when a finding should fail the build.</p>
+
+<h2>Read the exit code</h2>
+<table>
+	<thead>
+		<tr><th>Code</th><th>Meaning</th></tr>
+	</thead>
+	<tbody>
+		<tr><td><code>0</code></td><td>The check completed with no error-severity findings.</td></tr>
+		<tr><td><code>1</code></td><td>One or more findings have <code>severity: error</code>.</td></tr>
+		<tr><td><code>2</code></td><td>A config or tool error occurred.</td></tr>
+	</tbody>
+</table>
+
+<h2>Next steps</h2>
+<ul>
+	<li><a href="configure.html">Configure a repository</a></li>
+	<li><a href="rules/index.html">Read what each check does</a></li>
+	<li><a href="cli.html">See the CLI reference</a></li>
+</ul>

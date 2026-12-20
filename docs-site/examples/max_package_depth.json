@@ -1,0 +1,155 @@
+{
+  "rule": "max_package_depth",
+  "languages": {
+    "java": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Leaf.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n```\n\n`src/api/Leaf.java`\n\n```java\npackage api;\n\nclass Leaf {}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n",
+          "src/api/Leaf.java": "package api;\n\nclass Leaf {}\n"
+        }
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/a/b/c/d/Leaf.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n```\n\n`src/a/b/c/d/Leaf.java`\n\n```java\npackage a.b.c.d;\n\nclass Leaf {}\n```\n\n**Result:** the check reports a finding because the package is deeper than the limit.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n",
+          "src/a/b/c/d/Leaf.java": "package a.b.c.d;\n\nclass Leaf {}\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "typescript": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/leaf.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n```\n\n`src/api/leaf.ts`\n\n```ts\nexport const leaf = 1;\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n",
+          "src/api/leaf.ts": "export const leaf = 1;\n"
+        }
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/a/b/c/leaf.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n```\n\n`src/a/b/c/leaf.ts`\n\n```ts\nexport const leaf = 1;\n```\n\n**Result:** the check reports a finding because the package is deeper than the limit.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n",
+          "src/a/b/c/leaf.ts": "export const leaf = 1;\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "javascript": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/leaf.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n```\n\n`src/api/leaf.js`\n\n```js\nexport const leaf = 1;\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n",
+          "src/api/leaf.js": "export const leaf = 1;\n"
+        }
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/a/b/c/leaf.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n```\n\n`src/a/b/c/leaf.js`\n\n```js\nexport const leaf = 1;\n```\n\n**Result:** the check reports a finding because the package is deeper than the limit.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n",
+          "src/a/b/c/leaf.js": "export const leaf = 1;\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "python": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/leaf.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n```\n\n`src/api/leaf.py`\n\n```python\nVALUE = 1\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n",
+          "src/api/leaf.py": "VALUE = 1\n"
+        }
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/a/b/c/leaf.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n```\n\n`src/a/b/c/leaf.py`\n\n```python\nVALUE = 1\n```\n\n**Result:** the check reports a finding because the package is deeper than the limit.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n",
+          "src/a/b/c/leaf.py": "VALUE = 1\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "c": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/leaf.c\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n```\n\n`src/api/leaf.c`\n\n```c\nint leaf(void) { return 1; }\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n",
+          "src/api/leaf.c": "int leaf(void) { return 1; }\n"
+        }
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/a/b/c/leaf.c\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n```\n\n`src/a/b/c/leaf.c`\n\n```c\nint leaf(void) { return 1; }\n```\n\n**Result:** the check reports a finding because the package is deeper than the limit.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n",
+          "src/a/b/c/leaf.c": "int leaf(void) { return 1; }\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "cpp": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/leaf.cpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n```\n\n`src/api/leaf.cpp`\n\n```cpp\nint leaf() { return 1; }\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n",
+          "src/api/leaf.cpp": "int leaf() { return 1; }\n"
+        }
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/a/b/c/leaf.cpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n```\n\n`src/a/b/c/leaf.cpp`\n\n```cpp\nint leaf() { return 1; }\n```\n\n**Result:** the check reports a finding because the package is deeper than the limit.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n",
+          "src/a/b/c/leaf.cpp": "int leaf() { return 1; }\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "rust": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/api.rs\nsrc/lib.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\nmod api;\n```\n\n`src/api.rs`\n\n```rust\npub fn leaf() {}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n",
+          "src/lib.rs": "mod api;\n",
+          "src/api.rs": "pub fn leaf() {}\n",
+          "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+        }
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/a.rs\nsrc/a/b.rs\nsrc/a/b/c.rs\nsrc/lib.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\nmod a;\n```\n\n`src/a.rs`\n\n```rust\nmod b;\n```\n\n`src/a/b.rs`\n\n```rust\nmod c;\n```\n\n`src/a/b/c.rs`\n\n```rust\npub fn leaf() {}\n```\n\n**Result:** the check reports a finding because the package is deeper than the limit.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n",
+          "src/lib.rs": "mod a;\n",
+          "src/a.rs": "mod b;\n",
+          "src/a/b.rs": "mod c;\n",
+          "src/a/b/c.rs": "pub fn leaf() {}\n",
+          "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "stub": {
+      "pass": {
+        "markdown": "Stub packages have no parent link, so depth stays 0.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n",
+          "src/api/one.stub": "one\n"
+        }
+      },
+      "fail": {
+        "markdown": "Stub packages have no parent link, so a deeper directory still has depth 0.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/a/b/c/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n```\n\n`src/a/b/c/one.stub`\n\n```text\none\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n",
+          "src/a/b/c/one.stub": "one\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": false
+    }
+  }
+}

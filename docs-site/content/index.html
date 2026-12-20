@@ -1,0 +1,22 @@
+<pre class="finding finding-warn"><code>warn max_package_width src/api package api: package api has width 9 (subpackages + source modules); maximum is 8</code></pre>
+
+<div class="dimension dimension-draw">
+	<div class="dimension-line"><span class="dimension-value">width 9, maximum 8</span></div>
+	<p class="dimension-subject">package api</p>
+</div>
+
+<p>archMonitor reads source, builds a graph of packages, types, implementations, injections, and dependencies, then reports the architecture rules you enabled.</p>
+<p>One repository uses one config file. Build tools only invoke <code>archmonitor check</code>.</p>
+
+<h2>What you can do next</h2>
+<ul>
+	<li><a href="first-check.html">Run the first check</a></li>
+	<li><a href="rules/index.html">Look up a check</a></li>
+	<li><a href="metrics.html">See how a measured value is calculated</a></li>
+	<li><a href="configure.html">Configure a repository</a></li>
+	<li><a href="integrations/index.html">Call the CLI from a build tool</a></li>
+</ul>
+
+<h2>What the tool measures</h2>
+<p>Package rules count children, nesting, and dependencies. Type rules count implementations, injections, and nested types. File and function rules count lines, nesting depth, and cyclomatic complexity. The same rule id means the same thing in every language.</p>
+<p>Analysis is source-level. A check can run before or without a full compile. Reflection, dynamic imports, and macros stay partly invisible. See <a href="limits.html">source-level limits</a>.</p>

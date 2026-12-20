@@ -1,0 +1,15 @@
+<p>The stub language is the executable example for the plugin contract. It reads <code>.stub</code> files. Directories are packages.</p>
+
+<h2>What it extracts</h2>
+<p>Each directory that contains <code>.stub</code> files becomes a package. Types, edges, implementations, injections, and functions stay empty.</p>
+
+<h2>Which rules still run</h2>
+<p>Package rules such as <code>max_package_width</code> can run on stub packages. File-limit rules still run on stub files. Function-limit rules skip stub.</p>
+
+<h2>Fixtures</h2>
+<ul>
+	<li><code>fixtures/stub/pass</code></li>
+	<li><code>fixtures/stub/fail</code></li>
+	<li><code>fixtures/stub/archmonitor-plugin-stub</code></li>
+</ul>
+<p>See <a href="../plugin.html">add a language plugin</a>.</p>

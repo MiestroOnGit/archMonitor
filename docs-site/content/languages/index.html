@@ -1,0 +1,29 @@
+<p>archMonitor analyzes source. Each language frontend owns parsing and resolution for that language. Core merges the resolved facts and runs the same rules everywhere.</p>
+<p><code>archmonitor languages</code> lists the frontends compiled into the binary.</p>
+
+<h2>Package identity</h2>
+<table>
+	<thead>
+		<tr><th>Language</th><th>Package unit</th></tr>
+	</thead>
+	<tbody>
+		<tr><td><a href="java.html">Java</a></td><td>Named package from <code>package</code> declarations</td></tr>
+		<tr><td><a href="typescript.html">TypeScript</a> and <a href="javascript.html">JavaScript</a></td><td>Directory</td></tr>
+		<tr><td><a href="python.html">Python</a></td><td>Directory and module</td></tr>
+		<tr><td><a href="c.html">C</a> and <a href="cpp.html">C++</a></td><td>Directory. C++ namespaces are optional.</td></tr>
+		<tr><td><a href="rust.html">Rust</a></td><td>Module, with crate roots from <code>Cargo.toml</code></td></tr>
+		<tr><td><a href="stub.html">Stub</a></td><td>Directory</td></tr>
+	</tbody>
+</table>
+
+<h2>File assignment</h2>
+<p>Discovery assigns each file to one frontend by extension. <code>.h</code> is claimed by both C and C++. If the discovered set contains a C++ source or header extension, <code>.h</code> files go to the C++ frontend. Otherwise they go to C. Prefer <code>.hpp</code> for C++ headers.</p>
+
+<h2>Resolution</h2>
+<ul>
+	<li>TypeScript path aliases such as <code>$lib</code> need <code>tsconfig</code> <code>paths</code>.</li>
+	<li>C and C++ includes resolve relative paths first. If <code>compile_commands.json</code> exists, its include paths are used. Otherwise project headers are matched by suffix.</li>
+	<li>Rust <code>crate::</code>, <code>super::</code>, and <code>self::</code> paths resolve inside the current crate.</li>
+	<li>External libraries stay external and do not become project edges.</li>
+</ul>
+<p>See <a href="../limits.html">source-level limits</a>.</p>

@@ -1,0 +1,45 @@
+<p>Types may not be declared inside another type or function.</p>
+
+<h2>What it reads</h2>
+<p>The rule reads types marked nested, types with a parent type, and types nested in a function.</p>
+
+<h2>How the value is calculated</h2>
+<p>Any nested type fails unless <code>allow_static_nested</code> is true and the type is a static nested type that is not nested in a function. Nested Rust modules are packages, not nested types.</p>
+
+<h2>Configuration</h2>
+<pre><code>rules:
+  no_nested_types:
+    severity: error
+    allow_static_nested: false
+    exclude: ["**/*Test.java", "**/*Builder*"]</code></pre>
+<p><code>init</code> leaves this rule off so existing nested types do not fail the first run.</p>
+
+<h2>Language notes</h2>
+<ul>
+	<li>Java: member, inner, local, and anonymous classes, plus nested interfaces and enums</li>
+	<li>TypeScript and JavaScript: classes or interfaces declared inside another class, namespace, or function. A class declaration currently also emits an anonymous nested type, so a top-level class fails this check.</li>
+	<li>Python: classes declared inside another class or function</li>
+	<li>C: nested structs and unions</li>
+	<li>C++: nested classes, structs, and unions</li>
+	<li>Rust: types declared inside another type, function, or impl block</li>
+</ul>
+
+<h2>Finding</h2>
+<pre class="finding finding-error"><code>error no_nested_types src/CsvReader.java type CsvReader.ParseState: type CsvReader.ParseState is nested inside another type or function</code></pre>
+
+<h2>Diagram</h2>
+<div class="rule-diagram">
+<pre class="mermaid">
+flowchart TD
+  Reader --> State
+</pre>
+</div>
+
+<h2>Examples</h2>
+<p>Use the language menu in the header. The page then shows a passing tree and a failing tree for that language. These trees lower the limit so the files stay short.</p>
+<section class="rule-examples" data-rule="no_nested_types">
+	<h3>Passing example</h3>
+	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>
+	<h3>Failing example</h3>
+	<div class="example-body" data-outcome="fail"><p class="example-status">Loading examples.</p></div>
+</section>

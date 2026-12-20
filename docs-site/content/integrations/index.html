@@ -1,0 +1,18 @@
+<p>Every adapter is a thin wrapper around <code>archmonitor check</code>. Adapters look for the native binary on <code>PATH</code>, in <code>ARCHMONITOR_BIN</code>, or at a configured path. Analysis stays in the CLI.</p>
+
+<h2>Install the CLI</h2>
+<pre><code>cargo build --release
+export PATH="$PWD/target/release:$PATH"</code></pre>
+<p>The release directory contains <code>archmonitor</code> and <code>cargo-archmonitor</code>.</p>
+
+<h2>Choose a build tool</h2>
+<ul>
+	<li><a href="shell.html">Shell, Make, and CI</a></li>
+	<li><a href="npm.html">npm and bun</a></li>
+	<li><a href="gradle.html">Gradle</a></li>
+	<li><a href="maven.html">Maven</a></li>
+	<li><a href="bazel.html">Bazel</a></li>
+	<li><a href="cmake.html">CMake</a></li>
+	<li><a href="cargo.html">Cargo</a></li>
+	<li><a href="github-actions.html">GitHub Actions</a></li>
+</ul>

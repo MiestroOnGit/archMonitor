@@ -1,0 +1,46 @@
+<p>Rules compare a calculated value to a threshold. This page describes how those values are counted.</p>
+
+<h2>Package width</h2>
+<p><code>max_package_width</code> counts child packages plus source files that live directly in the package. If a package has files but none live directly in it, the rule counts every file on the package.</p>
+<div class="dimension">
+	<div class="dimension-line"><span class="dimension-value">width = child packages + direct source files</span></div>
+	<p class="dimension-subject">package api</p>
+</div>
+
+<h2>Package depth</h2>
+<p><code>max_package_depth</code> walks parent links from the package to its source root. The source-root package has depth 0. Each parent step adds 1.</p>
+
+<h2>Package fan-out</h2>
+<p><code>max_package_fan_out</code> counts distinct resolved project packages that the package depends on. Self-edges, unresolved targets, and external targets are skipped.</p>
+
+<h2>File lines</h2>
+<p><code>max_lines_per_file</code> uses the discovered file contents. An empty file has 0 lines. Otherwise the count is the number of lines from <code>str.lines()</code>.</p>
+
+<h2>Function lines</h2>
+<p><code>max_function_lines</code> uses the spanned source lines of the function node, from the start row through the end row.</p>
+
+<h2>Nesting depth</h2>
+<p><code>max_nesting_depth</code> is the deepest control-flow nest inside the function body. The count uses <code>if</code>, loops, <code>match</code> or <code>switch</code>, and <code>try</code> bodies. Module and <code>impl</code> wrappers are not counted. Nested functions are scored on their own.</p>
+
+<h2>Cyclomatic complexity</h2>
+<p><code>max_cyclomatic_complexity</code> starts at 1 for each scored function. The scorer then walks the function body and skips nested functions.</p>
+<ul>
+	<li>Add 1 for each decision node, such as <code>if</code> and loops. Python also counts <code>elif</code>.</li>
+	<li>Add 1 for each catch or except clause.</li>
+	<li>Add 1 for each ternary or conditional expression.</li>
+	<li>Add 1 for each Rust <code>?</code> or try expression.</li>
+	<li>For a <code>match</code> or <code>switch</code>, add <code>branch_count - 1</code>.</li>
+	<li>Add 1 for each <code>&amp;&amp;</code>, <code>||</code>, <code>and</code>, or <code>or</code>.</li>
+</ul>
+<p>Only functions with a body are scored. The stub language emits no functions, so function-limit rules skip stub.</p>
+<div class="dimension">
+	<div class="dimension-line"><span class="dimension-value">complexity starts at 1</span></div>
+	<p class="dimension-subject">one scored function</p>
+</div>
+<p>Language node lists live in each <code>crates/lang-*/src/functions.rs</code>. The shared scorer lives in <code>crates/extract-common/src/functions.rs</code>.</p>
+
+<h2>Injected dependencies</h2>
+<p><code>max_injected_dependencies</code> adds field injections on a type to each constructor or initializer site. The finding reports the worst site.</p>
+
+<h2>Concrete implementations</h2>
+<p><code>min_interface_implementations</code> walks the implementation graph from the contract and counts concrete descendants. Abstract intermediates are not counted.</p>

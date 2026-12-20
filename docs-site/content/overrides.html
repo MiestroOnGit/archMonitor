@@ -1,0 +1,41 @@
+<p>Use <code>overrides</code> when one language or path needs a different rule value from the top-level policy.</p>
+
+<h2>Add an override</h2>
+<pre><code>rules:
+  max_package_width: 8
+  max_types_per_package: 12
+overrides:
+  - languages: [typescript]
+    rules:
+      max_package_width: 15
+      max_types_per_package: 15
+  - languages: [java]
+    paths: ["backend/**"]
+    rules:
+      max_package_width: 8
+  - paths: ["frontend/src/legacy/**"]
+    rules:
+      max_package_width: 20
+      severity: warn</code></pre>
+
+<h2>Know the resolution order</h2>
+<ol>
+	<li>Start with top-level <code>rules</code>.</li>
+	<li>Apply matching overrides from language, then path, then language plus path.</li>
+	<li>When two overrides have the same specificity, the later one wins.</li>
+	<li>Keys the override omits keep the current resolved value.</li>
+</ol>
+<p>A Java package uses the Java-resolved limits. A TypeScript directory uses the TypeScript-resolved limits. Type-level rules such as <code>max_injected_dependencies</code> resolve against the type language and file path.</p>
+
+<h2>Override encapsulation</h2>
+<p>An override can replace <code>encapsulation.internal_names</code> and <code>encapsulation.public_entries</code>.</p>
+<pre><code>overrides:
+  - languages: [java]
+    encapsulation:
+      internal_names: [internal, spi, hidden]
+  - paths: ["frontend/**"]
+    encapsulation:
+      public_entries:
+        typescript: [index.ts, public.ts]</code></pre>
+<p><code>init</code> writes only top-level defaults. When it detects more than one language, it adds commented override examples.</p>
+<p>See <a href="policy.html">policy resolution</a> for the same order in reference form.</p>

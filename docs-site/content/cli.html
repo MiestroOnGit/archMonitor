@@ -1,0 +1,60 @@
+<p>The <code>archmonitor</code> binary is the only analysis entry. Adapters invoke this CLI.</p>
+
+<h2>Commands</h2>
+<table>
+	<thead>
+		<tr><th>Command</th><th>Result</th></tr>
+	</thead>
+	<tbody>
+		<tr><td><code>archmonitor init</code></td><td>Detect languages and write <code>archmonitor.yaml</code> plus <code>archmonitor.exclude</code>.</td></tr>
+		<tr><td><code>archmonitor init --no-hooks</code></td><td>Write the config and exclude files without Gradle or CMake hooks.</td></tr>
+		<tr><td><code>archmonitor check</code></td><td>Run enabled rules against the current project.</td></tr>
+		<tr><td><code>archmonitor graph</code></td><td>Print the merged architecture graph.</td></tr>
+		<tr><td><code>archmonitor rules</code></td><td>List built-in rule ids and one-line summaries.</td></tr>
+		<tr><td><code>archmonitor languages</code></td><td>List built-in languages and external plugins.</td></tr>
+	</tbody>
+</table>
+
+<h2>Check flags</h2>
+<table>
+	<thead>
+		<tr><th>Flag</th><th>Values</th></tr>
+	</thead>
+	<tbody>
+		<tr><td><code>--format</code></td><td><code>text</code>, <code>json</code>, or <code>sarif</code>. Default is <code>text</code>.</td></tr>
+		<tr><td><code>--config</code></td><td>Explicit config path. Without this flag, discovery looks in the current directory.</td></tr>
+	</tbody>
+</table>
+
+<h2>Graph flags</h2>
+<table>
+	<thead>
+		<tr><th>Flag</th><th>Values</th></tr>
+	</thead>
+	<tbody>
+		<tr><td><code>--format</code></td><td><code>json</code> or <code>dot</code>. Default is <code>json</code>.</td></tr>
+	</tbody>
+</table>
+
+<h2>Config discovery</h2>
+<ol>
+	<li><code>archmonitor.yaml</code></li>
+	<li><code>archmonitor.yml</code></li>
+	<li><code>archmonitor.toml</code></li>
+</ol>
+<p>If YAML and TOML both exist, YAML wins and the run reports the ignored TOML file.</p>
+
+<h2>Exit codes</h2>
+<table>
+	<thead>
+		<tr><th>Code</th><th>Meaning</th></tr>
+	</thead>
+	<tbody>
+		<tr><td><code>0</code></td><td>The check completed with no error-severity findings.</td></tr>
+		<tr><td><code>1</code></td><td>One or more findings have <code>severity: error</code>.</td></tr>
+		<tr><td><code>2</code></td><td>A config or tool error occurred, including a missing binary in adapters.</td></tr>
+	</tbody>
+</table>
+
+<h2>Cargo subcommand</h2>
+<p><code>cargo-archmonitor</code> ships beside <code>archmonitor</code>. <code>cargo archmonitor</code> execs <code>archmonitor check</code>. See <a href="integrations/cargo.html">Cargo</a>.</p>

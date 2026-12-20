@@ -1,0 +1,24 @@
+<p>The Rust frontend reads <code>.rs</code> files. Packages are modules. Crate roots come from <code>Cargo.toml</code>.</p>
+
+<h2>What it extracts</h2>
+<ul>
+	<li>Crate and module packages</li>
+	<li>Traits as contracts</li>
+	<li>Implementations from <code>impl Trait for Type</code></li>
+	<li><code>use</code> and <code>mod</code> edges</li>
+	<li>Injection from <code>new</code> and <code>from_*</code> parameters only</li>
+	<li>Types declared inside another type, function, or impl block</li>
+	<li>Functions and closures for function metrics</li>
+</ul>
+
+<h2>Resolution</h2>
+<p><code>crate::</code>, <code>super::</code>, and <code>self::</code> paths resolve inside the current crate. Workspace members come from <code>Cargo.toml</code>.</p>
+
+<h2>Cycles</h2>
+<p><code>no_package_cycles</code> ignores Rust <code>mod</code> edges and parent or child module uses. Those edges are the module tree.</p>
+
+<h2>Encapsulation</h2>
+<p>Default public entries are <code>lib.rs</code>, <code>mod.rs</code>, and <code>main.rs</code>.</p>
+
+<h2>Injection</h2>
+<p>Ordinary struct fields are outside the injection count. Only constructor-style functions named <code>new</code> or starting with <code>from_</code> count.</p>

@@ -1,0 +1,190 @@
+{
+  "rule": "no_production_depends_on_test",
+  "languages": {
+    "java": {
+      "pass": {
+        "markdown": "Production code depends on production code.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.java\nsrc/app/App.java\nsrc/test/Fixture.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n```\n\n`src/api/Api.java`\n\n```java\npackage api;\n\npublic class Api {}\n```\n\n`src/test/Fixture.java`\n\n```java\npackage test;\n\npublic class Fixture {}\n```\n\n`src/app/App.java`\n\n```java\npackage app;\n\nimport api.Api;\n\nclass App { Api api; }\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n",
+          "src/api/Api.java": "package api;\n\npublic class Api {}\n",
+          "src/test/Fixture.java": "package test;\n\npublic class Fixture {}\n",
+          "src/app/App.java": "package app;\n\nimport api.Api;\n\nclass App { Api api; }\n"
+        }
+      },
+      "fail": {
+        "markdown": "Production code depends on a path under `test`.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.java\nsrc/app/App.java\nsrc/test/Fixture.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n```\n\n`src/api/Api.java`\n\n```java\npackage api;\n\npublic class Api {}\n```\n\n`src/test/Fixture.java`\n\n```java\npackage test;\n\npublic class Fixture {}\n```\n\n`src/app/App.java`\n\n```java\npackage app;\n\nimport test.Fixture;\n\nclass App { Fixture fixture; }\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n",
+          "src/api/Api.java": "package api;\n\npublic class Api {}\n",
+          "src/test/Fixture.java": "package test;\n\npublic class Fixture {}\n",
+          "src/app/App.java": "package app;\n\nimport test.Fixture;\n\nclass App { Fixture fixture; }\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "typescript": {
+      "pass": {
+        "markdown": "Production code depends on production code.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.ts\nsrc/app/app.ts\nsrc/test/fixture.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n```\n\n`src/api/api.ts`\n\n```ts\nexport const api = 1;\n```\n\n`src/test/fixture.ts`\n\n```ts\nexport const fixture = 1;\n```\n\n`src/app/app.ts`\n\n```ts\nimport { api } from \"../api/api\";\nexport const app = api;\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n",
+          "src/api/api.ts": "export const api = 1;\n",
+          "src/test/fixture.ts": "export const fixture = 1;\n",
+          "src/app/app.ts": "import { api } from \"../api/api\";\nexport const app = api;\n"
+        }
+      },
+      "fail": {
+        "markdown": "Production code depends on a path under `test`.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.ts\nsrc/app/app.ts\nsrc/test/fixture.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n```\n\n`src/api/api.ts`\n\n```ts\nexport const api = 1;\n```\n\n`src/test/fixture.ts`\n\n```ts\nexport const fixture = 1;\n```\n\n`src/app/app.ts`\n\n```ts\nimport { fixture } from \"../test/fixture\";\nexport const app = fixture;\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n",
+          "src/api/api.ts": "export const api = 1;\n",
+          "src/test/fixture.ts": "export const fixture = 1;\n",
+          "src/app/app.ts": "import { fixture } from \"../test/fixture\";\nexport const app = fixture;\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "javascript": {
+      "pass": {
+        "markdown": "Production code depends on production code.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.js\nsrc/app/app.js\nsrc/test/fixture.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n```\n\n`src/api/api.js`\n\n```js\nexport const api = 1;\n```\n\n`src/test/fixture.js`\n\n```js\nexport const fixture = 1;\n```\n\n`src/app/app.js`\n\n```js\nimport { api } from \"../api/api.js\";\nexport const app = api;\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n",
+          "src/api/api.js": "export const api = 1;\n",
+          "src/test/fixture.js": "export const fixture = 1;\n",
+          "src/app/app.js": "import { api } from \"../api/api.js\";\nexport const app = api;\n"
+        }
+      },
+      "fail": {
+        "markdown": "Production code depends on a path under `test`.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.js\nsrc/app/app.js\nsrc/test/fixture.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n```\n\n`src/api/api.js`\n\n```js\nexport const api = 1;\n```\n\n`src/test/fixture.js`\n\n```js\nexport const fixture = 1;\n```\n\n`src/app/app.js`\n\n```js\nimport { fixture } from \"../test/fixture.js\";\nexport const app = fixture;\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n",
+          "src/api/api.js": "export const api = 1;\n",
+          "src/test/fixture.js": "export const fixture = 1;\n",
+          "src/app/app.js": "import { fixture } from \"../test/fixture.js\";\nexport const app = fixture;\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "python": {
+      "pass": {
+        "markdown": "Production code depends on production code.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/__init__.py\nsrc/api/api.py\nsrc/app/__init__.py\nsrc/app/app.py\nsrc/test/__init__.py\nsrc/test/fixture.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n```\n\n`src/api/__init__.py`\n\n```python\n\n```\n\n`src/api/api.py`\n\n```python\nAPI = 1\n```\n\n`src/test/__init__.py`\n\n```python\n\n```\n\n`src/test/fixture.py`\n\n```python\nFIXTURE = 1\n```\n\n`src/app/__init__.py`\n\n```python\n\n```\n\n`src/app/app.py`\n\n```python\nfrom api.api import API\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n",
+          "src/api/__init__.py": "",
+          "src/api/api.py": "API = 1\n",
+          "src/test/__init__.py": "",
+          "src/test/fixture.py": "FIXTURE = 1\n",
+          "src/app/__init__.py": "",
+          "src/app/app.py": "from api.api import API\n"
+        }
+      },
+      "fail": {
+        "markdown": "Production code depends on a path under `test`.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/__init__.py\nsrc/api/api.py\nsrc/app/__init__.py\nsrc/app/app.py\nsrc/test/__init__.py\nsrc/test/fixture.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n```\n\n`src/api/__init__.py`\n\n```python\n\n```\n\n`src/api/api.py`\n\n```python\nAPI = 1\n```\n\n`src/test/__init__.py`\n\n```python\n\n```\n\n`src/test/fixture.py`\n\n```python\nFIXTURE = 1\n```\n\n`src/app/__init__.py`\n\n```python\n\n```\n\n`src/app/app.py`\n\n```python\nfrom test.fixture import FIXTURE\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n",
+          "src/api/__init__.py": "",
+          "src/api/api.py": "API = 1\n",
+          "src/test/__init__.py": "",
+          "src/test/fixture.py": "FIXTURE = 1\n",
+          "src/app/__init__.py": "",
+          "src/app/app.py": "from test.fixture import FIXTURE\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "c": {
+      "pass": {
+        "markdown": "Production code depends on production code.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.h\nsrc/app/app.c\nsrc/test/fixture.h\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n```\n\n`src/api/api.h`\n\n```c\nint api(void);\n```\n\n`src/test/fixture.h`\n\n```c\nint fixture(void);\n```\n\n`src/app/app.c`\n\n```c\n#include \"../api/api.h\"\nint app(void) { return api(); }\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n",
+          "src/api/api.h": "int api(void);\n",
+          "src/test/fixture.h": "int fixture(void);\n",
+          "src/app/app.c": "#include \"../api/api.h\"\nint app(void) { return api(); }\n"
+        }
+      },
+      "fail": {
+        "markdown": "Production code depends on a path under `test`.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.h\nsrc/app/app.c\nsrc/test/fixture.h\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n```\n\n`src/api/api.h`\n\n```c\nint api(void);\n```\n\n`src/test/fixture.h`\n\n```c\nint fixture(void);\n```\n\n`src/app/app.c`\n\n```c\n#include \"../test/fixture.h\"\nint app(void) { return fixture(); }\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n",
+          "src/api/api.h": "int api(void);\n",
+          "src/test/fixture.h": "int fixture(void);\n",
+          "src/app/app.c": "#include \"../test/fixture.h\"\nint app(void) { return fixture(); }\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "cpp": {
+      "pass": {
+        "markdown": "Production code depends on production code.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.hpp\nsrc/app/app.cpp\nsrc/test/fixture.hpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n```\n\n`src/api/api.hpp`\n\n```cpp\nint api();\n```\n\n`src/test/fixture.hpp`\n\n```cpp\nint fixture();\n```\n\n`src/app/app.cpp`\n\n```cpp\n#include \"../api/api.hpp\"\nint app() { return api(); }\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n",
+          "src/api/api.hpp": "int api();\n",
+          "src/test/fixture.hpp": "int fixture();\n",
+          "src/app/app.cpp": "#include \"../api/api.hpp\"\nint app() { return api(); }\n"
+        }
+      },
+      "fail": {
+        "markdown": "Production code depends on a path under `test`.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.hpp\nsrc/app/app.cpp\nsrc/test/fixture.hpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n```\n\n`src/api/api.hpp`\n\n```cpp\nint api();\n```\n\n`src/test/fixture.hpp`\n\n```cpp\nint fixture();\n```\n\n`src/app/app.cpp`\n\n```cpp\n#include \"../test/fixture.hpp\"\nint app() { return fixture(); }\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n",
+          "src/api/api.hpp": "int api();\n",
+          "src/test/fixture.hpp": "int fixture();\n",
+          "src/app/app.cpp": "#include \"../test/fixture.hpp\"\nint app() { return fixture(); }\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "rust": {
+      "pass": {
+        "markdown": "Production code depends on production code.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/api.rs\nsrc/app.rs\nsrc/lib.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\nmod api;\nmod app;\n```\n\n`src/api.rs`\n\n```rust\npub fn api() {}\n```\n\n`src/app.rs`\n\n```rust\nuse crate::api::api;\npub fn app() { api(); }\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n",
+          "src/lib.rs": "mod api;\nmod app;\n",
+          "src/api.rs": "pub fn api() {}\n",
+          "src/app.rs": "use crate::api::api;\npub fn app() { api(); }\n",
+          "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+        }
+      },
+      "fail": {
+        "markdown": "Production code depends on `fixture_test.rs`. A file stem that ends with `_test` is a test path. `src/test.rs` is not.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/api.rs\nsrc/app.rs\nsrc/fixture_test.rs\nsrc/lib.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\nmod api;\nmod app;\nmod fixture_test;\n```\n\n`src/api.rs`\n\n```rust\npub fn api() {}\n```\n\n`src/fixture_test.rs`\n\n```rust\npub fn fixture() {}\n```\n\n`src/app.rs`\n\n```rust\nuse crate::fixture_test::fixture;\npub fn app() { fixture(); }\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n",
+          "src/lib.rs": "mod api;\nmod app;\nmod fixture_test;\n",
+          "src/api.rs": "pub fn api() {}\n",
+          "src/fixture_test.rs": "pub fn fixture() {}\n",
+          "src/app.rs": "use crate::fixture_test::fixture;\npub fn app() { fixture(); }\n",
+          "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "stub": {
+      "pass": {
+        "markdown": "Stub emits no dependency edges.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.stub\nsrc/app/app.stub\nsrc/test/fixture.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n```\n\n`src/api/api.stub`\n\n```text\napi\n```\n\n`src/test/fixture.stub`\n\n```text\nfixture\n```\n\n`src/app/app.stub`\n\n```text\napp\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n",
+          "src/api/api.stub": "api\n",
+          "src/test/fixture.stub": "fixture\n",
+          "src/app/app.stub": "app\n"
+        }
+      },
+      "fail": {
+        "markdown": "Stub emits no dependency edges, so a production import of test code cannot be recorded.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.stub\nsrc/app/app.stub\nsrc/test/fixture.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n```\n\n`src/api/api.stub`\n\n```text\napi\n```\n\n`src/test/fixture.stub`\n\n```text\nfixture\n```\n\n`src/app/app.stub`\n\n```text\napp\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n",
+          "src/api/api.stub": "api\n",
+          "src/test/fixture.stub": "fixture\n",
+          "src/app/app.stub": "app\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": false
+    }
+  }
+}
