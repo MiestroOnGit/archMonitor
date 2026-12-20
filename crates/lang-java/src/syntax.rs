@@ -78,16 +78,33 @@ pub fn package_name(root: Node<'_>, source: &str) -> String {
         if child.kind() != "package_declaration" {
             continue;
         }
-        for part in named_children(child) {
-            if part.kind() == "identifier" || part.kind() == "scoped_identifier" {
-                let text = node_text(part, source).trim();
-                if !text.is_empty() {
-                    return text.to_string();
-                }
-            }
+        let name = package_declaration_name(child, source);
+        if !name.is_empty() {
+            return name;
         }
     }
     String::new()
+}
+
+fn package_declaration_name(node: Node<'_>, source: &str) -> String {
+    for part in named_children(node) {
+        if let Some(name) = package_part_name(part, source) {
+            return name;
+        }
+    }
+    String::new()
+}
+
+fn package_part_name(part: Node<'_>, source: &str) -> Option<String> {
+    if part.kind() != "identifier" && part.kind() != "scoped_identifier" {
+        return None;
+    }
+    let text = node_text(part, source).trim();
+    if text.is_empty() {
+        None
+    } else {
+        Some(text.to_string())
+    }
 }
 
 pub fn dotted_name(node: Node<'_>, source: &str) -> String {
