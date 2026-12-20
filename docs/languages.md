@@ -23,10 +23,13 @@ archMonitor analyzes source. Each language frontend owns parsing and resolution 
 | Implementations | `implements` / `extends` | `implements` | not applicable | class bases | not applicable | `base_class_clause` | `impl Trait for Type` |
 | Injection | constructors, `@Inject` / `@Autowired` fields | constructor params | constructor params | `__init__` params | not applicable | constructors | `new` / `from_*` params |
 | Nested types | member, inner, local, anonymous | class/interface in class, namespace, or function | same as TypeScript | class in class or function | nested struct/union | nested class/struct/union | type in type, function, or impl |
+| Functions | methods, constructors | functions, methods | functions, methods | functions | functions | functions, methods | functions, closures |
 | Dependencies | `import` | ES imports, `tsconfig` paths | ES and CJS imports | `import` / `from` | `#include` | `#include` | `use` / `mod` |
 | File extensions | `.java` | `.ts`, `.tsx` | `.js`, `.jsx`, `.mjs`, `.cjs` | `.py` | `.c`, `.h` | `.cc`, `.cpp`, `.cxx`, `.hpp`, `.hh`, `.hxx`, `.h` | `.rs` |
 
 Plain JavaScript and C skip `min_interface_implementations` with an explicit “not applicable” note.
+
+The stub language emits packages only. File-limit rules still run on stub files. Function-limit rules skip stub.
 
 `.h` is claimed by both the C and C++ frontends. Prefer `.hpp` for C++ headers so discovery can assign the C++ frontend.
 

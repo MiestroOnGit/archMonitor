@@ -35,6 +35,21 @@ fn type_named<'a>(
 }
 
 #[test]
+fn extracts_function_metrics() {
+    let facts = extract(vec![source(
+        "src/App.java",
+        "class App { int work(int n) { if (n > 0 && n < 3) { return n; } return 0; } }",
+    )]);
+    let function = facts
+        .functions
+        .iter()
+        .find(|item| item.name == "work")
+        .expect("work");
+    assert!(function.cyclomatic_complexity >= 3);
+    assert!(function.nesting_depth >= 1);
+}
+
+#[test]
 fn frontend_identity() {
     let frontend = JavaFrontend;
     assert_eq!(frontend.id(), LanguageId::java());

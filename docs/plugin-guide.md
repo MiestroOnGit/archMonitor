@@ -17,7 +17,7 @@ trait LanguageFrontend {
 ```
 
 - `ExtractContext` contains roots, the discovered file index, and language-neutral path helpers. It does not contain rule config.
-- `LanguageFacts` contains resolved packages, types, nesting parents, edges, implementations, and injections, with file/line locations.
+- `LanguageFacts` contains resolved packages, types, nesting parents, edges, implementations, injections, and function metrics, with file/line locations.
 - Unresolved imports stay in `unresolved`. External libraries stay marked external. Frontends do not guess edges.
 
 `LanguageFrontend` is defined in `crates/archmonitor-plugin-api`.
@@ -32,6 +32,7 @@ Every frontend maps its syntax onto the same architecture units:
 | Type | Class, interface, trait, struct, enum, or abstract type in one package and file |
 | Implementation | Concrete type that implements or extends a contract |
 | Injection | Constructor, initializer, or annotated field collaborators |
+| Function | Function or method with line count, nesting depth, and cyclomatic complexity |
 | Dependency | Resolved edge from one package or file to another project unit |
 
 Package identity follows the language:
@@ -105,7 +106,7 @@ The teaching binary is [`fixtures/stub/archmonitor-plugin-stub`](../fixtures/stu
 Current stub behavior:
 
 - Each directory that contains `.stub` files becomes a package.
-- Types, edges, implementations, and injections stay empty.
+- Types, edges, implementations, injections, and functions stay empty.
 - `max_package_width` can still run on package children once the rule engine is wired.
 
 Sample projects:

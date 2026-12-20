@@ -6,6 +6,7 @@
 
 mod cargo;
 mod collect;
+mod functions;
 mod modules;
 mod paths;
 mod resolve;
@@ -17,7 +18,7 @@ use crate::resolve::resolve_facts;
 use archmonitor_plugin_api::{
     ExtractContext, FrontendError, LanguageFacts, LanguageFrontend, LanguageId, SourceFile,
 };
-use extract_common::{run_frontend_pipeline, FrontendHooks};
+use extract_common::{run_frontend_pipeline, FrontendHooks, FunctionSyntax};
 use std::cell::RefCell;
 use tree_sitter::{Language, Tree};
 
@@ -96,5 +97,9 @@ impl FrontendHooks for RustHooks {
         _facts: &mut LanguageFacts,
     ) -> Result<(), FrontendError> {
         Ok(())
+    }
+
+    fn function_syntax(&self) -> Option<&'static FunctionSyntax> {
+        Some(&functions::FUNCTION_SYNTAX)
     }
 }

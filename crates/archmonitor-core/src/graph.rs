@@ -1,6 +1,6 @@
 use archmonitor_plugin_api::{
-    ImplementationFact, InjectionFact, LanguageFacts, LanguageId, PackageId, ParseDiagnostic,
-    TypeId, TypeKind, UnresolvedDependency,
+    FunctionFact, ImplementationFact, InjectionFact, LanguageFacts, LanguageId, PackageId,
+    ParseDiagnostic, SourceFile, TypeId, TypeKind, UnresolvedDependency,
 };
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -14,6 +14,8 @@ pub struct ArchGraph {
     pub injections: Vec<InjectionFact>,
     pub unresolved: Vec<UnresolvedDependency>,
     pub diagnostics: Vec<ParseDiagnostic>,
+    pub files: Vec<GraphFile>,
+    pub functions: Vec<GraphFunction>,
 }
 
 #[derive(Clone, Debug)]
@@ -46,6 +48,24 @@ pub struct GraphType {
 }
 
 #[derive(Clone, Debug)]
+pub struct GraphFile {
+    pub path: PathBuf,
+    pub language: LanguageId,
+    pub line_count: u32,
+}
+
+#[derive(Clone, Debug)]
+pub struct GraphFunction {
+    pub name: String,
+    pub language: LanguageId,
+    pub file: PathBuf,
+    pub line: u32,
+    pub line_count: u32,
+    pub nesting_depth: u32,
+    pub cyclomatic_complexity: u32,
+}
+
+#[derive(Clone, Debug)]
 pub struct ResolvedEdge {
     pub from_package: PackageId,
     pub from_file: PathBuf,
@@ -63,6 +83,11 @@ pub fn merge_graph(facts: &[LanguageFacts]) -> ArchGraph {
         graph.unresolved.extend(item.unresolved.clone());
         graph.implementations.extend(item.implementations.clone());
         graph.injections.extend(item.injections.clone());
+        graph.functions.extend(
+            item.functions
+                .iter()
+                .map(|function| graph_function(item, function)),
+        );
         for package in &item.packages {
             match graph.packages.get_mut(&package.id) {
                 Some(existing) => {
@@ -146,4 +171,36 @@ pub fn merge_graph(facts: &[LanguageFacts]) -> ArchGraph {
         pkg.files.sort();
     }
     graph
+}
+
+/// Record discovered source files and their line counts on the graph.
+pub fn attach_file_metrics(graph: &mut ArchGraph, files: &[SourceFile]) {
+    graph.files = files
+        .iter()
+        .map(|file| GraphFile {
+            path: file.relative_path.clone(),
+            language: file.language.clone(),
+            line_count: line_count(&file.contents),
+        })
+        .collect();
+}
+
+fn graph_function(item: &LanguageFacts, function: &FunctionFact) -> GraphFunction {
+    GraphFunction {
+        name: function.name.clone(),
+        language: item.language.clone(),
+        file: function.file.clone(),
+        line: function.line,
+        line_count: function.line_count,
+        nesting_depth: function.nesting_depth,
+        cyclomatic_complexity: function.cyclomatic_complexity,
+    }
+}
+
+fn line_count(contents: &str) -> u32 {
+    if contents.is_empty() {
+        0
+    } else {
+        contents.lines().count() as u32
+    }
 }

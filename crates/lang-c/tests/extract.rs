@@ -69,7 +69,10 @@ fn frontend_keeps_c_identity_and_headers() {
 #[test]
 fn directory_packages() {
     let facts = extract(vec![
-        source("src/app/math.c", "int add(int a, int b) { return a + b; }\n"),
+        source(
+            "src/app/math.c",
+            "int add(int a, int b) { return a + b; }\n",
+        ),
         source("include/app/math.h", "int add(int a, int b);\n"),
     ]);
     let names: Vec<_> = facts.packages.iter().map(|p| p.name.as_str()).collect();
@@ -80,7 +83,10 @@ fn directory_packages() {
 #[test]
 fn relative_include_resolves_first() {
     let facts = extract(vec![
-        source("src/app/math.c", "#include \"math.h\"\nint add(void) { return 1; }\n"),
+        source(
+            "src/app/math.c",
+            "#include \"math.h\"\nint add(void) { return 1; }\n",
+        ),
         source("src/app/math.h", "int add(void);\n"),
         source("include/math.h", "int other(void);\n"),
     ]);
@@ -136,7 +142,10 @@ fn typedef_anonymous_struct_is_recorded() {
         "include/app/point.h",
         "typedef struct { int x; int y; } Point;\n",
     )]);
-    assert!(facts.types.iter().any(|t| t.name == "Point" && t.kind == TypeKind::Struct));
+    assert!(facts
+        .types
+        .iter()
+        .any(|t| t.name == "Point" && t.kind == TypeKind::Struct));
 }
 
 #[test]
@@ -162,10 +171,13 @@ fn unresolved_and_external_includes() {
 
 #[test]
 fn header_files_are_accepted() {
-    let facts = extract(vec![source(
-        "include/app/api.h",
-        "#include \"app/types.h\"\nstruct Api { int id; };\n",
-    ), source("include/app/types.h", "struct Types { int n; };\n")]);
+    let facts = extract(vec![
+        source(
+            "include/app/api.h",
+            "#include \"app/types.h\"\nstruct Api { int id; };\n",
+        ),
+        source("include/app/types.h", "struct Types { int n; };\n"),
+    ]);
     assert!(facts.types.iter().any(|t| t.name == "Api"));
     assert!(facts.edges.iter().any(|e| {
         e.from_file == Path::new("include/app/api.h")
@@ -196,6 +208,21 @@ fn pass_fixture_uses_compile_commands_include_paths() {
             && e.to_file.as_deref() == Some(Path::new("include/app/math.h"))
     }));
     assert!(facts.types.iter().any(|t| t.name == "Point"));
+}
+
+#[test]
+fn extracts_function_metrics() {
+    let facts = extract(vec![source(
+        "src/app.c",
+        "int work(int n) { if (n > 0 && n < 3) { return n; } return 0; }\n",
+    )]);
+    let function = facts
+        .functions
+        .iter()
+        .find(|item| item.name == "work")
+        .expect("work");
+    assert!(function.cyclomatic_complexity >= 3);
+    assert!(function.nesting_depth >= 1);
 }
 
 #[test]

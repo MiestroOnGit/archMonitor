@@ -216,6 +216,13 @@ fn rule_summary(rule_id: &str) -> &'static str {
         "no_production_depends_on_test" => "production packages may not depend on test packages",
         "forbidden_dependencies" => "configured package pairs may not depend on each other",
         "max_types_per_package" => "a package may contain at most N types",
+        "max_types_per_file" => "a source file may declare at most N top-level types",
+        "max_lines_per_file" => "a source file may have at most N lines",
+        "max_function_lines" => "a function or method may have at most N lines",
+        "max_nesting_depth" => "control-flow nesting inside a function may be at most N",
+        "max_cyclomatic_complexity" => {
+            "a function or method may have at most N cyclomatic complexity"
+        }
         _ => "built-in architecture rule",
     }
 }

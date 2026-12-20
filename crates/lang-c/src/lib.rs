@@ -8,6 +8,7 @@
 //! unique project-header suffix match. Unresolved includes stay unresolved.
 //! Macros are not expanded.
 
+mod functions;
 mod includes;
 
 use crate::includes::{
@@ -17,7 +18,7 @@ use archmonitor_plugin_api::{
     slash_path, ExtractContext, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
     PackageFact, PackageId, SourceFile, TypeFact, TypeId, TypeKind,
 };
-use extract_common::{node_text, run_frontend_pipeline, FrontendHooks};
+use extract_common::{node_text, run_frontend_pipeline, FrontendHooks, FunctionSyntax};
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -67,7 +68,10 @@ impl FrontendHooks for CHooks {
         let mut collector = FileCollector {
             file,
             source: &file.contents,
-            package_id: PackageId::new(&LanguageId::c(), &package_name_for_file(&file.relative_path)),
+            package_id: PackageId::new(
+                &LanguageId::c(),
+                &package_name_for_file(&file.relative_path),
+            ),
             facts,
             includes: &mut self.pending.borrow_mut(),
             type_stack: Vec::new(),
@@ -85,14 +89,12 @@ impl FrontendHooks for CHooks {
         facts: &mut LanguageFacts,
     ) -> Result<(), FrontendError> {
         facts.packages = build_directory_packages(LanguageId::c(), files);
-        resolve_includes(
-            &LanguageId::c(),
-            cx,
-            files,
-            &self.pending.borrow(),
-            facts,
-        );
+        resolve_includes(&LanguageId::c(), cx, files, &self.pending.borrow(), facts);
         Ok(())
+    }
+
+    fn function_syntax(&self) -> Option<&'static FunctionSyntax> {
+        Some(&functions::FUNCTION_SYNTAX)
     }
 }
 

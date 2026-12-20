@@ -25,7 +25,7 @@ Value:
 What this is not:
 
 - A wrapper around ArchUnit, dependency-cruiser, import-linter, Tach, go-arch-lint, or similar tools.
-- A style linter, formatter, or general bug finder.
+- A formatter or general bug finder. File, function, nesting, and cyclomatic limits are built-in rules.
 - A replacement for bytecode-level Java analysis. ArchUnit can see compiled couplings that source analysis can miss. archMonitor trades that for parse-time checks, one config, and languages those tools do not cover together.
 
 ## Dependencies
@@ -270,6 +270,11 @@ Additional v1 rules:
 - `no_production_depends_on_test`
 - `forbidden_dependencies`
 - `max_types_per_package`
+- `max_types_per_file`
+- `max_lines_per_file`
+- `max_function_lines`
+- `max_nesting_depth`
+- `max_cyclomatic_complexity`
 
 Each rule has `severity: error|warn|off` and path excludes. If a rule omits severity, it inherits the top-level severity. The default top-level severity is `warn`.
 

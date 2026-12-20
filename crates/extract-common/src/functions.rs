@@ -1,0 +1,214 @@
+use crate::ts::node_text;
+use archmonitor_plugin_api::{FunctionFact, SourceFile};
+use tree_sitter::{Node, Tree};
+
+/// Language-specific tree-sitter kinds used to score functions and methods.
+#[derive(Clone, Copy, Debug)]
+pub struct FunctionSyntax {
+    pub function_kinds: &'static [&'static str],
+    pub nest_kinds: &'static [&'static str],
+    pub decision_kinds: &'static [&'static str],
+    pub branch_kinds: &'static [&'static str],
+    pub branch_group_kinds: &'static [&'static str],
+    pub catch_kinds: &'static [&'static str],
+    pub ternary_kinds: &'static [&'static str],
+    pub try_kinds: &'static [&'static str],
+    pub boolean_kinds: &'static [&'static str],
+}
+
+/// Collect function and method metrics from one parsed file.
+pub fn extract_functions(
+    file: &SourceFile,
+    tree: &Tree,
+    syntax: &FunctionSyntax,
+) -> Vec<FunctionFact> {
+    let mut functions = Vec::new();
+    collect_functions(tree.root_node(), file, syntax, &mut functions);
+    functions
+}
+
+fn collect_functions(
+    node: Node<'_>,
+    file: &SourceFile,
+    syntax: &FunctionSyntax,
+    out: &mut Vec<FunctionFact>,
+) {
+    if is_scored_function(node, syntax) {
+        out.push(score_function(node, file, syntax));
+    }
+    let mut cursor = node.walk();
+    for child in node.children(&mut cursor) {
+        collect_functions(child, file, syntax, out);
+    }
+}
+
+fn is_scored_function(node: Node<'_>, syntax: &FunctionSyntax) -> bool {
+    kind_in(node.kind(), syntax.function_kinds) && node.child_by_field_name("body").is_some()
+}
+
+fn score_function(node: Node<'_>, file: &SourceFile, syntax: &FunctionSyntax) -> FunctionFact {
+    let mut metrics = FunctionMetrics::new();
+    if let Some(body) = node.child_by_field_name("body") {
+        score_node(body, 0, file.contents.as_str(), syntax, &mut metrics);
+    }
+    FunctionFact {
+        name: function_name(node, file.contents.as_str()),
+        file: file.relative_path.clone(),
+        line: node.start_position().row as u32 + 1,
+        line_count: spanned_lines(node),
+        nesting_depth: metrics.nesting_depth,
+        cyclomatic_complexity: metrics.cyclomatic,
+    }
+}
+
+struct FunctionMetrics {
+    nesting_depth: u32,
+    cyclomatic: u32,
+}
+
+impl FunctionMetrics {
+    fn new() -> Self {
+        Self {
+            nesting_depth: 0,
+            cyclomatic: 1,
+        }
+    }
+}
+
+fn score_node(
+    node: Node<'_>,
+    depth: u32,
+    source: &str,
+    syntax: &FunctionSyntax,
+    metrics: &mut FunctionMetrics,
+) {
+    let mut cursor = node.walk();
+    for child in node.children(&mut cursor) {
+        if is_scored_function(child, syntax) {
+            continue;
+        }
+        score_child(child, depth, source, syntax, metrics);
+    }
+}
+
+fn score_child(
+    node: Node<'_>,
+    depth: u32,
+    source: &str,
+    syntax: &FunctionSyntax,
+    metrics: &mut FunctionMetrics,
+) {
+    let next_depth = nested_depth(node, depth, syntax, metrics);
+    add_decision(node, source, syntax, metrics);
+    score_node(node, next_depth, source, syntax, metrics);
+}
+
+fn nested_depth(
+    node: Node<'_>,
+    depth: u32,
+    syntax: &FunctionSyntax,
+    metrics: &mut FunctionMetrics,
+) -> u32 {
+    if !kind_in(node.kind(), syntax.nest_kinds) {
+        return depth;
+    }
+    let next = depth + 1;
+    if next > metrics.nesting_depth {
+        metrics.nesting_depth = next;
+    }
+    next
+}
+
+fn add_decision(
+    node: Node<'_>,
+    source: &str,
+    syntax: &FunctionSyntax,
+    metrics: &mut FunctionMetrics,
+) {
+    if kind_in(node.kind(), syntax.decision_kinds)
+        || kind_in(node.kind(), syntax.catch_kinds)
+        || kind_in(node.kind(), syntax.ternary_kinds)
+        || kind_in(node.kind(), syntax.try_kinds)
+    {
+        metrics.cyclomatic += 1;
+    }
+    if kind_in(node.kind(), syntax.branch_group_kinds) {
+        metrics.cyclomatic += extra_branches(node, syntax);
+    }
+    if is_boolean_decision(node, source, syntax) {
+        metrics.cyclomatic += 1;
+    }
+}
+
+fn extra_branches(node: Node<'_>, syntax: &FunctionSyntax) -> u32 {
+    let mut count = 0;
+    count_branches(node, syntax, &mut count);
+    count.saturating_sub(1)
+}
+
+fn count_branches(node: Node<'_>, syntax: &FunctionSyntax, count: &mut u32) {
+    let mut cursor = node.walk();
+    for child in node.children(&mut cursor) {
+        if kind_in(child.kind(), syntax.branch_kinds) {
+            *count += 1;
+        } else {
+            count_branches(child, syntax, count);
+        }
+    }
+}
+
+fn is_boolean_decision(node: Node<'_>, source: &str, syntax: &FunctionSyntax) -> bool {
+    if !kind_in(node.kind(), syntax.boolean_kinds) {
+        return false;
+    }
+    let text = node_text(node, source);
+    text.contains("&&") || text.contains("||") || has_word(text, "and") || has_word(text, "or")
+}
+
+fn has_word(text: &str, word: &str) -> bool {
+    text.split(|ch: char| !ch.is_ascii_alphanumeric() && ch != '_')
+        .any(|part| part == word)
+}
+
+fn function_name(node: Node<'_>, source: &str) -> String {
+    if let Some(name) = node.child_by_field_name("name") {
+        return node_text(name, source).to_string();
+    }
+    if let Some(declarator) = node.child_by_field_name("declarator") {
+        if let Some(name) = declarator_name(declarator, source) {
+            return name;
+        }
+    }
+    "<anonymous>".to_string()
+}
+
+fn declarator_name(node: Node<'_>, source: &str) -> Option<String> {
+    if matches!(
+        node.kind(),
+        "identifier" | "field_identifier" | "type_identifier" | "destructor_name"
+    ) {
+        return Some(node_text(node, source).to_string());
+    }
+    if let Some(declarator) = node.child_by_field_name("declarator") {
+        if let Some(name) = declarator_name(declarator, source) {
+            return Some(name);
+        }
+    }
+    let mut cursor = node.walk();
+    for child in node.named_children(&mut cursor) {
+        if let Some(name) = declarator_name(child, source) {
+            return Some(name);
+        }
+    }
+    None
+}
+
+fn spanned_lines(node: Node<'_>) -> u32 {
+    let start = node.start_position().row as u32;
+    let end = node.end_position().row as u32;
+    end.saturating_sub(start) + 1
+}
+
+fn kind_in(kind: &str, kinds: &[&str]) -> bool {
+    kinds.contains(&kind)
+}

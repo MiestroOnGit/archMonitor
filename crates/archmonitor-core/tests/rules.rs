@@ -186,6 +186,11 @@ fn builtin_rules_registers_every_plan_rule() {
             "no_production_depends_on_test",
             "forbidden_dependencies",
             "max_types_per_package",
+            "max_types_per_file",
+            "max_lines_per_file",
+            "max_function_lines",
+            "max_nesting_depth",
+            "max_cyclomatic_complexity",
         ]
     );
 }

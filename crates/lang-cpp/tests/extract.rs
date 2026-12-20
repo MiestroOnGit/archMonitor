@@ -72,8 +72,14 @@ fn frontend_keeps_cpp_identity_and_headers() {
 #[test]
 fn directory_packages_without_requiring_namespaces() {
     let facts = extract(vec![
-        source("src/app/store.cpp", "class Store { public: void save() {} };\n"),
-        source("include/app/store.hpp", "class Store { public: void save(); };\n"),
+        source(
+            "src/app/store.cpp",
+            "class Store { public: void save() {} };\n",
+        ),
+        source(
+            "include/app/store.hpp",
+            "class Store { public: void save(); };\n",
+        ),
     ]);
     assert!(facts.packages.iter().any(|p| p.name == "src/app"));
     assert!(facts.packages.iter().any(|p| p.name == "include/app"));
@@ -118,7 +124,11 @@ public:
     assert!(store.is_contract);
     assert!(!store.is_concrete);
     assert_eq!(store.kind, TypeKind::AbstractClass);
-    let memory = facts.types.iter().find(|t| t.name == "MemoryStore").unwrap();
+    let memory = facts
+        .types
+        .iter()
+        .find(|t| t.name == "MemoryStore")
+        .unwrap();
     assert!(memory.is_concrete);
     assert!(facts
         .implementations
@@ -129,7 +139,10 @@ public:
 #[test]
 fn include_edges_resolve_relatively_and_by_suffix() {
     let facts = extract(vec![
-        source("src/app/memory.cpp", "#include \"memory.hpp\"\n#include \"app/store.hpp\"\n"),
+        source(
+            "src/app/memory.cpp",
+            "#include \"memory.hpp\"\n#include \"app/store.hpp\"\n",
+        ),
         source("src/app/memory.hpp", "class MemoryStore {};\n"),
         source("include/app/store.hpp", "class Store {};\n"),
     ]);
@@ -183,7 +196,10 @@ void factory() {
     let inner = facts.types.iter().find(|t| t.name == "Inner").unwrap();
     assert!(inner.is_nested);
     assert_eq!(inner.qualified_name, "Outer::Inner");
-    assert!(facts.types.iter().any(|t| t.name == "Record" && t.is_nested));
+    assert!(facts
+        .types
+        .iter()
+        .any(|t| t.name == "Record" && t.is_nested));
     assert!(facts
         .types
         .iter()
@@ -199,7 +215,10 @@ fn header_files_are_accepted() {
         "class Api { public: Api(int id); };\n",
     )]);
     assert!(facts.types.iter().any(|t| t.name == "Api"));
-    assert!(facts.injections.iter().any(|inj| inj.collaborator_count == 1));
+    assert!(facts
+        .injections
+        .iter()
+        .any(|inj| inj.collaborator_count == 1));
 }
 
 #[test]
@@ -236,7 +255,10 @@ fn partial_parse_recovers_facts() {
 fn pass_fixture_extracts_architecture_facts() {
     let (cx, files) = load_fixture("pass");
     let facts = CppFrontend.extract(&cx, &files).unwrap();
-    assert!(facts.types.iter().any(|t| t.name == "Store" && t.is_contract));
+    assert!(facts
+        .types
+        .iter()
+        .any(|t| t.name == "Store" && t.is_contract));
     assert!(facts
         .types
         .iter()
@@ -248,7 +270,25 @@ fn pass_fixture_extracts_architecture_facts() {
             .map(|p| p.ends_with("store.hpp"))
             .unwrap_or(false)
     }));
-    assert!(facts.injections.iter().any(|inj| inj.collaborator_count == 2));
+    assert!(facts
+        .injections
+        .iter()
+        .any(|inj| inj.collaborator_count == 2));
+}
+
+#[test]
+fn extracts_function_metrics() {
+    let facts = extract(vec![source(
+        "src/app.cpp",
+        "int work(int n) { if (n > 0 && n < 3) { return n; } return 0; }\n",
+    )]);
+    let function = facts
+        .functions
+        .iter()
+        .find(|item| item.name == "work")
+        .expect("work");
+    assert!(function.cyclomatic_complexity >= 3);
+    assert!(function.nesting_depth >= 1);
 }
 
 #[test]
@@ -256,7 +296,10 @@ fn fail_fixture_records_nested_injection_and_unresolved() {
     let (cx, files) = load_fixture("fail");
     let facts = CppFrontend.extract(&cx, &files).unwrap();
     assert!(facts.types.iter().any(|t| t.is_nested));
-    assert!(facts.injections.iter().any(|inj| inj.collaborator_count >= 9));
+    assert!(facts
+        .injections
+        .iter()
+        .any(|inj| inj.collaborator_count >= 9));
     assert!(facts
         .unresolved
         .iter()

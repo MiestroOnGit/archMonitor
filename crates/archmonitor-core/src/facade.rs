@@ -1,7 +1,7 @@
 use crate::config::{load_config, LoadedConfig};
 use crate::discovery::discover_files;
 use crate::encapsulation::classify_visibility;
-use crate::graph::{merge_graph, ArchGraph};
+use crate::graph::{attach_file_metrics, merge_graph, ArchGraph};
 use crate::policy::PolicyIndex;
 use crate::report::{CheckReport, OutputFormat};
 use crate::rules::{builtin_rules, RuleEngine};
@@ -121,7 +121,8 @@ impl CheckFacade {
             facts.push(normalize_facts(frontend.as_ref(), extracted));
         }
 
-        let graph = merge_graph(&facts);
+        let mut graph = merge_graph(&facts);
+        attach_file_metrics(&mut graph, &discovery.files);
         Ok(Pipeline {
             config,
             graph,

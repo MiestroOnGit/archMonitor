@@ -235,6 +235,10 @@ pub(crate) fn skip_contract_language(language: &LanguageId) -> bool {
     matches!(language.as_str(), "javascript" | "c")
 }
 
+pub(crate) fn skip_function_language(language: &LanguageId) -> bool {
+    language.as_str() == "stub"
+}
+
 pub(crate) fn concrete_implementation_count(graph: &ArchGraph, contract: &GraphType) -> u64 {
     let mut implementors_of: std::collections::BTreeMap<
         archmonitor_plugin_api::TypeId,

@@ -253,6 +253,11 @@ fn render_config(root: &Path, languages: &[String], build_files: &[String]) -> S
     yaml.push_str("  # forbidden_dependencies:\n");
     yaml.push_str("  #   forbidden: []\n");
     yaml.push_str("  # max_types_per_package: 20\n");
+    yaml.push_str("  # max_types_per_file: 8\n");
+    yaml.push_str("  # max_lines_per_file: 400\n");
+    yaml.push_str("  # max_function_lines: 80\n");
+    yaml.push_str("  # max_nesting_depth: 4\n");
+    yaml.push_str("  # max_cyclomatic_complexity: 15\n");
     yaml.push_str("  # Layer/direction rules stay commented until layers are named.\n");
     yaml.push_str("  # package_dependency_direction:\n");
     yaml.push_str("  #   layers: []\n");

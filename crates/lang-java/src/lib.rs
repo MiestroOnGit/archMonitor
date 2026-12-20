@@ -5,13 +5,14 @@
 //! imports against the analyzed project.
 
 mod extract;
+mod functions;
 mod resolve;
 mod syntax;
 
 use archmonitor_plugin_api::{
     ExtractContext, FrontendError, LanguageFacts, LanguageFrontend, LanguageId, SourceFile,
 };
-use extract_common::{run_frontend_pipeline, FrontendHooks};
+use extract_common::{run_frontend_pipeline, FrontendHooks, FunctionSyntax};
 use tree_sitter::{Language, Tree};
 
 pub struct JavaFrontend;
@@ -63,5 +64,9 @@ impl FrontendHooks for JavaFrontend {
     ) -> Result<(), FrontendError> {
         resolve::resolve(cx, files, facts);
         Ok(())
+    }
+
+    fn function_syntax(&self) -> Option<&'static FunctionSyntax> {
+        Some(&functions::FUNCTION_SYNTAX)
     }
 }
