@@ -30,7 +30,7 @@ archMonitor analyzes source. Each language frontend owns parsing and resolution 
 
 Plain JavaScript and C skip `min_interface_implementations` with an explicit “not applicable” note.
 
-The stub language emits packages only. File-limit rules still run on stub files. Function-limit rules skip stub.
+The stub language emits directory packages, including parent directories, so package width and depth still apply. File-limit rules still run on stub files. Function-limit rules skip stub.
 
 `.h` is claimed by both the C and C++ frontends. Prefer `.hpp` for C++ headers so discovery can assign the C++ frontend.
 

@@ -55,7 +55,7 @@ impl<'a> TargetCtx<'a> {
     }
 
     fn lib_target(&self) -> Option<CrateTarget> {
-        let lib_file = self.manifest_rel.join(self.lib_path());
+        let lib_file = crate::paths::normalize_rel(&self.manifest_rel.join(self.lib_path()));
         if !self.has_lib(&lib_file) {
             return None;
         }
@@ -105,7 +105,7 @@ impl<'a> TargetCtx<'a> {
     }
 
     fn push_default_main(&self, bins: &mut Vec<BinSection>) {
-        let default_main = self.manifest_rel.join("src/main.rs");
+        let default_main = crate::paths::normalize_rel(&self.manifest_rel.join("src/main.rs"));
         if file_known(self.project_root, self.rust_files, &default_main) {
             bins.push(BinSection {
                 name: Some(self.package.name.clone()),
@@ -152,7 +152,7 @@ impl<'a> TargetCtx<'a> {
         let bin_path = bin
             .path
             .unwrap_or_else(|| default_bin_path(&bin_name, &self.package.name));
-        let root_file = self.manifest_rel.join(&bin_path);
+        let root_file = crate::paths::normalize_rel(&self.manifest_rel.join(&bin_path));
         if !file_known(self.project_root, self.rust_files, &root_file) {
             return None;
         }
@@ -243,7 +243,11 @@ fn src_bin_prefix(manifest_rel: &Path) -> String {
 }
 
 pub(crate) fn file_known(project_root: &Path, rust_files: &[PathBuf], relative: &Path) -> bool {
-    rust_files.iter().any(|file| file == relative) || project_root.join(relative).is_file()
+    let relative = crate::paths::normalize_rel(relative);
+    rust_files
+        .iter()
+        .any(|file| crate::paths::normalize_rel(file) == relative)
+        || project_root.join(&relative).is_file()
 }
 
 pub(crate) fn relative_to(project_root: &Path, path: &Path) -> PathBuf {
