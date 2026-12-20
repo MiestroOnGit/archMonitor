@@ -3,21 +3,21 @@
   "languages": {
     "java": {
       "pass": {
-        "markdown": "Production code depends on production code.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.java\nsrc/app/App.java\nsrc/test/Fixture.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n```\n\n`src/api/Api.java`\n\n```java\npackage api;\n\npublic class Api {}\n```\n\n`src/test/Fixture.java`\n\n```java\npackage test;\n\npublic class Fixture {}\n```\n\n`src/app/App.java`\n\n```java\npackage app;\n\nimport api.Api;\n\nclass App { Api api; }\n```\n\n**Result:** the check reports no finding.\n",
+        "markdown": "Production code depends on production code.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.java\nsrc/app/App.java\nsrc/test/Fixture.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n```\n\n`src/api/Api.java`\n\n```java\npackage api;\n\npublic class Api {}\n```\n\n`src/test/Fixture.java`\n\n```java\npackage test;\n\npublic class Fixture {}\n```\n\n`src/app/App.java`\n\n```java\npackage app;\n\nimport api.Api;\n\npublic class App {\n    Api api;\n}\n```\n\n**Result:** the check reports no finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n",
           "src/api/Api.java": "package api;\n\npublic class Api {}\n",
           "src/test/Fixture.java": "package test;\n\npublic class Fixture {}\n",
-          "src/app/App.java": "package app;\n\nimport api.Api;\n\nclass App { Api api; }\n"
+          "src/app/App.java": "package app;\n\nimport api.Api;\n\npublic class App {\n    Api api;\n}\n"
         }
       },
       "fail": {
-        "markdown": "Production code depends on a path under `test`.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.java\nsrc/app/App.java\nsrc/test/Fixture.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n```\n\n`src/api/Api.java`\n\n```java\npackage api;\n\npublic class Api {}\n```\n\n`src/test/Fixture.java`\n\n```java\npackage test;\n\npublic class Fixture {}\n```\n\n`src/app/App.java`\n\n```java\npackage app;\n\nimport test.Fixture;\n\nclass App { Fixture fixture; }\n```\n\n**Result:** the check reports a finding.\n",
+        "markdown": "Production code depends on a path under `test`.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.java\nsrc/app/App.java\nsrc/test/Fixture.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n```\n\n`src/api/Api.java`\n\n```java\npackage api;\n\npublic class Api {}\n```\n\n`src/test/Fixture.java`\n\n```java\npackage test;\n\npublic class Fixture {}\n```\n\n`src/app/App.java`\n\n```java\npackage app;\n\nimport test.Fixture;\n\npublic class App {\n    Fixture fixture;\n}\n```\n\n**Result:** the check reports a finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n",
           "src/api/Api.java": "package api;\n\npublic class Api {}\n",
           "src/test/Fixture.java": "package test;\n\npublic class Fixture {}\n",
-          "src/app/App.java": "package app;\n\nimport test.Fixture;\n\nclass App { Fixture fixture; }\n"
+          "src/app/App.java": "package app;\n\nimport test.Fixture;\n\npublic class App {\n    Fixture fixture;\n}\n"
         }
       },
       "expect_pass": true,

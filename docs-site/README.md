@@ -5,8 +5,12 @@ This directory holds the HTML documentation site. The source lives on the `docs`
 Build the site:
 
 ```bash
+python3 scripts/generate-rule-examples.py
+python3 scripts/verify-example-code.py
 python3 scripts/build-docs-site.py
 ```
+
+`generate-rule-examples.py` writes the pass and fail trees under `docs-site/examples/`. `verify-example-code.py` compiles those trees with each language toolchain.
 
 Preview it:
 

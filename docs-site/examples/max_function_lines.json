@@ -3,17 +3,17 @@
   "languages": {
     "java": {
       "pass": {
-        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Handler.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n```\n\n`src/api/Handler.java`\n\n```java\npackage api;\n\nclass Handler {\n  int handle(int n) {\n    return n;\n  }\n}\n```\n\n**Result:** the check reports no finding.\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Handler.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n```\n\n`src/api/Handler.java`\n\n```java\npackage api;\n\npublic class Handler {\n  int handle(int n) {\n    return n;\n  }\n}\n```\n\n**Result:** the check reports no finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n",
-          "src/api/Handler.java": "package api;\n\nclass Handler {\n  int handle(int n) {\n    return n;\n  }\n}\n"
+          "src/api/Handler.java": "package api;\n\npublic class Handler {\n  int handle(int n) {\n    return n;\n  }\n}\n"
         }
       },
       "fail": {
-        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Handler.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n```\n\n`src/api/Handler.java`\n\n```java\npackage api;\n\nclass Handler {\n  int handle(int n) {\n    int a = 1;\n    int b = 2;\n    int c = 3;\n    return a + b + c + n;\n  }\n}\n```\n\n**Result:** the check reports a finding.\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Handler.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n```\n\n`src/api/Handler.java`\n\n```java\npackage api;\n\npublic class Handler {\n  int handle(int n) {\n    int a = 1;\n    int b = 2;\n    int c = 3;\n    return a + b + c + n;\n  }\n}\n```\n\n**Result:** the check reports a finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n",
-          "src/api/Handler.java": "package api;\n\nclass Handler {\n  int handle(int n) {\n    int a = 1;\n    int b = 2;\n    int c = 3;\n    return a + b + c + n;\n  }\n}\n"
+          "src/api/Handler.java": "package api;\n\npublic class Handler {\n  int handle(int n) {\n    int a = 1;\n    int b = 2;\n    int c = 3;\n    return a + b + c + n;\n  }\n}\n"
         }
       },
       "expect_pass": true,

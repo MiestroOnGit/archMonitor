@@ -3,17 +3,17 @@
   "languages": {
     "java": {
       "pass": {
-        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/One.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_lines_per_file: 4\n```\n\n`src/api/One.java`\n\n```java\npackage api;\n\nclass One {}\n```\n\n**Result:** the check reports no finding.\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/One.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_lines_per_file: 4\n```\n\n`src/api/One.java`\n\n```java\npackage api;\n\npublic class One {}\n```\n\n**Result:** the check reports no finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_lines_per_file: 4\n",
-          "src/api/One.java": "package api;\n\nclass One {}\n"
+          "src/api/One.java": "package api;\n\npublic class One {}\n"
         }
       },
       "fail": {
-        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/One.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_lines_per_file: 4\n```\n\n`src/api/One.java`\n\n```java\npackage api;\n\nclass One {}\nclass Extra{} // 1\nclass Extra{} // 2\nclass Extra{} // 3\nclass Extra{} // 4\nclass Extra{} // 5\n```\n\n**Result:** the check reports a finding because the file is longer than the limit.\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/One.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_lines_per_file: 4\n```\n\n`src/api/One.java`\n\n```java\npackage api;\n\npublic class One {\n    int extra1 = 1;\n    int extra2 = 2;\n    int extra3 = 3;\n    int extra4 = 4;\n    int extra5 = 5;\n}\n```\n\n**Result:** the check reports a finding because the file is longer than the limit.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_lines_per_file: 4\n",
-          "src/api/One.java": "package api;\n\nclass One {}\nclass Extra{} // 1\nclass Extra{} // 2\nclass Extra{} // 3\nclass Extra{} // 4\nclass Extra{} // 5\n"
+          "src/api/One.java": "package api;\n\npublic class One {\n    int extra1 = 1;\n    int extra2 = 2;\n    int extra3 = 3;\n    int extra4 = 4;\n    int extra5 = 5;\n}\n"
         }
       },
       "expect_pass": true,
@@ -28,10 +28,10 @@
         }
       },
       "fail": {
-        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_lines_per_file: 4\n```\n\n`src/api/one.ts`\n\n```ts\nexport const one = 1;\nexport const extra = 1; // 1\nexport const extra = 1; // 2\nexport const extra = 1; // 3\nexport const extra = 1; // 4\nexport const extra = 1; // 5\n```\n\n**Result:** the check reports a finding because the file is longer than the limit.\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_lines_per_file: 4\n```\n\n`src/api/one.ts`\n\n```ts\nexport const extra1 = 1;\nexport const extra2 = 2;\nexport const extra3 = 3;\nexport const extra4 = 4;\nexport const extra5 = 5;\nexport const extra6 = 6;\n```\n\n**Result:** the check reports a finding because the file is longer than the limit.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_lines_per_file: 4\n",
-          "src/api/one.ts": "export const one = 1;\nexport const extra = 1; // 1\nexport const extra = 1; // 2\nexport const extra = 1; // 3\nexport const extra = 1; // 4\nexport const extra = 1; // 5\n"
+          "src/api/one.ts": "export const extra1 = 1;\nexport const extra2 = 2;\nexport const extra3 = 3;\nexport const extra4 = 4;\nexport const extra5 = 5;\nexport const extra6 = 6;\n"
         }
       },
       "expect_pass": true,
@@ -46,10 +46,10 @@
         }
       },
       "fail": {
-        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_lines_per_file: 4\n```\n\n`src/api/one.js`\n\n```js\nexport const one = 1;\nexport const extra = 1; // 1\nexport const extra = 1; // 2\nexport const extra = 1; // 3\nexport const extra = 1; // 4\nexport const extra = 1; // 5\n```\n\n**Result:** the check reports a finding because the file is longer than the limit.\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_lines_per_file: 4\n```\n\n`src/api/one.js`\n\n```js\nexport const extra1 = 1;\nexport const extra2 = 2;\nexport const extra3 = 3;\nexport const extra4 = 4;\nexport const extra5 = 5;\nexport const extra6 = 6;\n```\n\n**Result:** the check reports a finding because the file is longer than the limit.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_lines_per_file: 4\n",
-          "src/api/one.js": "export const one = 1;\nexport const extra = 1; // 1\nexport const extra = 1; // 2\nexport const extra = 1; // 3\nexport const extra = 1; // 4\nexport const extra = 1; // 5\n"
+          "src/api/one.js": "export const extra1 = 1;\nexport const extra2 = 2;\nexport const extra3 = 3;\nexport const extra4 = 4;\nexport const extra5 = 5;\nexport const extra6 = 6;\n"
         }
       },
       "expect_pass": true,
@@ -64,10 +64,10 @@
         }
       },
       "fail": {
-        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_lines_per_file: 4\n```\n\n`src/api/one.py`\n\n```python\nVALUE = 1\nEXTRA = 1  # 1\nEXTRA = 1  # 2\nEXTRA = 1  # 3\nEXTRA = 1  # 4\nEXTRA = 1  # 5\n```\n\n**Result:** the check reports a finding because the file is longer than the limit.\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_lines_per_file: 4\n```\n\n`src/api/one.py`\n\n```python\nEXTRA1 = 1\nEXTRA2 = 2\nEXTRA3 = 3\nEXTRA4 = 4\nEXTRA5 = 5\nEXTRA6 = 6\n```\n\n**Result:** the check reports a finding because the file is longer than the limit.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_lines_per_file: 4\n",
-          "src/api/one.py": "VALUE = 1\nEXTRA = 1  # 1\nEXTRA = 1  # 2\nEXTRA = 1  # 3\nEXTRA = 1  # 4\nEXTRA = 1  # 5\n"
+          "src/api/one.py": "EXTRA1 = 1\nEXTRA2 = 2\nEXTRA3 = 3\nEXTRA4 = 4\nEXTRA5 = 5\nEXTRA6 = 6\n"
         }
       },
       "expect_pass": true,
@@ -82,10 +82,10 @@
         }
       },
       "fail": {
-        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.c\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_lines_per_file: 4\n```\n\n`src/api/one.c`\n\n```c\nint one(void) { return 1; }\nint extra = 1; // 1\nint extra = 1; // 2\nint extra = 1; // 3\nint extra = 1; // 4\nint extra = 1; // 5\n```\n\n**Result:** the check reports a finding because the file is longer than the limit.\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.c\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_lines_per_file: 4\n```\n\n`src/api/one.c`\n\n```c\nint one(void) { return 1; }\nint extra1 = 1;\nint extra2 = 2;\nint extra3 = 3;\nint extra4 = 4;\nint extra5 = 5;\n```\n\n**Result:** the check reports a finding because the file is longer than the limit.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_lines_per_file: 4\n",
-          "src/api/one.c": "int one(void) { return 1; }\nint extra = 1; // 1\nint extra = 1; // 2\nint extra = 1; // 3\nint extra = 1; // 4\nint extra = 1; // 5\n"
+          "src/api/one.c": "int one(void) { return 1; }\nint extra1 = 1;\nint extra2 = 2;\nint extra3 = 3;\nint extra4 = 4;\nint extra5 = 5;\n"
         }
       },
       "expect_pass": true,
@@ -100,10 +100,10 @@
         }
       },
       "fail": {
-        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.cpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_lines_per_file: 4\n```\n\n`src/api/one.cpp`\n\n```cpp\nint one() { return 1; }\nint extra = 1; // 1\nint extra = 1; // 2\nint extra = 1; // 3\nint extra = 1; // 4\nint extra = 1; // 5\n```\n\n**Result:** the check reports a finding because the file is longer than the limit.\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.cpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_lines_per_file: 4\n```\n\n`src/api/one.cpp`\n\n```cpp\nint one() { return 1; }\nint extra1 = 1;\nint extra2 = 2;\nint extra3 = 3;\nint extra4 = 4;\nint extra5 = 5;\n```\n\n**Result:** the check reports a finding because the file is longer than the limit.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_lines_per_file: 4\n",
-          "src/api/one.cpp": "int one() { return 1; }\nint extra = 1; // 1\nint extra = 1; // 2\nint extra = 1; // 3\nint extra = 1; // 4\nint extra = 1; // 5\n"
+          "src/api/one.cpp": "int one() { return 1; }\nint extra1 = 1;\nint extra2 = 2;\nint extra3 = 3;\nint extra4 = 4;\nint extra5 = 5;\n"
         }
       },
       "expect_pass": true,
@@ -119,10 +119,10 @@
         }
       },
       "fail": {
-        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/lib.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_lines_per_file: 4\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\npub fn one() {}\npub fn extra() {} // 1\npub fn extra() {} // 2\npub fn extra() {} // 3\npub fn extra() {} // 4\npub fn extra() {} // 5\n```\n\n**Result:** the check reports a finding because the file is longer than the limit.\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/lib.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_lines_per_file: 4\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\npub fn one() {}\npub fn extra1() {}\npub fn extra2() {}\npub fn extra3() {}\npub fn extra4() {}\npub fn extra5() {}\n```\n\n**Result:** the check reports a finding because the file is longer than the limit.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_lines_per_file: 4\n",
-          "src/lib.rs": "pub fn one() {}\npub fn extra() {} // 1\npub fn extra() {} // 2\npub fn extra() {} // 3\npub fn extra() {} // 4\npub fn extra() {} // 5\n",
+          "src/lib.rs": "pub fn one() {}\npub fn extra1() {}\npub fn extra2() {}\npub fn extra3() {}\npub fn extra4() {}\npub fn extra5() {}\n",
           "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
         }
       },

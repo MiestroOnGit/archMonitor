@@ -3,17 +3,20 @@
   "languages": {
     "java": {
       "pass": {
-        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Service.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n```\n\n`src/api/Service.java`\n\n```java\npackage api;\n\nclass Repo {}\n\nclass Service {\n    Repo repo;\n    Service(Repo repo) {}\n}\n```\n\n**Result:** the check reports no finding.\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Repo.java\nsrc/api/Service.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n```\n\n`src/api/Repo.java`\n\n```java\npackage api;\n\npublic class Repo {}\n```\n\n`src/api/Service.java`\n\n```java\npackage api;\n\npublic class Service {\n    Repo repo;\n    public Service(Repo repo) {}\n}\n```\n\n**Result:** the check reports no finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n",
-          "src/api/Service.java": "package api;\n\nclass Repo {}\n\nclass Service {\n    Repo repo;\n    Service(Repo repo) {}\n}\n"
+          "src/api/Repo.java": "package api;\n\npublic class Repo {}\n",
+          "src/api/Service.java": "package api;\n\npublic class Service {\n    Repo repo;\n    public Service(Repo repo) {}\n}\n"
         }
       },
       "fail": {
-        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Service.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n```\n\n`src/api/Service.java`\n\n```java\npackage api;\n\nclass Repo {}\nclass Clock {}\n\nclass Service {\n    Repo repo;\n    Clock clock;\n    Service(Repo repo, Clock clock) {}\n}\n```\n\n**Result:** the check reports a finding because one site takes more collaborators than the limit.\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Clock.java\nsrc/api/Repo.java\nsrc/api/Service.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n```\n\n`src/api/Repo.java`\n\n```java\npackage api;\n\npublic class Repo {}\n```\n\n`src/api/Clock.java`\n\n```java\npackage api;\n\npublic class Clock {}\n```\n\n`src/api/Service.java`\n\n```java\npackage api;\n\npublic class Service {\n    Repo repo;\n    Clock clock;\n    public Service(Repo repo, Clock clock) {}\n}\n```\n\n**Result:** the check reports a finding because one site takes more collaborators than the limit.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n",
-          "src/api/Service.java": "package api;\n\nclass Repo {}\nclass Clock {}\n\nclass Service {\n    Repo repo;\n    Clock clock;\n    Service(Repo repo, Clock clock) {}\n}\n"
+          "src/api/Repo.java": "package api;\n\npublic class Repo {}\n",
+          "src/api/Clock.java": "package api;\n\npublic class Clock {}\n",
+          "src/api/Service.java": "package api;\n\npublic class Service {\n    Repo repo;\n    Clock clock;\n    public Service(Repo repo, Clock clock) {}\n}\n"
         }
       },
       "expect_pass": true,
