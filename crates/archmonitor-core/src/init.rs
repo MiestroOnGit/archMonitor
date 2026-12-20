@@ -18,6 +18,8 @@ const SKIP_DIRS: &[&str] = &[
     "__pycache__",
     ".venv",
     "venv",
+    "bin",
+    "obj",
 ];
 
 const BUILD_FILES: &[&str] = &[
@@ -88,6 +90,7 @@ pub fn detect_languages(project_root: &Path) -> Vec<String> {
     insert_language(&mut languages, "cpp", scan.has_cpp());
     insert_language(&mut languages, "c", scan.has_c());
     insert_language(&mut languages, "rust", scan.has_rust());
+    insert_language(&mut languages, "csharp", scan.has_csharp());
     insert_language(&mut languages, "stub", scan.saw_stub_source);
     languages.into_iter().collect()
 }
@@ -113,6 +116,8 @@ struct ProjectScan {
     saw_c_header: bool,
     saw_cpp_source: bool,
     saw_rust_source: bool,
+    saw_csharp_source: bool,
+    saw_dotnet_project: bool,
     saw_stub_source: bool,
     saw_tsconfig: bool,
 }
@@ -150,6 +155,10 @@ impl ProjectScan {
     fn has_rust(&self) -> bool {
         self.saw_rust_source || self.build_files.contains("Cargo.toml")
     }
+
+    fn has_csharp(&self) -> bool {
+        self.saw_csharp_source || self.saw_dotnet_project
+    }
 }
 
 fn scan_project(project_root: &Path) -> ProjectScan {
@@ -179,6 +188,10 @@ fn scan_project(project_root: &Path) -> ProjectScan {
         if BUILD_FILES.iter().any(|build| *build == name.as_ref()) {
             scan.build_files.insert(name.as_ref().to_string());
         }
+        if is_dotnet_project_file(name.as_ref()) {
+            scan.saw_dotnet_project = true;
+            scan.build_files.insert(name.as_ref().to_string());
+        }
         if name.as_ref() == "tsconfig.json" {
             scan.saw_tsconfig = true;
         }
@@ -196,11 +209,17 @@ fn scan_project(project_root: &Path) -> ProjectScan {
             "h" => scan.saw_c_header = true,
             "cc" | "cpp" | "cxx" | "hpp" | "hh" | "hxx" => scan.saw_cpp_source = true,
             "rs" => scan.saw_rust_source = true,
+            "cs" => scan.saw_csharp_source = true,
             "stub" => scan.saw_stub_source = true,
             _ => {}
         }
     }
     scan
+}
+
+fn is_dotnet_project_file(name: &str) -> bool {
+    let lower = name.to_ascii_lowercase();
+    lower.ends_with(".csproj") || lower.ends_with(".sln") || lower.ends_with(".slnx")
 }
 
 fn existing_config(root: &Path) -> Option<PathBuf> {
@@ -248,6 +267,8 @@ fn render_config(root: &Path, languages: &[String], build_files: &[String]) -> S
     yaml.push_str("  - \"**/target/**\"\n");
     yaml.push_str("  - \"**/build/**\"\n");
     yaml.push_str("  - \"**/dist/**\"\n");
+    yaml.push_str("  - \"**/bin/**\"\n");
+    yaml.push_str("  - \"**/obj/**\"\n");
     yaml.push_str("exclude_from: archmonitor.exclude\n\n");
     yaml.push_str("rules:\n");
     yaml.push_str("  min_interface_implementations:\n");

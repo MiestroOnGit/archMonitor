@@ -74,7 +74,7 @@ fn import_targets_internal(
     }
 
     match target.language.as_str() {
-        "java" => java_target_is_internal(target, edge),
+        "java" | "csharp" => java_target_is_internal(target, edge),
         "c" | "cpp" => c_family_target_is_internal(target, edge),
         "typescript" | "javascript" | "python" | "rust" => {
             named_entry_target_is_internal(target, edge, policy)
