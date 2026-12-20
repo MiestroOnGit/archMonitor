@@ -6,6 +6,9 @@ license.workspace = true
 description = "archMonitor command-line interface"
 default-run = "archmonitor"
 
+[lints]
+workspace = true
+
 [[bin]]
 name = "archmonitor"
 path = "src/main.rs"

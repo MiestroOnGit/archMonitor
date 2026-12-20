@@ -1,4 +1,5 @@
 //! Thin Cargo launcher. Architecture analysis stays in `archmonitor check`.
+//! This repository also runs rustfmt and Clippy before the self-check.
 
 use std::env;
 use std::path::PathBuf;
@@ -22,6 +23,43 @@ fn main() -> ExitCode {
 }
 
 fn run_check() -> Result<u8, String> {
+    run_fmt()?;
+    run_clippy()?;
+    run_archmonitor()
+}
+
+fn run_fmt() -> Result<(), String> {
+    run_cargo(&["fmt", "--all", "--", "--check"], "cargo fmt --all -- --check")
+}
+
+fn run_clippy() -> Result<(), String> {
+    run_cargo(
+        &[
+            "clippy",
+            "--workspace",
+            "--all-targets",
+            "--locked",
+            "--",
+            "-D",
+            "warnings",
+        ],
+        "cargo clippy --workspace --all-targets --locked -- -D warnings",
+    )
+}
+
+fn run_cargo(args: &[&str], label: &str) -> Result<(), String> {
+    let status = Command::new("cargo")
+        .args(args)
+        .status()
+        .map_err(|err| format!("failed to start {label}: {err}"))?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(format!("{label} failed"))
+    }
+}
+
+fn run_archmonitor() -> Result<u8, String> {
     if let Some(binary) = resolve_binary() {
         let status = Command::new(&binary)
             .args(["check", "--config", "archmonitor.yaml"])
@@ -49,34 +87,48 @@ fn run_check() -> Result<u8, String> {
 }
 
 fn resolve_binary() -> Option<PathBuf> {
-    if let Ok(configured) = env::var("ARCHMONITOR_BIN") {
-        if !configured.is_empty() {
-            return Some(PathBuf::from(configured));
-        }
+    if let Some(configured) = configured_binary() {
+        return Some(configured);
     }
-    if let Ok(path) = env::var("PATH") {
-        for dir in env::split_paths(&path) {
-            let candidate = dir.join("archmonitor");
-            if candidate.is_file() {
-                return Some(candidate);
-            }
-        }
+    if let Some(from_path) = binary_on_path() {
+        return Some(from_path);
     }
-    if let Ok(target_dir) = env::var("CARGO_TARGET_DIR") {
-        if !target_dir.is_empty() {
-            for profile in ["release", "debug"] {
-                let candidate = PathBuf::from(&target_dir).join(profile).join("archmonitor");
-                if candidate.is_file() {
-                    return Some(candidate);
-                }
-            }
-        }
+    if let Some(from_target) = binary_in_target_dir() {
+        return Some(from_target);
     }
-    for candidate in ["target/release/archmonitor", "target/debug/archmonitor"] {
-        let path = PathBuf::from(candidate);
-        if path.is_file() {
-            return Some(path);
-        }
+    local_binary()
+}
+
+fn configured_binary() -> Option<PathBuf> {
+    let configured = env::var("ARCHMONITOR_BIN").ok()?;
+    if configured.is_empty() {
+        None
+    } else {
+        Some(PathBuf::from(configured))
     }
-    None
+}
+
+fn binary_on_path() -> Option<PathBuf> {
+    let path = env::var("PATH").ok()?;
+    env::split_paths(&path)
+        .map(|dir| dir.join("archmonitor"))
+        .find(|candidate| candidate.is_file())
+}
+
+fn binary_in_target_dir() -> Option<PathBuf> {
+    let target_dir = env::var("CARGO_TARGET_DIR").ok()?;
+    if target_dir.is_empty() {
+        return None;
+    }
+    ["release", "debug"].into_iter().find_map(|profile| {
+        let candidate = PathBuf::from(&target_dir).join(profile).join("archmonitor");
+        candidate.is_file().then_some(candidate)
+    })
+}
+
+fn local_binary() -> Option<PathBuf> {
+    ["target/release/archmonitor", "target/debug/archmonitor"]
+        .into_iter()
+        .map(PathBuf::from)
+        .find(|path| path.is_file())
 }
