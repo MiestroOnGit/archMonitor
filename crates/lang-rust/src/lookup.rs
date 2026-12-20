@@ -1,0 +1,122 @@
+use crate::index::ModuleIndex;
+use crate::paths::UseItem;
+use crate::pending::PendingImpl;
+use crate::uses::{absolutize, longest_module_prefix};
+use archmonitor_plugin_api::{TypeFact, TypeId};
+use std::path::Path;
+
+pub(crate) fn lookup_type<'a>(
+    index: &ModuleIndex,
+    types: &'a [TypeFact],
+    pending: &PendingImpl,
+    path: &[String],
+) -> Option<&'a TypeFact> {
+    lookup_type_fact(index, types, &pending.from_module, path, &pending.aliases)
+}
+
+pub(crate) fn lookup_named_type(
+    index: &ModuleIndex,
+    types: &[TypeFact],
+    from_module: &str,
+    file: &Path,
+    type_name: &str,
+    type_path: &[String],
+    aliases: &[UseItem],
+) -> Option<TypeId> {
+    if let Some(found) = local_named_type(types, from_module, file, type_name) {
+        return Some(found.id.clone());
+    }
+    lookup_type_fact(index, types, from_module, type_path, aliases).map(|ty| ty.id.clone())
+}
+
+fn local_named_type<'a>(
+    types: &'a [TypeFact],
+    from_module: &str,
+    file: &Path,
+    type_name: &str,
+) -> Option<&'a TypeFact> {
+    types.iter().find(|ty| {
+        ty.file == file
+            && ty.name == type_name
+            && ty.package_id == ModuleIndex::package_id(from_module)
+    })
+}
+
+pub(crate) fn lookup_type_fact<'a>(
+    index: &ModuleIndex,
+    types: &'a [TypeFact],
+    from_module: &str,
+    path: &[String],
+    aliases: &[UseItem],
+) -> Option<&'a TypeFact> {
+    if path.is_empty() {
+        return None;
+    }
+    let item = UseItem {
+        segments: expand_alias(path, aliases),
+        alias: None,
+        wildcard: false,
+    };
+    let absolute = absolutize(index, from_module, &item.segments)?;
+    find_type_for_path(index, types, from_module, &absolute)
+}
+
+fn find_type_for_path<'a>(
+    index: &ModuleIndex,
+    types: &'a [TypeFact],
+    from_module: &str,
+    absolute: &[String],
+) -> Option<&'a TypeFact> {
+    let type_name = absolute.last()?.clone();
+    if let Some(found) = type_in_module_prefix(index, types, absolute, &type_name) {
+        return Some(found);
+    }
+    if let Some(found) = type_in_module(types, from_module, &type_name) {
+        return Some(found);
+    }
+    types
+        .iter()
+        .find(|ty| ty.name == type_name && !ty.is_nested)
+}
+
+fn type_in_module_prefix<'a>(
+    index: &ModuleIndex,
+    types: &'a [TypeFact],
+    absolute: &[String],
+    type_name: &str,
+) -> Option<&'a TypeFact> {
+    if absolute.len() <= 1 {
+        return None;
+    }
+    let module = longest_module_prefix(index, &absolute[..absolute.len() - 1])?;
+    type_in_module(types, &module, type_name)
+}
+
+fn type_in_module<'a>(
+    types: &'a [TypeFact],
+    module: &str,
+    type_name: &str,
+) -> Option<&'a TypeFact> {
+    types.iter().find(|ty| {
+        ty.name == type_name && ty.package_id == ModuleIndex::package_id(module) && !ty.is_nested
+    })
+}
+
+fn expand_alias(path: &[String], aliases: &[UseItem]) -> Vec<String> {
+    if path.len() != 1 {
+        return path.to_vec();
+    }
+    match matching_alias(path, aliases) {
+        Some(alias) => alias.segments.clone(),
+        None => path.to_vec(),
+    }
+}
+
+fn matching_alias<'a>(path: &[String], aliases: &'a [UseItem]) -> Option<&'a UseItem> {
+    aliases.iter().find(|item| alias_matches(item, &path[0]))
+}
+
+fn alias_matches(item: &UseItem, name: &str) -> bool {
+    item.alias.as_deref() == Some(name)
+        || (item.alias.is_none() && item.segments.last().map(String::as_str) == Some(name))
+}

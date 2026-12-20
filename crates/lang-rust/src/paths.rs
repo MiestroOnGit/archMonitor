@@ -1,4 +1,6 @@
+use archmonitor_plugin_api::slash_path;
 use extract_common::{node_text, Node};
+use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct UseItem {
@@ -203,4 +205,10 @@ pub fn join_module_path(parts: &[String]) -> String {
 
 pub fn parent_module_path(path: &str) -> Option<String> {
     path.rsplit_once("::").map(|(parent, _)| parent.to_string())
+}
+
+pub fn normalize_rel(path: &Path) -> PathBuf {
+    let slash = slash_path(path);
+    let trimmed = slash.trim_start_matches("./");
+    PathBuf::from(trimmed)
 }

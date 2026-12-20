@@ -6,14 +6,30 @@
 
 mod cargo;
 mod collect;
+mod crate_target;
 mod functions;
+mod index;
+mod infer;
+mod inject;
+mod lookup;
+mod manifest;
+mod mods;
 mod modules;
 mod paths;
+mod pending;
 mod resolve;
+mod scope;
+mod targets;
+mod types;
+mod uses;
+mod workspace;
 
 use crate::cargo::discover_crates;
-use crate::collect::{collect_file, Collected};
-use crate::modules::{build_module_index, normalize_rel, ModuleIndex};
+use crate::collect::collect_file;
+use crate::index::ModuleIndex;
+use crate::modules::build_module_index;
+use crate::paths::normalize_rel;
+use crate::pending::Collected;
 use crate::resolve::resolve_facts;
 use archmonitor_plugin_api::{
     ExtractContext, FrontendError, LanguageFacts, LanguageFrontend, LanguageId, SourceFile,
