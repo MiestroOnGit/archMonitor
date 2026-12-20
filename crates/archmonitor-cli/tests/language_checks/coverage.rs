@@ -1,0 +1,94 @@
+use super::c_family::{c_cases, cpp_cases};
+use super::csharp;
+use super::ecma::{javascript_cases, typescript_cases};
+use super::harness::{Case, Expect};
+use super::java;
+use super::python;
+use super::rust;
+use super::stub;
+use archmonitor_core::BUILTIN_RULE_IDS;
+use std::collections::BTreeSet;
+
+pub fn all_cases() -> Vec<Case> {
+    let mut cases = Vec::new();
+    cases.extend(java::cases());
+    cases.extend(csharp::cases());
+    cases.extend(typescript_cases());
+    cases.extend(javascript_cases());
+    cases.extend(python::cases());
+    cases.extend(c_cases());
+    cases.extend(cpp_cases());
+    cases.extend(rust::cases());
+    cases.extend(stub::cases());
+    cases
+}
+
+pub fn languages() -> &'static [&'static str] {
+    &[
+        "java",
+        "csharp",
+        "typescript",
+        "javascript",
+        "python",
+        "c",
+        "cpp",
+        "rust",
+        "stub",
+    ]
+}
+
+pub fn assert_matrix(cases: &[Case]) {
+    for language in languages() {
+        assert_language_matrix(language, cases);
+    }
+}
+
+fn assert_language_matrix(language: &str, cases: &[Case]) {
+    for rule in BUILTIN_RULE_IDS {
+        let matching: Vec<_> = cases
+            .iter()
+            .filter(|case| case.language == language && case.rule == *rule)
+            .collect();
+        assert!(
+            !matching.is_empty(),
+            "{language} is missing coverage for {rule}"
+        );
+        if skipped_rule(language, rule) {
+            assert!(
+                matching.iter().all(|case| case.expect == Expect::Clean),
+                "{language} {rule} should stay not applicable"
+            );
+            continue;
+        }
+        assert!(
+            matching.iter().any(|case| case.expect == Expect::Finding),
+            "{language} {rule} needs a failing case"
+        );
+        assert!(
+            matching.iter().any(|case| case.expect == Expect::Clean),
+            "{language} {rule} needs a passing case"
+        );
+    }
+    let rules: BTreeSet<_> = cases
+        .iter()
+        .filter(|case| case.language == language)
+        .map(|case| case.rule)
+        .collect();
+    assert_eq!(
+        rules.len(),
+        BUILTIN_RULE_IDS.len(),
+        "{language} covered {rules:?}"
+    );
+}
+
+fn skipped_rule(language: &str, rule: &str) -> bool {
+    match (language, rule) {
+        ("javascript" | "c", "min_interface_implementations") => true,
+        ("c", "max_injected_dependencies") => true,
+        ("stub", rule) => !matches!(
+            rule,
+            "max_package_width" | "max_package_depth" | "max_lines_per_file"
+        ),
+        _ => false,
+    }
+}

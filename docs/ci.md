@@ -8,7 +8,7 @@ GitHub Actions covers pull requests, merge releases, and manually triggered full
 
 - checks formatting with `cargo fmt --all -- --check`
 - runs `cargo clippy --workspace --all-targets --locked -- -D warnings`
-- runs `cargo test --workspace --locked`
+- runs `cargo test --workspace --locked`, including the language-by-rule matrix in `crates/archmonitor-cli/tests/language_checks.rs`
 - builds the release binaries
 - runs the repository self-check
 - installs Temurin 21 and verifies adapter wrappers plus the Gradle and CMake fixtures
