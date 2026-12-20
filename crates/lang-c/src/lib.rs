@@ -17,9 +17,12 @@ mod packages;
 use crate::includes::PendingInclude;
 use crate::packages::build_directory_packages;
 use archmonitor_plugin_api::{
-    ExtractContext, FrontendError, LanguageFacts, LanguageFrontend, LanguageId, SourceFile,
+    ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
+    SourceFile,
 };
-use extract_common::{run_frontend_pipeline, FrontendHooks, FunctionSyntax};
+use extract_common::{
+    metrics_for_parsed_file, run_frontend_pipeline, FrontendHooks, FunctionSyntax,
+};
 use std::cell::RefCell;
 use tree_sitter::{Language, Tree};
 
@@ -40,6 +43,10 @@ impl LanguageFrontend for CFrontend {
         files: &[SourceFile],
     ) -> Result<LanguageFacts, FrontendError> {
         run_frontend_pipeline(&CHooks::default(), cx, files)
+    }
+
+    fn file_metrics(&self, file: &SourceFile) -> FileMetrics {
+        metrics_for_parsed_file(tree_sitter_c::LANGUAGE.into(), &file.contents)
     }
 }
 

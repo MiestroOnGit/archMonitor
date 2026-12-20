@@ -122,7 +122,7 @@ impl CheckFacade {
         }
 
         let mut graph = merge_graph(&facts);
-        attach_file_metrics(&mut graph, &discovery.files);
+        attach_file_metrics(&mut graph, &discovery.files, &frontend_refs);
         Ok(Pipeline {
             config,
             graph,

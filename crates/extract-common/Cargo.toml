@@ -12,3 +12,7 @@ workspace = true
 archmonitor-plugin-api = { workspace = true }
 tree-sitter = { workspace = true }
 thiserror = { workspace = true }
+
+[dev-dependencies]
+tree-sitter-python = { workspace = true }
+tree-sitter-rust = { workspace = true }

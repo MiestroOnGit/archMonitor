@@ -57,6 +57,10 @@ pub fn comment_lines(prefix: &str, count: usize) -> String {
         .collect()
 }
 
+pub fn repeated_lines(line: &str, count: usize) -> String {
+    (0..count).map(|_| format!("{line}\n")).collect()
+}
+
 pub fn brace_function(header: &str, body_line: &str, body_lines: usize) -> String {
     let mut out = format!("{header} {{\n");
     for _ in 0..body_lines {

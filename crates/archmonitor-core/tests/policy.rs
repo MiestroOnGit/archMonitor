@@ -220,6 +220,43 @@ fn absent_rules_stay_off() {
 }
 
 #[test]
+fn max_lines_per_file_skip_comments_defaults_on_and_can_be_disabled() {
+    let (_dir, loaded) = load_yaml(
+        r#"
+version: 1
+rules:
+  max_lines_per_file: 400
+"#,
+    );
+    let policy = resolve_policy(&loaded, &LanguageId::rust(), Path::new("src/lib.rs"));
+    assert!(
+        policy
+            .rule("max_lines_per_file")
+            .unwrap()
+            .params
+            .skip_comments
+    );
+
+    let (_dir, loaded) = load_yaml(
+        r#"
+version: 1
+rules:
+  max_lines_per_file:
+    max: 400
+    skip_comments: false
+"#,
+    );
+    let policy = resolve_policy(&loaded, &LanguageId::rust(), Path::new("src/lib.rs"));
+    assert!(
+        !policy
+            .rule("max_lines_per_file")
+            .unwrap()
+            .params
+            .skip_comments
+    );
+}
+
+#[test]
 fn policy_index_resolves_language_and_path() {
     let (_dir, loaded) = load_yaml(
         r#"

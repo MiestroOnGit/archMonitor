@@ -1,5 +1,5 @@
 use super::super::harness::{
-    brace_function, comment_lines, cyclo_brace_ifs, file, nested_brace_ifs, Case,
+    brace_function, cyclo_brace_ifs, file, nested_brace_ifs, repeated_lines, Case,
 };
 use super::{fail, pass, Family};
 
@@ -77,7 +77,7 @@ pub fn limit_cases(family: &Family) -> Vec<Case> {
             "max_lines_per_file",
             "long-file",
             "  max_lines_per_file: 10\n",
-            vec![file(&family.src("src/app/long"), comment_lines("//", 12))],
+            vec![long_source(family)],
         ),
         pass(
             family,
@@ -147,4 +147,11 @@ pub fn limit_cases(family: &Family) -> Vec<Case> {
             )],
         ),
     ]
+}
+
+fn long_source(family: &Family) -> (String, String) {
+    file(
+        &family.src("src/app/long"),
+        repeated_lines("int n = 1;", 12),
+    )
 }

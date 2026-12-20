@@ -1,5 +1,5 @@
 use super::super::harness::{
-    brace_function, comment_lines, cyclo_brace_ifs, nested_brace_ifs, Case,
+    brace_function, comment_lines, cyclo_brace_ifs, nested_brace_ifs, repeated_lines, Case,
 };
 use super::{crate_files, crate_lib, fail, pass};
 
@@ -9,13 +9,25 @@ pub fn limit_cases() -> Vec<Case> {
             "max_lines_per_file",
             "long-file",
             "  max_lines_per_file: 10\n",
-            crate_lib(comment_lines("//", 12)),
+            crate_lib(repeated_lines("pub fn n() {}", 12)),
         ),
         pass(
             "max_lines_per_file",
             "short-file",
             "  max_lines_per_file: 10\n",
             crate_files(&[("src/lib.rs", "pub fn n() {}\n")]),
+        ),
+        pass(
+            "max_lines_per_file",
+            "comment-padded-file",
+            "  max_lines_per_file: 10\n",
+            crate_lib(format!("pub fn n() {{}}\n{}", comment_lines("//", 12))),
+        ),
+        fail(
+            "max_lines_per_file",
+            "counted-comments",
+            "  max_lines_per_file:\n    max: 10\n    skip_comments: false\n",
+            crate_lib(format!("pub fn n() {{}}\n{}", comment_lines("//", 12))),
         ),
         fail(
             "max_function_lines",

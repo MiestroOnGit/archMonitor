@@ -32,9 +32,12 @@ use crate::paths::normalize_rel;
 use crate::pending::Collected;
 use crate::resolve::resolve_facts;
 use archmonitor_plugin_api::{
-    ExtractContext, FrontendError, LanguageFacts, LanguageFrontend, LanguageId, SourceFile,
+    ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
+    SourceFile,
 };
-use extract_common::{run_frontend_pipeline, FrontendHooks, FunctionSyntax};
+use extract_common::{
+    metrics_for_parsed_file, run_frontend_pipeline, FrontendHooks, FunctionSyntax,
+};
 use std::cell::RefCell;
 use tree_sitter::{Language, Tree};
 
@@ -77,6 +80,10 @@ impl LanguageFrontend for RustFrontend {
         let collected = hooks.collected.into_inner();
         resolve_facts(&index, &collected, &mut facts);
         Ok(facts)
+    }
+
+    fn file_metrics(&self, file: &SourceFile) -> FileMetrics {
+        metrics_for_parsed_file(tree_sitter_rust::LANGUAGE.into(), &file.contents)
     }
 }
 

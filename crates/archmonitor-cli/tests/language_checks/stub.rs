@@ -1,4 +1,4 @@
-use super::harness::{case, comment_lines, file, Case, Expect};
+use super::harness::{case, comment_lines, file, repeated_lines, Case, Expect};
 
 const LANG: &str = "stub";
 const ROOTS: &[&str] = &["src"];
@@ -40,13 +40,22 @@ fn package_cases() -> Vec<Case> {
             "max_lines_per_file",
             "long-file",
             "  max_lines_per_file: 10\n",
-            vec![file("src/app/long.stub", comment_lines("#", 12))],
+            vec![file("src/app/long.stub", repeated_lines("stub", 12))],
         ),
         pass(
             "max_lines_per_file",
             "short-file",
             "  max_lines_per_file: 10\n",
             vec![file("src/app/short.stub", "stub\n")],
+        ),
+        pass(
+            "max_lines_per_file",
+            "comment-padded-file",
+            "  max_lines_per_file: 10\n",
+            vec![file(
+                "src/app/commented.stub",
+                format!("stub\n{}", comment_lines("#", 12)),
+            )],
         ),
     ]
 }

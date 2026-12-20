@@ -17,9 +17,12 @@ mod syntax;
 mod walker;
 
 use archmonitor_plugin_api::{
-    ExtractContext, FrontendError, LanguageFacts, LanguageFrontend, LanguageId, SourceFile,
+    ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
+    SourceFile,
 };
-use extract_common::{run_frontend_pipeline, FrontendHooks, FunctionSyntax};
+use extract_common::{
+    metrics_for_parsed_file, run_frontend_pipeline, FrontendHooks, FunctionSyntax,
+};
 use tree_sitter::{Language, Tree};
 
 pub struct JavaFrontend;
@@ -39,6 +42,10 @@ impl LanguageFrontend for JavaFrontend {
         files: &[SourceFile],
     ) -> Result<LanguageFacts, FrontendError> {
         run_frontend_pipeline(self, cx, files)
+    }
+
+    fn file_metrics(&self, file: &SourceFile) -> FileMetrics {
+        metrics_for_parsed_file(tree_sitter_java::LANGUAGE.into(), &file.contents)
     }
 }
 

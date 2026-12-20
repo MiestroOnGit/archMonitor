@@ -9,7 +9,7 @@ mod frontend;
 mod ids;
 mod protocol;
 
-pub use context::{slash_path, ExtractContext, SourceFile};
+pub use context::{physical_line_count, slash_path, ExtractContext, FileMetrics, SourceFile};
 pub use facts::{
     EdgeFact, FunctionFact, ImplementationFact, InjectionFact, InjectionSite, LanguageFacts,
     PackageFact, ParseDiagnostic, TypeFact, TypeKind, UnresolvedDependency,

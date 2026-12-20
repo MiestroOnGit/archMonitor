@@ -34,6 +34,8 @@ pub struct RuleTable {
     #[serde(default)]
     pub allow_static_nested: Option<bool>,
     #[serde(default)]
+    pub skip_comments: Option<bool>,
+    #[serde(default)]
     pub layers: Vec<String>,
     #[serde(default)]
     pub may_depend_on: BTreeMap<String, Vec<String>>,
