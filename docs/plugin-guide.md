@@ -2,7 +2,7 @@
 
 A new language feeds the same graph and the same rules. Add a frontend. Leave the rule engine unchanged.
 
-Rust is a built-in analyzed language in `crates/lang-rust`. The stub language in [`crates/lang-stub`](../crates/lang-stub) is the executable example for this guide.
+Rust is a built-in analyzed language in `crates/lang-rust`. C# is a built-in analyzed language in `crates/lang-csharp`. The stub language in [`crates/lang-stub`](../crates/lang-stub) is the executable example for this guide.
 
 ## Contract
 
@@ -38,6 +38,7 @@ Every frontend maps its syntax onto the same architecture units:
 Package identity follows the language:
 
 - Java: `package` declarations
+- C#: `namespace` declarations, including file-scoped namespaces
 - TypeScript, JavaScript, Python, C, C++: directories
 - Rust: modules, with crate roots from `Cargo.toml`
 - Stub: directories

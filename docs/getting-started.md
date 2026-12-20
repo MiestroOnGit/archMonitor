@@ -14,7 +14,7 @@ export PATH="$PWD/target/release:$PATH"
 archmonitor --help
 ```
 
-The release directory contains `archmonitor` and `cargo-archmonitor`. Keep `archmonitor` on `PATH` for Gradle, Maven, npm/bun, Bazel, CMake, Cargo, and shell hooks. Adapters also accept `ARCHMONITOR_BIN` or a configured binary path.
+The release directory contains `archmonitor` and `cargo-archmonitor`. Keep `archmonitor` on `PATH` for Gradle, Maven, npm/bun, Bazel, CMake, Cargo, .NET, and shell hooks. Adapters also accept `ARCHMONITOR_BIN` or a configured binary path.
 
 ## First run
 
@@ -25,7 +25,7 @@ archmonitor init
 archmonitor check
 ```
 
-`init` detects languages and build files, writes a commented `archmonitor.yaml`, and writes matching Gradle and CMake hooks when those root build files are present. Cargo projects run `cargo archmonitor` or `archmonitor check` after the CLI is installed. Pass `--no-hooks` to write only the config and exclude files. `check` loads config, discovers source, runs the language frontends, evaluates rules, and prints a report.
+`init` detects languages and build files, writes a commented `archmonitor.yaml`, and writes matching Gradle and CMake hooks when those root build files are present. Cargo projects run `cargo archmonitor` or `archmonitor check` after the CLI is installed. .NET projects run `archmonitor check` once the CLI is on `PATH`. Pass `--no-hooks` to write only the config and exclude files. `check` loads config, discovers source, runs the language frontends, evaluates rules, and prints a report.
 
 Config discovery order:
 
