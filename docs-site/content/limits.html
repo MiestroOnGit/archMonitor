@@ -1,0 +1,21 @@
+<p>archMonitor runs on source so a check can happen before or without a full compile. These constructs are only partly visible.</p>
+
+<h2>Reflection</h2>
+<p>Java reflective lookups and similar runtime wiring are unresolved. A class loaded by name, a service locator, or <code>Class.forName</code> does not become a graph edge.</p>
+
+<h2>Dynamic import</h2>
+<p>TypeScript and JavaScript <code>import()</code> expressions are dynamic. The frontend records a static import when the specifier is a literal it can resolve. A computed specifier stays unresolved.</p>
+
+<h2>Python importlib</h2>
+<p><code>importlib.import_module</code>, <code>__import__</code>, and other runtime imports are unresolved unless the module name is a literal the frontend can resolve to a project unit.</p>
+
+<h2>C and C++ macros</h2>
+<p><code>#include</code> directives are read from source. Macros that assemble include paths, generate declarations, or hide bases and constructors are expanded only as far as the source text shows. Generated names from macros stay outside the graph.</p>
+
+<h2>Other source-level gaps</h2>
+<ul>
+	<li>Java annotation processors and Lombok constructors are invisible to source parsing.</li>
+	<li>Python <code>ABC</code> and <code>Protocol</code> detection is structural and can miss dynamic bases.</li>
+	<li>Bytecode-only couplings are outside this source model.</li>
+</ul>
+<p>When a target cannot be resolved, archMonitor records an unresolved dependency with file and line. It does not guess an edge.</p>

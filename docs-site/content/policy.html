@@ -1,0 +1,41 @@
+<p>Core resolves rule and encapsulation policy for each package, type, or file before rules run. Rules never read YAML.</p>
+
+<h2>Resolution order</h2>
+<ol>
+	<li>Start with top-level <code>rules</code> and the top-level severity.</li>
+	<li>Apply matching overrides from least specific to most specific: language, then path, then language plus path.</li>
+	<li>Within the same specificity, later overrides win.</li>
+	<li>Unmentioned keys inherit the current resolved value.</li>
+</ol>
+
+<h2>What a subject uses</h2>
+<ul>
+	<li>A package uses the policy resolved for its language and path.</li>
+	<li>A type uses the policy resolved for its language and file path.</li>
+	<li>A file or function uses the policy resolved for its language and path.</li>
+</ul>
+
+<h2>Enablement</h2>
+<p>Every built-in rule starts disabled. A boolean <code>true</code>, a number, or a table enables it unless the table sets <code>enabled: false</code>. <code>severity: off</code> disables the rule after resolution.</p>
+
+<h2>Numeric defaults</h2>
+<p>When an enabled rule omits its threshold, core fills these defaults:</p>
+<table>
+	<thead>
+		<tr><th>Rule</th><th>Default</th></tr>
+	</thead>
+	<tbody>
+		<tr><td><code>min_interface_implementations</code></td><td><code>min: 1</code></td></tr>
+		<tr><td><code>max_package_width</code></td><td><code>max: 20</code></td></tr>
+		<tr><td><code>max_package_depth</code></td><td><code>max: 8</code></td></tr>
+		<tr><td><code>max_injected_dependencies</code></td><td><code>max: 8</code></td></tr>
+		<tr><td><code>max_package_fan_out</code></td><td><code>max: 12</code></td></tr>
+		<tr><td><code>max_types_per_package</code></td><td><code>max: 12</code></td></tr>
+		<tr><td><code>max_types_per_file</code></td><td><code>max: 8</code></td></tr>
+		<tr><td><code>max_lines_per_file</code></td><td><code>max: 400</code></td></tr>
+		<tr><td><code>max_function_lines</code></td><td><code>max: 80</code></td></tr>
+		<tr><td><code>max_nesting_depth</code></td><td><code>max: 4</code></td></tr>
+		<tr><td><code>max_cyclomatic_complexity</code></td><td><code>max: 15</code></td></tr>
+	</tbody>
+</table>
+<p><code>init</code> comments <code>max_types_per_package</code> with <code>20</code>. If you enable that rule and omit <code>max</code>, the rule default is 12.</p>

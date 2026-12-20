@@ -1,0 +1,21 @@
+<p>The smallest integration is the CLI itself:</p>
+<pre><code>archmonitor check
+archmonitor check --format json
+archmonitor check --config archmonitor.yaml</code></pre>
+<p>Exit <code>0</code> means the check completed without error-severity findings. Exit <code>1</code> means architecture violations. Exit <code>2</code> means a config or tool error.</p>
+
+<h2>Make</h2>
+<pre><code>.PHONY: archmonitor
+archmonitor:
+	archmonitor check</code></pre>
+<p>A copy-ready snippet lives in <code>integrations/shell/Makefile.example</code>.</p>
+<pre><code>ARCHMONITOR ?= archmonitor
+.PHONY: archmonitor
+archmonitor:
+	$(ARCHMONITOR) check</code></pre>
+
+<h2>CI script</h2>
+<p><code>integrations/shell/ci.sh</code> locates the binary and execs <code>archmonitor check</code>:</p>
+<pre><code>integrations/shell/ci.sh
+integrations/shell/ci.sh --format sarif
+ARCHMONITOR_BIN=/opt/archmonitor integrations/shell/ci.sh</code></pre>

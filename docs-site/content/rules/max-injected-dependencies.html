@@ -1,0 +1,47 @@
+<p>A constructor or initializer injection site may take at most N collaborators.</p>
+
+<h2>What it reads</h2>
+<p>The rule reads injection facts grouped by type.</p>
+
+<h2>How the value is calculated</h2>
+<p>Field injections on the type add to each constructor or initializer site. The finding reports the worst site. If a type has only field injections, those fields form one budget. See <a href="../metrics.html">how metrics are calculated</a>.</p>
+<div class="dimension">
+	<div class="dimension-line"><span class="dimension-value">collaborators at one budget, maximum 8</span></div>
+	<p class="dimension-subject">one type</p>
+</div>
+
+<h2>Configuration</h2>
+<pre><code>rules:
+  max_injected_dependencies: 8</code></pre>
+<p><code>init</code> enables this rule with <code>8</code>. If an enabled entry omits <code>max</code>, the default is 8.</p>
+
+<h2>Language notes</h2>
+<ul>
+	<li>Java: constructors and <code>@Inject</code> or <code>@Autowired</code> fields. Primitive and string constructor parameters are not counted.</li>
+	<li>TypeScript and JavaScript: constructor parameters</li>
+	<li>Python: <code>__init__</code> parameters</li>
+	<li>C++: constructors</li>
+	<li>Rust: <code>new</code> and <code>from_*</code> constructor parameters. Ordinary struct fields are outside this count.</li>
+	<li>C: no injection facts</li>
+</ul>
+
+<h2>Finding</h2>
+<pre class="finding finding-warn"><code>warn max_injected_dependencies src/App.java type App: type App injects 9 collaborator(s) at one budget; maximum is 8</code></pre>
+
+<h2>Diagram</h2>
+<div class="rule-diagram">
+<pre class="mermaid">
+flowchart LR
+  Service --> Repo
+  Service --> Clock
+</pre>
+</div>
+
+<h2>Examples</h2>
+<p>Use the language menu in the header. The page then shows a passing tree and a failing tree for that language. These trees lower the limit so the files stay short.</p>
+<section class="rule-examples" data-rule="max_injected_dependencies">
+	<h3>Passing example</h3>
+	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>
+	<h3>Failing example</h3>
+	<div class="example-body" data-outcome="fail"><p class="example-status">Loading examples.</p></div>
+</section>

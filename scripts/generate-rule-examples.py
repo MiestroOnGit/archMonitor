@@ -1,0 +1,1028 @@
+#!/usr/bin/env python3
+"""Generate pass and fail examples for each archMonitor check."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "docs-site" / "examples"
+
+LANGUAGES = [
+	("java", "Java"),
+	("typescript", "TypeScript"),
+	("javascript", "JavaScript"),
+	("python", "Python"),
+	("c", "C"),
+	("cpp", "C++"),
+	("rust", "Rust"),
+	("stub", "Stub"),
+]
+
+FENCE = {
+	"java": "java",
+	"typescript": "ts",
+	"javascript": "js",
+	"python": "python",
+	"c": "c",
+	"cpp": "cpp",
+	"rust": "rust",
+	"stub": "text",
+	"yaml": "yaml",
+	"text": "text",
+	"toml": "toml",
+}
+
+
+def fence(lang: str, code: str) -> str:
+	return f"```{FENCE.get(lang, lang)}\n{code.rstrip()}\n```"
+
+
+def config(rules: str, roots: str = "[src]") -> str:
+	return f"version: 1\nroots: {roots}\nrules:\n{rules.rstrip()}\n"
+
+
+def render(files: dict[str, str], note: str, result: str, lang: str) -> str:
+	parts = [note, "", "Layout:", "", fence("text", "\n".join(sorted(files))), ""]
+	if "archmonitor.yaml" in files:
+		parts += ["`archmonitor.yaml`", "", fence("yaml", files["archmonitor.yaml"]), ""]
+	if "Cargo.toml" in files:
+		parts += ["`Cargo.toml`", "", fence("toml", files["Cargo.toml"]), ""]
+	for path, content in files.items():
+		if path in {"archmonitor.yaml", "Cargo.toml"}:
+			continue
+		parts += [f"`{path}`", "", fence(lang, content), ""]
+	parts += [result]
+	return "\n".join(parts).strip() + "\n"
+
+
+def cargo() -> str:
+	return '[package]\nname = "demo"\nversion = "0.1.0"\nedition = "2021"\n'
+
+
+def unit(lang: str) -> tuple[str, str]:
+	return {
+		"java": ("src/api/One.java", "package api;\n\nclass One {}\n"),
+		"typescript": ("src/api/one.ts", "export const one = 1;\n"),
+		"javascript": ("src/api/one.js", "export const one = 1;\n"),
+		"python": ("src/api/one.py", "VALUE = 1\n"),
+		"c": ("src/api/one.c", "int one(void) { return 1; }\n"),
+		"cpp": ("src/api/one.cpp", "int one() { return 1; }\n"),
+		"rust": ("src/lib.rs", "pub fn one() {}\n"),
+		"stub": ("src/api/one.stub", "one\n"),
+	}[lang]
+
+
+def extra_file(lang: str, name: str) -> tuple[str, str]:
+	stem = name.lower()
+	return {
+		"java": (f"src/api/{name}.java", f"package api;\n\nclass {name} {{}}\n"),
+		"typescript": (f"src/api/{stem}.ts", f"export const {stem} = 1;\n"),
+		"javascript": (f"src/api/{stem}.js", f"export const {stem} = 1;\n"),
+		"python": (f"src/api/{stem}.py", f"VALUE = 1\n"),
+		"c": (f"src/api/{stem}.c", f"int {stem}(void) {{ return 1; }}\n"),
+		"cpp": (f"src/api/{stem}.cpp", f"int {stem}() {{ return 1; }}\n"),
+		"stub": (f"src/api/{stem}.stub", f"{stem}\n"),
+	}[lang]
+
+
+def with_base(lang: str, files: dict[str, str]) -> dict[str, str]:
+	out = dict(files)
+	if lang == "rust":
+		out.setdefault("Cargo.toml", cargo())
+	return out
+
+
+def example(lang: str, files: dict[str, str], note: str, result: str) -> dict:
+	files = with_base(lang, files)
+	return {"markdown": render(files, note, result, lang), "files": files}
+
+
+def na(lang: str, files: dict[str, str], reason: str) -> dict:
+	return example(
+		lang,
+		files,
+		reason,
+		"**Result:** this language does not produce the facts this check reads, so the check reports no finding.",
+	)
+
+
+def width_files(lang: str, count: int) -> dict[str, str]:
+	if lang == "rust":
+		mods = [f"m{i}" for i in range(1, count + 1)]
+		files = {
+			"archmonitor.yaml": config("  max_package_width: 2"),
+			"src/lib.rs": "pub fn root() {}\n" if not mods else "".join(f"mod {name};\n" for name in mods),
+		}
+		for name in mods:
+			files[f"src/{name}.rs"] = f"pub fn {name}() {{}}\n"
+		return files
+	names = ["One", "Two", "Three"][:count]
+	files = {"archmonitor.yaml": config("  max_package_width: 2")}
+	path, content = unit(lang)
+	files[path] = content
+	for name in names[1:]:
+		path, content = extra_file(lang, name)
+		files[path] = content
+	return files
+
+
+def depth_files(lang: str, deep: bool) -> dict[str, str]:
+	files = {"archmonitor.yaml": config("  max_package_depth: 2")}
+	if lang == "java":
+		pkg = "a.b.c.d" if deep else "api"
+		path = f"src/{pkg.replace('.', '/')}/Leaf.java"
+		files[path] = f"package {pkg};\n\nclass Leaf {{}}\n"
+	elif lang == "rust":
+		if deep:
+			files["src/lib.rs"] = "mod a;\n"
+			files["src/a.rs"] = "mod b;\n"
+			files["src/a/b.rs"] = "mod c;\n"
+			files["src/a/b/c.rs"] = "pub fn leaf() {}\n"
+		else:
+			files["src/lib.rs"] = "mod api;\n"
+			files["src/api.rs"] = "pub fn leaf() {}\n"
+	elif lang == "stub":
+		files["src/api/one.stub" if not deep else "src/a/b/c/one.stub"] = "one\n"
+	else:
+		ext = {"typescript": "ts", "javascript": "js", "python": "py", "c": "c", "cpp": "cpp"}[lang]
+		body = {
+			"typescript": "export const leaf = 1;\n",
+			"javascript": "export const leaf = 1;\n",
+			"python": "VALUE = 1\n",
+			"c": "int leaf(void) { return 1; }\n",
+			"cpp": "int leaf() { return 1; }\n",
+		}[lang]
+		files[f"src/api/leaf.{ext}" if not deep else f"src/a/b/c/leaf.{ext}"] = body
+	return files
+
+
+def fan_files(lang: str, count: int) -> dict[str, str]:
+	files = {"archmonitor.yaml": config("  max_package_fan_out: 1")}
+	targets = ["billing", "catalog", "shipping"][:count]
+	if lang == "java":
+		imports = "".join(f"import {name}.Item;\n" for name in targets)
+		files["src/api/Api.java"] = f"package api;\n\n{imports}\nclass Api {{}}\n"
+		for name in targets:
+			files[f"src/{name}/Item.java"] = f"package {name};\n\npublic class Item {{}}\n"
+	elif lang == "typescript":
+		imports = "".join(f'import {{ item }} from "../{name}/item";\n' for name in targets)
+		files["src/api/api.ts"] = imports + "export const api = 1;\n"
+		for name in targets:
+			files[f"src/{name}/item.ts"] = "export const item = 1;\n"
+	elif lang == "javascript":
+		imports = "".join(f'import {{ item }} from "../{name}/item.js";\n' for name in targets)
+		files["src/api/api.js"] = imports + "export const api = 1;\n"
+		for name in targets:
+			files[f"src/{name}/item.js"] = "export const item = 1;\n"
+	elif lang == "python":
+		imports = "".join(f"from {name}.item import ITEM\n" for name in targets)
+		files["src/api/api.py"] = imports + "VALUE = 1\n"
+		files["src/api/__init__.py"] = ""
+		for name in targets:
+			files[f"src/{name}/__init__.py"] = ""
+			files[f"src/{name}/item.py"] = "ITEM = 1\n"
+	elif lang == "c":
+		includes = "".join(f'#include "../{name}/item.h"\n' for name in targets)
+		files["src/api/api.c"] = includes + "int api(void) { return 1; }\n"
+		for name in targets:
+			files[f"src/{name}/item.h"] = "int item(void);\n"
+	elif lang == "cpp":
+		includes = "".join(f'#include "../{name}/item.hpp"\n' for name in targets)
+		files["src/api/api.cpp"] = includes + "int api() { return 1; }\n"
+		for name in targets:
+			files[f"src/{name}/item.hpp"] = "int item();\n"
+	elif lang == "rust":
+		files["src/lib.rs"] = "mod api;\n"
+		files["src/api/mod.rs"] = "".join(f"mod {name};\n" for name in targets) + "pub fn api() {}\n"
+		for name in targets:
+			files[f"src/api/{name}.rs"] = "pub fn item() {}\n"
+	else:
+		files["src/api/api.stub"] = "api\n"
+		for name in targets:
+			files[f"src/{name}/item.stub"] = "item\n"
+	return files
+
+
+def cycle_files(lang: str, cyclic: bool) -> dict[str, str]:
+	files = {"archmonitor.yaml": config("  no_package_cycles: true")}
+	if lang == "java":
+		files["src/api/Api.java"] = (
+			"package api;\n\nimport domain.Domain;\n\nclass Api { Domain domain; }\n"
+			if cyclic
+			else "package api;\n\nimport domain.Domain;\n\nclass Api { Domain domain; }\n"
+		)
+		files["src/domain/Domain.java"] = (
+			"package domain;\n\nimport api.Api;\n\npublic class Domain { Api api; }\n"
+			if cyclic
+			else "package domain;\n\npublic class Domain {}\n"
+		)
+	elif lang == "typescript":
+		files["src/api/api.ts"] = 'import { domain } from "../domain/domain";\nexport const api = domain;\n'
+		files["src/domain/domain.ts"] = (
+			'import { api } from "../api/api";\nexport const domain = api;\n'
+			if cyclic
+			else "export const domain = 1;\n"
+		)
+	elif lang == "javascript":
+		files["src/api/api.js"] = 'import { domain } from "../domain/domain.js";\nexport const api = domain;\n'
+		files["src/domain/domain.js"] = (
+			'import { api } from "../api/api.js";\nexport const domain = api;\n'
+			if cyclic
+			else "export const domain = 1;\n"
+		)
+	elif lang == "python":
+		files["src/api/__init__.py"] = ""
+		files["src/domain/__init__.py"] = ""
+		files["src/api/api.py"] = "from domain.domain import DOMAIN\nAPI = DOMAIN\n"
+		files["src/domain/domain.py"] = (
+			"from api.api import API\nDOMAIN = API\n" if cyclic else "DOMAIN = 1\n"
+		)
+	elif lang == "c":
+		files["src/api/api.c"] = '#include "../domain/domain.h"\nint api(void) { return domain(); }\n'
+		files["src/domain/domain.h"] = "int domain(void);\n"
+		files["src/domain/domain.c"] = (
+			'#include "../api/api.h"\nint domain(void) { return api(); }\n'
+			if cyclic
+			else "int domain(void) { return 1; }\n"
+		)
+		if cyclic:
+			files["src/api/api.h"] = "int api(void);\n"
+	elif lang == "cpp":
+		files["src/api/api.cpp"] = '#include "../domain/domain.hpp"\nint api() { return domain(); }\n'
+		files["src/domain/domain.hpp"] = "int domain();\n"
+		files["src/domain/domain.cpp"] = (
+			'#include "../api/api.hpp"\nint domain() { return api(); }\n'
+			if cyclic
+			else "int domain() { return 1; }\n"
+		)
+		if cyclic:
+			files["src/api/api.hpp"] = "int api();\n"
+	elif lang == "rust":
+		files["src/lib.rs"] = "mod api;\nmod domain;\n"
+		files["src/api.rs"] = "use crate::domain::domain;\npub fn api() { domain(); }\n"
+		files["src/domain.rs"] = (
+			"use crate::api::api;\npub fn domain() { api(); }\n" if cyclic else "pub fn domain() {}\n"
+		)
+	else:
+		files["src/api/api.stub"] = "api\n"
+		files["src/domain/domain.stub"] = "domain\n"
+	return files
+
+
+def direction_files(lang: str, bad: bool) -> dict[str, str]:
+	files = {
+		"archmonitor.yaml": config(
+			"  package_dependency_direction:\n    layers: [api, domain]"
+		)
+	}
+	# layers highest to lowest: api may depend on domain. domain may not depend on api.
+	if lang == "java":
+		files["src/api/Api.java"] = "package api;\n\nimport domain.Domain;\n\nclass Api { Domain domain; }\n"
+		files["src/domain/Domain.java"] = (
+			"package domain;\n\nimport api.Api;\n\npublic class Domain { Api api; }\n"
+			if bad
+			else "package domain;\n\npublic class Domain {}\n"
+		)
+	elif lang == "typescript":
+		files["src/api/api.ts"] = 'import { domain } from "../domain/domain";\nexport const api = domain;\n'
+		files["src/domain/domain.ts"] = (
+			'import { api } from "../api/api";\nexport const domain = api;\n'
+			if bad
+			else "export const domain = 1;\n"
+		)
+	elif lang == "javascript":
+		files["src/api/api.js"] = 'import { domain } from "../domain/domain.js";\nexport const api = domain;\n'
+		files["src/domain/domain.js"] = (
+			'import { api } from "../api/api.js";\nexport const domain = api;\n'
+			if bad
+			else "export const domain = 1;\n"
+		)
+	elif lang == "python":
+		files["src/api/__init__.py"] = ""
+		files["src/domain/__init__.py"] = ""
+		files["src/api/api.py"] = "from domain.domain import DOMAIN\n"
+		files["src/domain/domain.py"] = "from api.api import API\n" if bad else "DOMAIN = 1\n"
+		if bad:
+			files["src/api/api.py"] = "API = 1\n"
+	elif lang == "c":
+		files["src/api/api.c"] = '#include "../domain/domain.h"\nint api(void) { return 1; }\n'
+		files["src/domain/domain.h"] = "int domain(void);\n"
+		if bad:
+			files["src/api/api.h"] = "int api(void);\n"
+			files["src/domain/domain.c"] = '#include "../api/api.h"\nint domain(void) { return api(); }\n'
+	elif lang == "cpp":
+		files["src/api/api.cpp"] = '#include "../domain/domain.hpp"\nint api() { return 1; }\n'
+		files["src/domain/domain.hpp"] = "int domain();\n"
+		if bad:
+			files["src/api/api.hpp"] = "int api();\n"
+			files["src/domain/domain.cpp"] = '#include "../api/api.hpp"\nint domain() { return api(); }\n'
+	elif lang == "rust":
+		files["src/lib.rs"] = "mod api;\nmod domain;\n"
+		files["src/api.rs"] = "use crate::domain::domain;\npub fn api() { domain(); }\n"
+		files["src/domain.rs"] = (
+			"use crate::api::api;\npub fn domain() { api(); }\n" if bad else "pub fn domain() {}\n"
+		)
+	else:
+		files["src/api/api.stub"] = "api\n"
+		files["src/domain/domain.stub"] = "domain\n"
+	return files
+
+
+def forbidden_files(lang: str, bad: bool) -> dict[str, str]:
+	files = {
+		"archmonitor.yaml": config(
+			"  forbidden_dependencies:\n    forbidden:\n      - from: domain\n        to: api"
+			if lang == "java"
+			else "  forbidden_dependencies:\n    forbidden:\n      - from: src/domain\n        to: src/api"
+			if lang != "rust"
+			else "  forbidden_dependencies:\n    forbidden:\n      - from: demo::domain\n        to: demo::api"
+		)
+	}
+	# reuse direction trees: pass has api -> domain, fail has domain -> api
+	base = direction_files(lang, bad)
+	base["archmonitor.yaml"] = files["archmonitor.yaml"]
+	return base
+
+
+def internal_files(lang: str, bad: bool) -> dict[str, str]:
+	files = {"archmonitor.yaml": config("  no_internal_imports: true")}
+	if lang == "java":
+		files["src/api/Api.java"] = "package api;\n\npublic class Api {}\n"
+		if bad:
+			files["src/api/hidden/Secret.java"] = "package api;\n\npublic class Secret {}\n"
+			files["src/app/App.java"] = "package app;\n\nimport api.Secret;\n\nclass App { Secret secret; }\n"
+		else:
+			files["src/app/App.java"] = "package app;\n\nimport api.Api;\n\nclass App { Api api; }\n"
+	elif lang == "typescript":
+		files["src/api/index.ts"] = "export const api = 1;\n"
+		files["src/api/secret.ts"] = "export const secret = 1;\n"
+		files["src/app/app.ts"] = (
+			'import { secret } from "../api/secret";\nexport const app = secret;\n'
+			if bad
+			else 'import { api } from "../api/index";\nexport const app = api;\n'
+		)
+	elif lang == "javascript":
+		files["src/api/index.js"] = "export const api = 1;\n"
+		files["src/api/secret.js"] = "export const secret = 1;\n"
+		files["src/app/app.js"] = (
+			'import { secret } from "../api/secret.js";\nexport const app = secret;\n'
+			if bad
+			else 'import { api } from "../api/index.js";\nexport const app = api;\n'
+		)
+	elif lang == "python":
+		files["src/api/__init__.py"] = "API = 1\n"
+		files["src/api/secret.py"] = "SECRET = 1\n"
+		files["src/app/__init__.py"] = ""
+		files["src/app/app.py"] = (
+			"from api.secret import SECRET\n" if bad else "from api import API\n"
+		)
+	elif lang == "c":
+		files["src/api/api.h"] = "int api(void);\n"
+		files["src/api/internal/secret.h"] = "int secret(void);\n"
+		files["src/app/app.c"] = (
+			'#include "../api/internal/secret.h"\nint app(void) { return secret(); }\n'
+			if bad
+			else '#include "../api/api.h"\nint app(void) { return api(); }\n'
+		)
+	elif lang == "cpp":
+		files["src/api/api.hpp"] = "int api();\n"
+		files["src/api/internal/secret.hpp"] = "int secret();\n"
+		files["src/app/app.cpp"] = (
+			'#include "../api/internal/secret.hpp"\nint app() { return secret(); }\n'
+			if bad
+			else '#include "../api/api.hpp"\nint app() { return api(); }\n'
+		)
+	elif lang == "rust":
+		files["src/lib.rs"] = "pub mod api;\npub mod app;\n"
+		files["src/api/mod.rs"] = (
+			"pub mod internal;\npub fn api() {}\n" if bad else "pub fn api() {}\n"
+		)
+		if bad:
+			files["src/api/internal.rs"] = "pub fn secret() {}\n"
+		files["src/app.rs"] = (
+			"use crate::api::internal::secret;\npub fn app() { secret(); }\n"
+			if bad
+			else "use crate::api::api;\npub fn app() { api(); }\n"
+		)
+	else:
+		files["src/api/index.stub"] = "api\n"
+		files["src/app/app.stub"] = "app\n"
+	return files
+
+
+def prod_test_files(lang: str, bad: bool) -> dict[str, str]:
+	files = {"archmonitor.yaml": config("  no_production_depends_on_test: true")}
+	if lang == "java":
+		files["src/api/Api.java"] = "package api;\n\npublic class Api {}\n"
+		files["src/test/Fixture.java"] = "package test;\n\npublic class Fixture {}\n"
+		files["src/app/App.java"] = (
+			"package app;\n\nimport test.Fixture;\n\nclass App { Fixture fixture; }\n"
+			if bad
+			else "package app;\n\nimport api.Api;\n\nclass App { Api api; }\n"
+		)
+	elif lang == "typescript":
+		files["src/api/api.ts"] = "export const api = 1;\n"
+		files["src/test/fixture.ts"] = "export const fixture = 1;\n"
+		files["src/app/app.ts"] = (
+			'import { fixture } from "../test/fixture";\nexport const app = fixture;\n'
+			if bad
+			else 'import { api } from "../api/api";\nexport const app = api;\n'
+		)
+	elif lang == "javascript":
+		files["src/api/api.js"] = "export const api = 1;\n"
+		files["src/test/fixture.js"] = "export const fixture = 1;\n"
+		files["src/app/app.js"] = (
+			'import { fixture } from "../test/fixture.js";\nexport const app = fixture;\n'
+			if bad
+			else 'import { api } from "../api/api.js";\nexport const app = api;\n'
+		)
+	elif lang == "python":
+		files["src/api/__init__.py"] = ""
+		files["src/api/api.py"] = "API = 1\n"
+		files["src/test/__init__.py"] = ""
+		files["src/test/fixture.py"] = "FIXTURE = 1\n"
+		files["src/app/__init__.py"] = ""
+		files["src/app/app.py"] = (
+			"from test.fixture import FIXTURE\n" if bad else "from api.api import API\n"
+		)
+	elif lang == "c":
+		files["src/api/api.h"] = "int api(void);\n"
+		files["src/test/fixture.h"] = "int fixture(void);\n"
+		files["src/app/app.c"] = (
+			'#include "../test/fixture.h"\nint app(void) { return fixture(); }\n'
+			if bad
+			else '#include "../api/api.h"\nint app(void) { return api(); }\n'
+		)
+	elif lang == "cpp":
+		files["src/api/api.hpp"] = "int api();\n"
+		files["src/test/fixture.hpp"] = "int fixture();\n"
+		files["src/app/app.cpp"] = (
+			'#include "../test/fixture.hpp"\nint app() { return fixture(); }\n'
+			if bad
+			else '#include "../api/api.hpp"\nint app() { return api(); }\n'
+		)
+	elif lang == "rust":
+		files["src/lib.rs"] = "mod api;\nmod app;\n" + ("mod fixture_test;\n" if bad else "")
+		files["src/api.rs"] = "pub fn api() {}\n"
+		if bad:
+			files["src/fixture_test.rs"] = "pub fn fixture() {}\n"
+		files["src/app.rs"] = (
+			"use crate::fixture_test::fixture;\npub fn app() { fixture(); }\n"
+			if bad
+			else "use crate::api::api;\npub fn app() { api(); }\n"
+		)
+	else:
+		files["src/api/api.stub"] = "api\n"
+		files["src/test/fixture.stub"] = "fixture\n"
+		files["src/app/app.stub"] = "app\n"
+	return files
+
+
+def contract_files(lang: str, implemented: bool) -> dict[str, str] | None:
+	files = {"archmonitor.yaml": config("  min_interface_implementations:\n    min: 1")}
+	if lang == "java":
+		files["src/api/Store.java"] = "package api;\n\npublic interface Store {}\n"
+		if implemented:
+			files["src/api/MemoryStore.java"] = "package api;\n\npublic class MemoryStore implements Store {}\n"
+	elif lang == "typescript":
+		files["src/api/store.ts"] = "export interface Store { get(): void }\n"
+		if implemented:
+			files["src/api/memory.ts"] = 'import { Store } from "./store";\nexport class MemoryStore implements Store { get() {} }\n'
+	elif lang == "python":
+		files["src/api/store.py"] = "from abc import ABC, abstractmethod\n\nclass Store(ABC):\n    @abstractmethod\n    def get(self):\n        raise NotImplementedError\n"
+		if implemented:
+			files["src/api/memory.py"] = "from api.store import Store\n\nclass MemoryStore(Store):\n    def get(self):\n        return None\n"
+	elif lang == "cpp":
+		files["src/api/store.hpp"] = "class Store {\npublic:\n    virtual ~Store() = default;\n    virtual void get() = 0;\n};\n"
+		if implemented:
+			files["src/api/memory.hpp"] = '#include "store.hpp"\n\nclass MemoryStore : public Store {\npublic:\n    void get() override {}\n};\n'
+	elif lang == "rust":
+		files["src/lib.rs"] = "pub trait Store { fn get(&self); }\n"
+		if implemented:
+			files["src/lib.rs"] += "\npub struct MemoryStore;\n\nimpl Store for MemoryStore {\n    fn get(&self) {}\n}\n"
+	else:
+		return None
+	return files
+
+
+def inject_files(lang: str, count: int) -> dict[str, str] | None:
+	files = {"archmonitor.yaml": config("  max_injected_dependencies: 1")}
+	names = ["Repo", "Clock"][:count]
+	if lang == "java":
+		params = ", ".join(f"{name} {name.lower()}" for name in names)
+		fields = "\n".join(f"    {name} {name.lower()};" for name in names)
+		files["src/api/Service.java"] = (
+			"package api;\n\n"
+			+ "".join(f"class {name} {{}}\n" for name in names)
+			+ f"\nclass Service {{\n{fields}\n    Service({params}) {{}}\n}}\n"
+		)
+	elif lang == "typescript":
+		params = ", ".join(f"private {name.lower()}: {name}" for name in names)
+		files["src/api/service.ts"] = (
+			"".join(f"class {name} {{}}\n" for name in names)
+			+ f"\nexport class Service {{\n  constructor({params}) {{}}\n}}\n"
+		)
+	elif lang == "javascript":
+		params = ", ".join(name.lower() for name in names)
+		files["src/api/service.js"] = (
+			"".join(f"class {name} {{}}\n" for name in names)
+			+ f"\nexport class Service {{\n  constructor({params}) {{}}\n}}\n"
+		)
+	elif lang == "python":
+		params = ", ".join(name.lower() for name in names)
+		files["src/api/service.py"] = (
+			f"class Service:\n    def __init__(self, {params}):\n        pass\n"
+		)
+	elif lang == "cpp":
+		params = ", ".join(f"{name}* {name.lower()}" for name in names)
+		files["src/api/service.hpp"] = (
+			"".join(f"class {name} {{}};\n" for name in names)
+			+ f"\nclass Service {{\npublic:\n    Service({params});\n}};\n"
+		)
+	elif lang == "rust":
+		params = ", ".join(f"{name.lower()}: {name}" for name in names)
+		files["src/lib.rs"] = (
+			"".join(f"pub struct {name};\n" for name in names)
+			+ f"\npub struct Service;\n\nimpl Service {{\n    pub fn new({params}) -> Self {{ Service }}\n}}\n"
+		)
+	else:
+		return None
+	return files
+
+
+def nested_files(lang: str, nested: bool) -> dict[str, str] | None:
+	files = {"archmonitor.yaml": config("  no_nested_types: true")}
+	if lang == "java":
+		files["src/api/Reader.java"] = (
+			"package api;\n\nclass Reader {\n    class State {}\n}\n"
+			if nested
+			else "package api;\n\nclass Reader {}\n\nclass State {}\n"
+		)
+	elif lang == "typescript":
+		files["src/api/reader.ts"] = (
+			"export function reader() {\n  class State {}\n  return State;\n}\n"
+			if nested
+			else "export interface Reader { read(): void }\nexport interface State { value: number }\n"
+		)
+	elif lang == "javascript":
+		files["src/api/reader.js"] = (
+			"export function reader() {\n  class State {}\n  return State;\n}\n"
+			if nested
+			else "export function reader() { return 1; }\nexport function state() { return 2; }\n"
+		)
+	elif lang == "python":
+		files["src/api/reader.py"] = (
+			"class Reader:\n    class State:\n        pass\n" if nested else "class Reader:\n    pass\n\nclass State:\n    pass\n"
+		)
+	elif lang == "c":
+		files["src/api/reader.c"] = (
+			"struct Reader {\n    struct State { int n; } state;\n};\n"
+			if nested
+			else "struct Reader { int n; };\nstruct State { int n; };\n"
+		)
+	elif lang == "cpp":
+		files["src/api/reader.hpp"] = (
+			"class Reader {\n    class State {};\n};\n" if nested else "class Reader {};\nclass State {};\n"
+		)
+	elif lang == "rust":
+		files["src/lib.rs"] = (
+			"pub struct Reader;\n\nimpl Reader {\n    pub fn state() {\n        struct State;\n    }\n}\n"
+			if nested
+			else "pub struct Reader;\npub struct State;\n"
+		)
+	else:
+		return None
+	return files
+
+
+def types_package_files(lang: str, count: int) -> dict[str, str] | None:
+	if lang == "stub":
+		return None
+	files = {"archmonitor.yaml": config("  max_types_per_package: 1")}
+	if lang == "java":
+		files["src/api/Types.java"] = "package api;\n\nclass One {}\n" + ("class Two {}\n" if count > 1 else "")
+	elif lang == "typescript":
+		files["src/api/types.ts"] = "export interface One { value: number }\n" + (
+			"export interface Two { value: number }\n" if count > 1 else ""
+		)
+	elif lang == "javascript":
+		if count > 1:
+			files["src/api/types.js"] = "export class One {}\nexport class Two {}\n"
+		else:
+			files["src/api/types.js"] = "export function one() { return 1; }\n"
+	elif lang == "python":
+		files["src/api/types.py"] = "class One:\n    pass\n" + ("\nclass Two:\n    pass\n" if count > 1 else "")
+	elif lang == "c":
+		files["src/api/types.c"] = "struct One { int n; };\n" + ("struct Two { int n; };\n" if count > 1 else "")
+	elif lang == "cpp":
+		files["src/api/types.hpp"] = "class One {};\n" + ("class Two {};\n" if count > 1 else "")
+	elif lang == "rust":
+		files["src/lib.rs"] = "pub struct One;\n" + ("pub struct Two;\n" if count > 1 else "")
+	return files
+
+
+def types_file_files(lang: str, count: int) -> dict[str, str] | None:
+	files = types_package_files(lang, count)
+	if files is None:
+		return None
+	if lang == "javascript":
+		files["src/api/types.js"] = "export class One {}\n" + ("export class Two {}\n" if count > 1 else "")
+	files["archmonitor.yaml"] = config("  max_types_per_file: 1")
+	return files
+
+
+def lines_file(lang: str, long: bool) -> dict[str, str]:
+	files = {"archmonitor.yaml": config("  max_lines_per_file: 4")}
+	path, short = unit(lang)
+	if lang == "rust":
+		path = "src/lib.rs"
+	body = short if not long else short + "\n".join(f"// line {i}" if lang != "python" else f"# line {i}" for i in range(1, 6)) + "\n"
+	if lang == "stub":
+		body = "one\n" if not long else "one\ntwo\nthree\nfour\nfive\nsix\n"
+	files[path] = body
+	return files
+
+
+def function_files(lang: str, rule: str, failing: bool) -> dict[str, str] | None:
+	if lang == "stub":
+		return None
+	limit = {"lines": 4, "nest": 1, "cyclo": 1}[rule]
+	key = {"lines": "max_function_lines", "nest": "max_nesting_depth", "cyclo": "max_cyclomatic_complexity"}[rule]
+	files = {"archmonitor.yaml": config(f"  {key}: {limit}")}
+	if lang == "java":
+		if not failing:
+			inner = "    return n;\n"
+		elif rule == "lines":
+			inner = "    int a = 1;\n    int b = 2;\n    int c = 3;\n    return a + b + c + n;\n"
+		elif rule == "nest":
+			inner = "    if (n > 0) {\n      if (n > 1) {\n        return n;\n      }\n    }\n    return 0;\n"
+		else:
+			inner = "    if (n > 0) {\n      return n;\n    }\n    return 0;\n"
+		files["src/api/Handler.java"] = f"package api;\n\nclass Handler {{\n  int handle(int n) {{\n{inner}  }}\n}}\n"
+	elif lang == "typescript":
+		if not failing:
+			inner = "  return n;\n"
+		elif rule == "lines":
+			inner = "  const a = 1;\n  const b = 2;\n  const c = 3;\n  return a + b + c + n;\n"
+		elif rule == "nest":
+			inner = "  if (n > 0) {\n    if (n > 1) {\n      return n;\n    }\n  }\n  return 0;\n"
+		else:
+			inner = "  if (n > 0) {\n    return n;\n  }\n  return 0;\n"
+		files["src/api/handler.ts"] = f"export function handle(n: number): number {{\n{inner}}}\n"
+	elif lang == "javascript":
+		if not failing:
+			inner = "  return n;\n"
+		elif rule == "lines":
+			inner = "  const a = 1;\n  const b = 2;\n  const c = 3;\n  return a + b + c + n;\n"
+		elif rule == "nest":
+			inner = "  if (n > 0) {\n    if (n > 1) {\n      return n;\n    }\n  }\n  return 0;\n"
+		else:
+			inner = "  if (n > 0) {\n    return n;\n  }\n  return 0;\n"
+		files["src/api/handler.js"] = f"export function handle(n) {{\n{inner}}}\n"
+	elif lang == "python":
+		if not failing:
+			inner = "    return n\n"
+		elif rule == "lines":
+			inner = "    a = 1\n    b = 2\n    c = 3\n    return a + b + c + n\n"
+		elif rule == "nest":
+			inner = "    if n > 0:\n        if n > 1:\n            return n\n    return 0\n"
+		else:
+			inner = "    if n > 0:\n        return n\n    return 0\n"
+		files["src/api/handler.py"] = f"def handle(n):\n{inner}"
+	elif lang == "c":
+		if not failing:
+			inner = "    return n;\n"
+		elif rule == "lines":
+			inner = "    int a = 1;\n    int b = 2;\n    int c = 3;\n    return a + b + c + n;\n"
+		elif rule == "nest":
+			inner = "    if (n > 0) {\n        if (n > 1) {\n            return n;\n        }\n    }\n    return 0;\n"
+		else:
+			inner = "    if (n > 0) {\n        return n;\n    }\n    return 0;\n"
+		files["src/api/handler.c"] = f"int handle(int n) {{\n{inner}}}\n"
+	elif lang == "cpp":
+		if not failing:
+			inner = "    return n;\n"
+		elif rule == "lines":
+			inner = "    int a = 1;\n    int b = 2;\n    int c = 3;\n    return a + b + c + n;\n"
+		elif rule == "nest":
+			inner = "    if (n > 0) {\n        if (n > 1) {\n            return n;\n        }\n    }\n    return 0;\n"
+		else:
+			inner = "    if (n > 0) {\n        return n;\n    }\n    return 0;\n"
+		files["src/api/handler.cpp"] = f"int handle(int n) {{\n{inner}}}\n"
+	elif lang == "rust":
+		if not failing:
+			inner = "    n\n"
+		elif rule == "lines":
+			inner = "    let a = 1;\n    let b = 2;\n    let c = 3;\n    a + b + c + n\n"
+		elif rule == "nest":
+			inner = "    if n > 0 {\n        if n > 1 {\n            return n;\n        }\n    }\n    0\n"
+		else:
+			inner = "    if n > 0 {\n        return n;\n    }\n    0\n"
+		files["src/lib.rs"] = f"pub fn handle(n: i32) -> i32 {{\n{inner}}}\n"
+	return files
+
+
+RULES = [
+	"min_interface_implementations",
+	"max_package_width",
+	"max_package_depth",
+	"max_injected_dependencies",
+	"package_dependency_direction",
+	"no_package_cycles",
+	"max_package_fan_out",
+	"no_internal_imports",
+	"no_nested_types",
+	"no_production_depends_on_test",
+	"forbidden_dependencies",
+	"max_types_per_package",
+	"max_types_per_file",
+	"max_lines_per_file",
+	"max_function_lines",
+	"max_nesting_depth",
+	"max_cyclomatic_complexity",
+]
+
+
+def build_rule(rule: str) -> dict:
+	languages = {}
+	for lang, _label in LANGUAGES:
+		languages[lang] = pair_for(rule, lang)
+	return {"rule": rule, "languages": languages}
+
+
+def pair_for(rule: str, lang: str) -> dict:
+	note = "This example lowers the limit so the files stay short."
+	if rule == "max_package_width":
+		pass_note = (
+			"A Rust crate with no child modules stays within width 2. Child modules count toward the crate package."
+			if lang == "rust"
+			else note
+		)
+		fail_note = (
+			"Child modules count toward the crate package width."
+			if lang == "rust"
+			else note
+		)
+		return {
+			"pass": example(lang, width_files(lang, 0 if lang == "rust" else 2), pass_note, "**Result:** the check reports no finding."),
+			"fail": example(lang, width_files(lang, 3), fail_note, "**Result:** the check reports a finding because the package is wider than the limit."),
+			"expect_pass": True,
+			"expect_fail": True,
+		}
+	if rule == "max_package_depth":
+		if lang == "stub":
+			files = depth_files(lang, True)
+			return {
+				"pass": example(lang, depth_files(lang, False), "Stub packages have no parent link, so depth stays 0.", "**Result:** the check reports no finding."),
+				"fail": na(lang, files, "Stub packages have no parent link, so a deeper directory still has depth 0."),
+				"expect_pass": True,
+				"expect_fail": False,
+			}
+		return {
+			"pass": example(lang, depth_files(lang, False), note, "**Result:** the check reports no finding."),
+			"fail": example(lang, depth_files(lang, True), note, "**Result:** the check reports a finding because the package is deeper than the limit."),
+			"expect_pass": True,
+			"expect_fail": True,
+		}
+	if rule == "max_package_fan_out":
+		if lang == "stub":
+			return {
+				"pass": example(lang, fan_files(lang, 1), "Stub emits no dependency edges.", "**Result:** the check reports no finding."),
+				"fail": na(lang, fan_files(lang, 3), "Stub emits no dependency edges, so fan-out stays 0."),
+				"expect_pass": True,
+				"expect_fail": False,
+			}
+		fan_note = (
+			"Rust `mod` edges count as package dependencies. The crate root depends on one module, and that module stays within the limit."
+			if lang == "rust"
+			else note
+		)
+		fan_fail = (
+			"Rust `mod` edges count as package dependencies."
+			if lang == "rust"
+			else note
+		)
+		return {
+			"pass": example(lang, fan_files(lang, 1), fan_note, "**Result:** the check reports no finding."),
+			"fail": example(lang, fan_files(lang, 3), fan_fail, "**Result:** the check reports a finding because the package depends on more packages than the limit."),
+			"expect_pass": True,
+			"expect_fail": True,
+		}
+	if rule == "no_package_cycles":
+		if lang == "stub":
+			return {
+				"pass": example(lang, cycle_files(lang, False), "Stub emits no dependency edges.", "**Result:** the check reports no finding."),
+				"fail": na(lang, cycle_files(lang, True), "Stub emits no dependency edges, so it cannot form a package cycle."),
+				"expect_pass": True,
+				"expect_fail": False,
+			}
+		return {
+			"pass": example(lang, cycle_files(lang, False), "The passing tree depends in one direction.", "**Result:** the check reports no finding."),
+			"fail": example(lang, cycle_files(lang, True), "The failing tree depends in both directions.", "**Result:** the check reports a package cycle."),
+			"expect_pass": True,
+			"expect_fail": True,
+		}
+	if rule == "package_dependency_direction":
+		if lang == "stub":
+			return {
+				"pass": example(lang, direction_files(lang, False), "Stub emits no dependency edges.", "**Result:** the check reports no finding."),
+				"fail": na(lang, direction_files(lang, True), "Stub emits no dependency edges, so direction cannot fail."),
+				"expect_pass": True,
+				"expect_fail": False,
+			}
+		return {
+			"pass": example(lang, direction_files(lang, False), "Layers are ordered `api`, then `domain`. `api` may depend on `domain`.", "**Result:** the check reports no finding."),
+			"fail": example(lang, direction_files(lang, True), "Layers are ordered `api`, then `domain`. `domain` may not depend on `api`.", "**Result:** the check reports a finding for the upward dependency."),
+			"expect_pass": True,
+			"expect_fail": True,
+		}
+	if rule == "forbidden_dependencies":
+		if lang == "stub":
+			return {
+				"pass": example(lang, forbidden_files(lang, False), "Stub emits no dependency edges.", "**Result:** the check reports no finding."),
+				"fail": na(lang, forbidden_files(lang, True), "Stub emits no dependency edges, so a forbidden pair cannot match."),
+				"expect_pass": True,
+				"expect_fail": False,
+			}
+		return {
+			"pass": example(lang, forbidden_files(lang, False), "The forbidden pair is domain to api. The passing tree depends the other way.", "**Result:** the check reports no finding."),
+			"fail": example(lang, forbidden_files(lang, True), "The forbidden pair is domain to api.", "**Result:** the check reports a finding for that edge."),
+			"expect_pass": True,
+			"expect_fail": True,
+		}
+	if rule == "no_internal_imports":
+		if lang == "stub":
+			return {
+				"pass": example(lang, internal_files(lang, False), "Stub emits no dependency edges.", "**Result:** the check reports no finding."),
+				"fail": na(lang, internal_files(lang, True), "Stub emits no dependency edges, so an internal import cannot be recorded."),
+				"expect_pass": True,
+				"expect_fail": False,
+			}
+		internal_fail = (
+			"The failing import targets a module named `internal`. A Rust module file with no `mod.rs` entry is otherwise treated as public."
+			if lang == "rust"
+			else "The failing import targets an internal unit."
+		)
+		return {
+			"pass": example(lang, internal_files(lang, False), "The passing import targets the package entry.", "**Result:** the check reports no finding."),
+			"fail": example(lang, internal_files(lang, True), internal_fail, "**Result:** the check reports a finding."),
+			"expect_pass": True,
+			"expect_fail": True,
+		}
+	if rule == "no_production_depends_on_test":
+		if lang == "stub":
+			return {
+				"pass": example(lang, prod_test_files(lang, False), "Stub emits no dependency edges.", "**Result:** the check reports no finding."),
+				"fail": na(lang, prod_test_files(lang, True), "Stub emits no dependency edges, so a production import of test code cannot be recorded."),
+				"expect_pass": True,
+				"expect_fail": False,
+			}
+		test_fail = (
+			"Production code depends on `fixture_test.rs`. A file stem that ends with `_test` is a test path. `src/test.rs` is not."
+			if lang == "rust"
+			else "Production code depends on a path under `test`."
+		)
+		return {
+			"pass": example(lang, prod_test_files(lang, False), "Production code depends on production code.", "**Result:** the check reports no finding."),
+			"fail": example(lang, prod_test_files(lang, True), test_fail, "**Result:** the check reports a finding."),
+			"expect_pass": True,
+			"expect_fail": True,
+		}
+	if rule == "min_interface_implementations":
+		files = contract_files(lang, True)
+		if files is None:
+			empty = {"archmonitor.yaml": config("  min_interface_implementations:\n    min: 1")}
+			path, content = unit(lang)
+			empty[path] = content
+			reason = {
+				"javascript": "Plain JavaScript has no interface contracts. This check skips JavaScript.",
+				"c": "C has no interface contracts. This check skips C.",
+				"stub": "Stub emits no types, so this check has no contract to score.",
+			}[lang]
+			return {
+				"pass": na(lang, empty, reason),
+				"fail": na(lang, empty, reason),
+				"expect_pass": False,
+				"expect_fail": False,
+			}
+		return {
+			"pass": example(lang, contract_files(lang, True), "The contract has one concrete implementation.", "**Result:** the check reports no finding."),
+			"fail": example(lang, contract_files(lang, False), "The contract has no concrete implementation.", "**Result:** the check reports a finding."),
+			"expect_pass": True,
+			"expect_fail": True,
+		}
+	if rule == "max_injected_dependencies":
+		if inject_files(lang, 1) is None:
+			empty = {"archmonitor.yaml": config("  max_injected_dependencies: 1")}
+			path, content = unit(lang)
+			empty[path] = content
+			reason = "This language emits no injection facts."
+			return {
+				"pass": na(lang, empty, reason),
+				"fail": na(lang, empty, reason),
+				"expect_pass": False,
+				"expect_fail": False,
+			}
+		return {
+			"pass": example(lang, inject_files(lang, 1), note, "**Result:** the check reports no finding."),
+			"fail": example(lang, inject_files(lang, 2), note, "**Result:** the check reports a finding because one site takes more collaborators than the limit."),
+			"expect_pass": True,
+			"expect_fail": True,
+		}
+	if rule == "no_nested_types":
+		if nested_files(lang, False) is None:
+			empty = {"archmonitor.yaml": config("  no_nested_types: true"), "src/api/one.stub": "one\n"}
+			return {
+				"pass": na(lang, empty, "Stub emits no types."),
+				"fail": na(lang, empty, "Stub emits no types."),
+				"expect_pass": False,
+				"expect_fail": False,
+			}
+		nested_pass = (
+			"Each type is declared at the top level. A TypeScript or JavaScript class currently also emits an anonymous nested type, so this passing tree uses interfaces or functions."
+			if lang in {"typescript", "javascript"}
+			else "Each type is declared at the top level."
+		)
+		return {
+			"pass": example(lang, nested_files(lang, False), nested_pass, "**Result:** the check reports no finding."),
+			"fail": example(lang, nested_files(lang, True), "One type is declared inside another type or function.", "**Result:** the check reports a finding."),
+			"expect_pass": True,
+			"expect_fail": True,
+		}
+	if rule == "max_types_per_package":
+		files = types_package_files(lang, 1)
+		if files is None:
+			empty = {"archmonitor.yaml": config("  max_types_per_package: 1"), "src/api/one.stub": "one\n"}
+			return {
+				"pass": na(lang, empty, "Stub emits no types, so the package type count stays 0."),
+				"fail": na(lang, empty, "Stub emits no types, so the package type count stays 0."),
+				"expect_pass": False,
+				"expect_fail": False,
+			}
+		type_note = note
+		if lang == "typescript":
+			type_note = "This example lowers the limit so the files stay short. Interfaces count as one type each."
+		elif lang == "javascript":
+			type_note = "This example lowers the limit so the files stay short. A JavaScript class currently counts as the class plus an anonymous nested type, so the passing tree declares no class."
+		return {
+			"pass": example(lang, types_package_files(lang, 1), type_note, "**Result:** the check reports no finding."),
+			"fail": example(lang, types_package_files(lang, 2), type_note, "**Result:** the check reports a finding."),
+			"expect_pass": True,
+			"expect_fail": True,
+		}
+	if rule == "max_types_per_file":
+		files = types_file_files(lang, 1)
+		if files is None:
+			empty = {"archmonitor.yaml": config("  max_types_per_file: 1"), "src/api/one.stub": "one\n"}
+			return {
+				"pass": na(lang, empty, "Stub emits no types, so the file type count stays 0."),
+				"fail": na(lang, empty, "Stub emits no types, so the file type count stays 0."),
+				"expect_pass": False,
+				"expect_fail": False,
+			}
+		return {
+			"pass": example(lang, types_file_files(lang, 1), note, "**Result:** the check reports no finding."),
+			"fail": example(lang, types_file_files(lang, 2), note, "**Result:** the check reports a finding."),
+			"expect_pass": True,
+			"expect_fail": True,
+		}
+	if rule == "max_lines_per_file":
+		return {
+			"pass": example(lang, lines_file(lang, False), note, "**Result:** the check reports no finding."),
+			"fail": example(lang, lines_file(lang, True), note, "**Result:** the check reports a finding because the file is longer than the limit."),
+			"expect_pass": True,
+			"expect_fail": True,
+		}
+	if rule in {"max_function_lines", "max_nesting_depth", "max_cyclomatic_complexity"}:
+		kind = {"max_function_lines": "lines", "max_nesting_depth": "nest", "max_cyclomatic_complexity": "cyclo"}[rule]
+		if function_files(lang, kind, False) is None:
+			limit = {"lines": 4, "nest": 1, "cyclo": 1}[kind]
+			key = {"lines": "max_function_lines", "nest": "max_nesting_depth", "cyclo": "max_cyclomatic_complexity"}[kind]
+			empty = {"archmonitor.yaml": config(f"  {key}: {limit}"), "src/api/one.stub": "one\n"}
+			return {
+				"pass": na(lang, empty, "Stub emits no functions, so function-limit checks skip stub."),
+				"fail": na(lang, empty, "Stub emits no functions, so function-limit checks skip stub."),
+				"expect_pass": False,
+				"expect_fail": False,
+			}
+		return {
+			"pass": example(lang, function_files(lang, kind, False), note, "**Result:** the check reports no finding."),
+			"fail": example(lang, function_files(lang, kind, True), note, "**Result:** the check reports a finding."),
+			"expect_pass": True,
+			"expect_fail": True,
+		}
+	raise KeyError(rule)
+
+
+def main() -> None:
+	OUT.mkdir(parents=True, exist_ok=True)
+	for rule in RULES:
+		payload = build_rule(rule)
+		(OUT / f"{rule}.json").write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+	print(f"wrote {len(RULES)} example files to {OUT}")
+
+
+if __name__ == "__main__":
+	main()

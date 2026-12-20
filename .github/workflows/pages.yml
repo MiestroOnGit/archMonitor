@@ -1,0 +1,64 @@
+name: Publish documentation
+
+on:
+  push:
+    branches: [docs]
+  pull_request:
+    paths:
+      - "docs-site/**"
+      - "scripts/build-docs-site.py"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build documentation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Build the site
+        run: python3 scripts/build-docs-site.py
+
+      - name: Keep the built site
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: docs-site
+          path: docs-site/dist
+          include-hidden-files: true
+
+  publish:
+    name: Publish gh-pages
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download the built site
+        uses: actions/download-artifact@v8
+        with:
+          name: docs-site
+          path: dist
+
+      - name: Publish to gh-pages
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          test -f dist/index.html
+          test -f dist/.nojekyll
+          cd dist
+          git init
+          git checkout -b gh-pages
+          git add .
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Publish the documentation site."
+          git push --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages

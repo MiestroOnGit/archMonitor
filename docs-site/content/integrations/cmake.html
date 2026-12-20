@@ -1,0 +1,36 @@
+<p><code>archmonitor_check()</code> adds a custom target that runs <code>archmonitor check</code>. Pass <code>ALL</code> to include that target in the default build.</p>
+
+<h2>Use the module</h2>
+<pre><code>list(APPEND CMAKE_MODULE_PATH "/path/to/archMonitor/integrations/cmake")
+include(ArchMonitor)
+
+archmonitor_check(
+  CONFIG "${CMAKE_SOURCE_DIR}/archmonitor.yaml"
+  WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+)</code></pre>
+<pre><code>cmake --build build --target archmonitor_check</code></pre>
+<p>When <code>archmonitor init</code> finds <code>CMakeLists.txt</code> at the project root, it copies <code>ArchMonitor.cmake</code> and <code>archmonitor_run.cmake</code> into <code>cmake/</code> and appends the include plus <code>archmonitor_check()</code> call. Use <code>archmonitor init --no-hooks</code> to skip those files.</p>
+
+<h2>Arguments</h2>
+<table>
+	<thead>
+		<tr><th>Argument</th><th>Role</th></tr>
+	</thead>
+	<tbody>
+		<tr><td><code>ALL</code></td><td>Add the target to <code>ALL</code></td></tr>
+		<tr><td><code>TARGET</code></td><td>Custom target name. Default <code>archmonitor_check</code>.</td></tr>
+		<tr><td><code>BINARY</code></td><td>Native binary path</td></tr>
+		<tr><td><code>CONFIG</code></td><td>Passed as <code>--config</code></td></tr>
+		<tr><td><code>FORMAT</code></td><td>Passed as <code>--format</code>. Default <code>text</code>.</td></tr>
+		<tr><td><code>WORKING_DIRECTORY</code></td><td>CLI working directory. Default <code>${CMAKE_SOURCE_DIR}</code>.</td></tr>
+	</tbody>
+</table>
+
+<h2>Binary lookup</h2>
+<ol>
+	<li><code>BINARY</code></li>
+	<li><code>ARCHMONITOR_BIN</code></li>
+	<li><code>archmonitor</code> on <code>PATH</code></li>
+	<li><code>${CMAKE_SOURCE_DIR}/target/release/archmonitor</code> or <code>target/debug/archmonitor</code></li>
+	<li><code>$CARGO_TARGET_DIR/release/archmonitor</code> or <code>$CARGO_TARGET_DIR/debug/archmonitor</code></li>
+</ol>

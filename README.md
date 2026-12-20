@@ -28,6 +28,8 @@ Exit `0` means the check completed without error-severity findings. Exit `1` mea
 
 ## Docs
 
+The HTML documentation site is published at [https://miestroongit.github.io/archMonitor/](https://miestroongit.github.io/archMonitor/).
+
 - [Getting started](docs/getting-started.md)
 - [Configuration](docs/configuration.md)
 - [Rules](docs/rules.md)

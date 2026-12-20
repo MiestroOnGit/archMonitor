@@ -1,0 +1,28 @@
+<p>A source file may declare at most N top-level types.</p>
+
+<h2>What it reads</h2>
+<p>The rule reads discovered files and top-level types. Nested types stay out of this count.</p>
+
+<h2>How the value is calculated</h2>
+<p>The count is the number of types in the file that are not nested and have no parent type.</p>
+<div class="dimension">
+	<div class="dimension-line"><span class="dimension-value">top-level types, maximum 8</span></div>
+	<p class="dimension-subject">one source file</p>
+</div>
+
+<h2>Configuration</h2>
+<pre><code>rules:
+  max_types_per_file: 8</code></pre>
+<p><code>init</code> leaves this rule commented with <code>8</code>. If an enabled entry omits <code>max</code>, the default is 8. This repository enables the rule as an error in <code>archmonitor.yaml</code>.</p>
+
+<h2>Finding</h2>
+<pre class="finding finding-error"><code>error max_types_per_file src/api/models.ts: file src/api/models.ts contains 9 top-level type(s); maximum is 8</code></pre>
+
+<h2>Examples</h2>
+<p>Use the language menu in the header. The page then shows a passing tree and a failing tree for that language. These trees lower the limit so the files stay short.</p>
+<section class="rule-examples" data-rule="max_types_per_file">
+	<h3>Passing example</h3>
+	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>
+	<h3>Failing example</h3>
+	<div class="example-body" data-outcome="fail"><p class="example-status">Loading examples.</p></div>
+</section>

@@ -1,0 +1,21 @@
+<p>The Python frontend reads <code>.py</code> files. Packages are directories and the modules they contain.</p>
+
+<h2>What it extracts</h2>
+<ul>
+	<li>Directory and module packages</li>
+	<li>Contracts detected from <code>ABC</code>, <code>Protocol</code>, <code>ABCMeta</code>, or <code>@abstractmethod</code></li>
+	<li>Implementations from class bases</li>
+	<li><code>import</code> and <code>from</code> imports</li>
+	<li><code>__init__</code> parameters as injection</li>
+	<li>Classes declared inside another class or function</li>
+	<li>Functions and lambdas for function metrics</li>
+</ul>
+
+<h2>Contract detection</h2>
+<p>Detection is structural. Dynamic bases are not treated as contracts. <code>ABC</code> or <code>Protocol</code> imported under an alias is recognized only when the import is visible in the same file. <code>ABC.register</code> virtual subclasses are not implementations. Protocol structural subtyping without an explicit base is not recorded.</p>
+
+<h2>Encapsulation</h2>
+<p>The default public entry is <code>__init__.py</code>.</p>
+
+<h2>Limits</h2>
+<p><code>importlib</code> and other runtime imports stay unresolved unless the module name is a literal the frontend can resolve. See <a href="../limits.html">source-level limits</a>.</p>

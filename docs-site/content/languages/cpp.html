@@ -1,0 +1,18 @@
+<p>The C++ frontend reads <code>.cc</code>, <code>.cpp</code>, <code>.cxx</code>, <code>.hpp</code>, <code>.hh</code>, <code>.hxx</code>, and, when C++ source is present, <code>.h</code> files. Packages are directories. Namespaces are recorded on qualified type names and are not required.</p>
+
+<h2>What it extracts</h2>
+<ul>
+	<li>Directory packages</li>
+	<li>Abstract classes as contracts, including inherited unimplemented contracts</li>
+	<li>Implementations from <code>base_class_clause</code></li>
+	<li><code>#include</code> edges</li>
+	<li>Constructor injection</li>
+	<li>Nested classes, structs, and unions</li>
+	<li>Functions, methods, and lambdas for function metrics</li>
+</ul>
+
+<h2>Include resolution</h2>
+<p>Resolution matches the C frontend: relative first, then <code>compile_commands.json</code> include paths, otherwise a unique project-header suffix match. Macros are not expanded.</p>
+
+<h2>Encapsulation</h2>
+<p>A C++ header is public when it lives in <code>include/</code> or directly in the package root.</p>

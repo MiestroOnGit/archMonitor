@@ -1,0 +1,23 @@
+<p>Findings include the rule id, message, file and line, and the offending package or type. Choose a format with <code>--format</code>.</p>
+
+<h2>Text</h2>
+<pre><code>archmonitor check --format text</code></pre>
+<p>Each finding is one line:</p>
+<pre class="finding finding-warn"><code>warn max_package_width src/api package api: package api has width 9 (subpackages + source modules); maximum is 8</code></pre>
+<p>The report also prints parse diagnostics, unresolved dependencies, and a final count of errors and warnings.</p>
+
+<h2>JSON</h2>
+<pre><code>archmonitor check --format json</code></pre>
+<p>The JSON report contains <code>findings</code>, <code>diagnostics</code>, <code>unresolved</code>, and <code>notes</code>. Each finding has <code>rule_id</code>, <code>severity</code>, <code>message</code>, <code>file</code>, <code>line</code>, <code>package</code>, and <code>type_name</code>.</p>
+
+<h2>SARIF</h2>
+<pre><code>archmonitor check --format sarif</code></pre>
+<p>Use SARIF when a CI system or code-scanning tool ingests static analysis results.</p>
+
+<h2>Graph output</h2>
+<pre><code>archmonitor graph --format json
+archmonitor graph --format dot</code></pre>
+<p>Graph output is the merged architecture graph, not the rule report. See <a href="graph.html">architecture graph</a>.</p>
+
+<h2>Unresolved dependencies</h2>
+<p>If a frontend cannot resolve an import, include, or <code>use</code> to a project unit, it records an unresolved dependency with file and line. Direction, cycle, and encapsulation rules skip that target and report it as unresolved. External libraries stay external.</p>

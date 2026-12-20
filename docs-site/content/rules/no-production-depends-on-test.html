@@ -1,0 +1,33 @@
+<p>Production packages may not depend on test packages.</p>
+
+<h2>What it reads</h2>
+<p>The rule reads resolved edges whose source file and source package are not test paths.</p>
+
+<h2>How the value is calculated</h2>
+<p>A path is a test path when a segment is <code>test</code>, <code>tests</code>, or <code>__tests__</code>, when the path contains <code>src/test</code>, or when the file stem ends with <code>_test</code> or <code>Test</code>. The target is a test target when its file, package path, or package name is a test path.</p>
+
+<h2>Configuration</h2>
+<pre><code>rules:
+  no_production_depends_on_test: true</code></pre>
+<p><code>init</code> leaves this rule commented.</p>
+
+<h2>Finding</h2>
+<pre class="finding finding-warn"><code>warn no_production_depends_on_test src/main/App.java package app: production package app depends on test target app.fixtures</code></pre>
+
+<h2>Diagram</h2>
+<div class="rule-diagram">
+<pre class="mermaid">
+flowchart LR
+  app --> api
+  app -.->|not allowed| test
+</pre>
+</div>
+
+<h2>Examples</h2>
+<p>Use the language menu in the header. The page then shows a passing tree and a failing tree for that language. These trees lower the limit so the files stay short.</p>
+<section class="rule-examples" data-rule="no_production_depends_on_test">
+	<h3>Passing example</h3>
+	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>
+	<h3>Failing example</h3>
+	<div class="example-body" data-outcome="fail"><p class="example-status">Loading examples.</p></div>
+</section>

@@ -1,0 +1,28 @@
+<p>The local package lives in <code>integrations/npm</code>. Its name is <code>archmonitor</code>. The <code>bin</code> entry execs the native CLI. The package does not reimplement analysis.</p>
+<p>v1 does not publish this package to the npm registry. Install the native binary first.</p>
+
+<h2>npx and bunx</h2>
+<pre><code>npx --yes --package ./integrations/npm archmonitor check
+bunx --package ./integrations/npm archmonitor check</code></pre>
+<p>After installing the local package:</p>
+<pre><code>npm install --no-save ./integrations/npm
+npx archmonitor check
+bun add ./integrations/npm
+bunx archmonitor check</code></pre>
+<p>Extra CLI flags pass through. If the wrapper is invoked with no arguments, it runs <code>check</code>.</p>
+
+<h2>Binary lookup</h2>
+<ol>
+	<li><code>ARCHMONITOR_BIN</code></li>
+	<li><code>archmonitor</code> on <code>PATH</code>, skipping the npm wrapper itself</li>
+	<li><code>./target/release/archmonitor</code></li>
+	<li><code>./target/debug/archmonitor</code></li>
+</ol>
+
+<h2>package.json script</h2>
+<pre><code>{
+  "scripts": {
+    "archmonitor": "archmonitor check"
+  }
+}</code></pre>
+<p>The script still needs the native binary on <code>PATH</code> or <code>ARCHMONITOR_BIN</code>.</p>

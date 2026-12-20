@@ -1,0 +1,191 @@
+{
+  "rule": "max_package_fan_out",
+  "languages": {
+    "java": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.java\nsrc/billing/Item.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n```\n\n`src/api/Api.java`\n\n```java\npackage api;\n\nimport billing.Item;\n\nclass Api {}\n```\n\n`src/billing/Item.java`\n\n```java\npackage billing;\n\npublic class Item {}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n",
+          "src/api/Api.java": "package api;\n\nimport billing.Item;\n\nclass Api {}\n",
+          "src/billing/Item.java": "package billing;\n\npublic class Item {}\n"
+        }
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.java\nsrc/billing/Item.java\nsrc/catalog/Item.java\nsrc/shipping/Item.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n```\n\n`src/api/Api.java`\n\n```java\npackage api;\n\nimport billing.Item;\nimport catalog.Item;\nimport shipping.Item;\n\nclass Api {}\n```\n\n`src/billing/Item.java`\n\n```java\npackage billing;\n\npublic class Item {}\n```\n\n`src/catalog/Item.java`\n\n```java\npackage catalog;\n\npublic class Item {}\n```\n\n`src/shipping/Item.java`\n\n```java\npackage shipping;\n\npublic class Item {}\n```\n\n**Result:** the check reports a finding because the package depends on more packages than the limit.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n",
+          "src/api/Api.java": "package api;\n\nimport billing.Item;\nimport catalog.Item;\nimport shipping.Item;\n\nclass Api {}\n",
+          "src/billing/Item.java": "package billing;\n\npublic class Item {}\n",
+          "src/catalog/Item.java": "package catalog;\n\npublic class Item {}\n",
+          "src/shipping/Item.java": "package shipping;\n\npublic class Item {}\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "typescript": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.ts\nsrc/billing/item.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n```\n\n`src/api/api.ts`\n\n```ts\nimport { item } from \"../billing/item\";\nexport const api = 1;\n```\n\n`src/billing/item.ts`\n\n```ts\nexport const item = 1;\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n",
+          "src/api/api.ts": "import { item } from \"../billing/item\";\nexport const api = 1;\n",
+          "src/billing/item.ts": "export const item = 1;\n"
+        }
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.ts\nsrc/billing/item.ts\nsrc/catalog/item.ts\nsrc/shipping/item.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n```\n\n`src/api/api.ts`\n\n```ts\nimport { item } from \"../billing/item\";\nimport { item } from \"../catalog/item\";\nimport { item } from \"../shipping/item\";\nexport const api = 1;\n```\n\n`src/billing/item.ts`\n\n```ts\nexport const item = 1;\n```\n\n`src/catalog/item.ts`\n\n```ts\nexport const item = 1;\n```\n\n`src/shipping/item.ts`\n\n```ts\nexport const item = 1;\n```\n\n**Result:** the check reports a finding because the package depends on more packages than the limit.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n",
+          "src/api/api.ts": "import { item } from \"../billing/item\";\nimport { item } from \"../catalog/item\";\nimport { item } from \"../shipping/item\";\nexport const api = 1;\n",
+          "src/billing/item.ts": "export const item = 1;\n",
+          "src/catalog/item.ts": "export const item = 1;\n",
+          "src/shipping/item.ts": "export const item = 1;\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "javascript": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.js\nsrc/billing/item.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n```\n\n`src/api/api.js`\n\n```js\nimport { item } from \"../billing/item.js\";\nexport const api = 1;\n```\n\n`src/billing/item.js`\n\n```js\nexport const item = 1;\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n",
+          "src/api/api.js": "import { item } from \"../billing/item.js\";\nexport const api = 1;\n",
+          "src/billing/item.js": "export const item = 1;\n"
+        }
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.js\nsrc/billing/item.js\nsrc/catalog/item.js\nsrc/shipping/item.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n```\n\n`src/api/api.js`\n\n```js\nimport { item } from \"../billing/item.js\";\nimport { item } from \"../catalog/item.js\";\nimport { item } from \"../shipping/item.js\";\nexport const api = 1;\n```\n\n`src/billing/item.js`\n\n```js\nexport const item = 1;\n```\n\n`src/catalog/item.js`\n\n```js\nexport const item = 1;\n```\n\n`src/shipping/item.js`\n\n```js\nexport const item = 1;\n```\n\n**Result:** the check reports a finding because the package depends on more packages than the limit.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n",
+          "src/api/api.js": "import { item } from \"../billing/item.js\";\nimport { item } from \"../catalog/item.js\";\nimport { item } from \"../shipping/item.js\";\nexport const api = 1;\n",
+          "src/billing/item.js": "export const item = 1;\n",
+          "src/catalog/item.js": "export const item = 1;\n",
+          "src/shipping/item.js": "export const item = 1;\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "python": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/__init__.py\nsrc/api/api.py\nsrc/billing/__init__.py\nsrc/billing/item.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n```\n\n`src/api/api.py`\n\n```python\nfrom billing.item import ITEM\nVALUE = 1\n```\n\n`src/api/__init__.py`\n\n```python\n\n```\n\n`src/billing/__init__.py`\n\n```python\n\n```\n\n`src/billing/item.py`\n\n```python\nITEM = 1\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n",
+          "src/api/api.py": "from billing.item import ITEM\nVALUE = 1\n",
+          "src/api/__init__.py": "",
+          "src/billing/__init__.py": "",
+          "src/billing/item.py": "ITEM = 1\n"
+        }
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/__init__.py\nsrc/api/api.py\nsrc/billing/__init__.py\nsrc/billing/item.py\nsrc/catalog/__init__.py\nsrc/catalog/item.py\nsrc/shipping/__init__.py\nsrc/shipping/item.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n```\n\n`src/api/api.py`\n\n```python\nfrom billing.item import ITEM\nfrom catalog.item import ITEM\nfrom shipping.item import ITEM\nVALUE = 1\n```\n\n`src/api/__init__.py`\n\n```python\n\n```\n\n`src/billing/__init__.py`\n\n```python\n\n```\n\n`src/billing/item.py`\n\n```python\nITEM = 1\n```\n\n`src/catalog/__init__.py`\n\n```python\n\n```\n\n`src/catalog/item.py`\n\n```python\nITEM = 1\n```\n\n`src/shipping/__init__.py`\n\n```python\n\n```\n\n`src/shipping/item.py`\n\n```python\nITEM = 1\n```\n\n**Result:** the check reports a finding because the package depends on more packages than the limit.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n",
+          "src/api/api.py": "from billing.item import ITEM\nfrom catalog.item import ITEM\nfrom shipping.item import ITEM\nVALUE = 1\n",
+          "src/api/__init__.py": "",
+          "src/billing/__init__.py": "",
+          "src/billing/item.py": "ITEM = 1\n",
+          "src/catalog/__init__.py": "",
+          "src/catalog/item.py": "ITEM = 1\n",
+          "src/shipping/__init__.py": "",
+          "src/shipping/item.py": "ITEM = 1\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "c": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.c\nsrc/billing/item.h\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n```\n\n`src/api/api.c`\n\n```c\n#include \"../billing/item.h\"\nint api(void) { return 1; }\n```\n\n`src/billing/item.h`\n\n```c\nint item(void);\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n",
+          "src/api/api.c": "#include \"../billing/item.h\"\nint api(void) { return 1; }\n",
+          "src/billing/item.h": "int item(void);\n"
+        }
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.c\nsrc/billing/item.h\nsrc/catalog/item.h\nsrc/shipping/item.h\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n```\n\n`src/api/api.c`\n\n```c\n#include \"../billing/item.h\"\n#include \"../catalog/item.h\"\n#include \"../shipping/item.h\"\nint api(void) { return 1; }\n```\n\n`src/billing/item.h`\n\n```c\nint item(void);\n```\n\n`src/catalog/item.h`\n\n```c\nint item(void);\n```\n\n`src/shipping/item.h`\n\n```c\nint item(void);\n```\n\n**Result:** the check reports a finding because the package depends on more packages than the limit.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n",
+          "src/api/api.c": "#include \"../billing/item.h\"\n#include \"../catalog/item.h\"\n#include \"../shipping/item.h\"\nint api(void) { return 1; }\n",
+          "src/billing/item.h": "int item(void);\n",
+          "src/catalog/item.h": "int item(void);\n",
+          "src/shipping/item.h": "int item(void);\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "cpp": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.cpp\nsrc/billing/item.hpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n```\n\n`src/api/api.cpp`\n\n```cpp\n#include \"../billing/item.hpp\"\nint api() { return 1; }\n```\n\n`src/billing/item.hpp`\n\n```cpp\nint item();\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n",
+          "src/api/api.cpp": "#include \"../billing/item.hpp\"\nint api() { return 1; }\n",
+          "src/billing/item.hpp": "int item();\n"
+        }
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.cpp\nsrc/billing/item.hpp\nsrc/catalog/item.hpp\nsrc/shipping/item.hpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n```\n\n`src/api/api.cpp`\n\n```cpp\n#include \"../billing/item.hpp\"\n#include \"../catalog/item.hpp\"\n#include \"../shipping/item.hpp\"\nint api() { return 1; }\n```\n\n`src/billing/item.hpp`\n\n```cpp\nint item();\n```\n\n`src/catalog/item.hpp`\n\n```cpp\nint item();\n```\n\n`src/shipping/item.hpp`\n\n```cpp\nint item();\n```\n\n**Result:** the check reports a finding because the package depends on more packages than the limit.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n",
+          "src/api/api.cpp": "#include \"../billing/item.hpp\"\n#include \"../catalog/item.hpp\"\n#include \"../shipping/item.hpp\"\nint api() { return 1; }\n",
+          "src/billing/item.hpp": "int item();\n",
+          "src/catalog/item.hpp": "int item();\n",
+          "src/shipping/item.hpp": "int item();\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "rust": {
+      "pass": {
+        "markdown": "Rust `mod` edges count as package dependencies. The crate root depends on one module, and that module stays within the limit.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/api/billing.rs\nsrc/api/mod.rs\nsrc/lib.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\nmod api;\n```\n\n`src/api/mod.rs`\n\n```rust\nmod billing;\npub fn api() {}\n```\n\n`src/api/billing.rs`\n\n```rust\npub fn item() {}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n",
+          "src/lib.rs": "mod api;\n",
+          "src/api/mod.rs": "mod billing;\npub fn api() {}\n",
+          "src/api/billing.rs": "pub fn item() {}\n",
+          "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+        }
+      },
+      "fail": {
+        "markdown": "Rust `mod` edges count as package dependencies.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/api/billing.rs\nsrc/api/catalog.rs\nsrc/api/mod.rs\nsrc/api/shipping.rs\nsrc/lib.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\nmod api;\n```\n\n`src/api/mod.rs`\n\n```rust\nmod billing;\nmod catalog;\nmod shipping;\npub fn api() {}\n```\n\n`src/api/billing.rs`\n\n```rust\npub fn item() {}\n```\n\n`src/api/catalog.rs`\n\n```rust\npub fn item() {}\n```\n\n`src/api/shipping.rs`\n\n```rust\npub fn item() {}\n```\n\n**Result:** the check reports a finding because the package depends on more packages than the limit.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n",
+          "src/lib.rs": "mod api;\n",
+          "src/api/mod.rs": "mod billing;\nmod catalog;\nmod shipping;\npub fn api() {}\n",
+          "src/api/billing.rs": "pub fn item() {}\n",
+          "src/api/catalog.rs": "pub fn item() {}\n",
+          "src/api/shipping.rs": "pub fn item() {}\n",
+          "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "stub": {
+      "pass": {
+        "markdown": "Stub emits no dependency edges.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.stub\nsrc/billing/item.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n```\n\n`src/api/api.stub`\n\n```text\napi\n```\n\n`src/billing/item.stub`\n\n```text\nitem\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n",
+          "src/api/api.stub": "api\n",
+          "src/billing/item.stub": "item\n"
+        }
+      },
+      "fail": {
+        "markdown": "Stub emits no dependency edges, so fan-out stays 0.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.stub\nsrc/billing/item.stub\nsrc/catalog/item.stub\nsrc/shipping/item.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n```\n\n`src/api/api.stub`\n\n```text\napi\n```\n\n`src/billing/item.stub`\n\n```text\nitem\n```\n\n`src/catalog/item.stub`\n\n```text\nitem\n```\n\n`src/shipping/item.stub`\n\n```text\nitem\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n",
+          "src/api/api.stub": "api\n",
+          "src/billing/item.stub": "item\n",
+          "src/catalog/item.stub": "item\n",
+          "src/shipping/item.stub": "item\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": false
+    }
+  }
+}

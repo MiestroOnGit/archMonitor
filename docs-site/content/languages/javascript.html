@@ -1,0 +1,19 @@
+<p>The JavaScript frontend reads <code>.js</code>, <code>.jsx</code>, <code>.mjs</code>, and <code>.cjs</code> files. Packages are directories.</p>
+
+<h2>What it extracts</h2>
+<ul>
+	<li>Directory packages</li>
+	<li>ES imports and CommonJS <code>require</code> calls</li>
+	<li>Constructor parameters as injection</li>
+	<li>Classes declared inside another class, namespace, or function</li>
+	<li>Functions, methods, and arrow functions for function metrics</li>
+</ul>
+
+<h2>Contracts</h2>
+<p>Plain JavaScript has no interface contracts. <code>min_interface_implementations</code> skips JavaScript with an explicit not-applicable note.</p>
+
+<h2>Resolution</h2>
+<p>Relative imports resolve against the file tree. <code>jsconfig</code> or <code>tsconfig</code> aliases are used when those files exist.</p>
+
+<h2>Encapsulation</h2>
+<p>Default public entries are <code>index.ts</code>, <code>index.js</code>, and <code>index.tsx</code>.</p>

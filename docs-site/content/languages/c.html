@@ -1,0 +1,23 @@
+<p>The C frontend reads <code>.c</code> files and, when no C++ source is present, <code>.h</code> files. Packages are directories.</p>
+
+<h2>What it extracts</h2>
+<ul>
+	<li>Directory packages</li>
+	<li><code>#include</code> edges</li>
+	<li>Nested structs and unions</li>
+	<li>Functions for function metrics</li>
+</ul>
+
+<h2>What it does not extract</h2>
+<p>C has no interface or injection facts. <code>min_interface_implementations</code> skips C with an explicit not-applicable note.</p>
+
+<h2>Include resolution</h2>
+<ol>
+	<li>Resolve relative to the including file.</li>
+	<li>If <code>compile_commands.json</code> exists, use its include paths.</li>
+	<li>Otherwise match a unique project-header suffix.</li>
+</ol>
+<p>Unresolved includes stay unresolved. Macros are not expanded.</p>
+
+<h2>Encapsulation</h2>
+<p>A C header is public when it lives in <code>include/</code> or directly in the package root.</p>

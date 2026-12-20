@@ -1,0 +1,28 @@
+<p>A package may contain at most N types.</p>
+
+<h2>What it reads</h2>
+<p>The rule counts every type on the package, including nested types.</p>
+
+<h2>How the value is calculated</h2>
+<p>The count is the number of types whose <code>package_id</code> matches the package. A TypeScript or JavaScript class currently also emits an anonymous nested type, and that nested type counts.</p>
+<div class="dimension">
+	<div class="dimension-line"><span class="dimension-value">type count, maximum 12</span></div>
+	<p class="dimension-subject">one package</p>
+</div>
+
+<h2>Configuration</h2>
+<pre><code>rules:
+  max_types_per_package: 20</code></pre>
+<p><code>init</code> leaves this rule commented with <code>20</code>. If an enabled entry omits <code>max</code>, the rule default is 12.</p>
+
+<h2>Finding</h2>
+<pre class="finding finding-warn"><code>warn max_types_per_package src/api package api: package api contains 13 type(s); maximum is 12</code></pre>
+
+<h2>Examples</h2>
+<p>Use the language menu in the header. The page then shows a passing tree and a failing tree for that language. These trees lower the limit so the files stay short.</p>
+<section class="rule-examples" data-rule="max_types_per_package">
+	<h3>Passing example</h3>
+	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>
+	<h3>Failing example</h3>
+	<div class="example-body" data-outcome="fail"><p class="example-status">Loading examples.</p></div>
+</section>

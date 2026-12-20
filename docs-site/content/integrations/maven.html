@@ -1,0 +1,35 @@
+<p>The plugin artifact is <code>archmonitor-maven-plugin</code>. Goal <code>check</code> is bound to the <code>verify</code> phase. The goal execs <code>archmonitor check</code>.</p>
+<p>v1 does not publish this plugin to Maven Central.</p>
+
+<h2>POM</h2>
+<pre><code>&lt;plugin&gt;
+  &lt;groupId&gt;dev.archmonitor&lt;/groupId&gt;
+  &lt;artifactId&gt;archmonitor-maven-plugin&lt;/artifactId&gt;
+  &lt;version&gt;0.1.0&lt;/version&gt;
+  &lt;executions&gt;
+    &lt;execution&gt;
+      &lt;goals&gt;
+        &lt;goal&gt;check&lt;/goal&gt;
+      &lt;/goals&gt;
+    &lt;/execution&gt;
+  &lt;/executions&gt;
+  &lt;configuration&gt;
+    &lt;format&gt;text&lt;/format&gt;
+    &lt;!-- &lt;binary&gt;/opt/archmonitor&lt;/binary&gt; --&gt;
+    &lt;!-- &lt;config&gt;archmonitor.yaml&lt;/config&gt; --&gt;
+  &lt;/configuration&gt;
+&lt;/plugin&gt;</code></pre>
+<pre><code>mvn verify
+mvn archmonitor:check</code></pre>
+
+<h2>Binary lookup</h2>
+<ol>
+	<li><code>archmonitor.binary</code> or <code>&lt;binary&gt;</code></li>
+	<li><code>ARCHMONITOR_BIN</code></li>
+	<li><code>archmonitor</code> on <code>PATH</code></li>
+	<li><code>target/release/archmonitor</code> or <code>target/debug/archmonitor</code> under the project base directory</li>
+</ol>
+
+<h2>Local install</h2>
+<pre><code>mvn -f integrations/maven/pom.xml install
+mvn -f integrations/maven/fixture/pom.xml verify</code></pre>

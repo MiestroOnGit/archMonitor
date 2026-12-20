@@ -1,0 +1,48 @@
+<p>Each interface or abstract contract must have at least N concrete implementations.</p>
+
+<h2>What it reads</h2>
+<p>The rule reads contract types and the implementation graph. It skips a type that is not a contract.</p>
+
+<h2>How the value is calculated</h2>
+<p>The rule walks implementations from the contract and counts concrete descendants. Abstract intermediates stay in the walk and are not counted. See <a href="../metrics.html">how metrics are calculated</a>.</p>
+<div class="dimension">
+	<div class="dimension-line"><span class="dimension-value">concrete implementations, minimum 1</span></div>
+	<p class="dimension-subject">one contract</p>
+</div>
+
+<h2>Configuration</h2>
+<pre><code>rules:
+  min_interface_implementations:
+    min: 1</code></pre>
+<p><code>init</code> enables this rule with <code>min: 1</code>. If an enabled entry omits <code>min</code>, the default is 1.</p>
+
+<h2>Language notes</h2>
+<ul>
+	<li>Java: interfaces and abstract classes</li>
+	<li>TypeScript: interfaces and abstract classes</li>
+	<li>Python: <code>ABC</code> and <code>Protocol</code></li>
+	<li>C++: abstract classes</li>
+	<li>Rust: traits</li>
+</ul>
+<p>Plain JavaScript and C skip this rule with an explicit not-applicable note.</p>
+
+<h2>Finding</h2>
+<pre class="finding finding-warn"><code>warn min_interface_implementations src/api/Store.java type Store: contract Store has 0 concrete implementation(s); minimum is 1</code></pre>
+
+<h2>Diagram</h2>
+<div class="rule-diagram">
+<pre class="mermaid">
+flowchart TD
+  Store[Store contract] --> MemoryStore[MemoryStore]
+  Store --> DiskStore[DiskStore]
+</pre>
+</div>
+
+<h2>Examples</h2>
+<p>Use the language menu in the header. The page then shows a passing tree and a failing tree for that language. These trees lower the limit so the files stay short.</p>
+<section class="rule-examples" data-rule="min_interface_implementations">
+	<h3>Passing example</h3>
+	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>
+	<h3>Failing example</h3>
+	<div class="example-body" data-outcome="fail"><p class="example-status">Loading examples.</p></div>
+</section>

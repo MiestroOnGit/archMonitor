@@ -1,0 +1,45 @@
+<p>A new language feeds the same graph and the same rules. Add a frontend. Leave the rule engine unchanged.</p>
+<p>Rust is a built-in analyzed language in <code>crates/lang-rust</code>. The stub language in <code>crates/lang-stub</code> is the executable example.</p>
+
+<h2>Implement the contract</h2>
+<pre><code>trait LanguageFrontend {
+    fn id(&amp;self) -&gt; LanguageId;
+    fn file_extensions(&amp;self) -&gt; &amp;[&amp;str];
+    fn extract(&amp;self, cx: &amp;ExtractContext, files: &amp;[SourceFile]) -&gt; Result&lt;LanguageFacts&gt;;
+}</code></pre>
+<ul>
+	<li><code>ExtractContext</code> contains roots, the discovered file index, and language-neutral path helpers. It does not contain rule config.</li>
+	<li><code>LanguageFacts</code> contains resolved packages, types, nesting parents, edges, implementations, injections, and function metrics, with file and line locations.</li>
+	<li>Unresolved imports stay in <code>unresolved</code>. External libraries stay marked external. Frontends do not guess edges.</li>
+</ul>
+
+<h2>Map language concepts</h2>
+<table>
+	<thead>
+		<tr><th>Architecture unit</th><th>What to emit</th></tr>
+	</thead>
+	<tbody>
+		<tr><td>Package</td><td>Named unit with language, path, parent, and files</td></tr>
+		<tr><td>Type</td><td>Class, interface, trait, struct, enum, or abstract type in one package and file</td></tr>
+		<tr><td>Implementation</td><td>Concrete type that implements or extends a contract</td></tr>
+		<tr><td>Injection</td><td>Constructor, initializer, or annotated field collaborators</td></tr>
+		<tr><td>Function</td><td>Function or method with line count, nesting depth, and cyclomatic complexity</td></tr>
+		<tr><td>Dependency</td><td>Resolved edge from one package or file to another project unit</td></tr>
+	</tbody>
+</table>
+
+<h2>Ship the frontend</h2>
+<ol>
+	<li>Ship an in-tree Rust crate that implements <code>LanguageFrontend</code>, registered by the CLI.</li>
+	<li>Or ship an external executable named <code>archmonitor-plugin-&lt;lang&gt;</code> that speaks the JSON protocol.</li>
+</ol>
+<p>External plugins read a request on stdin and write a response on stdout. The teaching binary is <code>fixtures/stub/archmonitor-plugin-stub</code>.</p>
+
+<h2>Add the language</h2>
+<ol>
+	<li>Implement <code>LanguageFrontend</code> and return resolved <code>LanguageFacts</code>.</li>
+	<li>Map language concepts onto package, interface, implementation, injection, and dependency.</li>
+	<li>Ship either an in-tree crate or an external plugin binary.</li>
+	<li>Add pass and fail fixtures and a capability matrix entry.</li>
+</ol>
+<p>Keep parser libraries and language resolution inside the frontend. Core continues to merge facts, resolve policy, and run rules.</p>

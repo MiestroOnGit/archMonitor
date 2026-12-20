@@ -1,0 +1,31 @@
+<p><code>archmonitor_test</code> is a Bazel test rule that runs <code>archmonitor check</code> over declared sources. The declared <code>srcs</code> and optional <code>config</code> invalidate the test when they change. Analysis stays in the CLI.</p>
+<p>v1 does not publish this rule to Bazel Central. Vendor <code>archmonitor.bzl</code> into the consuming workspace.</p>
+
+<h2>Rule</h2>
+<pre><code>load("//tools:archmonitor.bzl", "archmonitor_test")
+
+archmonitor_test(
+    name = "architecture",
+    srcs = glob(["src/**/*.java", "src/**/*.ts"]),
+    config = "archmonitor.yaml",
+)</code></pre>
+<table>
+	<thead>
+		<tr><th>Attribute</th><th>Role</th></tr>
+	</thead>
+	<tbody>
+		<tr><td><code>srcs</code></td><td>Sources that invalidate the test</td></tr>
+		<tr><td><code>config</code></td><td>Optional <code>archmonitor.yaml</code>, <code>.yml</code>, or <code>.toml</code></td></tr>
+		<tr><td><code>binary</code></td><td>Native binary path or command name. Default <code>archmonitor</code>.</td></tr>
+		<tr><td><code>format</code></td><td><code>--format</code> value. Default <code>text</code>.</td></tr>
+	</tbody>
+</table>
+<pre><code>bazel test //:architecture</code></pre>
+
+<h2>Binary lookup</h2>
+<ol>
+	<li><code>ARCHMONITOR_BIN</code></li>
+	<li>the <code>binary</code> attribute</li>
+	<li><code>archmonitor</code> on <code>PATH</code></li>
+	<li><code>./target/release/archmonitor</code> or <code>./target/debug/archmonitor</code></li>
+</ol>

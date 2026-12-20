@@ -1,0 +1,307 @@
+{
+	"groups": [
+		{
+			"title": "Start",
+			"pages": [
+				{
+					"title": "Introduction",
+					"path": "index.html",
+					"content": "index.html",
+					"description": "archMonitor measures a repository and reports architecture rule findings."
+				},
+				{
+					"title": "First check",
+					"path": "first-check.html",
+					"content": "first-check.html",
+					"description": "Install archMonitor, write a config, and run the first check."
+				}
+			]
+		},
+		{
+			"title": "Configure",
+			"pages": [
+				{
+					"title": "Configure a repository",
+					"path": "configure.html",
+					"content": "configure.html",
+					"description": "Write archmonitor.yaml and enable the checks you want."
+				},
+				{
+					"title": "Set language and path overrides",
+					"path": "overrides.html",
+					"content": "overrides.html",
+					"description": "Give one language or path a different rule value."
+				},
+				{
+					"title": "Exclude legacy paths",
+					"path": "exclude.html",
+					"content": "exclude.html",
+					"description": "Skip generated and legacy files during discovery and scoring."
+				}
+			]
+		},
+		{
+			"title": "Languages",
+			"pages": [
+				{
+					"title": "Languages",
+					"path": "languages/index.html",
+					"content": "languages/index.html"
+				},
+				{
+					"title": "Java",
+					"path": "languages/java.html",
+					"content": "languages/java.html"
+				},
+				{
+					"title": "TypeScript",
+					"path": "languages/typescript.html",
+					"content": "languages/typescript.html"
+				},
+				{
+					"title": "JavaScript",
+					"path": "languages/javascript.html",
+					"content": "languages/javascript.html"
+				},
+				{
+					"title": "Python",
+					"path": "languages/python.html",
+					"content": "languages/python.html"
+				},
+				{
+					"title": "C",
+					"path": "languages/c.html",
+					"content": "languages/c.html"
+				},
+				{
+					"title": "C++",
+					"path": "languages/cpp.html",
+					"content": "languages/cpp.html"
+				},
+				{
+					"title": "Rust",
+					"path": "languages/rust.html",
+					"content": "languages/rust.html"
+				},
+				{
+					"title": "Stub",
+					"path": "languages/stub.html",
+					"content": "languages/stub.html"
+				}
+			]
+		},
+		{
+			"title": "Checks",
+			"pages": [
+				{
+					"title": "Checks",
+					"path": "rules/index.html",
+					"content": "rules/index.html",
+					"description": "The 17 built-in architecture checks."
+				},
+				{
+					"title": "min_interface_implementations",
+					"path": "rules/min-interface-implementations.html",
+					"content": "rules/min-interface-implementations.html",
+					"mono": true
+				},
+				{
+					"title": "max_package_width",
+					"path": "rules/max-package-width.html",
+					"content": "rules/max-package-width.html",
+					"mono": true
+				},
+				{
+					"title": "max_package_depth",
+					"path": "rules/max-package-depth.html",
+					"content": "rules/max-package-depth.html",
+					"mono": true
+				},
+				{
+					"title": "max_injected_dependencies",
+					"path": "rules/max-injected-dependencies.html",
+					"content": "rules/max-injected-dependencies.html",
+					"mono": true
+				},
+				{
+					"title": "package_dependency_direction",
+					"path": "rules/package-dependency-direction.html",
+					"content": "rules/package-dependency-direction.html",
+					"mono": true
+				},
+				{
+					"title": "no_package_cycles",
+					"path": "rules/no-package-cycles.html",
+					"content": "rules/no-package-cycles.html",
+					"mono": true
+				},
+				{
+					"title": "max_package_fan_out",
+					"path": "rules/max-package-fan-out.html",
+					"content": "rules/max-package-fan-out.html",
+					"mono": true
+				},
+				{
+					"title": "no_internal_imports",
+					"path": "rules/no-internal-imports.html",
+					"content": "rules/no-internal-imports.html",
+					"mono": true
+				},
+				{
+					"title": "no_nested_types",
+					"path": "rules/no-nested-types.html",
+					"content": "rules/no-nested-types.html",
+					"mono": true
+				},
+				{
+					"title": "no_production_depends_on_test",
+					"path": "rules/no-production-depends-on-test.html",
+					"content": "rules/no-production-depends-on-test.html",
+					"mono": true
+				},
+				{
+					"title": "forbidden_dependencies",
+					"path": "rules/forbidden-dependencies.html",
+					"content": "rules/forbidden-dependencies.html",
+					"mono": true
+				},
+				{
+					"title": "max_types_per_package",
+					"path": "rules/max-types-per-package.html",
+					"content": "rules/max-types-per-package.html",
+					"mono": true
+				},
+				{
+					"title": "max_types_per_file",
+					"path": "rules/max-types-per-file.html",
+					"content": "rules/max-types-per-file.html",
+					"mono": true
+				},
+				{
+					"title": "max_lines_per_file",
+					"path": "rules/max-lines-per-file.html",
+					"content": "rules/max-lines-per-file.html",
+					"mono": true
+				},
+				{
+					"title": "max_function_lines",
+					"path": "rules/max-function-lines.html",
+					"content": "rules/max-function-lines.html",
+					"mono": true
+				},
+				{
+					"title": "max_nesting_depth",
+					"path": "rules/max-nesting-depth.html",
+					"content": "rules/max-nesting-depth.html",
+					"mono": true
+				},
+				{
+					"title": "max_cyclomatic_complexity",
+					"path": "rules/max-cyclomatic-complexity.html",
+					"content": "rules/max-cyclomatic-complexity.html",
+					"mono": true
+				}
+			]
+		},
+		{
+			"title": "Build tools",
+			"pages": [
+				{
+					"title": "Build tools",
+					"path": "integrations/index.html",
+					"content": "integrations/index.html"
+				},
+				{
+					"title": "Cargo",
+					"path": "integrations/cargo.html",
+					"content": "integrations/cargo.html"
+				},
+				{
+					"title": "Gradle",
+					"path": "integrations/gradle.html",
+					"content": "integrations/gradle.html"
+				},
+				{
+					"title": "Maven",
+					"path": "integrations/maven.html",
+					"content": "integrations/maven.html"
+				},
+				{
+					"title": "npm and bun",
+					"path": "integrations/npm.html",
+					"content": "integrations/npm.html"
+				},
+				{
+					"title": "CMake",
+					"path": "integrations/cmake.html",
+					"content": "integrations/cmake.html"
+				},
+				{
+					"title": "Bazel",
+					"path": "integrations/bazel.html",
+					"content": "integrations/bazel.html"
+				},
+				{
+					"title": "Shell and Make",
+					"path": "integrations/shell.html",
+					"content": "integrations/shell.html"
+				},
+				{
+					"title": "GitHub Actions",
+					"path": "integrations/github-actions.html",
+					"content": "integrations/github-actions.html"
+				}
+			]
+		},
+		{
+			"title": "Internals",
+			"pages": [
+				{
+					"title": "CLI",
+					"path": "cli.html",
+					"content": "cli.html"
+				},
+				{
+					"title": "Configuration reference",
+					"path": "config.html",
+					"content": "config.html"
+				},
+				{
+					"title": "Reports",
+					"path": "reports.html",
+					"content": "reports.html"
+				},
+				{
+					"title": "Architecture graph",
+					"path": "graph.html",
+					"content": "graph.html"
+				},
+				{
+					"title": "How metrics are calculated",
+					"path": "metrics.html",
+					"content": "metrics.html"
+				},
+				{
+					"title": "Policy resolution",
+					"path": "policy.html",
+					"content": "policy.html"
+				},
+				{
+					"title": "Source-level limits",
+					"path": "limits.html",
+					"content": "limits.html"
+				},
+				{
+					"title": "Add a language plugin",
+					"path": "plugin.html",
+					"content": "plugin.html"
+				},
+				{
+					"title": "Run in CI",
+					"path": "ci.html",
+					"content": "ci.html"
+				}
+			]
+		}
+	]
+}

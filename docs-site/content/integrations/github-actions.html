@@ -1,0 +1,32 @@
+<p>GitHub Actions runs the CLI directly. The workflow builds or installs <code>archmonitor</code>, puts it on <code>PATH</code>, then runs <code>archmonitor check</code>.</p>
+<p>v1 does not publish a dedicated Action. Use a normal job step.</p>
+
+<h2>Check after a local release build</h2>
+<pre><code>name: architecture
+on:
+  push:
+  pull_request:
+
+jobs:
+  archmonitor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build archMonitor
+        run: cargo build --release
+        working-directory: path/to/archMonitor
+      - name: Architecture check
+        run: |
+          export PATH="$GITHUB_WORKSPACE/path/to/archMonitor/target/release:$PATH"
+          archmonitor check</code></pre>
+
+<h2>Preinstalled binary</h2>
+<pre><code>      - name: Architecture check
+        run: archmonitor check --format sarif</code></pre>
+<p>Put <code>archmonitor</code> on <code>PATH</code>, or call the binary by path. Adapter jobs can set <code>ARCHMONITOR_BIN</code>. The CLI itself reads the binary from <code>PATH</code>.</p>
+
+<h2>Make target</h2>
+<pre><code>      - name: Architecture check
+        run: make archmonitor</code></pre>
+<p>See <a href="shell.html">shell and Make</a> for the Make snippet.</p>

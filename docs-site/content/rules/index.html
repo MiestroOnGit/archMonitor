@@ -1,0 +1,32 @@
+<p>Rules read the merged architecture graph, the resolved policy for the subject, and source locations. They evaluate the same way in every language.</p>
+<p>The language menu in the header chooses the passing example and the failing example on each rule page.</p>
+<p><code>archmonitor rules</code> lists the built-in rule ids.</p>
+<p>Each rule has <code>severity: error|warn|off</code> and optional path excludes. If a rule omits severity, it inherits the top-level severity. The default top-level severity is <code>warn</code>.</p>
+
+<h2>Structure checks</h2>
+<ul>
+	<li><a href="min-interface-implementations.html"><code>min_interface_implementations</code></a></li>
+	<li><a href="max-package-width.html"><code>max_package_width</code></a></li>
+	<li><a href="max-package-depth.html"><code>max_package_depth</code></a></li>
+	<li><a href="max-injected-dependencies.html"><code>max_injected_dependencies</code></a></li>
+	<li><a href="package-dependency-direction.html"><code>package_dependency_direction</code></a></li>
+	<li><a href="no-package-cycles.html"><code>no_package_cycles</code></a></li>
+	<li><a href="max-package-fan-out.html"><code>max_package_fan_out</code></a></li>
+	<li><a href="no-internal-imports.html"><code>no_internal_imports</code></a></li>
+	<li><a href="no-nested-types.html"><code>no_nested_types</code></a></li>
+	<li><a href="no-production-depends-on-test.html"><code>no_production_depends_on_test</code></a></li>
+	<li><a href="forbidden-dependencies.html"><code>forbidden_dependencies</code></a></li>
+</ul>
+
+<h2>Size checks</h2>
+<ul>
+	<li><a href="max-types-per-package.html"><code>max_types_per_package</code></a></li>
+	<li><a href="max-types-per-file.html"><code>max_types_per_file</code></a></li>
+	<li><a href="max-lines-per-file.html"><code>max_lines_per_file</code></a></li>
+	<li><a href="max-function-lines.html"><code>max_function_lines</code></a></li>
+	<li><a href="max-nesting-depth.html"><code>max_nesting_depth</code></a></li>
+	<li><a href="max-cyclomatic-complexity.html"><code>max_cyclomatic_complexity</code></a></li>
+</ul>
+
+<h2>How values are counted</h2>
+<p>See <a href="../metrics.html">how metrics are calculated</a>.</p>

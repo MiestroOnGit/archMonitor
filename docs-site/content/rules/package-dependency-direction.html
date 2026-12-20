@@ -1,0 +1,41 @@
+<p>Named layers or packages may depend only in the configured direction.</p>
+
+<h2>What it reads</h2>
+<p>The rule reads resolved edges between packages. It skips self-edges and unresolved targets.</p>
+
+<h2>How the value is calculated</h2>
+<p>With ordered <code>layers</code>, a package may depend on its own layer or a later layer. Layers are ordered highest to lowest. With <code>may_depend_on</code>, a package may depend only on the listed targets. A package that matches no layer is allowed.</p>
+
+<h2>Configuration</h2>
+<pre><code>rules:
+  package_dependency_direction:
+    severity: error
+    layers: [api, domain, infrastructure]</code></pre>
+<pre><code>rules:
+  package_dependency_direction:
+    may_depend_on:
+      api: [domain]
+      domain: []
+      infrastructure: [domain]</code></pre>
+<p><code>init</code> leaves this rule commented until you name layers. If both lists are empty, the rule does nothing.</p>
+
+<h2>Finding</h2>
+<pre class="finding finding-error"><code>error package_dependency_direction src/domain/Order.java package domain: package domain may not depend on package api</code></pre>
+
+<h2>Diagram</h2>
+<div class="rule-diagram">
+<pre class="mermaid">
+flowchart TD
+  api --> domain
+  domain -.->|not allowed| api
+</pre>
+</div>
+
+<h2>Examples</h2>
+<p>Use the language menu in the header. The page then shows a passing tree and a failing tree for that language. These trees lower the limit so the files stay short.</p>
+<section class="rule-examples" data-rule="package_dependency_direction">
+	<h3>Passing example</h3>
+	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>
+	<h3>Failing example</h3>
+	<div class="example-body" data-outcome="fail"><p class="example-status">Loading examples.</p></div>
+</section>

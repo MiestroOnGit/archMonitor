@@ -1,0 +1,23 @@
+<p>Exclude generated trees and legacy paths so discovery and package metrics ignore those files.</p>
+
+<h2>Add globs to the config</h2>
+<pre><code>exclude:
+  - "**/node_modules/**"
+  - "**/target/**"
+  - "**/generated/**"</code></pre>
+<p>If <code>exclude</code> is empty, discovery uses <code>**/node_modules/**</code>, <code>**/target/**</code>, <code>**/build/**</code>, and <code>**/dist/**</code>.</p>
+
+<h2>Keep a long list in a separate file</h2>
+<pre><code>exclude_from: archmonitor.exclude</code></pre>
+<p><code>archmonitor.exclude</code> is a newline-delimited list. Each line is a glob or a concrete path. Blank lines and <code>#</code> comments are ignored. <code>init</code> writes this file when it is missing.</p>
+<p>The exclude file is resolved beside the config file first, then from the project root.</p>
+
+<h2>Exclude a path from one rule</h2>
+<pre><code>rules:
+  max_lines_per_file:
+    max: 400
+    exclude: ["**/generated/**"]</code></pre>
+<p>A rule exclude skips that subject for that rule. Discovery still walks the file unless a top-level exclude also matches.</p>
+
+<h2>What exclusion changes</h2>
+<p>A finding in an excluded file is omitted. Package metrics ignore excluded files. See <a href="config.html">configuration reference</a> for the field list.</p>
