@@ -2,12 +2,12 @@ name: Publish documentation
 
 on:
   push:
-    branches: [docs]
+    branches: [main]
+    paths:
+      - "docs-site/**"
   pull_request:
     paths:
       - "docs-site/**"
-      - "scripts/build-docs-site.py"
-      - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 permissions:
