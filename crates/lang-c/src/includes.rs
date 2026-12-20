@@ -1,10 +1,10 @@
+use crate::commands::{lexical_normalize, CompileCommands};
 use archmonitor_plugin_api::{
     slash_path, EdgeFact, ExtractContext, LanguageFacts, LanguageId, PackageId, SourceFile,
     UnresolvedDependency,
 };
-use serde_json::Value;
 use std::collections::{HashMap, HashSet};
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug)]
 pub struct PendingInclude {
@@ -36,31 +36,46 @@ pub fn resolve_includes(
     let index = FileIndex::build(cx, files);
     let commands = CompileCommands::load(cx);
     for include in includes {
-        match resolve_one(&index, commands.as_ref(), include) {
-            Some(target) => {
-                if target == include.from_file {
-                    continue;
-                }
-                facts.edges.push(EdgeFact {
-                    from_package: include.from_package.clone(),
-                    from_file: include.from_file.clone(),
-                    to_package: PackageId::new(language, &package_name_for_file(&target)),
-                    to_file: Some(target),
-                    line: include.line,
-                    raw_target: include.raw.clone(),
-                });
-            }
-            None => {
-                facts.unresolved.push(UnresolvedDependency {
-                    from_package: Some(include.from_package.clone()),
-                    from_file: include.from_file.clone(),
-                    line: include.line,
-                    target: include.raw.clone(),
-                    external: include.angled,
-                });
-            }
-        }
+        record_include_resolution(language, &index, commands.as_ref(), include, facts);
     }
+}
+
+fn record_include_resolution(
+    language: &LanguageId,
+    index: &FileIndex,
+    commands: Option<&CompileCommands>,
+    include: &PendingInclude,
+    facts: &mut LanguageFacts,
+) {
+    match resolve_one(index, commands, include) {
+        Some(target) => record_resolved_include(language, include, target, facts),
+        None => facts.unresolved.push(UnresolvedDependency {
+            from_package: Some(include.from_package.clone()),
+            from_file: include.from_file.clone(),
+            line: include.line,
+            target: include.raw.clone(),
+            external: include.angled,
+        }),
+    }
+}
+
+fn record_resolved_include(
+    language: &LanguageId,
+    include: &PendingInclude,
+    target: PathBuf,
+    facts: &mut LanguageFacts,
+) {
+    if target == include.from_file {
+        return;
+    }
+    facts.edges.push(EdgeFact {
+        from_package: include.from_package.clone(),
+        from_file: include.from_file.clone(),
+        to_package: PackageId::new(language, &package_name_for_file(&target)),
+        to_file: Some(target),
+        line: include.line,
+        raw_target: include.raw.clone(),
+    });
 }
 
 fn resolve_one(
@@ -77,14 +92,22 @@ fn resolve_one(
         }
     }
     if let Some(commands) = commands {
-        for dir in commands.include_dirs_for(&include.from_file) {
-            if let Some(found) = index.under_dir(&dir, &include.raw) {
-                return Some(found);
-            }
-        }
-        return None;
+        return resolve_with_commands(index, commands, include);
     }
     index.suffix_match(&include.raw)
+}
+
+fn resolve_with_commands(
+    index: &FileIndex,
+    commands: &CompileCommands,
+    include: &PendingInclude,
+) -> Option<PathBuf> {
+    for dir in commands.include_dirs_for(&include.from_file) {
+        if let Some(found) = index.under_dir(&dir, &include.raw) {
+            return Some(found);
+        }
+    }
+    None
 }
 
 struct FileIndex {
@@ -99,11 +122,7 @@ impl FileIndex {
         let mut relatives = Vec::new();
         let mut seen = HashSet::new();
         for file in cx.files.iter().chain(files.iter()) {
-            let key = slash_path(&file.relative_path);
-            if seen.insert(key.clone()) {
-                by_relative.insert(key, file.relative_path.clone());
-                relatives.push(file.relative_path.clone());
-            }
+            remember_file(file, &mut by_relative, &mut relatives, &mut seen);
         }
         Self {
             by_relative,
@@ -123,11 +142,8 @@ impl FileIndex {
         if let Some(found) = self.lookup_relative(&joined) {
             return Some(found);
         }
-        let root = lexical_normalize(&self.project_root);
-        if let Ok(relative) = joined.strip_prefix(&root) {
-            return self.lookup_relative(relative);
-        }
-        None
+        relative_under_root(&self.project_root, &joined)
+            .and_then(|relative| self.lookup_relative(&relative))
     }
 
     fn lookup_relative(&self, path: &Path) -> Option<PathBuf> {
@@ -143,165 +159,42 @@ impl FileIndex {
         let matches: Vec<PathBuf> = self
             .relatives
             .iter()
-            .filter(|path| {
-                let hay = slash_path(path);
-                hay == needle || hay.ends_with(&format!("/{needle}"))
-            })
+            .filter(|path| path_matches_suffix(path, &needle))
             .cloned()
             .collect();
-        if matches.len() == 1 {
-            Some(matches[0].clone())
-        } else {
-            None
-        }
+        unique_match(matches)
     }
 }
 
-struct CompileCommands {
-    by_file: HashMap<String, Vec<PathBuf>>,
-    all_dirs: Vec<PathBuf>,
-}
-
-impl CompileCommands {
-    fn load(cx: &ExtractContext) -> Option<Self> {
-        let candidates = [
-            cx.project_root.join("compile_commands.json"),
-            cx.project_root.join("build/compile_commands.json"),
-        ];
-        let path = candidates.into_iter().find(|path| path.is_file())?;
-        let text = std::fs::read_to_string(&path).ok()?;
-        let value: Value = serde_json::from_str(&text).ok()?;
-        let entries = value.as_array()?;
-        let mut by_file: HashMap<String, Vec<PathBuf>> = HashMap::new();
-        let mut all_dirs = Vec::new();
-        for entry in entries {
-            let directory = entry
-                .get("directory")
-                .and_then(Value::as_str)
-                .map(PathBuf::from)
-                .unwrap_or_else(|| cx.project_root.clone());
-            let directory = lexical_normalize(&if directory.is_absolute() {
-                directory
-            } else {
-                cx.project_root.join(directory)
-            });
-            let file = entry.get("file").and_then(Value::as_str).unwrap_or("");
-            let file_path = {
-                let raw = PathBuf::from(file);
-                if raw.is_absolute() {
-                    raw
-                } else {
-                    directory.join(raw)
-                }
-            };
-            let args = command_args(entry);
-            let dirs = include_dirs_from_args(&args, &directory);
-            for dir in &dirs {
-                if !all_dirs.iter().any(|existing| existing == dir) {
-                    all_dirs.push(dir.clone());
-                }
-            }
-            let file_path = lexical_normalize(&file_path);
-            let relative = file_path
-                .strip_prefix(&cx.project_root)
-                .map(Path::to_path_buf)
-                .unwrap_or(file_path);
-            by_file.insert(slash_path(&relative), dirs);
-        }
-        Some(Self { by_file, all_dirs })
-    }
-
-    fn include_dirs_for(&self, file: &Path) -> Vec<PathBuf> {
-        self.by_file
-            .get(&slash_path(file))
-            .cloned()
-            .unwrap_or_else(|| self.all_dirs.clone())
+fn remember_file(
+    file: &SourceFile,
+    by_relative: &mut HashMap<String, PathBuf>,
+    relatives: &mut Vec<PathBuf>,
+    seen: &mut HashSet<String>,
+) {
+    let key = slash_path(&file.relative_path);
+    if seen.insert(key.clone()) {
+        by_relative.insert(key, file.relative_path.clone());
+        relatives.push(file.relative_path.clone());
     }
 }
 
-fn command_args(entry: &Value) -> Vec<String> {
-    if let Some(args) = entry.get("arguments").and_then(Value::as_array) {
-        return args
-            .iter()
-            .filter_map(Value::as_str)
-            .map(ToString::to_string)
-            .collect();
-    }
-    entry
-        .get("command")
-        .and_then(Value::as_str)
-        .map(split_command)
-        .unwrap_or_default()
+fn relative_under_root(project_root: &Path, joined: &Path) -> Option<PathBuf> {
+    let root = lexical_normalize(project_root);
+    joined.strip_prefix(&root).ok().map(Path::to_path_buf)
 }
 
-fn split_command(command: &str) -> Vec<String> {
-    let mut args = Vec::new();
-    let mut current = String::new();
-    let mut quote = None;
-    for ch in command.chars() {
-        match quote {
-            Some(q) if ch == q => quote = None,
-            Some(_) => current.push(ch),
-            None if ch == '"' || ch == '\'' => quote = Some(ch),
-            None if ch.is_whitespace() => {
-                if !current.is_empty() {
-                    args.push(std::mem::take(&mut current));
-                }
-            }
-            None => current.push(ch),
-        }
-    }
-    if !current.is_empty() {
-        args.push(current);
-    }
-    args
+fn path_matches_suffix(path: &Path, needle: &str) -> bool {
+    let hay = slash_path(path);
+    hay == needle || hay.ends_with(&format!("/{needle}"))
 }
 
-fn include_dirs_from_args(args: &[String], directory: &Path) -> Vec<PathBuf> {
-    let mut dirs = Vec::new();
-    let mut i = 0;
-    while i < args.len() {
-        let arg = &args[i];
-        let raw = if arg == "-I" || arg == "-isystem" || arg == "-iquote" {
-            i += 1;
-            args.get(i).cloned()
-        } else if let Some(rest) = arg.strip_prefix("-I") {
-            Some(rest.to_string())
-        } else if let Some(rest) = arg.strip_prefix("-isystem") {
-            Some(rest.to_string())
-        } else if let Some(rest) = arg.strip_prefix("-iquote") {
-            Some(rest.to_string())
-        } else {
-            arg.strip_prefix("--include-directory=")
-                .map(|rest| rest.to_string())
-        };
-        if let Some(raw) = raw {
-            if !raw.is_empty() {
-                let path = PathBuf::from(raw);
-                dirs.push(if path.is_absolute() {
-                    path
-                } else {
-                    lexical_normalize(&directory.join(path))
-                });
-            }
-        }
-        i += 1;
+fn unique_match(matches: Vec<PathBuf>) -> Option<PathBuf> {
+    if matches.len() == 1 {
+        Some(matches[0].clone())
+    } else {
+        None
     }
-    dirs
-}
-
-fn lexical_normalize(path: &Path) -> PathBuf {
-    let mut out = PathBuf::new();
-    for component in path.components() {
-        match component {
-            Component::CurDir => {}
-            Component::ParentDir => {
-                out.pop();
-            }
-            other => out.push(other.as_os_str()),
-        }
-    }
-    out
 }
 
 pub fn package_name_for_file(relative: &Path) -> String {
