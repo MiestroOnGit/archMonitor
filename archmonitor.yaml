@@ -15,6 +15,21 @@ rules:
   max_package_depth: 8
   max_injected_dependencies: 8
   no_package_cycles: true
+  max_types_per_file:
+    max: 8
+    severity: error
+  max_lines_per_file:
+    max: 400
+    severity: error
+  max_function_lines:
+    max: 80
+    severity: error
+  max_nesting_depth:
+    max: 4
+    severity: error
+  max_cyclomatic_complexity:
+    max: 15
+    severity: error
   # no_internal_imports: true
   # no_nested_types: true
   # max_package_fan_out: 12
