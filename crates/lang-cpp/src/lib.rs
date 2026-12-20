@@ -9,6 +9,7 @@
 //! `compile_commands.json` include paths, otherwise a unique project-header
 //! suffix match. Macros are not expanded.
 
+mod functions;
 mod includes;
 
 use crate::includes::{
@@ -19,7 +20,7 @@ use archmonitor_plugin_api::{
     LanguageFacts, LanguageFrontend, LanguageId, PackageFact, PackageId, SourceFile, TypeFact,
     TypeId, TypeKind,
 };
-use extract_common::{node_text, run_frontend_pipeline, FrontendHooks};
+use extract_common::{node_text, run_frontend_pipeline, FrontendHooks, FunctionSyntax};
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -121,17 +122,15 @@ impl FrontendHooks for CppHooks {
     ) -> Result<(), FrontendError> {
         facts.packages = build_directory_packages(LanguageId::cpp(), files);
         let pending = self.pending.borrow();
-        resolve_includes(
-            &LanguageId::cpp(),
-            cx,
-            files,
-            &pending.includes,
-            facts,
-        );
+        resolve_includes(&LanguageId::cpp(), cx, files, &pending.includes, facts);
         finalize_abstract(&pending, facts);
         resolve_implementations(&pending, facts);
         resolve_constructors(&pending, facts);
         Ok(())
+    }
+
+    fn function_syntax(&self) -> Option<&'static FunctionSyntax> {
+        Some(&functions::FUNCTION_SYNTAX)
     }
 }
 
@@ -410,20 +409,20 @@ fn function_info(node: Node<'_>, source: &str) -> Option<FunctionInfo> {
         .as_ref()
         .map(|class| class == &simple)
         .unwrap_or(false);
-        let params = declarator
-            .child_by_field_name("parameters")
-            .map(|list| parameter_names(list, source))
-            .unwrap_or_default();
-        Some(FunctionInfo {
-            name: simple,
-            class_name,
-            qualified_class,
-            collaborators: params,
-            has_return_type: node.child_by_field_name("type").is_some(),
-            is_destructor,
-            is_constructor_out_of_line,
-            pure_virtual: is_pure_virtual_member(node, source),
-        })
+    let params = declarator
+        .child_by_field_name("parameters")
+        .map(|list| parameter_names(list, source))
+        .unwrap_or_default();
+    Some(FunctionInfo {
+        name: simple,
+        class_name,
+        qualified_class,
+        collaborators: params,
+        has_return_type: node.child_by_field_name("type").is_some(),
+        is_destructor,
+        is_constructor_out_of_line,
+        pure_virtual: is_pure_virtual_member(node, source),
+    })
 }
 
 fn find_function_declarator(node: Node<'_>) -> Option<Node<'_>> {
@@ -472,11 +471,7 @@ fn split_function_name(raw: &str) -> (Option<String>, Option<String>, String) {
             name.trim_start_matches('~').to_string(),
         )
     } else {
-        (
-            None,
-            None,
-            cleaned.trim_start_matches('~').to_string(),
-        )
+        (None, None, cleaned.trim_start_matches('~').to_string())
     }
 }
 
@@ -486,7 +481,9 @@ fn parameter_names(list: Node<'_>, source: &str) -> Vec<String> {
     for child in list.named_children(&mut cursor) {
         if !matches!(
             child.kind(),
-            "parameter_declaration" | "optional_parameter_declaration" | "variadic_parameter_declaration"
+            "parameter_declaration"
+                | "optional_parameter_declaration"
+                | "variadic_parameter_declaration"
         ) {
             continue;
         }
@@ -576,7 +573,11 @@ fn base_names(clause: Node<'_>, source: &str) -> Vec<String> {
             continue;
         }
         let name = simple_type_name(child, source);
-        if !name.is_empty() && name != "public" && name != "private" && name != "protected" && name != "virtual"
+        if !name.is_empty()
+            && name != "public"
+            && name != "private"
+            && name != "protected"
+            && name != "virtual"
         {
             names.push(name);
         }
@@ -623,7 +624,10 @@ fn finalize_abstract(pending: &Pending, facts: &mut LanguageFacts) {
             .collect();
         let mut updates = Vec::new();
         for ty in &facts.types {
-            if !matches!(ty.kind, TypeKind::Class | TypeKind::Struct | TypeKind::AbstractClass) {
+            if !matches!(
+                ty.kind,
+                TypeKind::Class | TypeKind::Struct | TypeKind::AbstractClass
+            ) {
                 continue;
             }
             let meta = pending.class_meta.get(&ty.id);
@@ -714,7 +718,9 @@ fn lookup_type(facts: &LanguageFacts, file: &Path, name: &str) -> Option<TypeId>
     if candidates.is_empty() {
         return None;
     }
-    if let Some(same) = candidates.iter().find(|ty| ty.file == file && (ty.qualified_name == name || ty.name == simple))
+    if let Some(same) = candidates
+        .iter()
+        .find(|ty| ty.file == file && (ty.qualified_name == name || ty.name == simple))
     {
         return Some(same.id.clone());
     }

@@ -131,6 +131,36 @@ forbidden_dependencies:
 
 A package may declare at most N types.
 
+### `max_types_per_file`
+
+A source file may declare at most N top-level types. Nested types stay out of this count.
+
+`init` default: `8`. The rule starts commented out.
+
+### `max_lines_per_file`
+
+A discovered source file may have at most N lines.
+
+`init` default: `400`. The rule starts commented out.
+
+### `max_function_lines`
+
+A function or method may have at most N lines.
+
+`init` default: `80`. The rule starts commented out. The stub language skips this rule.
+
+### `max_nesting_depth`
+
+Control-flow nesting inside a function or method may be at most N. The count uses `if`, loops, `match`/`switch`, and `try` bodies. Module and `impl` wrappers are not counted.
+
+`init` default: `4`. The rule starts commented out. The stub language skips this rule.
+
+### `max_cyclomatic_complexity`
+
+A function or method may have at most N McCabe cyclomatic complexity. The count starts at 1 and adds one for each `if`, `else if`, loop, extra `match`/`switch` arm, `catch`, `&&`, `||`, and language ternary or `?` conditional.
+
+`init` default: `15`. The rule starts commented out. The stub language skips this rule.
+
 ## Unresolved dependencies
 
 If a frontend cannot resolve an import, include, or `use` to a project unit, it records an unresolved dependency with file and line. Direction, cycle, and encapsulation rules skip that target and report it as unresolved. External libraries stay external.

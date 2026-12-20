@@ -30,6 +30,11 @@ rules:
   # no_internal_imports: true
   # no_nested_types: true
   # max_package_fan_out: 12
+  # max_types_per_file: 8
+  # max_lines_per_file: 400
+  # max_function_lines: 80
+  # max_nesting_depth: 4
+  # max_cyclomatic_complexity: 15
   # package_dependency_direction:
   #   layers: []
 ```

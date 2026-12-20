@@ -299,6 +299,21 @@ fn fill_numeric_defaults(policy: &mut ResolvedPolicy) {
             "max_injected_dependencies" if rule.params.max.is_none() => {
                 rule.params.max = Some(8);
             }
+            "max_types_per_file" if rule.params.max.is_none() => {
+                rule.params.max = Some(8);
+            }
+            "max_lines_per_file" if rule.params.max.is_none() => {
+                rule.params.max = Some(400);
+            }
+            "max_function_lines" if rule.params.max.is_none() => {
+                rule.params.max = Some(80);
+            }
+            "max_nesting_depth" if rule.params.max.is_none() => {
+                rule.params.max = Some(4);
+            }
+            "max_cyclomatic_complexity" if rule.params.max.is_none() => {
+                rule.params.max = Some(15);
+            }
             _ => {}
         }
     }

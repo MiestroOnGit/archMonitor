@@ -1,6 +1,4 @@
-use archmonitor_plugin_api::{
-    ExtractContext, LanguageFrontend, LanguageId, SourceFile, TypeKind,
-};
+use archmonitor_plugin_api::{ExtractContext, LanguageFrontend, LanguageId, SourceFile, TypeKind};
 use lang_python::PythonFrontend;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -145,9 +143,10 @@ class SystemClock(Clock):
         .find(|t| t.name == "MemoryOrders")
         .unwrap();
     assert!(memory.is_concrete);
-    assert!(facts.implementations.iter().any(|imp| {
-        imp.implementor == memory.id && imp.contract == repo.id
-    }));
+    assert!(facts
+        .implementations
+        .iter()
+        .any(|imp| { imp.implementor == memory.id && imp.contract == repo.id }));
 }
 
 #[test]
@@ -238,7 +237,10 @@ class Factory:
         .unwrap();
     assert_eq!(service.collaborator_count, 3);
     assert_eq!(service.collaborators, vec!["repo", "clock", "logger"]);
-    assert!(!service.collaborators.iter().any(|c| c == "self" || c == "cls"));
+    assert!(!service
+        .collaborators
+        .iter()
+        .any(|c| c == "self" || c == "cls"));
 }
 
 #[test]
@@ -273,9 +275,15 @@ fn partial_parse_recovers_facts() {
         "src/shop/broken.py",
         "class Good:\n    def __init__(self, dep):\n        pass\n\nclass Broken(\n",
     )]);
-    assert!(facts.diagnostics.iter().any(|d| d.file == Path::new("src/shop/broken.py")));
+    assert!(facts
+        .diagnostics
+        .iter()
+        .any(|d| d.file == Path::new("src/shop/broken.py")));
     assert!(facts.types.iter().any(|t| t.name == "Good"));
-    assert!(facts.injections.iter().any(|inj| inj.collaborators == vec!["dep"]));
+    assert!(facts
+        .injections
+        .iter()
+        .any(|inj| inj.collaborators == vec!["dep"]));
 }
 
 #[test]
@@ -283,8 +291,14 @@ fn pass_fixture_extracts_architecture_facts() {
     let (cx, files) = load_fixture("pass");
     let facts = PythonFrontend.extract(&cx, &files).unwrap();
     assert!(facts.packages.iter().any(|p| p.name == "src/shop"));
-    assert!(facts.types.iter().any(|t| t.name == "OrderRepository" && t.is_contract));
-    assert!(facts.types.iter().any(|t| t.name == "MemoryOrders" && t.is_concrete));
+    assert!(facts
+        .types
+        .iter()
+        .any(|t| t.name == "OrderRepository" && t.is_contract));
+    assert!(facts
+        .types
+        .iter()
+        .any(|t| t.name == "MemoryOrders" && t.is_concrete));
     assert!(!facts.implementations.is_empty());
     assert!(facts.edges.iter().any(|e| {
         e.to_file
@@ -292,7 +306,25 @@ fn pass_fixture_extracts_architecture_facts() {
             .map(|p| p.ends_with("ports.py"))
             .unwrap_or(false)
     }));
-    assert!(facts.injections.iter().any(|inj| inj.collaborator_count == 2));
+    assert!(facts
+        .injections
+        .iter()
+        .any(|inj| inj.collaborator_count == 2));
+}
+
+#[test]
+fn extracts_function_metrics() {
+    let facts = extract(vec![source(
+        "src/app.py",
+        "def work(n):\n    if n > 0 and n < 3:\n        return n\n    return 0\n",
+    )]);
+    let function = facts
+        .functions
+        .iter()
+        .find(|item| item.name == "work")
+        .expect("work");
+    assert!(function.cyclomatic_complexity >= 3);
+    assert!(function.nesting_depth >= 1);
 }
 
 #[test]
@@ -300,6 +332,12 @@ fn fail_fixture_records_nested_injection_and_unresolved() {
     let (cx, files) = load_fixture("fail");
     let facts = PythonFrontend.extract(&cx, &files).unwrap();
     assert!(facts.types.iter().any(|t| t.is_nested));
-    assert!(facts.injections.iter().any(|inj| inj.collaborator_count >= 9));
-    assert!(facts.unresolved.iter().any(|u| u.target.contains("missing")));
+    assert!(facts
+        .injections
+        .iter()
+        .any(|inj| inj.collaborator_count >= 9));
+    assert!(facts
+        .unresolved
+        .iter()
+        .any(|u| u.target.contains("missing")));
 }

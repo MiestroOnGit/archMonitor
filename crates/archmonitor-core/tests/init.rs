@@ -90,6 +90,11 @@ fn init_writes_commented_config_with_warn_defaults() {
         "no_production_depends_on_test",
         "forbidden_dependencies",
         "max_types_per_package",
+        "max_types_per_file",
+        "max_lines_per_file",
+        "max_function_lines",
+        "max_nesting_depth",
+        "max_cyclomatic_complexity",
     ] {
         assert!(yaml.contains(rule), "missing rule {rule} in\n{yaml}");
     }
@@ -102,6 +107,11 @@ fn init_writes_commented_config_with_warn_defaults() {
     assert!(yaml.contains("  # no_production_depends_on_test: true"));
     assert!(yaml.contains("  # forbidden_dependencies:"));
     assert!(yaml.contains("  # max_types_per_package: 20"));
+    assert!(yaml.contains("  # max_types_per_file: 8"));
+    assert!(yaml.contains("  # max_lines_per_file: 400"));
+    assert!(yaml.contains("  # max_function_lines: 80"));
+    assert!(yaml.contains("  # max_nesting_depth: 4"));
+    assert!(yaml.contains("  # max_cyclomatic_complexity: 15"));
     assert!(yaml.contains("  # package_dependency_direction:"));
     assert!(yaml.contains("  #   layers: []"));
     assert!(!yaml.contains("\n  no_nested_types:"));

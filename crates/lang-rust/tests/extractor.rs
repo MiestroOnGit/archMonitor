@@ -95,9 +95,7 @@ fn write_crate(root: &Path, name: &str, files: &[(&str, &str)]) {
     write_file(
         root,
         "Cargo.toml",
-        &format!(
-            "[package]\nname = \"{name}\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
-        ),
+        &format!("[package]\nname = \"{name}\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"),
     );
     for (relative, contents) in files {
         write_file(root, relative, contents);
@@ -167,7 +165,10 @@ use crate::api::handlers::Handler;
     let facts = extract_root(&root);
     let packages: Vec<_> = facts.packages.iter().map(|pkg| pkg.name.as_str()).collect();
     assert!(packages.contains(&"demo"), "packages: {packages:?}");
-    assert!(packages.contains(&"demo::english"), "packages: {packages:?}");
+    assert!(
+        packages.contains(&"demo::english"),
+        "packages: {packages:?}"
+    );
     assert!(packages.contains(&"demo::api"), "packages: {packages:?}");
     assert!(
         packages.contains(&"demo::api::handlers"),
@@ -278,9 +279,10 @@ impl Greeter for French {
     assert!(english.is_concrete);
 
     assert_eq!(facts.implementations.len(), 2);
-    assert!(facts.implementations.iter().any(|item| {
-        item.contract == greeter.id && item.implementor == english.id
-    }));
+    assert!(facts
+        .implementations
+        .iter()
+        .any(|item| { item.contract == greeter.id && item.implementor == english.id }));
 }
 
 #[test]
@@ -398,10 +400,7 @@ mod inner {
         .expect("Packaged");
     assert!(!packaged.is_nested);
     assert!(
-        facts
-            .packages
-            .iter()
-            .any(|pkg| pkg.name == "demo::inner"),
+        facts.packages.iter().any(|pkg| pkg.name == "demo::inner"),
         "nested modules are packages"
     );
 }
@@ -440,9 +439,15 @@ fn pass_fixture_extracts_workspace_crates() {
     let root = fixture_root("pass");
     let facts = extract_root(&root);
     assert!(facts.packages.iter().any(|pkg| pkg.name == "greeter"));
-    assert!(facts.packages.iter().any(|pkg| pkg.name == "greeter::english"));
+    assert!(facts
+        .packages
+        .iter()
+        .any(|pkg| pkg.name == "greeter::english"));
     assert!(facts.packages.iter().any(|pkg| pkg.name == "app"));
-    assert!(facts.types.iter().any(|ty| ty.name == "Greeter" && ty.is_contract));
+    assert!(facts
+        .types
+        .iter()
+        .any(|ty| ty.name == "Greeter" && ty.is_contract));
     assert!(facts.implementations.iter().any(|item| {
         facts
             .types
@@ -452,7 +457,10 @@ fn pass_fixture_extracts_workspace_crates() {
     assert!(facts.edges.iter().any(|edge| {
         edge.from_package.as_str() == "rust:app" && edge.to_package.as_str() == "rust:greeter"
     }));
-    assert!(facts.injections.iter().any(|item| item.collaborator_count == 1));
+    assert!(facts
+        .injections
+        .iter()
+        .any(|item| item.collaborator_count == 1));
 }
 
 #[test]
@@ -472,7 +480,10 @@ fn fail_fixture_extracts_rule_inputs() {
             .all(|item| item.contract != orphan.id),
         "Orphan should have no implementations"
     );
-    assert!(facts.injections.iter().any(|item| item.collaborator_count == 9));
+    assert!(facts
+        .injections
+        .iter()
+        .any(|item| item.collaborator_count == 9));
     assert!(facts.edges.iter().any(|edge| {
         edge.from_package.as_str() == "rust:failing::cycle_a"
             && edge.to_package.as_str() == "rust:failing::cycle_b"
@@ -481,4 +492,25 @@ fn fail_fixture_extracts_rule_inputs() {
         edge.from_package.as_str() == "rust:failing::cycle_b"
             && edge.to_package.as_str() == "rust:failing::cycle_a"
     }));
+}
+
+#[test]
+fn extracts_function_metrics() {
+    let project = TempProject::new();
+    write_crate(
+        &project.root,
+        "metrics",
+        &[(
+            "src/lib.rs",
+            "pub fn work(n: i32) -> i32 { if n > 0 && n < 3 { n } else { 0 } }\n",
+        )],
+    );
+    let facts = extract_root(&project.root);
+    let function = facts
+        .functions
+        .iter()
+        .find(|item| item.name == "work")
+        .expect("work");
+    assert!(function.cyclomatic_complexity >= 3);
+    assert!(function.nesting_depth >= 1);
 }

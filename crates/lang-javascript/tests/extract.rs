@@ -131,7 +131,10 @@ fn resolves_jsconfig_aliases_and_keeps_missing_relative_unresolved() {
         ),
         ("src/lib/util.js", "export function helper() {}\n"),
     ]);
-    assert!(facts.edges.iter().any(|edge| edge.raw_target == "$lib/util"));
+    assert!(facts
+        .edges
+        .iter()
+        .any(|edge| edge.raw_target == "$lib/util"));
     assert!(facts
         .unresolved
         .iter()
@@ -194,7 +197,10 @@ function host() {
 fn parses_jsx_and_recovers_from_broken_files() {
     let project = TempProject::new();
     let facts = project.extract(&[
-        ("src/view.jsx", "export class View { render() { return <div />; } }\n"),
+        (
+            "src/view.jsx",
+            "export class View { render() { return <div />; } }\n",
+        ),
         ("src/broken.js", "export class Broken { constructor(a { }\n"),
     ]);
     assert!(facts.types.iter().any(|ty| ty.name == "View"));
@@ -242,4 +248,20 @@ fn collect_js(root: &Path, dir: &Path, files: &mut Vec<SourceFile>) {
             });
         }
     }
+}
+
+#[test]
+fn extracts_function_metrics() {
+    let project = TempProject::new();
+    let facts = project.extract(&[(
+        "src/app.js",
+        "function work(n) { if (n > 0 && n < 3) { return n; } return 0; }\n",
+    )]);
+    let function = facts
+        .functions
+        .iter()
+        .find(|item| item.name == "work")
+        .expect("work");
+    assert!(function.cyclomatic_complexity >= 3);
+    assert!(function.nesting_depth >= 1);
 }

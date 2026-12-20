@@ -1,3 +1,4 @@
+use crate::functions::{extract_functions, FunctionSyntax};
 use crate::ts::{collect_error_diagnostics, language_from_fn, parse_source};
 use archmonitor_plugin_api::{
     ExtractContext, FrontendError, LanguageFacts, LanguageId, SourceFile,
@@ -24,6 +25,10 @@ pub trait FrontendHooks {
         files: &[SourceFile],
         facts: &mut LanguageFacts,
     ) -> Result<(), FrontendError>;
+
+    fn function_syntax(&self) -> Option<&'static FunctionSyntax> {
+        None
+    }
 }
 
 pub fn run_frontend_pipeline<H: FrontendHooks>(
@@ -40,13 +45,20 @@ pub fn run_frontend_pipeline<H: FrontendHooks>(
                     .diagnostics
                     .extend(collect_error_diagnostics(file, &tree));
                 hooks.collect_file(cx, file, &tree, &mut facts)?;
+                if let Some(syntax) = hooks.function_syntax() {
+                    facts
+                        .functions
+                        .extend(extract_functions(file, &tree, syntax));
+                }
             }
             Err(err) => {
-                facts.diagnostics.push(archmonitor_plugin_api::ParseDiagnostic {
-                    file: file.relative_path.clone(),
-                    line: None,
-                    message: err.to_string(),
-                });
+                facts
+                    .diagnostics
+                    .push(archmonitor_plugin_api::ParseDiagnostic {
+                        file: file.relative_path.clone(),
+                        line: None,
+                        message: err.to_string(),
+                    });
             }
         }
     }

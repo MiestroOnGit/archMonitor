@@ -1,6 +1,4 @@
-use archmonitor_plugin_api::{
-    ExtractContext, LanguageFrontend, LanguageId, SourceFile, TypeKind,
-};
+use archmonitor_plugin_api::{ExtractContext, LanguageFrontend, LanguageId, SourceFile, TypeKind};
 use lang_typescript::TypeScriptFrontend;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -81,7 +79,11 @@ fn packages_are_directories() {
     assert!(names.contains(&"src/api"));
     assert!(names.contains(&"src/lib"));
     assert!(names.contains(&"src"));
-    let api = facts.packages.iter().find(|pkg| pkg.name == "src/api").unwrap();
+    let api = facts
+        .packages
+        .iter()
+        .find(|pkg| pkg.name == "src/api")
+        .unwrap();
     assert_eq!(api.parent.as_ref().unwrap().as_str(), "typescript:src");
 }
 
@@ -99,11 +101,20 @@ fn resolves_relative_extensionless_and_index_imports() {
     let targets: Vec<_> = facts
         .edges
         .iter()
-        .map(|edge| edge.to_file.as_ref().unwrap().to_string_lossy().replace('\\', "/"))
+        .map(|edge| {
+            edge.to_file
+                .as_ref()
+                .unwrap()
+                .to_string_lossy()
+                .replace('\\', "/")
+        })
         .collect();
     assert!(targets.iter().any(|path| path == "src/api/watchlist.ts"));
     assert!(targets.iter().any(|path| path == "src/api/index.ts"));
-    assert!(facts.unresolved.iter().all(|item| item.external || item.target != "./missing"));
+    assert!(facts
+        .unresolved
+        .iter()
+        .all(|item| item.external || item.target != "./missing"));
 }
 
 #[test]
@@ -140,7 +151,10 @@ fn resolves_tsconfig_path_aliases() {
         .unresolved
         .iter()
         .any(|item| item.target == "./does-not-exist" && !item.external));
-    assert!(!facts.edges.iter().any(|edge| edge.raw_target == "./does-not-exist"));
+    assert!(!facts
+        .edges
+        .iter()
+        .any(|edge| edge.raw_target == "./does-not-exist"));
 }
 
 #[test]
@@ -207,9 +221,10 @@ fn extracts_interfaces_abstract_classes_and_implements() {
         .find(|ty| ty.name == "MemoryStore")
         .expect("class");
     assert!(memory.is_concrete);
-    assert!(facts.implementations.iter().any(|item| {
-        item.implementor == memory.id && item.contract == store.id
-    }));
+    assert!(facts
+        .implementations
+        .iter()
+        .any(|item| { item.implementor == memory.id && item.contract == store.id }));
 }
 
 #[test]
@@ -246,7 +261,11 @@ function host() {
 }
 "#,
     )]);
-    let local = facts.types.iter().find(|ty| ty.name == "Local").expect("class nested");
+    let local = facts
+        .types
+        .iter()
+        .find(|ty| ty.name == "Local")
+        .expect("class nested");
     assert!(local.is_nested);
     let namespaced = facts
         .types
@@ -271,7 +290,10 @@ fn parses_tsx_and_recovers_from_broken_files() {
             "src/view.tsx",
             "export class View { render() { return <div />; } }\n",
         ),
-        ("src/broken.ts", "export class Broken { constructor(a: A { }\n"),
+        (
+            "src/broken.ts",
+            "export class Broken { constructor(a: A { }\n",
+        ),
     ]);
     assert!(facts.types.iter().any(|ty| ty.name == "View"));
     assert!(!facts.diagnostics.is_empty());
@@ -320,4 +342,20 @@ fn collect_ts(root: &Path, dir: &Path, files: &mut Vec<SourceFile>) {
             });
         }
     }
+}
+
+#[test]
+fn extracts_function_metrics() {
+    let project = TempProject::new();
+    let facts = project.extract(&[(
+        "src/app.ts",
+        "function work(n: number) { if (n > 0 && n < 3) { return n; } return 0; }\n",
+    )]);
+    let function = facts
+        .functions
+        .iter()
+        .find(|item| item.name == "work")
+        .expect("work");
+    assert!(function.cyclomatic_complexity >= 3);
+    assert!(function.nesting_depth >= 1);
 }

@@ -13,12 +13,14 @@
 //! - Protocol structural subtyping without an explicit base is not recorded.
 //! - `importlib` and other runtime imports stay unresolved.
 
+mod functions;
+
 use archmonitor_plugin_api::{
     slash_path, EdgeFact, ExtractContext, FrontendError, ImplementationFact, InjectionFact,
     InjectionSite, LanguageFacts, LanguageFrontend, LanguageId, PackageFact, PackageId, SourceFile,
     TypeFact, TypeId, TypeKind, UnresolvedDependency,
 };
-use extract_common::{node_text, run_frontend_pipeline, walk_named, FrontendHooks};
+use extract_common::{node_text, run_frontend_pipeline, walk_named, FrontendHooks, FunctionSyntax};
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -125,6 +127,10 @@ impl FrontendHooks for PythonHooks {
         finalize_contracts(&pending, facts);
         resolve_implementations(&pending, facts);
         Ok(())
+    }
+
+    fn function_syntax(&self) -> Option<&'static FunctionSyntax> {
+        Some(&functions::FUNCTION_SYNTAX)
     }
 }
 
@@ -324,10 +330,7 @@ impl FileCollector<'_> {
             });
         }
 
-        self.type_stack.push(TypeFrame {
-            id,
-            qualified_name,
-        });
+        self.type_stack.push(TypeFrame { id, qualified_name });
         if let Some(body) = node.child_by_field_name("body") {
             self.walk_class_body(body);
         }
@@ -437,7 +440,8 @@ fn parameter_name(node: Node<'_>, source: &str) -> Option<String> {
                 if child.kind() == "identifier" {
                     return Some(node_text(child, source).to_string());
                 }
-                if child.kind() == "list_splat_pattern" || child.kind() == "dictionary_splat_pattern"
+                if child.kind() == "list_splat_pattern"
+                    || child.kind() == "dictionary_splat_pattern"
                 {
                     return splat_name(child, source);
                 }
@@ -505,10 +509,7 @@ fn base_text(node: Node<'_>, source: &str) -> String {
 }
 
 fn is_abcmeta_name(name: &str) -> bool {
-    matches!(
-        name,
-        "ABCMeta" | "abc.ABCMeta" | "typing.ABCMeta"
-    ) || name.ends_with(".ABCMeta")
+    matches!(name, "ABCMeta" | "abc.ABCMeta" | "typing.ABCMeta") || name.ends_with(".ABCMeta")
 }
 
 fn is_contract_base(base: &str, aliases: &HashMap<String, String>) -> bool {
@@ -702,11 +703,7 @@ fn resolve_imports(
 
 fn import_target_label(import: &PendingImport) -> String {
     if import.relative_level > 0 {
-        format!(
-            "{}{}",
-            ".".repeat(import.relative_level),
-            import.module
-        )
+        format!("{}{}", ".".repeat(import.relative_level), import.module)
     } else {
         import.module.clone()
     }
@@ -848,7 +845,9 @@ impl ModuleIndex {
             if let Some(path) = paths.iter().find(|path| path.starts_with(from_dir)) {
                 return self.by_path.get(path).cloned();
             }
-            return paths.first().and_then(|path| self.by_path.get(path).cloned());
+            return paths
+                .first()
+                .and_then(|path| self.by_path.get(path).cloned());
         }
         let rel = PathBuf::from(module.replace('.', "/"));
         for root in &self.roots {
@@ -878,7 +877,8 @@ impl ModuleIndex {
             .or_else(|| self.by_path.get(&init_py))
             .or_else(|| {
                 self.by_path.iter().find_map(|(key, file)| {
-                    if slash_path(key) == slash_path(&module_py) || slash_path(key) == slash_path(&init_py)
+                    if slash_path(key) == slash_path(&module_py)
+                        || slash_path(key) == slash_path(&init_py)
                     {
                         Some(file)
                     } else {
@@ -1042,7 +1042,9 @@ fn lookup_type(
     let mut candidates: Vec<&TypeFact> = facts
         .types
         .iter()
-        .filter(|ty| ty.name == simple || ty.qualified_name == resolved || ty.qualified_name == base)
+        .filter(|ty| {
+            ty.name == simple || ty.qualified_name == resolved || ty.qualified_name == base
+        })
         .collect();
     if candidates.is_empty() {
         return None;
@@ -1058,7 +1060,9 @@ fn lookup_type(
                     .to_file
                     .as_ref()
                     .map(|path| {
-                        candidates.iter().any(|ty| ty.file == *path && ty.name == simple)
+                        candidates
+                            .iter()
+                            .any(|ty| ty.file == *path && ty.name == simple)
                     })
                     .unwrap_or(false))
     }) {

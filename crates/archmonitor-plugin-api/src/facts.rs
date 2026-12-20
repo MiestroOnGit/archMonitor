@@ -13,6 +13,9 @@ pub struct LanguageFacts {
     pub injections: Vec<InjectionFact>,
     pub unresolved: Vec<UnresolvedDependency>,
     pub diagnostics: Vec<ParseDiagnostic>,
+    /// Function and method metrics. Older plugins may omit this field.
+    #[serde(default)]
+    pub functions: Vec<FunctionFact>,
 }
 
 impl LanguageFacts {
@@ -129,4 +132,15 @@ pub struct ParseDiagnostic {
     pub file: PathBuf,
     pub line: Option<u32>,
     pub message: String,
+}
+
+/// Function or method with language-neutral size and complexity metrics.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FunctionFact {
+    pub name: String,
+    pub file: PathBuf,
+    pub line: u32,
+    pub line_count: u32,
+    pub nesting_depth: u32,
+    pub cyclomatic_complexity: u32,
 }
