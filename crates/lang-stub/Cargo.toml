@@ -5,5 +5,8 @@ edition.workspace = true
 license.workspace = true
 description = "Executable stub language frontend used by the plugin guide"
 
+[lints]
+workspace = true
+
 [dependencies]
 archmonitor-plugin-api = { workspace = true }

@@ -5,6 +5,9 @@ edition.workspace = true
 license.workspace = true
 description = "Discovery, config, graph, policy, rules, and reports for archMonitor"
 
+[lints]
+workspace = true
+
 [dependencies]
 archmonitor-plugin-api = { workspace = true }
 anyhow = { workspace = true }

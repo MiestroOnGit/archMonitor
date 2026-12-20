@@ -45,11 +45,13 @@ Keep the xtask as a launcher. Architecture analysis stays in `archmonitor check`
 From the archMonitor repository:
 
 ```bash
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo archmonitor
 cargo xtask
 archmonitor check --config archmonitor.yaml
 ```
 
-This repository ships `cargo-archmonitor` from the CLI crate, and `.cargo/config.toml` maps `cargo xtask` to the thin `xtask` launcher. After `cargo build`, put the target directory on `PATH` or run `cargo xtask`. Those runs use the built-in Rust frontend against this workspace.
+This repository ships `cargo-archmonitor` from the CLI crate, and `.cargo/config.toml` maps `cargo xtask` to the `xtask` launcher. `cargo xtask` runs rustfmt, Clippy, then `archmonitor check --config archmonitor.yaml`. After `cargo build`, put the target directory on `PATH` or run `cargo xtask`. Those runs use the built-in Rust frontend against this workspace.
 
 `archmonitor init` does not write a Cargo alias. After init, run `cargo archmonitor` or `archmonitor check`.
