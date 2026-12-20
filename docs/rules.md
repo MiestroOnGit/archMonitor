@@ -15,6 +15,7 @@ Each interface or abstract contract must have at least N concrete implementation
 Counted contracts:
 
 - Java interfaces and abstract classes
+- C# interfaces and abstract classes
 - TypeScript interfaces and abstract classes
 - Python `ABC` / `Protocol`
 - C++ abstract classes
@@ -43,6 +44,7 @@ Constructor or initializer injection sites may take at most N collaborators.
 Counted sites:
 
 - Java constructors and `@Inject` / `@Autowired` fields
+- C# constructors, primary constructors, and `[Inject]` fields and properties
 - TypeScript and JavaScript constructor parameters
 - Python `__init__` parameters
 - C++ constructors
@@ -97,6 +99,7 @@ Types may not be declared inside another type or function. Nested modules in Rus
 What counts as nested:
 
 - Java: member, inner, local, and anonymous classes; nested interfaces and enums
+- C#: nested classes, interfaces, structs, records, and enums
 - TypeScript/JavaScript: classes or interfaces declared inside another class, namespace, or function
 - Python: classes declared inside another class or function
 - C: nested structs and unions
@@ -110,7 +113,7 @@ no_nested_types:
   exclude: ["**/*Test.java", "**/*Builder*"]
 ```
 
-`allow_static_nested` can permit Java and C++ static nested types used as namespaced helpers. `init` leaves this rule off.
+`allow_static_nested` can permit Java, C#, and C++ static nested types used as namespaced helpers. Nested C# types count as static nested unless they appear inside a function. `init` leaves this rule off.
 
 ### `no_production_depends_on_test`
 

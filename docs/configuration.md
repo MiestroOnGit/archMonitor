@@ -18,7 +18,7 @@ Rules are data. Built-in checks do not require rule code.
 version: 1
 roots: [src]
 severity: warn
-exclude: ["**/node_modules/**", "**/target/**", "**/build/**", "**/dist/**"]
+exclude: ["**/node_modules/**", "**/target/**", "**/build/**", "**/dist/**", "**/bin/**", "**/obj/**"]
 exclude_from: archmonitor.exclude
 rules:
   min_interface_implementations:
@@ -134,6 +134,7 @@ Defaults:
 - TypeScript/JavaScript public entries: `index.ts`, `index.js`, `index.tsx`
 - Python public entries: `__init__.py`
 - Java public entries: types in the package root
+- C# public entries: types in the package root
 - C/C++ public entries: headers in `include/` or the package root
 - Rust public entries: `lib.rs`, `mod.rs`, and `main.rs`
 - Internal directory/file names: `internal`, `impl`
