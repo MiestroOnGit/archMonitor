@@ -108,10 +108,7 @@ fn glob_matches_path(globs: &GlobSet, slash: &str) -> bool {
             return true;
         }
     }
-    if globs.is_match(format!("{slash}/__archmonitor__")) {
-        return true;
-    }
-    false
+    globs.is_match(format!("{slash}/__archmonitor__"))
 }
 
 pub(crate) fn finding(

@@ -132,11 +132,10 @@ impl FileIndex {
 
     fn lookup_relative(&self, path: &Path) -> Option<PathBuf> {
         let key = slash_path(path);
-        self.by_relative.get(&key).cloned().or_else(|| {
-            self.by_relative
-                .get(key.trim_start_matches("./"))
-                .cloned()
-        })
+        self.by_relative
+            .get(&key)
+            .cloned()
+            .or_else(|| self.by_relative.get(key.trim_start_matches("./")).cloned())
     }
 
     fn suffix_match(&self, include: &str) -> Option<PathBuf> {
@@ -272,10 +271,9 @@ fn include_dirs_from_args(args: &[String], directory: &Path) -> Vec<PathBuf> {
             Some(rest.to_string())
         } else if let Some(rest) = arg.strip_prefix("-iquote") {
             Some(rest.to_string())
-        } else if let Some(rest) = arg.strip_prefix("--include-directory=") {
-            Some(rest.to_string())
         } else {
-            None
+            arg.strip_prefix("--include-directory=")
+                .map(|rest| rest.to_string())
         };
         if let Some(raw) = raw {
             if !raw.is_empty() {

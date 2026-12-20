@@ -151,7 +151,7 @@ pub struct Handler;
         ],
     );
     write_file(
-        &root,
+        root,
         "src/lib.rs",
         r#"
 mod api;
@@ -162,7 +162,7 @@ use crate::api::handlers::Handler;
 "#,
     );
 
-    let facts = extract_root(&root);
+    let facts = extract_root(root);
     let packages: Vec<_> = facts.packages.iter().map(|pkg| pkg.name.as_str()).collect();
     assert!(packages.contains(&"demo"), "packages: {packages:?}");
     assert!(
@@ -260,7 +260,7 @@ impl Greeter for French {
         )],
     );
 
-    let facts = extract_root(&root);
+    let facts = extract_root(root);
     let greeter = facts
         .types
         .iter()
@@ -319,7 +319,7 @@ impl Service {
         )],
     );
 
-    let facts = extract_root(&root);
+    let facts = extract_root(root);
     let service = facts
         .types
         .iter()
@@ -368,7 +368,7 @@ mod inner {
         )],
     );
 
-    let facts = extract_root(&root);
+    let facts = extract_root(root);
     let local = facts
         .types
         .iter()
@@ -423,7 +423,7 @@ fn broken( {
         )],
     );
 
-    let facts = extract_root(&root);
+    let facts = extract_root(root);
     assert!(
         facts.types.iter().any(|ty| ty.name == "Good"),
         "recovered types: {:?}",

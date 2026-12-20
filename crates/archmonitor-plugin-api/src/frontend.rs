@@ -7,7 +7,11 @@ use thiserror::Error;
 pub trait LanguageFrontend: Send + Sync {
     fn id(&self) -> LanguageId;
     fn file_extensions(&self) -> &[&str];
-    fn extract(&self, cx: &ExtractContext, files: &[SourceFile]) -> Result<LanguageFacts, FrontendError>;
+    fn extract(
+        &self,
+        cx: &ExtractContext,
+        files: &[SourceFile],
+    ) -> Result<LanguageFacts, FrontendError>;
 }
 
 #[derive(Debug, Error)]

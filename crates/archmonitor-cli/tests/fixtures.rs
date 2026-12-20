@@ -69,7 +69,10 @@ fn language_fail_fixtures_report_violations() {
 #[test]
 fn polyglot_fixture_applies_language_width_overrides() {
     let (code, output) = check("fixtures/polyglot");
-    assert_eq!(code, 1, "polyglot fixture should fail Java width:\n{output}");
+    assert_eq!(
+        code, 1,
+        "polyglot fixture should fail Java width:\n{output}"
+    );
     assert!(
         output.contains("max_package_width") && output.contains("com.example.wide"),
         "expected Java width violation:\n{output}"

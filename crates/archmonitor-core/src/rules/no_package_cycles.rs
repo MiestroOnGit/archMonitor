@@ -112,70 +112,69 @@ fn is_ancestor(graph: &ArchGraph, ancestor: &PackageId, node: &PackageId) -> boo
     false
 }
 
+struct TarjanState {
+    index: usize,
+    stack: Vec<PackageId>,
+    on_stack: HashSet<PackageId>,
+    indices: HashMap<PackageId, usize>,
+    lowlink: HashMap<PackageId, usize>,
+    cycles: Vec<Vec<PackageId>>,
+}
+
 fn strongly_connected_cycles(
     adjacency: &BTreeMap<PackageId, BTreeSet<PackageId>>,
 ) -> Vec<Vec<PackageId>> {
-    let mut index = 0;
-    let mut stack = Vec::new();
-    let mut on_stack = HashSet::new();
-    let mut indices = HashMap::new();
-    let mut lowlink = HashMap::new();
-    let mut cycles = Vec::new();
+    let mut state = TarjanState {
+        index: 0,
+        stack: Vec::new(),
+        on_stack: HashSet::new(),
+        indices: HashMap::new(),
+        lowlink: HashMap::new(),
+        cycles: Vec::new(),
+    };
 
     for node in adjacency.keys() {
-        if !indices.contains_key(node) {
-            tarjan(
-                node,
-                adjacency,
-                &mut index,
-                &mut stack,
-                &mut on_stack,
-                &mut indices,
-                &mut lowlink,
-                &mut cycles,
-            );
+        if !state.indices.contains_key(node) {
+            tarjan(node, adjacency, &mut state);
         }
     }
-    cycles
+    state.cycles
 }
 
 fn tarjan(
     node: &PackageId,
     adjacency: &BTreeMap<PackageId, BTreeSet<PackageId>>,
-    index: &mut usize,
-    stack: &mut Vec<PackageId>,
-    on_stack: &mut HashSet<PackageId>,
-    indices: &mut HashMap<PackageId, usize>,
-    lowlink: &mut HashMap<PackageId, usize>,
-    cycles: &mut Vec<Vec<PackageId>>,
+    state: &mut TarjanState,
 ) {
-    indices.insert(node.clone(), *index);
-    lowlink.insert(node.clone(), *index);
-    *index += 1;
-    stack.push(node.clone());
-    on_stack.insert(node.clone());
+    state.indices.insert(node.clone(), state.index);
+    state.lowlink.insert(node.clone(), state.index);
+    state.index += 1;
+    state.stack.push(node.clone());
+    state.on_stack.insert(node.clone());
 
     if let Some(neighbors) = adjacency.get(node) {
         for neighbor in neighbors {
-            if !indices.contains_key(neighbor) {
-                tarjan(
-                    neighbor, adjacency, index, stack, on_stack, indices, lowlink, cycles,
-                );
-                let neighbor_low = *lowlink.get(neighbor).unwrap_or(&0);
-                let node_low = *lowlink.get(node).unwrap_or(&0);
-                lowlink.insert(node.clone(), node_low.min(neighbor_low));
-            } else if on_stack.contains(neighbor) {
-                let neighbor_index = *indices.get(neighbor).unwrap_or(&0);
-                let node_low = *lowlink.get(node).unwrap_or(&0);
-                lowlink.insert(node.clone(), node_low.min(neighbor_index));
+            if !state.indices.contains_key(neighbor) {
+                tarjan(neighbor, adjacency, state);
+                let neighbor_low = *state.lowlink.get(neighbor).unwrap_or(&0);
+                let node_low = *state.lowlink.get(node).unwrap_or(&0);
+                state
+                    .lowlink
+                    .insert(node.clone(), node_low.min(neighbor_low));
+            } else if state.on_stack.contains(neighbor) {
+                let neighbor_index = *state.indices.get(neighbor).unwrap_or(&0);
+                let node_low = *state.lowlink.get(node).unwrap_or(&0);
+                state
+                    .lowlink
+                    .insert(node.clone(), node_low.min(neighbor_index));
             }
         }
     }
 
-    if lowlink.get(node) == indices.get(node) {
+    if state.lowlink.get(node) == state.indices.get(node) {
         let mut component = Vec::new();
-        while let Some(member) = stack.pop() {
-            on_stack.remove(&member);
+        while let Some(member) = state.stack.pop() {
+            state.on_stack.remove(&member);
             let done = member == *node;
             component.push(member);
             if done {
@@ -183,7 +182,7 @@ fn tarjan(
             }
         }
         if component.len() > 1 {
-            cycles.push(component);
+            state.cycles.push(component);
         }
     }
 }

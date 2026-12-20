@@ -932,8 +932,6 @@ fn module_name_for_file(relative: &Path, root: &Path) -> Option<String> {
         relative.to_path_buf()
     } else if relative.starts_with(root) {
         relative.strip_prefix(root).ok()?.to_path_buf()
-    } else if root.is_absolute() {
-        return None;
     } else {
         return None;
     };

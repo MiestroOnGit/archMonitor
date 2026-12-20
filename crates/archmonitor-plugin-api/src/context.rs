@@ -36,7 +36,9 @@ impl ExtractContext {
     }
 
     pub fn find_by_relative(&self, relative: &Path) -> Option<&SourceFile> {
-        self.files.iter().find(|file| file.relative_path == relative)
+        self.files
+            .iter()
+            .find(|file| file.relative_path == relative)
     }
 
     pub fn find_by_absolute(&self, path: &Path) -> Option<&SourceFile> {

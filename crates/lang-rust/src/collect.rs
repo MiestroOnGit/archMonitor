@@ -5,7 +5,7 @@ use crate::paths::{
 };
 use archmonitor_plugin_api::{slash_path, LanguageId, SourceFile, TypeFact, TypeId, TypeKind};
 use extract_common::{node_text, Node, Tree};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug)]
 pub struct PendingUse {
@@ -94,7 +94,7 @@ pub fn collect_file(
 fn walk_items(
     node: Node<'_>,
     source: &str,
-    file: &PathBuf,
+    file: &Path,
     scope: &Scope,
     collected: &mut Collected,
     aliases: &mut Vec<UseItem>,
@@ -109,7 +109,7 @@ fn walk_items(
                     aliases.push(item.clone());
                     collected.uses.push(PendingUse {
                         from_module: scope.module.clone(),
-                        from_file: file.clone(),
+                        from_file: file.to_path_buf(),
                         line: line_of(child),
                         item,
                     });
@@ -119,7 +119,7 @@ fn walk_items(
                 if let Some(name) = child.child_by_field_name("name") {
                     collected.externs.push(PendingExtern {
                         from_module: scope.module.clone(),
-                        from_file: file.clone(),
+                        from_file: file.to_path_buf(),
                         line: line_of(child),
                         name: node_text(name, source).to_string(),
                     });
@@ -189,7 +189,7 @@ fn walk_items(
 fn walk_nested(
     node: Node<'_>,
     source: &str,
-    file: &PathBuf,
+    file: &Path,
     scope: &Scope,
     collected: &mut Collected,
     aliases: &mut Vec<UseItem>,
@@ -251,7 +251,7 @@ fn walk_nested(
                 aliases.push(item.clone());
                 collected.uses.push(PendingUse {
                     from_module: scope.module.clone(),
-                    from_file: file.clone(),
+                    from_file: file.to_path_buf(),
                     line: line_of(node),
                     item,
                 });
@@ -268,7 +268,7 @@ fn walk_nested(
 fn handle_impl(
     node: Node<'_>,
     source: &str,
-    file: &PathBuf,
+    file: &Path,
     scope: &Scope,
     collected: &mut Collected,
     aliases: &mut Vec<UseItem>,
@@ -282,7 +282,7 @@ fn handle_impl(
         if !is_negative_impl(node) {
             collected.impls.push(PendingImpl {
                 from_module: scope.module.clone(),
-                from_file: file.clone(),
+                from_file: file.to_path_buf(),
                 line: line_of(node),
                 trait_path: type_path_segments(trait_node, source),
                 type_path: type_path.clone(),
@@ -293,16 +293,7 @@ fn handle_impl(
 
     let impl_type_name = type_path.last().cloned();
     if let Some(body) = node.child_by_field_name("body") {
-        collect_impl_injections(
-            body,
-            source,
-            file,
-            scope,
-            collected,
-            impl_type_name.as_deref(),
-            &type_path,
-            aliases,
-        );
+        collect_impl_injections(body, source, file, scope, collected, &type_path, aliases);
         let mut inner = scope.clone();
         inner.nested = true;
         if nested_scope {
@@ -321,14 +312,13 @@ fn handle_impl(
 fn collect_impl_injections(
     body: Node<'_>,
     source: &str,
-    file: &PathBuf,
+    file: &Path,
     scope: &Scope,
     collected: &mut Collected,
-    type_name: Option<&str>,
     type_path: &[String],
     aliases: &[UseItem],
 ) {
-    let Some(type_name) = type_name else {
+    let Some(type_name) = type_path.last().map(String::as_str) else {
         return;
     };
     for child in children(body) {
@@ -352,7 +342,7 @@ fn collect_impl_injections(
             type_path: type_path.to_vec(),
             aliases: aliases.to_vec(),
             collaborators,
-            file: file.clone(),
+            file: file.to_path_buf(),
             line: line_of(child),
         });
     }
@@ -384,7 +374,7 @@ fn constructor_collaborators(parameters: Node<'_>, source: &str) -> Vec<String> 
 fn record_type(
     node: Node<'_>,
     source: &str,
-    file: &PathBuf,
+    file: &Path,
     scope: &Scope,
     nested_scope: bool,
 ) -> Option<TypeFact> {
@@ -419,7 +409,7 @@ fn record_type(
         name,
         qualified_name,
         package_id: ModuleIndex::package_id(&scope.module),
-        file: file.clone(),
+        file: file.to_path_buf(),
         line,
         kind,
         parent_type: if nested {
@@ -438,4 +428,3 @@ fn record_type(
 fn is_negative_impl(node: Node<'_>) -> bool {
     children(node).iter().any(|child| child.kind() == "!")
 }
-
