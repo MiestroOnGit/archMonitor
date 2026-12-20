@@ -81,44 +81,21 @@ pub fn init_project(options: &InitOptions) -> Result<InitResult, InitError> {
 pub fn detect_languages(project_root: &Path) -> Vec<String> {
     let scan = scan_project(project_root);
     let mut languages = BTreeSet::new();
-
-    if scan.saw_java_source
-        || scan.build_files.contains("pom.xml")
-        || scan.build_files.contains("build.gradle")
-        || scan.build_files.contains("build.gradle.kts")
-    {
-        languages.insert("java".to_string());
-    }
-    if scan.saw_typescript_source || scan.saw_tsconfig {
-        languages.insert("typescript".to_string());
-    }
-    if scan.saw_javascript_source
-        || (scan.build_files.contains("package.json")
-            && !scan.saw_typescript_source
-            && !scan.saw_tsconfig)
-    {
-        languages.insert("javascript".to_string());
-    }
-    if scan.saw_python_source {
-        languages.insert("python".to_string());
-    }
-    if scan.saw_cpp_source {
-        languages.insert("cpp".to_string());
-    }
-    if scan.saw_c_source || (scan.saw_c_header && !scan.saw_cpp_source) {
-        languages.insert("c".to_string());
-    }
-    if scan.build_files.contains("CMakeLists.txt") && !scan.saw_c_source && !scan.saw_cpp_source {
-        languages.insert("cpp".to_string());
-    }
-    if scan.saw_rust_source || scan.build_files.contains("Cargo.toml") {
-        languages.insert("rust".to_string());
-    }
-    if scan.saw_stub_source {
-        languages.insert("stub".to_string());
-    }
-
+    insert_language(&mut languages, "java", scan.has_java());
+    insert_language(&mut languages, "typescript", scan.has_typescript());
+    insert_language(&mut languages, "javascript", scan.has_javascript());
+    insert_language(&mut languages, "python", scan.saw_python_source);
+    insert_language(&mut languages, "cpp", scan.has_cpp());
+    insert_language(&mut languages, "c", scan.has_c());
+    insert_language(&mut languages, "rust", scan.has_rust());
+    insert_language(&mut languages, "stub", scan.saw_stub_source);
     languages.into_iter().collect()
+}
+
+fn insert_language(languages: &mut BTreeSet<String>, name: &str, present: bool) {
+    if present {
+        languages.insert(name.to_string());
+    }
 }
 
 fn detect_build_files(project_root: &Path) -> Vec<String> {
@@ -138,6 +115,41 @@ struct ProjectScan {
     saw_rust_source: bool,
     saw_stub_source: bool,
     saw_tsconfig: bool,
+}
+
+impl ProjectScan {
+    fn has_java(&self) -> bool {
+        self.saw_java_source
+            || self.build_files.contains("pom.xml")
+            || self.build_files.contains("build.gradle")
+            || self.build_files.contains("build.gradle.kts")
+    }
+
+    fn has_typescript(&self) -> bool {
+        self.saw_typescript_source || self.saw_tsconfig
+    }
+
+    fn has_javascript(&self) -> bool {
+        self.saw_javascript_source
+            || (self.build_files.contains("package.json")
+                && !self.saw_typescript_source
+                && !self.saw_tsconfig)
+    }
+
+    fn has_c(&self) -> bool {
+        self.saw_c_source || (self.saw_c_header && !self.saw_cpp_source)
+    }
+
+    fn has_cpp(&self) -> bool {
+        self.saw_cpp_source
+            || (self.build_files.contains("CMakeLists.txt")
+                && !self.saw_c_source
+                && !self.saw_cpp_source)
+    }
+
+    fn has_rust(&self) -> bool {
+        self.saw_rust_source || self.build_files.contains("Cargo.toml")
+    }
 }
 
 fn scan_project(project_root: &Path) -> ProjectScan {

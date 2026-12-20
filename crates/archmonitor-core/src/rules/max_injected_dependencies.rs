@@ -77,26 +77,11 @@ fn evaluate_type(
         .filter(|site| site.site != InjectionSite::Field)
         .collect();
 
-    let mut worst: Option<(u32, &archmonitor_plugin_api::InjectionFact)> = None;
-    if callable_sites.is_empty() {
-        if field_count as u64 > max {
-            worst = sites
-                .iter()
-                .copied()
-                .find(|site| site.site == InjectionSite::Field)
-                .map(|site| (field_count, site));
-        }
+    let worst = if callable_sites.is_empty() {
+        field_budget_violation(sites, field_count, max)
     } else {
-        for site in callable_sites {
-            let total = site.collaborator_count + field_count;
-            if total as u64 > max {
-                match worst {
-                    Some((current, _)) if current >= total => {}
-                    _ => worst = Some((total, site)),
-                }
-            }
-        }
-    }
+        callable_budget_violation(&callable_sites, field_count, max)
+    };
 
     let (total, site) = worst?;
     let type_name = ty
@@ -117,4 +102,46 @@ fn evaluate_type(
         package,
         Some(type_name),
     ))
+}
+
+fn field_budget_violation<'a>(
+    sites: &[&'a archmonitor_plugin_api::InjectionFact],
+    field_count: u32,
+    max: u64,
+) -> Option<(u32, &'a archmonitor_plugin_api::InjectionFact)> {
+    if field_count as u64 <= max {
+        return None;
+    }
+    sites
+        .iter()
+        .copied()
+        .find(|site| site.site == InjectionSite::Field)
+        .map(|site| (field_count, site))
+}
+
+fn callable_budget_violation<'a>(
+    callable_sites: &[&'a archmonitor_plugin_api::InjectionFact],
+    field_count: u32,
+    max: u64,
+) -> Option<(u32, &'a archmonitor_plugin_api::InjectionFact)> {
+    let mut worst: Option<(u32, &archmonitor_plugin_api::InjectionFact)> = None;
+    for site in callable_sites {
+        let total = site.collaborator_count + field_count;
+        if total as u64 <= max {
+            continue;
+        }
+        worst = worse_injection(worst, total, site);
+    }
+    worst
+}
+
+fn worse_injection<'a>(
+    worst: Option<(u32, &'a archmonitor_plugin_api::InjectionFact)>,
+    total: u32,
+    site: &'a archmonitor_plugin_api::InjectionFact,
+) -> Option<(u32, &'a archmonitor_plugin_api::InjectionFact)> {
+    match worst {
+        Some((current, current_site)) if current >= total => Some((current, current_site)),
+        _ => Some((total, site)),
+    }
 }

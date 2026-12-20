@@ -1,0 +1,91 @@
+use super::rule::{EncapsulationConfig, RuleValue, Severity};
+use serde::{Deserialize, Deserializer, Serialize};
+use std::collections::BTreeMap;
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+pub struct OverrideConfig {
+    pub languages: Vec<String>,
+    pub paths: Vec<String>,
+    pub rules: BTreeMap<String, RuleValue>,
+    pub severity: Option<Severity>,
+    pub encapsulation: Option<EncapsulationConfig>,
+}
+
+/// Accept `severity` either beside `rules` or nested inside the `rules` map, matching
+/// the PLAN override example.
+impl<'de> Deserialize<'de> for OverrideConfig {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let helper = OverrideHelper::deserialize(deserializer)?;
+        let (rules, nested_severity) = split_override_rules(helper.rules)?;
+        Ok(Self {
+            languages: helper.languages,
+            paths: helper.paths,
+            rules,
+            severity: helper.severity.or(nested_severity),
+            encapsulation: helper.encapsulation,
+        })
+    }
+}
+
+#[derive(Deserialize)]
+struct OverrideHelper {
+    #[serde(default)]
+    languages: Vec<String>,
+    #[serde(default)]
+    paths: Vec<String>,
+    #[serde(default)]
+    rules: BTreeMap<String, RuleMapValue>,
+    #[serde(default)]
+    severity: Option<Severity>,
+    #[serde(default)]
+    encapsulation: Option<EncapsulationConfig>,
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum RuleMapValue {
+    Rule(RuleValue),
+    Severity(Severity),
+}
+
+fn split_override_rules<E: serde::de::Error>(
+    entries: BTreeMap<String, RuleMapValue>,
+) -> Result<(BTreeMap<String, RuleValue>, Option<Severity>), E> {
+    let mut rules = BTreeMap::new();
+    let mut severity = None;
+    for (key, value) in entries {
+        apply_override_entry(key, value, &mut rules, &mut severity)?;
+    }
+    Ok((rules, severity))
+}
+
+fn apply_override_entry<E: serde::de::Error>(
+    key: String,
+    value: RuleMapValue,
+    rules: &mut BTreeMap<String, RuleValue>,
+    severity: &mut Option<Severity>,
+) -> Result<(), E> {
+    match value {
+        RuleMapValue::Rule(rule) => {
+            rules.insert(key, rule);
+            Ok(())
+        }
+        RuleMapValue::Severity(found) => apply_nested_severity(&key, found, severity),
+    }
+}
+
+fn apply_nested_severity<E: serde::de::Error>(
+    key: &str,
+    found: Severity,
+    severity: &mut Option<Severity>,
+) -> Result<(), E> {
+    if key != "severity" {
+        return Err(E::custom(format!(
+            "rule '{key}' cannot be a severity string"
+        )));
+    }
+    if severity.is_none() {
+        *severity = Some(found);
+    }
+    Ok(())
+}
