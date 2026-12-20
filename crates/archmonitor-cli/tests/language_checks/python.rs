@@ -1,5 +1,6 @@
 use super::harness::{
-    case, comment_lines, cyclo_indent_ifs, file, indent_function, nested_indent_ifs, Case, Expect,
+    case, comment_lines, cyclo_indent_ifs, file, indent_function, nested_indent_ifs,
+    repeated_lines, Case, Expect,
 };
 
 const LANG: &str = "python";
@@ -247,13 +248,22 @@ fn limit_cases() -> Vec<Case> {
             "max_lines_per_file",
             "long-file",
             "  max_lines_per_file: 10\n",
-            vec![file("src/app/long.py", comment_lines("#", 12))],
+            vec![file("src/app/long.py", repeated_lines("VALUE = 1", 12))],
         ),
         pass(
             "max_lines_per_file",
             "short-file",
             "  max_lines_per_file: 10\n",
             vec![file("src/app/short.py", "VALUE = 1\n")],
+        ),
+        pass(
+            "max_lines_per_file",
+            "comment-padded-file",
+            "  max_lines_per_file: 10\n",
+            vec![file(
+                "src/app/commented.py",
+                format!("VALUE = 1\n{}", comment_lines("#", 12)),
+            )],
         ),
         fail(
             "max_function_lines",

@@ -1,10 +1,10 @@
-<p>A discovered source file may have at most N lines.</p>
+<p>A discovered source file may have at most N lines. Comment-only lines are omitted from the count.</p>
 
 <h2>What it reads</h2>
 <p>The rule reads discovered files and their line counts.</p>
 
 <h2>How the value is calculated</h2>
-<p>An empty file has 0 lines. Otherwise the count is the number of lines in the file contents. See <a href="../metrics.html">how metrics are calculated</a>.</p>
+<p>An empty file has 0 lines. Otherwise the default count omits comment-only lines and still counts blank lines. A line that mixes code and a comment still counts. Set <code>skip_comments: false</code> to count every physical line. See <a href="../metrics.html">how metrics are calculated</a>.</p>
 <div class="dimension">
 	<div class="dimension-line"><span class="dimension-value">file lines, maximum 400</span></div>
 	<p class="dimension-subject">one source file</p>
@@ -12,8 +12,10 @@
 
 <h2>Configuration</h2>
 <pre><code>rules:
-  max_lines_per_file: 400</code></pre>
-<p><code>init</code> leaves this rule commented with <code>400</code>. If an enabled entry omits <code>max</code>, the default is 400. This repository enables the rule as an error.</p>
+  max_lines_per_file:
+    max: 400
+    skip_comments: true</code></pre>
+<p><code>init</code> leaves this rule commented with <code>400</code>. If an enabled entry omits <code>max</code>, the default is 400. <code>skip_comments</code> defaults to <code>true</code>. This repository enables the rule as an error.</p>
 
 <h2>Finding</h2>
 <pre class="finding finding-error"><code>error max_lines_per_file src/api/handler.ts: file src/api/handler.ts has 412 line(s); maximum is 400</code></pre>

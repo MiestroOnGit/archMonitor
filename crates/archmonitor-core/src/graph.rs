@@ -1,7 +1,7 @@
 use archmonitor_plugin_api::{
-    EdgeFact, FunctionFact, ImplementationFact, InjectionFact, LanguageFacts, LanguageId,
-    PackageFact, PackageId, ParseDiagnostic, SourceFile, TypeFact, TypeId, TypeKind,
-    UnresolvedDependency,
+    EdgeFact, FileMetrics, FunctionFact, ImplementationFact, InjectionFact, LanguageFacts,
+    LanguageFrontend, LanguageId, PackageFact, PackageId, ParseDiagnostic, SourceFile, TypeFact,
+    TypeId, TypeKind, UnresolvedDependency,
 };
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -53,6 +53,7 @@ pub struct GraphFile {
     pub path: PathBuf,
     pub language: LanguageId,
     pub line_count: u32,
+    pub code_line_count: u32,
 }
 
 #[derive(Clone, Debug)]
@@ -210,15 +211,29 @@ fn sort_package_members(graph: &mut ArchGraph) {
 }
 
 /// Record discovered source files and their line counts on the graph.
-pub fn attach_file_metrics(graph: &mut ArchGraph, files: &[SourceFile]) {
+pub fn attach_file_metrics(
+    graph: &mut ArchGraph,
+    files: &[SourceFile],
+    frontends: &[&dyn LanguageFrontend],
+) {
     graph.files = files
         .iter()
-        .map(|file| GraphFile {
-            path: file.relative_path.clone(),
-            language: file.language.clone(),
-            line_count: line_count(&file.contents),
-        })
+        .map(|file| graph_file(file, frontends))
         .collect();
+}
+
+fn graph_file(file: &SourceFile, frontends: &[&dyn LanguageFrontend]) -> GraphFile {
+    let metrics = frontends
+        .iter()
+        .find(|frontend| frontend.id() == file.language)
+        .map(|frontend| frontend.file_metrics(file))
+        .unwrap_or_else(|| FileMetrics::physical(&file.contents));
+    GraphFile {
+        path: file.relative_path.clone(),
+        language: file.language.clone(),
+        line_count: metrics.line_count,
+        code_line_count: metrics.code_line_count,
+    }
 }
 
 fn graph_function(item: &LanguageFacts, function: &FunctionFact) -> GraphFunction {
@@ -230,13 +245,5 @@ fn graph_function(item: &LanguageFacts, function: &FunctionFact) -> GraphFunctio
         line_count: function.line_count,
         nesting_depth: function.nesting_depth,
         cyclomatic_complexity: function.cyclomatic_complexity,
-    }
-}
-
-fn line_count(contents: &str) -> u32 {
-    if contents.is_empty() {
-        0
-    } else {
-        contents.lines().count() as u32
     }
 }

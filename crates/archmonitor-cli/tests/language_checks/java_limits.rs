@@ -1,5 +1,5 @@
 use super::super::harness::{
-    brace_function, comment_lines, cyclo_brace_ifs, file, nested_brace_ifs, Case,
+    brace_function, cyclo_brace_ifs, file, nested_brace_ifs, repeated_lines, Case,
 };
 use super::{fail, pass};
 
@@ -11,7 +11,10 @@ pub fn limit_cases() -> Vec<Case> {
             "  max_lines_per_file: 10\n",
             vec![file(
                 "src/app/Long.java",
-                format!("package app;\n{}", comment_lines("//", 12)),
+                format!(
+                    "package app;\nclass Long {{\n{}}}\n",
+                    repeated_lines("  int n = 1;", 12)
+                ),
             )],
         ),
         pass(

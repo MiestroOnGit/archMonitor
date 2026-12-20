@@ -46,6 +46,35 @@ impl ExtractContext {
     }
 }
 
+/// Physical and comment-aware line counts for one source file.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FileMetrics {
+    /// Count of every source line, including comments and blanks.
+    pub line_count: u32,
+    /// Count of source lines after comment-only lines are removed.
+    pub code_line_count: u32,
+}
+
+impl FileMetrics {
+    /// Count every line. Frontends that cannot see comments reuse this value.
+    pub fn physical(contents: &str) -> Self {
+        let line_count = physical_line_count(contents);
+        Self {
+            line_count,
+            code_line_count: line_count,
+        }
+    }
+}
+
+/// Empty files have 0 lines. Otherwise the count matches `str::lines`.
+pub fn physical_line_count(contents: &str) -> u32 {
+    if contents.is_empty() {
+        0
+    } else {
+        contents.lines().count() as u32
+    }
+}
+
 /// Normalize a path to `/` separators for ids and facts.
 pub fn slash_path(path: &Path) -> String {
     path.to_string_lossy().replace('\\', "/")

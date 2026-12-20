@@ -638,11 +638,25 @@ def lines_file(lang: str, long: bool) -> dict[str, str]:
 	path, short = unit(lang)
 	if lang == "rust":
 		path = "src/lib.rs"
-	body = short if not long else short + "\n".join(f"// line {i}" if lang != "python" else f"# line {i}" for i in range(1, 6)) + "\n"
 	if lang == "stub":
 		body = "one\n" if not long else "one\ntwo\nthree\nfour\nfive\nsix\n"
+	else:
+		body = short if not long else short + long_file_padding(lang)
 	files[path] = body
 	return files
+
+
+def long_file_padding(lang: str) -> str:
+	line = {
+		"java": "class Extra{} ",
+		"typescript": "export const extra = 1;",
+		"javascript": "export const extra = 1;",
+		"python": "EXTRA = 1",
+		"c": "int extra = 1;",
+		"cpp": "int extra = 1;",
+		"rust": "pub fn extra() {}",
+	}[lang]
+	return "\n".join(f"{line.rstrip()} // {i}" if lang != "python" else f"{line}  # {i}" for i in range(1, 6)) + "\n"
 
 
 def function_files(lang: str, rule: str, failing: bool) -> dict[str, str] | None:

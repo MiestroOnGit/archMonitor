@@ -1,6 +1,6 @@
 use archmonitor_core::{
     builtin_rules, ArchGraph, ConfigFormat, GraphFile, GraphFunction, GraphPackage, GraphType,
-    LoadedConfig, PolicyIndex, RawConfig, RuleEngine, RuleValue, Severity,
+    LoadedConfig, PolicyIndex, RawConfig, RuleEngine, RuleTable, RuleValue, Severity,
 };
 use archmonitor_plugin_api::{LanguageId, PackageId, TypeId, TypeKind};
 use std::collections::BTreeMap;
@@ -27,10 +27,15 @@ fn evaluate(graph: &ArchGraph, rules: &[(&str, RuleValue)]) -> Vec<archmonitor_c
 }
 
 fn rust_file(path: &str, lines: u32) -> GraphFile {
+    rust_file_counts(path, lines, lines)
+}
+
+fn rust_file_counts(path: &str, lines: u32, code_lines: u32) -> GraphFile {
     GraphFile {
         path: PathBuf::from(path),
         language: LanguageId::rust(),
         line_count: lines,
+        code_line_count: code_lines,
     }
 }
 
@@ -90,6 +95,37 @@ fn max_lines_per_file_flags_long_files() {
     graph.files.push(rust_file("src/long.rs", 12));
     let findings = evaluate(&graph, &[("max_lines_per_file", RuleValue::Number(10))]);
     assert_eq!(findings.len(), 1);
+}
+
+#[test]
+fn max_lines_per_file_skips_comment_lines_by_default() {
+    let mut graph = ArchGraph::default();
+    graph
+        .files
+        .push(rust_file_counts("src/commented.rs", 12, 4));
+    let findings = evaluate(&graph, &[("max_lines_per_file", RuleValue::Number(10))]);
+    assert!(findings.is_empty());
+}
+
+#[test]
+fn max_lines_per_file_can_count_comment_lines() {
+    let mut graph = ArchGraph::default();
+    graph
+        .files
+        .push(rust_file_counts("src/commented.rs", 12, 4));
+    let findings = evaluate(
+        &graph,
+        &[(
+            "max_lines_per_file",
+            RuleValue::Table(RuleTable {
+                max: Some(10),
+                skip_comments: Some(false),
+                ..RuleTable::default()
+            }),
+        )],
+    );
+    assert_eq!(findings.len(), 1);
+    assert!(findings[0].message.contains("12 line"));
 }
 
 #[test]

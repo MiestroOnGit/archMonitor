@@ -1,4 +1,4 @@
-use crate::context::{ExtractContext, SourceFile};
+use crate::context::{ExtractContext, FileMetrics, SourceFile};
 use crate::facts::LanguageFacts;
 use crate::ids::LanguageId;
 use thiserror::Error;
@@ -12,6 +12,14 @@ pub trait LanguageFrontend: Send + Sync {
         cx: &ExtractContext,
         files: &[SourceFile],
     ) -> Result<LanguageFacts, FrontendError>;
+
+    /// Line counts used by `max_lines_per_file`.
+    ///
+    /// The default counts every physical line. Frontends that can see comments
+    /// should also fill `code_line_count`.
+    fn file_metrics(&self, file: &SourceFile) -> FileMetrics {
+        FileMetrics::physical(&file.contents)
+    }
 }
 
 #[derive(Debug, Error)]

@@ -85,6 +85,7 @@ Table fields:
 | `exclude` | Path globs skipped by this rule. |
 | `min` / `max` | Numeric thresholds. |
 | `allow_static_nested` | Used by `no_nested_types`. |
+| `skip_comments` | Used by `max_lines_per_file`. Default `true` omits comment-only lines. |
 | `layers` | Ordered layers for `package_dependency_direction`. |
 | `may_depend_on` | Explicit allowed edges for `package_dependency_direction`. |
 | `forbidden` | `{from, to}` pairs for `forbidden_dependencies`. |

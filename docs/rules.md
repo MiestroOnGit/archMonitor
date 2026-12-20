@@ -142,7 +142,15 @@ A source file may declare at most N top-level types. Nested types stay out of th
 
 ### `max_lines_per_file`
 
-A discovered source file may have at most N lines.
+A discovered source file may have at most N lines. Comment-only lines are omitted from the count. Blank lines still count. A line that mixes code and a comment still counts.
+
+```yaml
+max_lines_per_file:
+  max: 400
+  skip_comments: true
+```
+
+Set `skip_comments: false` to count every physical line, including comments. External plugins that do not report comment-aware metrics still count every physical line.
 
 `init` default: `400`. The rule starts commented out.
 

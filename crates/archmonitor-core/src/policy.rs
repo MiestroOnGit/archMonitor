@@ -6,20 +6,36 @@ use crate::encapsulation::{
     ResolvedEncapsulation,
 };
 use crate::graph::{ArchGraph, GraphPackage, GraphType};
-use archmonitor_plugin_api::{slash_path, LanguageId};
-use globset::{Glob, GlobSet, GlobSetBuilder};
+use crate::policy_paths::{override_matches, override_specificity};
+use archmonitor_plugin_api::LanguageId;
 use std::collections::BTreeMap;
 use std::path::Path;
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub struct RuleParams {
     pub min: Option<u64>,
     pub max: Option<u64>,
     pub allow_static_nested: bool,
+    pub skip_comments: bool,
     pub layers: Vec<String>,
     pub may_depend_on: BTreeMap<String, Vec<String>>,
     pub forbidden: Vec<(String, String)>,
     pub exclude: Vec<String>,
+}
+
+impl Default for RuleParams {
+    fn default() -> Self {
+        Self {
+            min: None,
+            max: None,
+            allow_static_nested: false,
+            skip_comments: true,
+            layers: Vec::new(),
+            may_depend_on: BTreeMap::new(),
+            forbidden: Vec::new(),
+            exclude: Vec::new(),
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -254,6 +270,9 @@ fn apply_table(rule: &mut ResolvedRule, id: &str, table: &RuleTable, inherited_s
     if let Some(allow) = table.allow_static_nested {
         rule.params.allow_static_nested = allow;
     }
+    if let Some(skip_comments) = table.skip_comments {
+        rule.params.skip_comments = skip_comments;
+    }
     if !table.layers.is_empty() {
         rule.params.layers = table.layers.clone();
     }
@@ -325,75 +344,4 @@ fn disable_off_severity(policy: &mut ResolvedPolicy) {
             rule.enabled = false;
         }
     }
-}
-
-fn override_specificity(override_cfg: &OverrideConfig) -> u8 {
-    match (
-        !override_cfg.languages.is_empty(),
-        !override_cfg.paths.is_empty(),
-    ) {
-        (true, true) => 3,
-        (false, true) => 2,
-        (true, false) => 1,
-        (false, false) => 0,
-    }
-}
-
-fn override_matches(override_cfg: &OverrideConfig, language: &LanguageId, path: &Path) -> bool {
-    let language_ok = override_cfg.languages.is_empty()
-        || override_cfg
-            .languages
-            .iter()
-            .any(|item| item == language.as_str());
-    if !language_ok {
-        return false;
-    }
-    if override_cfg.paths.is_empty() {
-        return true;
-    }
-    path_matches_any(path, &override_cfg.paths)
-}
-
-fn path_matches_any(path: &Path, patterns: &[String]) -> bool {
-    let Ok(globs) = compile_path_globs(patterns) else {
-        return false;
-    };
-    let slash = slash_path(path);
-    glob_matches_path(&globs, &slash)
-}
-
-fn compile_path_globs(patterns: &[String]) -> Result<GlobSet, globset::Error> {
-    let mut builder = GlobSetBuilder::new();
-    for pattern in patterns {
-        builder.add(Glob::new(&pattern.replace('\\', "/"))?);
-        if !pattern.contains('*') && !pattern.contains('?') && !pattern.contains('[') {
-            builder.add(Glob::new(&format!("{}/**", pattern.replace('\\', "/")))?);
-        }
-    }
-    builder.build()
-}
-
-fn glob_matches_path(globs: &GlobSet, slash: &str) -> bool {
-    if slash.is_empty() {
-        return globs.is_match(".") || globs.is_match("");
-    }
-    if globs.is_match(slash) {
-        return true;
-    }
-    // Directory packages should match `dir/**` even when the path is `dir`.
-    if globs.is_match(format!("{slash}/__archmonitor__")) {
-        return true;
-    }
-    let mut current = Path::new(slash);
-    while let Some(parent) = current.parent() {
-        let parent_slash = slash_path(parent);
-        if parent_slash.is_empty() {
-            break;
-        }
-        if globs.is_match(&parent_slash) {
-            return true;
-        }
-        current = parent;
-    }
-    false
 }

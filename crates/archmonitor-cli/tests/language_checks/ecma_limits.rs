@@ -1,5 +1,5 @@
 use super::super::harness::{
-    brace_function, comment_lines, cyclo_brace_ifs, file, nested_brace_ifs, Case,
+    brace_function, cyclo_brace_ifs, file, nested_brace_ifs, repeated_lines, Case,
 };
 use super::{fail, pass, Dialect};
 
@@ -81,7 +81,10 @@ fn file_limit_cases(dialect: &Dialect) -> Vec<Case> {
             "max_lines_per_file",
             "long-file",
             "  max_lines_per_file: 10\n",
-            vec![file(&dialect.path("src/app/long"), comment_lines("//", 12))],
+            vec![file(
+                &dialect.path("src/app/long"),
+                repeated_lines("export const n = 1;", 12),
+            )],
         ),
         pass(
             dialect,

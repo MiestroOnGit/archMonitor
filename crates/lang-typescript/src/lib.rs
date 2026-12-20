@@ -22,9 +22,12 @@ use crate::packages::collect_packages;
 use crate::pending::PendingFacts;
 use crate::resolve::resolve_pending;
 use archmonitor_plugin_api::{
-    ExtractContext, FrontendError, LanguageFacts, LanguageFrontend, LanguageId, SourceFile,
+    ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
+    SourceFile,
 };
-use extract_common::{run_frontend_pipeline, FrontendHooks, FunctionSyntax};
+use extract_common::{
+    metrics_for_parsed_file, run_frontend_pipeline, FrontendHooks, FunctionSyntax,
+};
 use std::cell::RefCell;
 use tree_sitter::{Language, Tree};
 
@@ -52,6 +55,23 @@ impl LanguageFrontend for TypeScriptFrontend {
         };
         run_frontend_pipeline(&hooks, cx, files)
     }
+
+    fn file_metrics(&self, file: &SourceFile) -> FileMetrics {
+        metrics_for_parsed_file(typescript_language(file), &file.contents)
+    }
+}
+
+fn typescript_language(file: &SourceFile) -> Language {
+    let extension = file
+        .relative_path
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .unwrap_or("ts");
+    if extension == "tsx" {
+        tree_sitter_typescript::LANGUAGE_TSX.into()
+    } else {
+        tree_sitter_typescript::LANGUAGE_TYPESCRIPT.into()
+    }
 }
 
 struct TypeScriptHooks {
@@ -64,16 +84,7 @@ impl FrontendHooks for TypeScriptHooks {
     }
 
     fn language_for_file(&self, file: &SourceFile) -> Language {
-        let extension = file
-            .relative_path
-            .extension()
-            .and_then(|ext| ext.to_str())
-            .unwrap_or("ts");
-        if extension == "tsx" {
-            tree_sitter_typescript::LANGUAGE_TSX.into()
-        } else {
-            tree_sitter_typescript::LANGUAGE_TYPESCRIPT.into()
-        }
+        typescript_language(file)
     }
 
     fn collect_file(

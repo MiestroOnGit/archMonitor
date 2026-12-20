@@ -11,13 +11,14 @@ mod graph;
 mod init;
 mod init_hooks;
 mod policy;
+mod policy_paths;
 mod report;
 mod rules;
 
 pub use crate::config::BUILTIN_RULE_IDS;
 pub use config::{
     load_config, ConfigError, ConfigFormat, EncapsulationConfig, LoadedConfig, OverrideConfig,
-    RawConfig, RuleValue, Severity,
+    RawConfig, RuleTable, RuleValue, Severity,
 };
 pub use discovery::{discover_files, DiscoveryResult};
 pub use encapsulation::{classify_visibility, ResolvedEncapsulation, Visibility};

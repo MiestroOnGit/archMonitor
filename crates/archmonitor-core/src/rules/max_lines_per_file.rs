@@ -19,14 +19,15 @@ impl Rule for MaxLinesPerFile {
                 continue;
             };
             let max = resolved_max(&rule.params, 400);
-            if u64::from(file.line_count) > max {
+            let counted = counted_lines(file, rule.params.skip_comments);
+            if u64::from(counted) > max {
                 findings.push(finding(
                     self.id(),
                     rule.severity,
                     format!(
                         "file {} has {} line(s); maximum is {max}",
                         file.path.display(),
-                        file.line_count
+                        counted
                     ),
                     Some(file.path.clone()),
                     None,
@@ -36,5 +37,13 @@ impl Rule for MaxLinesPerFile {
             }
         }
         findings
+    }
+}
+
+fn counted_lines(file: &crate::graph::GraphFile, skip_comments: bool) -> u32 {
+    if skip_comments {
+        file.code_line_count
+    } else {
+        file.line_count
     }
 }

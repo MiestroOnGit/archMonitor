@@ -6,10 +6,12 @@
     fn id(&amp;self) -&gt; LanguageId;
     fn file_extensions(&amp;self) -&gt; &amp;[&amp;str];
     fn extract(&amp;self, cx: &amp;ExtractContext, files: &amp;[SourceFile]) -&gt; Result&lt;LanguageFacts&gt;;
+    fn file_metrics(&amp;self, file: &amp;SourceFile) -&gt; FileMetrics;
 }</code></pre>
 <ul>
 	<li><code>ExtractContext</code> contains roots, the discovered file index, and language-neutral path helpers. It does not contain rule config.</li>
 	<li><code>LanguageFacts</code> contains resolved packages, types, nesting parents, edges, implementations, injections, and function metrics, with file and line locations.</li>
+	<li><code>file_metrics</code> reports physical lines and comment-aware lines. The default counts every physical line.</li>
 	<li>Unresolved imports stay in <code>unresolved</code>. External libraries stay marked external. Frontends do not guess edges.</li>
 </ul>
 

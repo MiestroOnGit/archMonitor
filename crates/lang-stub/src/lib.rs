@@ -1,8 +1,8 @@
 //! Stub language used by the plugin guide. Directories are packages.
 
 use archmonitor_plugin_api::{
-    slash_path, ExtractContext, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
-    PackageFact, PackageId, SourceFile,
+    physical_line_count, slash_path, ExtractContext, FileMetrics, FrontendError, LanguageFacts,
+    LanguageFrontend, LanguageId, PackageFact, PackageId, SourceFile,
 };
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -35,6 +35,26 @@ impl LanguageFrontend for StubFrontend {
         facts.packages = packages.into_values().collect();
         Ok(facts)
     }
+
+    fn file_metrics(&self, file: &SourceFile) -> FileMetrics {
+        FileMetrics {
+            line_count: physical_line_count(&file.contents),
+            code_line_count: stub_code_line_count(&file.contents),
+        }
+    }
+}
+
+fn stub_code_line_count(contents: &str) -> u32 {
+    if contents.is_empty() {
+        return 0;
+    }
+    contents
+        .lines()
+        .filter(|line| {
+            let trimmed = line.trim();
+            trimmed.is_empty() || !trimmed.starts_with('#')
+        })
+        .count() as u32
 }
 
 fn package_dir(relative: &Path) -> PathBuf {

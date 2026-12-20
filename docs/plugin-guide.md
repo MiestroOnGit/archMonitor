@@ -13,11 +13,13 @@ trait LanguageFrontend {
     fn id(&self) -> LanguageId;
     fn file_extensions(&self) -> &[&str];
     fn extract(&self, cx: &ExtractContext, files: &[SourceFile]) -> Result<LanguageFacts>;
+    fn file_metrics(&self, file: &SourceFile) -> FileMetrics;
 }
 ```
 
 - `ExtractContext` contains roots, the discovered file index, and language-neutral path helpers. It does not contain rule config.
 - `LanguageFacts` contains resolved packages, types, nesting parents, edges, implementations, injections, and function metrics, with file/line locations.
+- `file_metrics` reports physical lines and comment-aware lines for `max_lines_per_file`. The default implementation counts every physical line. Built-in frontends omit comment-only lines from `code_line_count`.
 - Unresolved imports stay in `unresolved`. External libraries stay marked external. Frontends do not guess edges.
 
 `LanguageFrontend` is defined in `crates/archmonitor-plugin-api`.
