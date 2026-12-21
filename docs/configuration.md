@@ -12,7 +12,7 @@ Rules are data. Built-in checks do not require rule code.
 2. `archmonitor.yml`
 3. `archmonitor.toml`
 
-Without a config in the current directory, `check` and `graph` look in each parent directory up to the root of the Git repository. The directory that holds the config is the project root.
+Without a config in the current directory, `check`, `baseline`, and `graph` look in each parent directory up to the root of the Git repository. The directory that holds the config is the project root.
 
 ## Top-level fields
 
@@ -180,6 +180,31 @@ Files that a `.gitignore` in the project or above it names are skipped too. Glob
 `archmonitor.exclude` is a newline-delimited list. Each line is a glob or a concrete path. Blank lines and `#` comments are ignored.
 
 A finding in an excluded file is omitted. Package metrics ignore excluded files.
+
+## Accept existing findings
+
+`archmonitor baseline` writes the current findings to `archmonitor.baseline.json` beside the config. Commit that file. Later checks leave those findings out of the report and the exit code, and count them in the summary line.
+
+```bash
+archmonitor baseline
+archmonitor check
+archmonitor check --no-baseline
+```
+
+A finding stays accepted when its line number or its measured value changes, so an accepted file may keep growing. One more finding of the same kind in the same place is new. When accepted findings are fixed, the check says so, and running `archmonitor baseline` again drops them.
+
+## Suppress one finding
+
+A comment accepts a finding and says why:
+
+```ts
+// archmonitor:ignore no_nested_types -- mirrors the wire format
+// archmonitor:ignore-file max_lines_per_file -- generated table
+```
+
+`archmonitor:ignore` covers its own line, or the next line when the comment stands alone. `archmonitor:ignore-file` covers the whole file. Separate several rules with commas. The reason after `--` is required: a comment without one, or with an unknown rule, suppresses nothing and is reported.
+
+Findings about a whole package have no line. Use `archmonitor:ignore-file` in the file that the finding names, or an override.
 
 ## TOML
 

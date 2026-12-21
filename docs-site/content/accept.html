@@ -1,0 +1,21 @@
+<p>An existing project rarely starts clean. Accept what is there, then fail on what is new.</p>
+
+<h2>Write a baseline</h2>
+<pre><code>archmonitor baseline
+archmonitor check</code></pre>
+<p><code>archmonitor baseline</code> writes the current findings to <code>archmonitor.baseline.json</code> beside the config. Commit that file. Later checks leave those findings out of the report and the exit code, and count them in the summary line. <code>archmonitor check --no-baseline</code> shows them again.</p>
+
+<h2>What counts as the same finding</h2>
+<p>A finding stays accepted when its line number or its measured value changes, so an accepted file may keep growing. One more finding of the same kind in the same place is new.</p>
+<p>When accepted findings are fixed, the check says so. Run <code>archmonitor baseline</code> again to drop them.</p>
+
+<h2>Suppress one finding in the source</h2>
+<pre><code>// archmonitor:ignore no_nested_types -- mirrors the wire format
+// archmonitor:ignore-file max_lines_per_file -- generated table</code></pre>
+<ul>
+	<li><code>archmonitor:ignore</code> covers its own line, or the next line when the comment stands alone.</li>
+	<li><code>archmonitor:ignore-file</code> covers the whole file.</li>
+	<li>Separate several rules with commas.</li>
+	<li>The reason after <code>--</code> is required. A comment without one, or with an unknown rule, suppresses nothing and is reported.</li>
+</ul>
+<p>Findings about a whole package have no line. Use <code>archmonitor:ignore-file</code> in the file that the finding names, or an <a href="overrides.html">override</a>.</p>

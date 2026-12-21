@@ -60,6 +60,7 @@ archmonitor check --verbose
 archmonitor check --config path/to/archmonitor.yaml
 archmonitor check --fail-on warn
 archmonitor check --format sarif --output report.sarif
+archmonitor baseline
 archmonitor graph --format json
 archmonitor graph --format dot
 archmonitor rules
@@ -75,6 +76,8 @@ archmonitor languages
 | `2` | Config or tool error, including a missing binary in adapters |
 
 The default top-level severity is `warn`. Warnings appear in the report and leave the exit code at `0` unless a rule or override sets `severity: error`. `--fail-on warn` makes warnings fail too, and `--fail-on never` always exits `0` when the check completes.
+
+An existing project rarely starts clean. `archmonitor baseline` accepts the current findings so that only new ones fail. See [Accept existing findings](configuration.md#accept-existing-findings).
 
 ## Next steps
 

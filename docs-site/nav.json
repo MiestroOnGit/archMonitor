@@ -37,6 +37,12 @@
 					"path": "exclude.html",
 					"content": "exclude.html",
 					"description": "Skip generated and legacy files during discovery and scoring."
+				},
+				{
+					"title": "Accept existing findings",
+					"path": "accept.html",
+					"content": "accept.html",
+					"description": "Record a baseline and suppress single findings with a reason."
 				}
 			]
 		},
