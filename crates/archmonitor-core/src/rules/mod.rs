@@ -21,6 +21,7 @@ mod no_package_cycles;
 mod no_production_depends_on_test;
 mod package_dependency_direction;
 mod support;
+mod test_paths;
 
 /// Rule strategy. Core iterates rules and never switches on rule id in the pipeline.
 /// Rules may read the merged graph, resolved policy, and source locations.

@@ -60,3 +60,18 @@ fn typescript_and_javascript_depend_on_each_other() {
         "src/store/db.ts",
     );
 }
+
+#[test]
+fn importing_a_spec_file_counts_as_a_test_dependency() {
+    let stdout = check(
+        "roots: [src]\nseverity: error\nrules:\n  no_production_depends_on_test: true\n",
+        &[
+            ("src/app/a.ts", "import './b.spec';\n"),
+            ("src/app/b.spec.ts", ""),
+        ],
+    );
+    assert!(
+        stdout.contains("error no_production_depends_on_test src/app/a.ts:1"),
+        "{stdout}"
+    );
+}

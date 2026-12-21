@@ -204,30 +204,6 @@ pub(crate) fn package_width(package: &GraphPackage) -> u64 {
     (package.children.len() + file_count) as u64
 }
 
-pub(crate) fn is_test_path(path: &Path) -> bool {
-    let slash = slash_path(path);
-    let parts: Vec<&str> = slash.split('/').filter(|part| !part.is_empty()).collect();
-    for (index, part) in parts.iter().enumerate() {
-        if *part == "test" || *part == "tests" || *part == "__tests__" {
-            return true;
-        }
-        if *part == "src" && parts.get(index + 1) == Some(&"test") {
-            return true;
-        }
-    }
-    if let Some(stem) = path.file_stem().and_then(|stem| stem.to_str()) {
-        if stem.ends_with("_test") || stem.ends_with("Test") {
-            return true;
-        }
-    }
-    if let Some(name) = path.file_name().and_then(|name| name.to_str()) {
-        if name.ends_with("_test") || name.contains("_test.") {
-            return true;
-        }
-    }
-    false
-}
-
 pub(crate) fn skip_contract_language(language: &LanguageId) -> bool {
     matches!(language.as_str(), "javascript" | "c")
 }

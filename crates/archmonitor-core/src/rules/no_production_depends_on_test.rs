@@ -1,4 +1,5 @@
-use super::support::{edge_is_resolved, finding, is_test_path, package_rule, path_excluded};
+use super::support::{edge_is_resolved, finding, package_rule, path_excluded};
+use super::test_paths::is_test_path;
 use super::Rule;
 use crate::graph::ArchGraph;
 use crate::policy::PolicyIndex;
