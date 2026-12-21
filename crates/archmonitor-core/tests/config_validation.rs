@@ -1,4 +1,4 @@
-use archmonitor_core::{discover_files, load_config};
+use archmonitor_core::{discover_files, load_config, CheckFacade, CheckOptions, OutputFormat};
 use std::fs;
 use tempfile::TempDir;
 
@@ -109,4 +109,22 @@ fn missing_root_is_an_error() {
         .unwrap_err()
         .to_string();
     assert!(message.contains("source root 'srcc'"), "{message}");
+}
+
+#[test]
+fn check_notes_when_nothing_was_checked() {
+    let dir = project(
+        "archmonitor.yaml",
+        "overrides:\n  - languages: [cobol]\n    rules:\n      max_package_width: 3\n",
+    );
+    let report = CheckFacade::new(Vec::new())
+        .check(&CheckOptions {
+            project_root: dir.path().to_path_buf(),
+            config_path: None,
+            format: OutputFormat::Text,
+        })
+        .unwrap();
+    let notes = report.notes.join("\n");
+    assert!(notes.contains("nothing was checked"), "{notes}");
+    assert!(notes.contains("language 'cobol'"), "{notes}");
 }

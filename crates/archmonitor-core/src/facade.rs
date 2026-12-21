@@ -92,6 +92,7 @@ impl CheckFacade {
             .map(|frontend| frontend.as_ref())
             .collect();
         let discovery = discover_files(&options.project_root, &config, &frontend_refs)?;
+        notes.extend(coverage_notes(&config, &frontend_refs, &discovery.files));
 
         let roots = extract_roots(&options.project_root, &config);
         let extract_cx = ExtractContext {
@@ -142,6 +143,26 @@ struct Pipeline {
     config: LoadedConfig,
     graph: ArchGraph,
     notes: Vec<String>,
+}
+
+/// Point out configs that load but leave nothing for the rules to look at.
+fn coverage_notes(
+    config: &LoadedConfig,
+    frontends: &[&dyn LanguageFrontend],
+    files: &[SourceFile],
+) -> Vec<String> {
+    let mut notes = Vec::new();
+    if files.is_empty() {
+        notes.push("no source files matched the configured roots; nothing was checked".into());
+    }
+    for language in config.raw.overrides.iter().flat_map(|item| &item.languages) {
+        if !frontends.iter().any(|item| item.id().as_str() == language) {
+            notes.push(format!(
+                "override names language '{language}', which no built-in frontend or plugin provides"
+            ));
+        }
+    }
+    notes
 }
 
 fn resolved_config_path(options: &CheckOptions) -> Option<PathBuf> {
