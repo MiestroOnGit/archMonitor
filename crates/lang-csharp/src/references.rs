@@ -62,7 +62,7 @@ impl ReferenceScan<'_> {
     }
 
     fn visit(&self, node: Node<'_>, namespace: &str, seen: &mut Seen, facts: &mut LanguageFacts) {
-        let edge = is_dotted(node.kind())
+        let edge = may_be_qualified_name(node.kind())
             .then(|| self.edge(node, namespace))
             .flatten();
         if let Some(edge) = edge {
@@ -112,7 +112,7 @@ impl ReferenceScan<'_> {
     }
 }
 
-fn is_dotted(kind: &str) -> bool {
+fn may_be_qualified_name(kind: &str) -> bool {
     matches!(
         kind,
         "qualified_name" | "alias_qualified_name" | "member_access_expression"

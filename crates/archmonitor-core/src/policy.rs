@@ -271,9 +271,9 @@ fn apply_table(rule: &mut ResolvedRule, id: &str, table: &RuleTable, inherited_s
         }
     }
     let params = &mut rule.params;
-    set_if_given(&mut params.allow_static_nested, &table.allow_static_nested);
-    set_if_given(&mut params.skip_comments, &table.skip_comments);
-    set_if_given(&mut params.test_paths, &table.test_paths);
+    overwrite_if_configured(&mut params.allow_static_nested, &table.allow_static_nested);
+    overwrite_if_configured(&mut params.skip_comments, &table.skip_comments);
+    overwrite_if_configured(&mut params.test_paths, &table.test_paths);
     if !table.layers.is_empty() {
         rule.params.layers = table.layers.clone();
     }
@@ -347,8 +347,8 @@ fn disable_off_severity(policy: &mut ResolvedPolicy) {
     }
 }
 
-fn set_if_given<T: Clone>(current: &mut T, given: &Option<T>) {
-    if let Some(value) = given {
+fn overwrite_if_configured<T: Clone>(current: &mut T, configured: &Option<T>) {
+    if let Some(value) = configured {
         *current = value.clone();
     }
 }
