@@ -48,6 +48,9 @@ The HTML documentation site is published at [https://miestroongit.github.io/arch
 - [Plugin guide](docs/plugin-guide.md)
 - [Integrations](docs/integrations/README.md)
 - [CI and releases](docs/ci.md)
+- [Changelog](CHANGELOG.md)
+- [Contributing](CONTRIBUTING.md)
+- [Security](SECURITY.md)
 
 ## License
 
