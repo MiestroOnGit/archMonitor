@@ -1,0 +1,47 @@
+name: archMonitor
+description: Check the architecture rules of a repository with archMonitor.
+branding:
+  icon: layers
+  color: blue
+
+inputs:
+  version:
+    description: Release to install, such as 0.3.0, nightly, or latest. Defaults to the version of the action, or latest when the action is not used by a version tag.
+    required: false
+    default: ""
+  args:
+    description: Arguments for archmonitor.
+    required: false
+    default: check
+  working-directory:
+    description: Directory to run in.
+    required: false
+    default: "."
+
+runs:
+  using: composite
+  steps:
+    - name: Install archmonitor
+      shell: bash
+      env:
+        INPUT_VERSION: ${{ inputs.version }}
+        ACTION_REF: ${{ github.action_ref }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        version="${INPUT_VERSION}"
+        if [[ -z "${version}" && "${ACTION_REF}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+ ]]; then
+          version="${ACTION_REF}"
+        fi
+        export ARCHMONITOR_VERSION="${version:-latest}"
+        export ARCHMONITOR_INSTALL_DIR="${RUNNER_TEMP}/archmonitor-bin"
+        sh "${ACTION_PATH}/install.sh"
+        echo "${ARCHMONITOR_INSTALL_DIR}" >> "${GITHUB_PATH}"
+
+    - name: Run archmonitor
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        INPUT_ARGS: ${{ inputs.args }}
+      run: |
+        read -r -a args <<< "${INPUT_ARGS}"
+        archmonitor "${args[@]}"

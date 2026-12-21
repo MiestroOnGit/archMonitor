@@ -148,3 +148,20 @@ jobs:
 
       - name: Check
         run: cargo check --workspace --locked
+
+  action:
+    name: Run the action on ${{ matrix.runner }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Run the action with a published release
+        uses: ./
+        with:
+          version: 0.2.0
+          args: rules
