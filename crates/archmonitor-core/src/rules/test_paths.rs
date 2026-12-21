@@ -1,5 +1,7 @@
-//! Recognize test files and directories by the naming habits of each language.
+//! Recognize test files and directories by the globs of the config, or else by
+//! the naming habits of each language.
 
+use super::support::path_excluded;
 use archmonitor_plugin_api::slash_path;
 use std::path::Path;
 
@@ -8,7 +10,16 @@ const TEST_DIRS: &[&str] = &["test", "tests", "__tests__", "__mocks__"];
 /// Suffixes of .NET test projects, which are named after what they test.
 const TEST_PROJECT_SUFFIXES: &[&str] = &[".Test", ".Tests", ".UnitTests", ".IntegrationTests"];
 
-pub(crate) fn is_test_path(path: &Path) -> bool {
+/// Configured globs replace the naming habits.
+pub(crate) fn is_test_path(path: &Path, globs: &[String]) -> bool {
+    if globs.is_empty() {
+        has_test_name(path)
+    } else {
+        path_excluded(path, globs)
+    }
+}
+
+fn has_test_name(path: &Path) -> bool {
     let slash = slash_path(path);
     let mut segments = slash.split('/').filter(|part| !part.is_empty());
     segments.any(is_test_segment) || is_gradle_test_source_set(&slash) || is_test_file(path)
@@ -70,7 +81,7 @@ fn starts_with_word(stem: &str, word: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::is_test_path;
+    use super::has_test_name;
     use std::path::Path;
 
     #[test]
@@ -91,7 +102,7 @@ mod tests {
             "native/test_store.c",
             "app/src/androidTest/kotlin/Fixtures.kt",
         ] {
-            assert!(is_test_path(Path::new(path)), "{path} is a test path");
+            assert!(has_test_name(Path::new(path)), "{path} is a test path");
         }
     }
 
@@ -105,7 +116,7 @@ mod tests {
             "src/spec.ts",
             "src/protest.py",
         ] {
-            assert!(!is_test_path(Path::new(path)), "{path} is production");
+            assert!(!has_test_name(Path::new(path)), "{path} is production");
         }
     }
 }
