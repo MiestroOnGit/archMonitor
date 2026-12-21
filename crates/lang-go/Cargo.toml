@@ -1,12 +1,17 @@
 [package]
-name = "lang-go"
+name = "archmonitor-lang-go"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+description = "Go frontend for archMonitor"
 
 [lints]
 workspace = true
+
+[lib]
+name = "lang_go"
 
 [dependencies]
 archmonitor-plugin-api = { workspace = true }

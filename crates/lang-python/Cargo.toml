@@ -1,12 +1,17 @@
 [package]
-name = "lang-python"
+name = "archmonitor-lang-python"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+description = "Python frontend for archMonitor"
 
 [lints]
 workspace = true
+
+[lib]
+name = "lang_python"
 
 [dependencies]
 archmonitor-plugin-api = { workspace = true }

@@ -1,12 +1,17 @@
 [package]
-name = "lang-typescript"
+name = "archmonitor-lang-typescript"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+description = "TypeScript frontend for archMonitor"
 
 [lints]
 workspace = true
+
+[lib]
+name = "lang_typescript"
 
 [dependencies]
 archmonitor-plugin-api = { workspace = true }
