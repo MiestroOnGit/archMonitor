@@ -45,6 +45,29 @@ impl Project {
 }
 
 #[test]
+fn gitignored_files_are_skipped_unless_turned_off() {
+    let project = Project::new(TWO_LINES);
+    project.write(".gitignore", "/src/gen/\n");
+    project.write("src/gen/big.py", &"x = 1\n".repeat(5));
+    project.write("src/.gitignore", "local_*.py\n");
+    project.write("src/local_a.py", &"x = 1\n".repeat(5));
+    project.python("ok", 1);
+    project
+        .run(&["check"])
+        .success()
+        .stdout(contains("in 1 file(s)"));
+
+    project.write(
+        "archmonitor.yaml",
+        &format!("respect_gitignore: false\n{TWO_LINES}"),
+    );
+    project
+        .run(&["check"])
+        .code(1)
+        .stdout(contains("2 error(s)"));
+}
+
+#[test]
 fn fail_on_sets_the_exit_code() {
     let project = Project::new("roots: [src]\nrules:\n  max_lines_per_file: 2\n");
     project.python("a", 5);

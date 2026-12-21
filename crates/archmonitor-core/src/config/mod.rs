@@ -20,6 +20,8 @@ pub fn default_exclude_patterns() -> Vec<String> {
         "**/dist/**".into(),
         "**/bin/**".into(),
         "**/obj/**".into(),
+        "**/.venv/**".into(),
+        "**/venv/**".into(),
     ]
 }
 

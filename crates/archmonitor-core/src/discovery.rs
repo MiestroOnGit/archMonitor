@@ -1,9 +1,9 @@
 use crate::config::{ConfigError, LoadedConfig};
 use archmonitor_plugin_api::{slash_path, LanguageFrontend, LanguageId, SourceFile};
 use globset::{Glob, GlobSet, GlobSetBuilder};
+use ignore::{Walk, WalkBuilder};
 use std::fs;
 use std::path::{Path, PathBuf};
-use walkdir::WalkDir;
 
 #[derive(Clone, Debug, Default)]
 pub struct DiscoveryResult {
@@ -24,25 +24,13 @@ pub fn discover_files(
     let mut skipped = Vec::new();
 
     for root in &roots {
-        let walker = WalkDir::new(root).into_iter().filter_entry(|entry| {
-            if entry.depth() == 0 {
-                return true;
-            }
-            let rel = relative_to(project_root, entry.path());
-            if is_git_dir(entry.path()) {
-                return false;
-            }
-            if entry.file_type().is_dir() && path_excluded(&rel, &globs) {
-                return false;
-            }
-            true
-        });
+        let walker = walk_root(project_root, root, &globs, config.raw.respect_gitignore);
         for entry in walker {
             let entry = match entry {
                 Ok(entry) => entry,
                 Err(_) => continue,
             };
-            if !entry.file_type().is_file() {
+            if !entry.file_type().is_some_and(|kind| kind.is_file()) {
                 continue;
             }
             let abs = entry.path().to_path_buf();
@@ -106,6 +94,27 @@ pub fn language_for_extension<'a>(
         }
     }
     None
+}
+
+/// Walk one root. Only `.gitignore` files take part, not a user's global ignore
+/// file, so every machine checks the same files.
+fn walk_root(project_root: &Path, root: &Path, globs: &GlobSet, gitignore: bool) -> Walk {
+    let project_root = project_root.to_path_buf();
+    let globs = globs.clone();
+    WalkBuilder::new(root)
+        .standard_filters(false)
+        .git_ignore(gitignore)
+        .parents(gitignore)
+        .require_git(false)
+        .filter_entry(move |entry| {
+            if entry.depth() == 0 {
+                return true;
+            }
+            let is_dir = entry.file_type().is_some_and(|kind| kind.is_dir());
+            !(is_git_dir(entry.path())
+                || is_dir && path_excluded(&relative_to(&project_root, entry.path()), &globs))
+        })
+        .build()
 }
 
 /// Resolve configured roots. A root that is missing would leave its files

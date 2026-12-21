@@ -18,12 +18,19 @@ pub struct RawConfig {
     pub exclude: Vec<String>,
     #[serde(default)]
     pub exclude_from: Option<String>,
+    /// Skip files that `.gitignore` names. On unless set to `false`.
+    #[serde(default = "default_true")]
+    pub respect_gitignore: bool,
     #[serde(default)]
     pub rules: BTreeMap<String, RuleValue>,
     #[serde(default)]
     pub overrides: Vec<OverrideConfig>,
     #[serde(default)]
     pub encapsulation: EncapsulationConfig,
+}
+
+fn default_true() -> bool {
+    true
 }
 
 fn default_version() -> u32 {
@@ -38,6 +45,7 @@ impl Default for RawConfig {
             severity: Some(Severity::Warn),
             exclude: default_exclude_patterns(),
             exclude_from: None,
+            respect_gitignore: true,
             rules: BTreeMap::new(),
             overrides: Vec::new(),
             encapsulation: EncapsulationConfig::default(),
