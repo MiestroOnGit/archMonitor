@@ -16,4 +16,5 @@ archmonitor check</code></pre>
 <p>Gradle, Maven, CMake, Bazel, npm, and Cargo adapters all exec the same CLI. .NET projects call the CLI directly. See <a href="integrations/index.html">build tools</a> and <a href="integrations/github-actions.html">GitHub Actions</a>.</p>
 
 <h2>This repository</h2>
-<p>Pull-request CI in this repository runs formatting, Clippy, tests, a release build, and <code>archmonitor check --config archmonitor.yaml</code>. Clippy covers function-length and nesting limits for this workspace. File, type, and cyclomatic limits are enforced by <code>archmonitor check</code>.</p>
+<p>Pull-request CI in this repository runs formatting, Clippy, tests, a release build, and <code>archmonitor check --config archmonitor.yaml</code> on Linux x86_64. It also tests and packages Linux ARM64, macOS Apple Silicon, macOS Intel, Windows x86_64, and Windows ARM64. Clippy covers function-length and nesting limits for this workspace. File, type, and cyclomatic limits are enforced by <code>archmonitor check</code>.</p>
+<p>Merge releases and full releases attach one archive per platform plus <code>SHA256SUMS</code>. See the archive names in the getting-started install notes.</p>
