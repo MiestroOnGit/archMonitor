@@ -1,0 +1,33 @@
+# Changelog
+
+## 0.3.0
+
+### Behavior changes
+
+- Unknown keys, unknown rule options, and invalid values in the config are errors. They used to turn checks off without a message.
+- Files that `.gitignore` ignores are no longer checked.
+- More dependencies are resolved in every language, so an existing project can get new findings. Use a baseline to accept them.
+- Text reports leave out plugin and language details unless you pass `--verbose`.
+
+### Added
+
+- Go, Kotlin, Vue, Svelte, `.mts`, and `.cts` files.
+- A baseline file and inline suppressions with a reason.
+- Dependency rules for external packages, with `external:`.
+- The path of a package cycle in its report.
+- A JSON Schema for the config, printed by `archmonitor schema`.
+- A GitHub Action, an install script, and an npm package that downloads the binary.
+- Static Linux binaries that run on any distribution.
+
+### Changed
+
+- Checks run several times faster on large projects.
+- One `nightly` prerelease replaces the prerelease per merge.
+
+### Fixed
+
+- Release binaries report the version of the release.
+
+## 0.2.0 and earlier
+
+See the [GitHub releases](https://github.com/MiestroOnGit/archMonitor/releases).

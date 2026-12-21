@@ -37,6 +37,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y cmake gcc g++
 
+      - name: Check that every manifest names the same version
+        run: bash .github/scripts/check-version.sh
+
       - name: Check formatting
         run: cargo fmt --all -- --check
 
