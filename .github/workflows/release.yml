@@ -236,3 +236,79 @@ jobs:
             dist/archmonitor-windows-x86_64.zip
             dist/archmonitor-windows-aarch64.zip
             dist/SHA256SUMS
+
+      - name: Write the Homebrew formula
+        env:
+          TAG: ${{ needs.check.outputs.tag }}
+        run: bash .github/scripts/homebrew-formula.sh "${TAG}" dist/SHA256SUMS > dist/archmonitor.rb
+
+      - name: Upload the Homebrew formula
+        uses: actions/upload-artifact@v7
+        with:
+          name: homebrew-formula
+          path: dist/archmonitor.rb
+          if-no-files-found: error
+
+  # Each registry is skipped until its secret exists. See docs/ci.md.
+  registries:
+    name: Publish to ${{ matrix.registry }}
+    needs: [check, full-release]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - registry: crates.io
+            secret: CARGO_REGISTRY_TOKEN
+          - registry: npm
+            secret: NPM_TOKEN
+          - registry: Homebrew
+            secret: HOMEBREW_TAP_TOKEN
+    env:
+      TOKEN: ${{ secrets[matrix.secret] }}
+      TAG: ${{ needs.check.outputs.tag }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Look for the secret
+        id: secret
+        run: |
+          if [[ -n "${TOKEN}" ]]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::${{ matrix.secret }} is not set, so ${{ matrix.registry }} is skipped"
+          fi
+
+      - name: Publish the crates
+        if: steps.secret.outputs.found && matrix.registry == 'crates.io'
+        run: |
+          rustup update stable
+          CARGO_REGISTRY_TOKEN="${TOKEN}" cargo +stable publish --workspace --locked
+
+      - name: Publish the npm package
+        if: steps.secret.outputs.found && matrix.registry == 'npm'
+        working-directory: integrations/npm
+        run: |
+          npm config set //registry.npmjs.org/:_authToken "${TOKEN}"
+          npm publish --access public
+
+      - name: Download the formula
+        if: steps.secret.outputs.found && matrix.registry == 'Homebrew'
+        uses: actions/download-artifact@v8
+        with:
+          name: homebrew-formula
+          path: formula
+
+      - name: Update the Homebrew tap
+        if: steps.secret.outputs.found && matrix.registry == 'Homebrew'
+        run: |
+          git clone --depth 1 "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY_OWNER}/homebrew-tap.git" tap
+          mkdir -p tap/Formula
+          cp formula/archmonitor.rb tap/Formula/
+          cd tap
+          git add Formula/archmonitor.rb
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "archmonitor ${TAG}"
+          git push
