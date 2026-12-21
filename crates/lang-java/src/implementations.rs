@@ -1,4 +1,6 @@
+use crate::index::TypeIndex;
 use crate::names::resolve_type_name;
+use crate::references::ReferenceScan;
 use crate::syntax::{
     child_of_kind, declaration_name, is_type_declaration, line_of, named_children, package_name,
     type_node_name,
@@ -12,8 +14,9 @@ pub(crate) fn resolve_implementations(files: &[SourceFile], facts: &mut Language
     let language: tree_sitter::Language = tree_sitter_java::LANGUAGE.into();
     let language = language_from_fn(language);
     let index_types = facts.types.clone();
+    let index = TypeIndex::new(facts);
     for file in files {
-        resolve_file_implementations(file, language.clone(), &index_types, facts);
+        resolve_file_implementations(file, language.clone(), &index_types, &index, facts);
     }
 }
 
@@ -21,6 +24,7 @@ fn resolve_file_implementations(
     file: &SourceFile,
     language: tree_sitter::Language,
     index_types: &[TypeFact],
+    index: &TypeIndex,
     facts: &mut LanguageFacts,
 ) {
     let Ok(tree) = parse_source(language, &file.contents) else {
@@ -29,6 +33,13 @@ fn resolve_file_implementations(
     let source = file.contents.as_str();
     let package = package_name(tree.root_node(), source);
     let imports = crate::imports::file_imports(tree.root_node(), source);
+    ReferenceScan {
+        source,
+        file: &file.relative_path,
+        package: &package,
+        index,
+    }
+    .collect(tree.root_node(), facts);
     let mut walker = ImplWalker {
         source,
         file: &file.relative_path,

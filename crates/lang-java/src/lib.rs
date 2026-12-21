@@ -12,6 +12,7 @@ mod index;
 mod injections;
 mod names;
 mod packages;
+mod references;
 mod resolve;
 mod syntax;
 mod walker;

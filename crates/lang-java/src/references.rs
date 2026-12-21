@@ -1,0 +1,65 @@
+//! Fully qualified names used in code without an `import`.
+
+use crate::index::{package_of_type, TypeIndex};
+use crate::syntax::{dotted_name, line_of, named_children};
+use archmonitor_plugin_api::{EdgeFact, LanguageFacts, LanguageId, PackageId};
+use std::collections::BTreeSet;
+use std::path::Path;
+use tree_sitter::Node;
+
+pub(crate) struct ReferenceScan<'a> {
+    pub(crate) source: &'a str,
+    pub(crate) file: &'a Path,
+    pub(crate) package: &'a str,
+    pub(crate) index: &'a TypeIndex,
+}
+
+impl ReferenceScan<'_> {
+    /// Add one edge per line and target. A dotted name that is not a project
+    /// type is usually a field chain, so it is dropped instead of reported.
+    pub(crate) fn collect(&self, root: Node<'_>, facts: &mut LanguageFacts) {
+        let mut seen = BTreeSet::new();
+        self.visit(root, &mut seen, facts);
+    }
+
+    fn visit(&self, node: Node<'_>, seen: &mut BTreeSet<(u32, String)>, facts: &mut LanguageFacts) {
+        if matches!(node.kind(), "import_declaration" | "package_declaration") {
+            return;
+        }
+        let edge = is_dotted(node.kind()).then(|| self.edge(node)).flatten();
+        if let Some(edge) = edge {
+            if seen.insert((edge.line, edge.raw_target.clone())) {
+                facts.edges.push(edge);
+            }
+            return;
+        }
+        for child in named_children(node) {
+            self.visit(child, seen, facts);
+        }
+    }
+
+    fn edge(&self, node: Node<'_>) -> Option<EdgeFact> {
+        let name = dotted_name(node, self.source);
+        let ty = self.index.longest_qualified_prefix(&name)?;
+        let to_package = package_of_type(ty);
+        if to_package == self.package {
+            return None;
+        }
+        let language = LanguageId::java();
+        Some(EdgeFact {
+            from_package: PackageId::new(&language, self.package),
+            from_file: self.file.to_path_buf(),
+            to_package: PackageId::new(&language, to_package),
+            to_file: Some(ty.file.clone()),
+            line: line_of(node),
+            raw_target: ty.qualified_name.clone(),
+        })
+    }
+}
+
+fn is_dotted(kind: &str) -> bool {
+    matches!(
+        kind,
+        "scoped_type_identifier" | "scoped_identifier" | "field_access"
+    )
+}
