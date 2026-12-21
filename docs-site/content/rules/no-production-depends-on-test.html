@@ -11,6 +11,22 @@
   no_production_depends_on_test: true</code></pre>
 <p><code>init</code> leaves this rule commented.</p>
 
+<h3>Use your own test names</h3>
+<p>Set <code>test_paths</code> when your project names its tests differently. The globs replace the built-in names above, so list every pattern that marks a test. A glob without a slash matches a file or directory name at any depth.</p>
+<pre><code>rules:
+  no_production_depends_on_test:
+    test_paths: ["qa/**", "check_*.py", "*_test.py"]</code></pre>
+<p>To change the names for one language and keep the built-in names for the others, set <code>test_paths</code> in a <a href="../overrides.html">language override</a>:</p>
+<pre><code>rules:
+  no_production_depends_on_test: true
+
+overrides:
+  - languages: [python]
+    rules:
+      no_production_depends_on_test:
+        test_paths: ["qa/**", "check_*.py"]</code></pre>
+<p>The setting of the package that has the dependency decides for both ends of it.</p>
+
 <h2>Finding</h2>
 <pre class="finding finding-warn"><code>warn no_production_depends_on_test src/main/App.java package app: production package app depends on test target app.fixtures</code></pre>
 
