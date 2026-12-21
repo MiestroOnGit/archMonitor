@@ -1,0 +1,14 @@
+[package]
+name = "lang-kotlin"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+archmonitor-plugin-api = { workspace = true }
+extract-common = { workspace = true }
+tree-sitter = { workspace = true }
+tree-sitter-kotlin-ng = { workspace = true }

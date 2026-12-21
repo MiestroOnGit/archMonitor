@@ -41,6 +41,9 @@ impl LanguageId {
     pub fn go() -> Self {
         Self::new("go")
     }
+    pub fn kotlin() -> Self {
+        Self::new("kotlin")
+    }
     pub fn stub() -> Self {
         Self::new("stub")
     }
