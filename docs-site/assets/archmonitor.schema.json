@@ -686,6 +686,13 @@
                     "warn",
                     "off"
                   ]
+                },
+                "test_paths": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "minItems": 1,
+                  "type": "array"
                 }
               },
               "type": "object"
@@ -1382,6 +1389,13 @@
                           "warn",
                           "off"
                         ]
+                      },
+                      "test_paths": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "minItems": 1,
+                        "type": "array"
                       }
                     },
                     "type": "object"
