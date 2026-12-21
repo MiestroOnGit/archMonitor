@@ -12,13 +12,15 @@ Rules are data. Built-in checks do not require rule code.
 2. `archmonitor.yml`
 3. `archmonitor.toml`
 
+Without a config in the current directory, `check` and `graph` look in each parent directory up to the root of the Git repository. The directory that holds the config is the project root.
+
 ## Top-level fields
 
 ```yaml
 version: 1
 roots: [src]
 severity: warn
-exclude: ["**/node_modules/**", "**/target/**", "**/build/**", "**/dist/**", "**/bin/**", "**/obj/**"]
+exclude: ["**/node_modules/**", "**/target/**", "**/build/**", "**/dist/**", "**/bin/**", "**/obj/**", "**/.venv/**", "**/venv/**"]
 exclude_from: archmonitor.exclude
 rules:
   min_interface_implementations:
@@ -46,6 +48,7 @@ rules:
 | `severity` | Default severity inherited by rules: `error`, `warn`, or `off`. Default is `warn`. |
 | `exclude` | Glob list skipped by discovery and package metrics. |
 | `exclude_from` | Newline-delimited exclude file for long legacy path lists. |
+| `respect_gitignore` | Skip files that `.gitignore` names. Default is `true`. |
 | `rules` | Default policy for every language and path. |
 | `overrides` | Language and/or path replacements for selected rules and encapsulation. |
 | `encapsulation` | Public entry points and internal names used by `no_internal_imports`. |
@@ -171,6 +174,8 @@ A package with no declared or default entry point is treated as fully public.
 exclude: ["**/node_modules/**", "**/generated/**"]
 exclude_from: archmonitor.exclude
 ```
+
+Files that a `.gitignore` in the project or above it names are skipped too. Global ignore files do not count, so every machine checks the same files. Set `respect_gitignore: false` to check ignored files.
 
 `archmonitor.exclude` is a newline-delimited list. Each line is a glob or a concrete path. Blank lines and `#` comments are ignored.
 

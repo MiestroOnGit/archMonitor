@@ -58,6 +58,8 @@ archmonitor check --format json
 archmonitor check --format sarif
 archmonitor check --verbose
 archmonitor check --config path/to/archmonitor.yaml
+archmonitor check --fail-on warn
+archmonitor check --format sarif --output report.sarif
 archmonitor graph --format json
 archmonitor graph --format dot
 archmonitor rules
@@ -72,7 +74,7 @@ archmonitor languages
 | `1` | One or more findings at `severity: error` |
 | `2` | Config or tool error, including a missing binary in adapters |
 
-The default top-level severity is `warn`. Warnings appear in the report and leave the exit code at `0` unless a rule or override sets `severity: error`.
+The default top-level severity is `warn`. Warnings appear in the report and leave the exit code at `0` unless a rule or override sets `severity: error`. `--fail-on warn` makes warnings fail too, and `--fail-on never` always exits `0` when the check completes.
 
 ## Next steps
 
