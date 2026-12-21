@@ -53,3 +53,13 @@ Each archive contains `archmonitor` and `cargo-archmonitor` (`.exe` on Windows).
 3. In GitHub, open **Actions → Release → Run workflow** and enter the version, such as `0.3.0`.
 
 The workflow stops before building if the version is malformed, differs from `Cargo.toml`, or already has a tag. It then tests and builds again, and publishes `v0.3.0` with GitHub's generated release notes and the same archives. Full releases are marked latest.
+
+## Package registries
+
+A full release also publishes to each registry whose secret exists in the repository settings. Without the secret, that registry is skipped.
+
+| Registry | Secret | Before the first release |
+| --- | --- | --- |
+| crates.io | `CARGO_REGISTRY_TOKEN` | crates.io limits how many new crates one account can publish at once. The workspace has 14, so ask crates.io for a higher limit or publish the first version by hand in steps. |
+| npm | `NPM_TOKEN` | The package name is `archmonitor`. |
+| Homebrew | `HOMEBREW_TAP_TOKEN` | Create the repository `homebrew-tap` under the same owner. The token needs write access to its contents. |
