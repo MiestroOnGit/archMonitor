@@ -1,0 +1,140 @@
+//! JSON Schema for the config, so editors can complete and check it.
+//!
+//! The schema is built from the same rule list and field table that
+//! [`super::validate`] uses, so the two cannot disagree.
+
+use super::validate::rule_fields;
+use super::BUILTIN_RULE_IDS;
+use crate::encapsulation::known_encapsulation_languages;
+use crate::rules::rule_summary;
+use serde_json::{json, Map, Value};
+
+pub const SCHEMA_URL: &str =
+    "https://miestroongit.github.io/archMonitor/assets/archmonitor.schema.json";
+
+/// The schema as pretty-printed JSON.
+pub fn config_schema() -> String {
+    let severity = json!({ "enum": ["error", "warn", "off"] });
+    let schema = json!({
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "$id": SCHEMA_URL,
+        "title": "archMonitor config",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+            "version": described(json!({ "const": 1 }), "Config schema version."),
+            "roots": described(strings(), "Source roots, relative to the project root."),
+            "severity": described(severity.clone(), "Severity of rules that do not set their own."),
+            "exclude": described(strings(), "Globs of files that no rule checks."),
+            "exclude_from": described(json!({ "type": "string" }), "File with one exclude glob per line."),
+            "respect_gitignore": described(
+                json!({ "type": "boolean", "default": true }),
+                "Skip files that .gitignore names.",
+            ),
+            "rules": { "$ref": "#/definitions/rules" },
+            "overrides": {
+                "type": "array",
+                "items": override_schema(&severity),
+            },
+            "encapsulation": { "$ref": "#/definitions/encapsulation" },
+        },
+        "definitions": {
+            "rules": rules_schema(&severity, false),
+            "encapsulation": encapsulation_schema(),
+        },
+    });
+    format!("{schema:#}\n")
+}
+
+fn override_schema(severity: &Value) -> Value {
+    json!({
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+            "languages": strings(),
+            "paths": strings(),
+            "severity": severity,
+            "rules": rules_schema(severity, true),
+            "encapsulation": { "$ref": "#/definitions/encapsulation" },
+        },
+    })
+}
+
+fn rules_schema(severity: &Value, in_override: bool) -> Value {
+    let mut rules: Map<String, Value> = BUILTIN_RULE_IDS
+        .iter()
+        .map(|id| (id.to_string(), rule_schema(id, severity)))
+        .collect();
+    if in_override {
+        rules.insert("severity".into(), severity.clone());
+    }
+    json!({ "type": "object", "additionalProperties": false, "properties": rules })
+}
+
+fn rule_schema(id: &str, severity: &Value) -> Value {
+    let fields = rule_fields(id);
+    let mut properties = Map::new();
+    properties.insert("enabled".into(), json!({ "type": "boolean" }));
+    properties.insert("severity".into(), severity.clone());
+    properties.insert("exclude".into(), strings());
+    for field in fields {
+        properties.insert(field.to_string(), field_schema(field));
+    }
+    let mut forms = vec![json!({ "type": "boolean" })];
+    if fields.iter().any(|field| matches!(*field, "min" | "max")) {
+        forms.push(json!({ "type": "integer", "minimum": 0 }));
+    }
+    forms.push(json!({
+        "type": "object",
+        "additionalProperties": false,
+        "properties": properties,
+    }));
+    described(json!({ "anyOf": forms }), rule_summary(id))
+}
+
+fn field_schema(field: &str) -> Value {
+    match field {
+        "min" | "max" => json!({ "type": "integer", "minimum": 0 }),
+        "layers" => strings(),
+        "may_depend_on" => json!({ "type": "object", "additionalProperties": strings() }),
+        "forbidden" => json!({
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["from"],
+                "properties": {
+                    "from": described(json!({ "type": "string" }), "Glob of the depending package."),
+                    "to": described(json!({ "type": "string" }), "Glob of a package in the project."),
+                    "external": described(json!({ "type": "string" }), "Glob of a library."),
+                },
+                "oneOf": [{ "required": ["to"] }, { "required": ["external"] }],
+            },
+        }),
+        _ => json!({ "type": "boolean" }),
+    }
+}
+
+fn encapsulation_schema() -> Value {
+    let entries: Map<String, Value> = known_encapsulation_languages()
+        .iter()
+        .map(|language| (language.to_string(), strings()))
+        .collect();
+    json!({
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+            "internal_names": strings(),
+            "public_entries": { "type": "object", "properties": entries, "additionalProperties": strings() },
+        },
+    })
+}
+
+fn strings() -> Value {
+    json!({ "type": "array", "items": { "type": "string" } })
+}
+
+fn described(mut schema: Value, text: &str) -> Value {
+    schema["description"] = text.into();
+    schema
+}

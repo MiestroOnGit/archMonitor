@@ -96,7 +96,7 @@ fn validate_table(scope: &str, id: &str, table: &RuleTable) -> Result<(), String
 }
 
 /// The rule-specific settings that `id` reads.
-fn rule_fields(id: &str) -> &'static [&'static str] {
+pub(super) fn rule_fields(id: &str) -> &'static [&'static str] {
     match id {
         "max_lines_per_file" => &["max", "skip_comments"],
         "no_nested_types" => &["allow_static_nested"],

@@ -4,7 +4,8 @@ mod registry;
 
 use anyhow::{Context, Result};
 use archmonitor_core::{
-    detect_languages, init_project, rule_summary, CheckFacade, InitOptions, BUILTIN_RULE_IDS,
+    config_schema, detect_languages, init_project, rule_summary, CheckFacade, InitOptions,
+    BUILTIN_RULE_IDS,
 };
 use check::{check_options, run_baseline, CheckArgs};
 use clap::{Parser, Subcommand, ValueEnum};
@@ -40,6 +41,8 @@ enum Commands {
         #[arg(long)]
         config: Option<PathBuf>,
     },
+    /// Print the JSON Schema of the config file
+    Schema,
     /// Print the merged architecture graph
     Graph {
         /// Graph format
@@ -78,6 +81,10 @@ fn run() -> Result<u8> {
         Commands::Check(args) => args.run(),
         Commands::Baseline { config } => run_baseline(config),
         Commands::Graph { format, config } => run_graph(format, config),
+        Commands::Schema => {
+            print!("{}", config_schema());
+            Ok(0)
+        }
         Commands::Rules => {
             run_rules();
             Ok(0)

@@ -2,6 +2,7 @@ mod error;
 mod overrides;
 mod raw;
 mod rule;
+mod schema;
 mod validate;
 
 use std::fs;
@@ -11,6 +12,7 @@ pub use error::{ConfigError, ConfigFormat};
 pub use overrides::OverrideConfig;
 pub use raw::{LoadedConfig, RawConfig};
 pub use rule::{EncapsulationConfig, ForbiddenDependency, RuleTable, RuleValue, Severity};
+pub use schema::{config_schema, SCHEMA_URL};
 
 pub fn default_exclude_patterns() -> Vec<String> {
     vec![

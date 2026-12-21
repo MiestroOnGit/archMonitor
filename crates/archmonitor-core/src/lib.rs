@@ -20,8 +20,8 @@ mod suppressions;
 pub use crate::config::BUILTIN_RULE_IDS;
 pub use baseline::{Baseline, BaselineError, BASELINE_FILE};
 pub use config::{
-    find_project_root, load_config, ConfigError, ConfigFormat, EncapsulationConfig, LoadedConfig,
-    OverrideConfig, RawConfig, RuleTable, RuleValue, Severity,
+    config_schema, find_project_root, load_config, ConfigError, ConfigFormat, EncapsulationConfig,
+    LoadedConfig, OverrideConfig, RawConfig, RuleTable, RuleValue, Severity, SCHEMA_URL,
 };
 pub use discovery::{discover_files, DiscoveryResult};
 pub use encapsulation::{classify_visibility, ResolvedEncapsulation, Visibility};
