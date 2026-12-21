@@ -129,3 +129,22 @@ jobs:
 
       - name: Package release artifacts
         run: bash .github/scripts/package-release.sh dist "${{ matrix.target }}"
+
+  rust-version:
+    name: Build with the oldest supported Rust
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Install the Rust version from Cargo.toml
+        run: |
+          version="$(sed -n 's/^rust-version = "\(.*\)"$/\1/p' Cargo.toml)"
+          rustup toolchain install "${version}" --profile minimal
+          rustup override set "${version}"
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Check
+        run: cargo check --workspace --locked
