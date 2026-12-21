@@ -95,6 +95,9 @@ fn rule_schema(id: &str, severity: &Value) -> Value {
 fn field_schema(field: &str) -> Value {
     match field {
         "min" | "max" => json!({ "type": "integer", "minimum": 0 }),
+        "test_paths" => {
+            json!({ "type": "array", "minItems": 1, "items": { "type": "string" } })
+        }
         "layers" => strings(),
         "may_depend_on" => json!({ "type": "object", "additionalProperties": strings() }),
         "forbidden" => json!({
