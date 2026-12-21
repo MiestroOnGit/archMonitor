@@ -43,21 +43,15 @@ fn resolve_existing_module(
     extensions: &[&str],
     index_files: &[&str],
 ) -> Option<PathBuf> {
-    if let Some(found) = resolve_missing_extension(index, as_str, extensions) {
+    // `./user.service` names `user.service.ts`, so a dot in the specifier does
+    // not mean that the extension is already there.
+    if let Some(found) = find_with_extensions(index, as_str, extensions) {
+        return Some(found);
+    }
+    if let Some(found) = rewrite_js_import(index, as_str) {
         return Some(found);
     }
     resolve_index_file(index, as_str, index_files)
-}
-
-fn resolve_missing_extension(
-    index: &FileIndex,
-    as_str: &str,
-    extensions: &[&str],
-) -> Option<PathBuf> {
-    if Path::new(as_str).extension().is_some() {
-        return None;
-    }
-    find_with_extensions(index, as_str, extensions)
 }
 
 fn find_with_extensions(index: &FileIndex, as_str: &str, extensions: &[&str]) -> Option<PathBuf> {
@@ -68,6 +62,19 @@ fn find_with_extensions(index: &FileIndex, as_str: &str, extensions: &[&str]) ->
         }
     }
     None
+}
+
+/// A specifier may name the compiled file, such as `./foo.js` for `./foo.ts`.
+fn rewrite_js_import(index: &FileIndex, as_str: &str) -> Option<PathBuf> {
+    let (stem, extension) = as_str.rsplit_once('.')?;
+    let sources: &[&str] = match extension {
+        "js" => &["ts", "tsx", "d.ts"],
+        "jsx" => &["tsx"],
+        "mjs" => &["mts", "d.mts"],
+        "cjs" => &["cts", "d.cts"],
+        _ => return None,
+    };
+    find_with_extensions(index, stem, sources)
 }
 
 fn resolve_index_file(index: &FileIndex, as_str: &str, index_files: &[&str]) -> Option<PathBuf> {

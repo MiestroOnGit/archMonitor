@@ -1,0 +1,48 @@
+//! Imports that must reach the rules, checked through the built binary.
+
+use assert_cmd::cargo::cargo_bin_cmd;
+use std::fs;
+use tempfile::TempDir;
+
+const DOMAIN_TO_STORE: &str = "version: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden: [{from: domain, to: store}]\n";
+
+fn check(config: &str, files: &[(&str, &str)]) -> String {
+    let dir = TempDir::new().unwrap();
+    fs::write(dir.path().join("archmonitor.yaml"), config).unwrap();
+    for (relative, contents) in files {
+        let path = dir.path().join(relative);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, contents).unwrap();
+    }
+    let output = cargo_bin_cmd!("archmonitor")
+        .current_dir(dir.path())
+        .arg("check")
+        .output()
+        .unwrap();
+    String::from_utf8(output.stdout).unwrap()
+}
+
+#[track_caller]
+fn assert_flagged(importer: &str, import: &str, target: &str) {
+    let stdout = check(DOMAIN_TO_STORE, &[(importer, import), (target, "")]);
+    let expected = format!("error forbidden_dependencies {importer}:1");
+    assert!(stdout.contains(&expected), "{import}\n{stdout}");
+}
+
+#[test]
+fn dotted_file_names_resolve() {
+    let import = "import '../store/user.service';\n";
+    assert_flagged("src/domain/a.ts", import, "src/store/user.service.ts");
+    assert_flagged("src/domain/a.js", import, "src/store/user.service.js");
+}
+
+#[test]
+fn compiled_names_resolve_to_their_source() {
+    for (specifier, target) in [("a.js", "a.ts"), ("a.jsx", "a.tsx")] {
+        assert_flagged(
+            "src/domain/b.ts",
+            &format!("import '../store/{specifier}';\n"),
+            &format!("src/store/{target}"),
+        );
+    }
+}
