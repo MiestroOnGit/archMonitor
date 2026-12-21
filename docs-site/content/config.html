@@ -26,6 +26,16 @@
 	</tbody>
 </table>
 
+<h2>Validation</h2>
+<p>The config is checked before anything runs. These are config errors with exit code <code>2</code>:</p>
+<ul>
+	<li>an unknown field, or an unknown rule id</li>
+	<li>a setting that a rule does not read, such as <code>min</code> on <code>max_lines_per_file</code></li>
+	<li>a glob that does not compile</li>
+	<li>a root that does not exist</li>
+</ul>
+<p>A run that finds no source files, or an override for a language that no frontend provides, still completes and prints a note.</p>
+
 <h2>Rule values</h2>
 <p>A rule entry may be a boolean, a number, or a table.</p>
 <pre><code>rules:
