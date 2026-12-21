@@ -1,5 +1,6 @@
 use crate::config::{
-    LoadedConfig, OverrideConfig, RuleTable, RuleValue, Severity, BUILTIN_RULE_IDS,
+    ForbiddenDependency, LoadedConfig, OverrideConfig, RuleTable, RuleValue, Severity,
+    BUILTIN_RULE_IDS,
 };
 use crate::encapsulation::{
     default_internal_names, default_public_entries, known_encapsulation_languages,
@@ -19,7 +20,7 @@ pub struct RuleParams {
     pub skip_comments: bool,
     pub layers: Vec<String>,
     pub may_depend_on: BTreeMap<String, Vec<String>>,
-    pub forbidden: Vec<(String, String)>,
+    pub forbidden: Vec<ForbiddenDependency>,
     pub exclude: Vec<String>,
 }
 
@@ -280,11 +281,7 @@ fn apply_table(rule: &mut ResolvedRule, id: &str, table: &RuleTable, inherited_s
         rule.params.may_depend_on = table.may_depend_on.clone();
     }
     if !table.forbidden.is_empty() {
-        rule.params.forbidden = table
-            .forbidden
-            .iter()
-            .map(|item| (item.from.clone(), item.to.clone()))
-            .collect();
+        rule.params.forbidden = table.forbidden.clone();
     }
     if !table.exclude.is_empty() {
         rule.params.exclude = table.exclude.clone();

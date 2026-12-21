@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 pub use error::{ConfigError, ConfigFormat};
 pub use overrides::OverrideConfig;
 pub use raw::{LoadedConfig, RawConfig};
-pub use rule::{EncapsulationConfig, RuleTable, RuleValue, Severity};
+pub use rule::{EncapsulationConfig, ForbiddenDependency, RuleTable, RuleValue, Severity};
 
 pub fn default_exclude_patterns() -> Vec<String> {
     vec![

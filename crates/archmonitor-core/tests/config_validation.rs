@@ -128,3 +128,13 @@ fn check_notes_when_nothing_was_checked() {
     assert!(notes.contains("nothing was checked"), "{notes}");
     assert!(notes.contains("language 'cobol'"), "{notes}");
 }
+
+#[test]
+fn forbidden_pairs_need_exactly_one_target() {
+    for pair in ["{from: a}", "{from: a, to: b, external: c}"] {
+        assert_error(
+            &format!("rules:\n  forbidden_dependencies:\n    forbidden:\n      - {pair}\n"),
+            "need either 'to' or 'external'",
+        );
+    }
+}

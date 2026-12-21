@@ -87,7 +87,12 @@ pub struct RuleTable {
 #[serde(deny_unknown_fields)]
 pub struct ForbiddenDependency {
     pub from: String,
-    pub to: String,
+    /// A package of the project.
+    #[serde(default)]
+    pub to: Option<String>,
+    /// A library outside the project.
+    #[serde(default)]
+    pub external: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
