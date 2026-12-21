@@ -26,7 +26,9 @@ impl ReferenceScan<'_> {
         if matches!(node.kind(), "import_declaration" | "package_declaration") {
             return;
         }
-        let edge = is_dotted(node.kind()).then(|| self.edge(node)).flatten();
+        let edge = may_be_qualified_name(node.kind())
+            .then(|| self.edge(node))
+            .flatten();
         if let Some(edge) = edge {
             if seen.insert((edge.line, edge.raw_target.clone())) {
                 facts.edges.push(edge);
@@ -57,7 +59,7 @@ impl ReferenceScan<'_> {
     }
 }
 
-fn is_dotted(kind: &str) -> bool {
+fn may_be_qualified_name(kind: &str) -> bool {
     matches!(
         kind,
         "scoped_type_identifier" | "scoped_identifier" | "field_access"
