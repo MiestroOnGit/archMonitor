@@ -16,6 +16,10 @@ GitHub Actions covers pull requests, merge releases, and manually triggered full
 
 Clippy uses [`clippy.toml`](../clippy.toml) for function-length and nesting limits. File, type, and cyclomatic limits are enforced by `archmonitor check`.
 
+## Documentation site
+
+[`.github/workflows/pages.yml`](../.github/workflows/pages.yml) builds the HTML site when a pull request changes `docs-site/`. A push to `main` that changes `docs-site/` builds the site and publishes `docs-site/dist/` to `gh-pages`. See [`docs-site/README.md`](../docs-site/README.md).
+
 ## Merge releases
 
 [`.github/workflows/release.yml`](../.github/workflows/release.yml) runs when a change lands on `main` or `master`. It checks formatting, runs Clippy, tests, builds, and publishes a prerelease tagged `dev-<full-commit-sha>`. The release body is a one-line changelog: the merged pull request title when GitHub can resolve it, otherwise the commit subject.
