@@ -68,15 +68,15 @@ fn edit_distance(left: &str, right: &str) -> usize {
 fn validate_rule(scope: &str, id: &str, value: &RuleValue) -> Result<(), String> {
     match value {
         RuleValue::Bool(_) => Ok(()),
-        RuleValue::Number(_) if limit_field(id).is_some() => Ok(()),
+        RuleValue::Number(_) if takes_number(id) => Ok(()),
         RuleValue::Number(_) => Err(format!("{scope} takes true or a table, not a number")),
         RuleValue::Table(table) => validate_table(scope, id, table),
     }
 }
 
 fn validate_table(scope: &str, id: &str, table: &RuleTable) -> Result<(), String> {
-    for (field, present, allowed) in table_fields(id, table) {
-        if present && !allowed {
+    for (field, present) in set_fields(table) {
+        if present && !rule_fields(id).contains(&field) {
             return Err(format!("{scope} does not use '{field}'"));
         }
     }
@@ -95,40 +95,36 @@ fn validate_table(scope: &str, id: &str, table: &RuleTable) -> Result<(), String
     Ok(())
 }
 
-/// Every rule-specific field, whether it is set, and whether `id` reads it.
-fn table_fields(id: &str, table: &RuleTable) -> [(&'static str, bool, bool); 7] {
-    let direction = id == "package_dependency_direction";
+/// The rule-specific settings that `id` reads.
+fn rule_fields(id: &str) -> &'static [&'static str] {
+    match id {
+        "max_lines_per_file" => &["max", "skip_comments"],
+        "no_nested_types" => &["allow_static_nested"],
+        "package_dependency_direction" => &["layers", "may_depend_on"],
+        "forbidden_dependencies" => &["forbidden"],
+        _ if id.starts_with("min_") => &["min"],
+        _ if id.starts_with("max_") => &["max"],
+        _ => &[],
+    }
+}
+
+/// Every rule-specific setting and whether the config sets it.
+fn set_fields(table: &RuleTable) -> [(&'static str, bool); 7] {
     [
-        ("min", table.min.is_some(), limit_field(id) == Some("min")),
-        ("max", table.max.is_some(), limit_field(id) == Some("max")),
-        (
-            "allow_static_nested",
-            table.allow_static_nested.is_some(),
-            id == "no_nested_types",
-        ),
-        (
-            "skip_comments",
-            table.skip_comments.is_some(),
-            id == "max_lines_per_file",
-        ),
-        ("layers", !table.layers.is_empty(), direction),
-        ("may_depend_on", !table.may_depend_on.is_empty(), direction),
-        (
-            "forbidden",
-            !table.forbidden.is_empty(),
-            id == "forbidden_dependencies",
-        ),
+        ("min", table.min.is_some()),
+        ("max", table.max.is_some()),
+        ("allow_static_nested", table.allow_static_nested.is_some()),
+        ("skip_comments", table.skip_comments.is_some()),
+        ("layers", !table.layers.is_empty()),
+        ("may_depend_on", !table.may_depend_on.is_empty()),
+        ("forbidden", !table.forbidden.is_empty()),
     ]
 }
 
-fn limit_field(id: &str) -> Option<&'static str> {
-    if id.starts_with("min_") {
-        Some("min")
-    } else if id.starts_with("max_") {
-        Some("max")
-    } else {
-        None
-    }
+fn takes_number(id: &str) -> bool {
+    rule_fields(id)
+        .iter()
+        .any(|field| matches!(*field, "min" | "max"))
 }
 
 fn validate_globs(scope: &str, patterns: &[String]) -> Result<(), String> {
