@@ -1,8 +1,10 @@
 //! Go language frontend for archMonitor.
 //!
-//! Packages are directories. `go.mod` maps import paths to them.
+//! Packages are directories. `go.mod` maps import paths to them. Go has no
+//! `implements`, so a type implements an interface when its methods match.
 
 mod collect;
+mod methods;
 mod modules;
 mod packages;
 mod resolve;

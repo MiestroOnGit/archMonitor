@@ -1,5 +1,5 @@
 use archmonitor_plugin_api::{
-    ExtractContext, LanguageFacts, LanguageFrontend, LanguageId, SourceFile,
+    ExtractContext, LanguageFacts, LanguageFrontend, LanguageId, SourceFile, TypeFact,
 };
 use lang_go::GoFrontend;
 use std::fs;
@@ -49,6 +49,31 @@ fn edges(facts: &LanguageFacts) -> Vec<(String, String)> {
 
 fn pair(from: &str, to: &str) -> (String, String) {
     (from.to_string(), to.to_string())
+}
+
+fn implementors(facts: &LanguageFacts, contract: &str) -> Vec<String> {
+    let named = |id| {
+        facts
+            .types
+            .iter()
+            .find(|ty: &&TypeFact| &ty.id == id)
+            .unwrap()
+    };
+    let mut names: Vec<String> = facts
+        .implementations
+        .iter()
+        .filter(|item| named(&item.contract).qualified_name == contract)
+        .map(|item| named(&item.implementor).qualified_name.clone())
+        .collect();
+    names.sort();
+    names
+}
+
+fn is_contract(facts: &LanguageFacts, name: &str) -> bool {
+    facts
+        .types
+        .iter()
+        .any(|ty| ty.name == name && ty.is_contract)
 }
 
 #[test]
@@ -123,4 +148,52 @@ fn external_test_packages_do_not_form_cycles() {
         edges(&facts),
         [pair("store_test", "api"), pair("api", "store")]
     );
+}
+
+#[test]
+fn types_implement_interfaces_by_method_set() {
+    let facts = extract(&[
+        ("go.mod", MODULE),
+        (
+            "port/port.go",
+            "package port\n\ntype Reader interface {\n\tGet(id string, n int) (string, error)\n}\n\ntype Store interface {\n\tReader\n\tPut(a, b string)\n}\n\ntype Sealed interface{ seal() }\n",
+        ),
+        (
+            "mem/base.go",
+            "package mem\n\ntype Base struct{}\n\nfunc (b *Base) Get(id string, n int) (s string, err error) { return }\n",
+        ),
+        (
+            "mem/store.go",
+            "package mem\n\ntype Store struct {\n\t*Base\n}\n\nfunc (s Store) Put(a string, b string) {}\n\ntype Wrong struct{}\n\nfunc (Wrong) Get(id string) string { return id }\n\nfunc (Wrong) seal() {}\n",
+        ),
+        (
+            "wrap/wrap.go",
+            "package wrap\n\nimport m \"example.com/shop/mem\"\n\ntype Wrapped[T any] struct{ m.Store }\n",
+        ),
+    ]);
+    assert_eq!(
+        implementors(&facts, "port.Reader"),
+        ["mem.Base", "mem.Store", "wrap.Wrapped"]
+    );
+    assert_eq!(
+        implementors(&facts, "port.Store"),
+        ["mem.Store", "wrap.Wrapped"]
+    );
+    assert!(implementors(&facts, "port.Sealed").is_empty());
+}
+
+#[test]
+fn interfaces_without_known_methods_are_not_contracts() {
+    let facts = extract(&[
+        ("go.mod", MODULE),
+        (
+            "a/a.go",
+            "package a\n\nimport \"io\"\n\ntype Empty interface{}\ntype Number interface{ ~int | ~float64 }\ntype Closer interface{ io.Closer }\ntype Port interface{ Run() }\ntype ID = string\n",
+        ),
+    ]);
+    for name in ["Empty", "Number", "Closer"] {
+        assert!(!is_contract(&facts, name), "{name}");
+    }
+    assert!(is_contract(&facts, "Port"));
+    assert!(!facts.types.iter().any(|ty| ty.name == "ID"));
 }

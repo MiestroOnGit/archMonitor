@@ -3,6 +3,33 @@
 use extract_common::node_text;
 use tree_sitter::Node;
 
+/// A type name as written, with the import it goes through, if any.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct TypeRef {
+    pub(crate) qualifier: Option<String>,
+    pub(crate) name: String,
+}
+
+impl TypeRef {
+    /// Read a type node, looking through pointers and type arguments. Slices,
+    /// maps, channels, and functions name no single type.
+    pub(crate) fn read(node: Node<'_>, source: &str) -> Option<Self> {
+        match node.kind() {
+            "type_identifier" => Some(Self {
+                qualifier: None,
+                name: node_text(node, source).to_string(),
+            }),
+            "qualified_type" => Some(Self {
+                qualifier: Some(field_text(node, "package", source)?),
+                name: field_text(node, "name", source)?,
+            }),
+            "generic_type" => Self::read(node.child_by_field_name("type")?, source),
+            "pointer_type" | "parenthesized_type" => Self::read(node.named_child(0)?, source),
+            _ => None,
+        }
+    }
+}
+
 pub(crate) fn field_text(node: Node<'_>, field: &str, source: &str) -> Option<String> {
     node.child_by_field_name(field)
         .map(|child| node_text(child, source).to_string())
@@ -15,4 +42,29 @@ pub(crate) fn line_of(node: Node<'_>) -> u32 {
 pub(crate) fn named_children(node: Node<'_>) -> Vec<Node<'_>> {
     let mut cursor = node.walk();
     node.named_children(&mut cursor).collect()
+}
+
+/// Parameters in a list. `a, b int` declares two.
+pub(crate) fn parameter_count(list: Node<'_>) -> usize {
+    named_children(list).into_iter().map(names_declared).sum()
+}
+
+fn names_declared(parameter: Node<'_>) -> usize {
+    if !matches!(
+        parameter.kind(),
+        "parameter_declaration" | "variadic_parameter_declaration"
+    ) {
+        return 0;
+    }
+    let mut cursor = parameter.walk();
+    let names = parameter.children_by_field_name("name", &mut cursor);
+    names.filter(|name| name.is_named()).count().max(1)
+}
+
+pub(crate) fn result_count(function: Node<'_>) -> usize {
+    match function.child_by_field_name("result") {
+        Some(result) if result.kind() == "parameter_list" => parameter_count(result),
+        Some(_) => 1,
+        None => 0,
+    }
 }
