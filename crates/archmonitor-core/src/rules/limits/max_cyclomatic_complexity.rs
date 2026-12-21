@@ -1,8 +1,8 @@
 use super::max_function_lines::function_limit_findings;
-use super::Rule;
 use crate::graph::ArchGraph;
 use crate::policy::PolicyIndex;
 use crate::report::Finding;
+use crate::rules::Rule;
 
 pub struct MaxCyclomaticComplexity;
 

@@ -1,8 +1,8 @@
-use super::support::{finding, language_path_rule, resolved_max};
-use super::Rule;
 use crate::graph::ArchGraph;
 use crate::policy::PolicyIndex;
 use crate::report::Finding;
+use crate::rules::support::{finding, language_path_rule, resolved_max};
+use crate::rules::Rule;
 
 pub struct MaxLinesPerFile;
 
