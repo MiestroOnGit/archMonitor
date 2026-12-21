@@ -1,0 +1,126 @@
+use archmonitor_plugin_api::{
+    ExtractContext, LanguageFacts, LanguageFrontend, LanguageId, SourceFile,
+};
+use lang_go::GoFrontend;
+use std::fs;
+use std::path::PathBuf;
+use tempfile::TempDir;
+
+const MODULE: &str = "module example.com/shop // the shop\n\ngo 1.21\n";
+
+fn extract(files: &[(&str, &str)]) -> LanguageFacts {
+    extract_below("", files)
+}
+
+/// Extract with `root` below the directory that holds the files.
+fn extract_below(root: &str, files: &[(&str, &str)]) -> LanguageFacts {
+    let dir = TempDir::new().unwrap();
+    let project_root = dir.path().join(root);
+    let mut sources = Vec::new();
+    for (path, contents) in files {
+        let absolute = dir.path().join(path);
+        fs::create_dir_all(absolute.parent().unwrap()).unwrap();
+        fs::write(&absolute, contents).unwrap();
+        if path.ends_with(".go") {
+            sources.push(SourceFile {
+                relative_path: PathBuf::from(absolute.strip_prefix(&project_root).unwrap()),
+                path: absolute,
+                language: LanguageId::go(),
+                contents: contents.to_string(),
+            });
+        }
+    }
+    let cx = ExtractContext {
+        project_root,
+        roots: Vec::new(),
+        files: sources.clone(),
+    };
+    GoFrontend.extract(&cx, &sources).unwrap()
+}
+
+fn edges(facts: &LanguageFacts) -> Vec<(String, String)> {
+    let id = |id: &archmonitor_plugin_api::PackageId| id.as_str().replace("go:", "");
+    facts
+        .edges
+        .iter()
+        .map(|edge| (id(&edge.from_package), id(&edge.to_package)))
+        .collect()
+}
+
+fn pair(from: &str, to: &str) -> (String, String) {
+    (from.to_string(), to.to_string())
+}
+
+#[test]
+fn imports_resolve_through_go_mod() {
+    let facts = extract(&[
+        ("go.mod", MODULE),
+        ("shop.go", "package shop\n"),
+        ("store/db.go", "package store\n"),
+        (
+            "api/api.go",
+            "package api\n\nimport (\n\t\"C\"\n\t\"fmt\"\n\tdb \"example.com/shop/store\"\n\t\"example.com/shop\"\n\t\"example.com/shop/gone\"\n\t\"example.com/shopping/x\"\n)\n",
+        ),
+    ]);
+    assert_eq!(edges(&facts), [pair("api", "store"), pair("api", ".")]);
+    let unresolved: Vec<_> = facts
+        .unresolved
+        .iter()
+        .map(|item| (item.line, item.target.as_str(), item.external))
+        .collect();
+    assert_eq!(
+        unresolved,
+        [
+            (5, "fmt", true),
+            (8, "example.com/shop/gone", false),
+            (9, "example.com/shopping/x", true),
+        ]
+    );
+}
+
+#[test]
+fn nested_modules_and_enclosing_modules_resolve() {
+    let nested = extract(&[
+        ("go.mod", MODULE),
+        ("tools/go.mod", "module example.com/tools\n"),
+        ("tools/gen/gen.go", "package gen\n"),
+        (
+            "cmd/main.go",
+            "package main\n\nimport \"example.com/tools/gen\"\n",
+        ),
+    ]);
+    assert_eq!(edges(&nested), [pair("cmd", "tools/gen")]);
+
+    let below = extract_below(
+        "svc",
+        &[
+            ("go.mod", MODULE),
+            ("svc/store/db.go", "package store\n"),
+            (
+                "svc/api/api.go",
+                "package api\n\nimport \"example.com/shop/svc/store\"\n",
+            ),
+        ],
+    );
+    assert_eq!(edges(&below), [pair("api", "store")]);
+}
+
+#[test]
+fn external_test_packages_do_not_form_cycles() {
+    let facts = extract(&[
+        ("go.mod", MODULE),
+        ("store/db.go", "package store\n"),
+        (
+            "store/db_test.go",
+            "package store_test\n\nimport \"example.com/shop/api\"\n",
+        ),
+        (
+            "api/api.go",
+            "package api\n\nimport \"example.com/shop/store\"\n",
+        ),
+    ]);
+    assert_eq!(
+        edges(&facts),
+        [pair("store_test", "api"), pair("api", "store")]
+    );
+}

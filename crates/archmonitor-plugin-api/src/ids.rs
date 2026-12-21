@@ -38,6 +38,9 @@ impl LanguageId {
     pub fn csharp() -> Self {
         Self::new("csharp")
     }
+    pub fn go() -> Self {
+        Self::new("go")
+    }
     pub fn stub() -> Self {
         Self::new("stub")
     }
