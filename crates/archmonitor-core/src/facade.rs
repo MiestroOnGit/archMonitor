@@ -61,6 +61,7 @@ impl CheckFacade {
             diagnostics: pipeline.graph.diagnostics,
             unresolved: pipeline.graph.unresolved,
             notes: pipeline.notes,
+            ..CheckReport::default()
         })
     }
 

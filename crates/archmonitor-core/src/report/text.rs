@@ -47,10 +47,11 @@ pub(crate) fn render_text(report: &CheckReport, detail: TextDetail) -> String {
     }
 
     out.push_str(&format!(
-        "{} error(s), {} warning(s) in {} file(s)\n",
+        "{} error(s), {} warning(s) in {} file(s){}\n",
         report.error_count(),
         report.warn_count(),
-        report.files_checked
+        report.files_checked,
+        accepted_label(report)
     ));
     out
 }
@@ -87,5 +88,12 @@ fn push_unresolved_count(out: &mut String, report: &CheckReport) {
         out.push_str(&format!(
             "note {count} import(s) did not resolve and were not checked; list them with --verbose\n"
         ));
+    }
+}
+
+fn accepted_label(report: &CheckReport) -> String {
+    match report.baselined {
+        0 => String::new(),
+        count => format!(", {count} in the baseline"),
     }
 }

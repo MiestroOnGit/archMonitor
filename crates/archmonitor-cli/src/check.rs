@@ -1,8 +1,8 @@
 use crate::registry;
-use anyhow::{Context, Result};
+use anyhow::{bail, Context, Result};
 use archmonitor_core::{
-    find_project_root, render_report, CheckFacade, CheckOptions, CheckReport, OutputFormat,
-    TextDetail,
+    find_project_root, render_report, Baseline, CheckFacade, CheckOptions, CheckReport,
+    OutputFormat, TextDetail,
 };
 use clap::{Args, ValueEnum};
 use std::env;
@@ -40,6 +40,9 @@ pub struct CheckArgs {
     /// Lowest severity that makes the exit code 1
     #[arg(long, value_enum, default_value_t = FailOn::Error)]
     fail_on: FailOn,
+    /// Report findings that the baseline accepts
+    #[arg(long)]
+    no_baseline: bool,
     /// List every external and unresolved import in the text report
     #[arg(long, short)]
     verbose: bool,
@@ -48,7 +51,12 @@ pub struct CheckArgs {
 impl CheckArgs {
     pub fn run(self) -> Result<u8> {
         let options = check_options(self.config.clone())?;
-        let report = CheckFacade::new(registry::frontends()).check(&options)?;
+        let mut report = run_facade(&options)?;
+        if !self.no_baseline {
+            if let Some(baseline) = Baseline::load(&baseline_path(&options)?)? {
+                baseline.apply(&mut report);
+            }
+        }
         self.print(&report)?;
         Ok(self.exit_code(&report))
     }
@@ -82,6 +90,30 @@ impl CheckArgs {
             FailOn::Never => false,
         };
         u8::from(failed)
+    }
+}
+
+pub fn run_baseline(config: Option<PathBuf>) -> Result<u8> {
+    let options = check_options(config)?;
+    let report = run_facade(&options)?;
+    let path = baseline_path(&options)?;
+    Baseline::from_findings(&report.findings).save(&path)?;
+    println!(
+        "Wrote {} finding(s) to {}",
+        report.findings.len(),
+        path.display()
+    );
+    Ok(0)
+}
+
+fn run_facade(options: &CheckOptions) -> Result<CheckReport> {
+    Ok(CheckFacade::new(registry::frontends()).check(options)?)
+}
+
+fn baseline_path(options: &CheckOptions) -> Result<PathBuf> {
+    match &options.config_path {
+        Some(config) => Ok(Baseline::path_for(config)),
+        None => bail!("config path was not resolved"),
     }
 }
 

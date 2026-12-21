@@ -40,6 +40,9 @@ pub struct CheckReport {
     /// Number of source files the rules looked at.
     #[serde(default)]
     pub files_checked: usize,
+    /// Findings accepted by the baseline.
+    #[serde(default)]
+    pub baselined: usize,
     pub findings: Vec<Finding>,
     pub diagnostics: Vec<ParseDiagnostic>,
     pub unresolved: Vec<UnresolvedDependency>,

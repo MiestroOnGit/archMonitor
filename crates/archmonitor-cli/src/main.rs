@@ -6,7 +6,7 @@ use anyhow::{Context, Result};
 use archmonitor_core::{
     detect_languages, init_project, rule_summary, CheckFacade, InitOptions, BUILTIN_RULE_IDS,
 };
-use check::{check_options, CheckArgs};
+use check::{check_options, run_baseline, CheckArgs};
 use clap::{Parser, Subcommand, ValueEnum};
 use std::env;
 use std::path::PathBuf;
@@ -34,6 +34,12 @@ enum Commands {
     },
     /// Run architecture rules against the current project
     Check(CheckArgs),
+    /// Accept the current findings, so later checks report only new ones
+    Baseline {
+        /// Explicit config path
+        #[arg(long)]
+        config: Option<PathBuf>,
+    },
     /// Print the merged architecture graph
     Graph {
         /// Graph format
@@ -70,6 +76,7 @@ fn run() -> Result<u8> {
     match cli.command {
         Commands::Init { no_hooks } => run_init(!no_hooks),
         Commands::Check(args) => args.run(),
+        Commands::Baseline { config } => run_baseline(config),
         Commands::Graph { format, config } => run_graph(format, config),
         Commands::Rules => {
             run_rules();

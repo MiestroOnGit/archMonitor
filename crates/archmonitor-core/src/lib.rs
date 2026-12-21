@@ -3,6 +3,7 @@
 //! This crate depends on `archmonitor-plugin-api` only. Language frontends are
 //! injected by the CLI.
 
+mod baseline;
 mod config;
 mod discovery;
 mod encapsulation;
@@ -16,6 +17,7 @@ mod report;
 mod rules;
 
 pub use crate::config::BUILTIN_RULE_IDS;
+pub use baseline::{Baseline, BaselineError, BASELINE_FILE};
 pub use config::{
     find_project_root, load_config, ConfigError, ConfigFormat, EncapsulationConfig, LoadedConfig,
     OverrideConfig, RawConfig, RuleTable, RuleValue, Severity,

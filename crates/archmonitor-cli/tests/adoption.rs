@@ -1,12 +1,14 @@
-//! Baselines, suppression comments, ignored files, and the flags around them.
+//! Baselines, ignored files, and the flags around them.
 
 use assert_cmd::cargo::cargo_bin_cmd;
+use predicates::prelude::*;
 use predicates::str::contains;
 use std::fs;
 use tempfile::TempDir;
 
 const TWO_LINES: &str =
     "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_lines_per_file: 2\n";
+const BASELINE: &str = "archmonitor.baseline.json";
 
 struct Project(TempDir);
 
@@ -42,6 +44,73 @@ impl Project {
             .args(args)
             .assert()
     }
+}
+
+#[test]
+fn baseline_accepts_old_findings_and_fails_on_new_ones() {
+    let project = Project::new(TWO_LINES);
+    project.python("old", 5);
+    project.run(&["check"]).code(1);
+    project
+        .run(&["baseline"])
+        .success()
+        .stdout(contains("Wrote 1 finding(s)"));
+    project.run(&["check"]).success().stdout(contains(
+        "0 error(s), 0 warning(s) in 1 file(s), 1 in the baseline",
+    ));
+
+    // The measured value may move. A second file is new.
+    project.python("old", 6);
+    project.run(&["check"]).success();
+    project.python("new", 5);
+    project
+        .run(&["check"])
+        .code(1)
+        .stdout(contains("src/new.py"))
+        .stdout(contains("src/old.py").not());
+    project
+        .run(&["check", "--no-baseline"])
+        .code(1)
+        .stdout(contains("2 error(s)"));
+}
+
+#[test]
+fn baseline_accepts_only_the_recorded_number_of_findings() {
+    let project = Project::new(
+        "roots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden: [{from: a, to: b}]\n",
+    );
+    project.write("src/b/m.py", "x = 1\n");
+    project.write("src/a/m.py", "import b.m\n");
+    project.run(&["baseline"]).success();
+    project.write("src/a/m.py", "import b.m\nfrom b import m\n");
+    project
+        .run(&["check"])
+        .code(1)
+        .stdout(contains("1 error(s)"));
+}
+
+#[test]
+fn fixed_findings_are_pointed_out_and_dropped() {
+    let project = Project::new(TWO_LINES);
+    project.python("old", 5);
+    project.run(&["baseline"]).success();
+    project.python("old", 1);
+    project
+        .run(&["check"])
+        .success()
+        .stdout(contains("1 baseline finding(s) no longer occur"));
+    project.run(&["baseline"]).success();
+    assert!(project.read(BASELINE).contains("\"findings\": []"));
+}
+
+#[test]
+fn unreadable_baseline_is_a_tool_error() {
+    let project = Project::new(TWO_LINES);
+    project.write(BASELINE, "{\"version\": 9, \"findings\": []}");
+    project
+        .run(&["check"])
+        .code(2)
+        .stderr(contains("unsupported version 9"));
 }
 
 #[test]
