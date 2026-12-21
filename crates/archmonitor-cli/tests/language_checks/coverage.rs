@@ -1,6 +1,7 @@
 use super::c_family::{c_cases, cpp_cases};
 use super::csharp;
 use super::ecma::{javascript_cases, typescript_cases};
+use super::examples;
 use super::harness::{Case, Expect};
 use super::java;
 use super::python;
@@ -19,6 +20,7 @@ pub fn all_cases() -> Vec<Case> {
     cases.extend(c_cases());
     cases.extend(cpp_cases());
     cases.extend(rust::cases());
+    cases.extend(examples::cases("go"));
     cases.extend(stub::cases());
     cases
 }
@@ -33,6 +35,7 @@ pub fn languages() -> &'static [&'static str] {
         "c",
         "cpp",
         "rust",
+        "go",
         "stub",
     ]
 }
