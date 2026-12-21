@@ -12,7 +12,7 @@
 </ul>
 
 <h2>Resolution</h2>
-<p>Relative imports resolve against the file tree. Path aliases such as <code>$lib</code> need <code>tsconfig</code> or <code>jsconfig</code> <code>paths</code> and <code>baseUrl</code>. Framework imports such as <code>$app/*</code> stay external when they do not resolve to a project unit.</p>
+<p>Relative imports resolve against the file tree. <code>./user.service</code> finds <code>user.service.ts</code>, and <code>./app.js</code> finds <code>app.ts</code>. An import may also resolve to a JavaScript file. Path aliases such as <code>$lib</code> need <code>tsconfig</code> or <code>jsconfig</code> <code>paths</code> and <code>baseUrl</code>. Framework imports such as <code>$app/*</code> stay external when they do not resolve to a project unit.</p>
 
 <h2>Encapsulation</h2>
 <p>Default public entries are <code>index.ts</code>, <code>index.js</code>, and <code>index.tsx</code>.</p>

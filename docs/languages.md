@@ -25,7 +25,7 @@ archMonitor analyzes source. Each language frontend owns parsing and resolution 
 | Injection | constructors, `@Inject` / `@Autowired` fields | constructors, primary constructors, `[Inject]` fields and properties | constructor params | constructor params | `__init__` params | not applicable | constructors | `new` / `from_*` params |
 | Nested types | member, inner, local, anonymous | nested class, interface, struct, record, enum | class/interface in class, namespace, or function | same as TypeScript | class in class or function | nested struct/union | nested class/struct/union | type in type, function, or impl |
 | Functions | methods, constructors | methods, constructors, local functions, lambdas | functions, methods | functions, methods | functions | functions | functions, methods | functions, closures |
-| Dependencies | `import` | `using`, `using static`, alias `using`, `global using` | ES imports, `tsconfig` paths | ES and CJS imports | `import` / `from` | `#include` | `#include` | `use` / `mod` |
+| Dependencies | `import`, qualified names | `using`, `using static`, alias `using`, `global using`, qualified names | ES imports, `tsconfig` paths | ES and CJS imports | `import` / `from` | `#include` | `#include` | `use` / `mod`, inline paths |
 | File extensions | `.java` | `.cs` | `.ts`, `.tsx` | `.js`, `.jsx`, `.mjs`, `.cjs` | `.py` | `.c`, `.h` | `.cc`, `.cpp`, `.cxx`, `.hpp`, `.hh`, `.hxx`, `.h` | `.rs` |
 
 Plain JavaScript and C skip `min_interface_implementations` with an explicit “not applicable” note.
@@ -37,6 +37,8 @@ The stub language emits directory packages, including parent directories, so pac
 ## Resolution notes
 
 - TypeScript path aliases such as `$lib` need `tsconfig` `paths`. Framework imports such as `$app/*` stay external.
+- A dot in an import does not mean that the extension is present: `./user.service` finds `user.service.ts`. An import of a compiled name such as `./app.js` finds `app.ts`. TypeScript and JavaScript files may depend on each other.
+- A qualified name in code counts as a dependency without an import: `app.store.Table` in Java, `Shop.Store.Table` or `Store.Table` in C#, and `crate::store::open()` in Rust. A dotted name that is not a project type is ignored.
 - C/C++ includes resolve relative paths first. If `compile_commands.json` exists, its include paths are used. Otherwise project headers are matched by suffix.
 - Rust `crate::`, `super::`, and `self::` paths resolve inside the current crate. Workspace members come from `Cargo.toml`.
 - C# packages follow declared namespaces. A file may declare more than one namespace. Compilation-unit `using` directives apply to every namespace that owns types in that file. `global using` emits an edge from the declaring file’s package, and name lookup for implementations sees global usings on every C# file. Partial types merge by qualified name. Nested C# types count as static nested unless they appear inside a function.
@@ -58,7 +60,7 @@ TypeScript and JavaScript `import()` expressions are dynamic. The frontend recor
 
 ### Python `importlib`
 
-`importlib.import_module`, `__import__`, and other runtime imports are unresolved unless the module name is a literal the frontend can resolve to a project unit.
+`importlib.import_module`, `__import__`, and other runtime imports do not become graph edges, even when the module name is a literal.
 
 ### C/C++ macros
 
@@ -68,6 +70,7 @@ TypeScript and JavaScript `import()` expressions are dynamic. The frontend recor
 
 - Java annotation processors and Lombok constructors are invisible to source parsing.
 - C# analysis is source-level. Roslyn, MSBuild, `#if` evaluation, source generators, implicit SDK usings, `.csproj` project references, Razor, `.csx`, F#, and VB are outside this slice. Both sides of an `#if` branch may contribute facts when the grammar keeps them.
+- A C# type used by its simple name from a parent namespace, without a `using`, does not become an edge.
 - Delegates and top-level statements as a synthetic type are outside this slice.
 - Python `ABC` / `Protocol` detection is structural and can miss dynamic bases.
 - Bytecode-only couplings are outside this source model.

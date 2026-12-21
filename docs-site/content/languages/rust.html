@@ -12,7 +12,7 @@
 </ul>
 
 <h2>Resolution</h2>
-<p><code>crate::</code>, <code>super::</code>, and <code>self::</code> paths resolve inside the current crate. Workspace members come from <code>Cargo.toml</code>.</p>
+<p><code>crate::</code>, <code>super::</code>, and <code>self::</code> paths resolve inside the current crate, both in <code>use</code> and inline in code such as <code>crate::store::open()</code>. Workspace members come from <code>Cargo.toml</code>.</p>
 
 <h2>Cycles</h2>
 <p><code>no_package_cycles</code> ignores Rust <code>mod</code> edges and parent or child module uses. Those edges are the module tree.</p>
