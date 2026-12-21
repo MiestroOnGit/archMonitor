@@ -1,0 +1,234 @@
+//! Paths written in code without a `use`, such as `crate::store::open()`.
+
+use crate::index::ModuleIndex;
+use crate::paths::{children, line_of, path_segments, UseItem};
+use crate::pending::{Collected, PendingUse};
+use crate::uses::{resolve_use, ResolvedTarget};
+use archmonitor_plugin_api::SourceFile;
+use extract_common::{node_text, Node, Tree};
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
+
+/// Attribute and type prefixes that look like crates but are part of the
+/// toolchain or the language.
+const NOT_CRATES: &[&str] = &[
+    "clippy",
+    "rustfmt",
+    "rustdoc",
+    "miri",
+    "diagnostic",
+    "bool",
+    "char",
+    "str",
+    "f32",
+    "f64",
+    "i8",
+    "i16",
+    "i32",
+    "i64",
+    "i128",
+    "isize",
+    "u8",
+    "u16",
+    "u32",
+    "u64",
+    "u128",
+    "usize",
+];
+
+/// Names that a module already brings into scope with `use`.
+#[derive(Default)]
+struct Imports {
+    names: BTreeSet<String>,
+    /// A glob import can supply any name, so unknown names prove nothing.
+    glob: bool,
+}
+
+/// Collect inline paths of one file. Runs after `collect_file`, which records
+/// the `use` items this pass needs.
+pub(crate) fn collect_inline_paths(
+    index: &ModuleIndex,
+    file: &SourceFile,
+    relative: &Path,
+    tree: &Tree,
+    collected: &mut Collected,
+) {
+    let Some(file_module) = index.file_module(relative) else {
+        return;
+    };
+    let mut scan = InlineScan {
+        index,
+        source: &file.contents,
+        file: relative,
+        imports: imports_by_module(relative, collected),
+        seen: BTreeSet::new(),
+        found: Vec::new(),
+    };
+    scan.visit(tree.root_node(), &file_module.module, false);
+    let found = scan.found;
+    collected.uses.extend(found);
+}
+
+fn imports_by_module(file: &Path, collected: &Collected) -> BTreeMap<String, Imports> {
+    let mut modules: BTreeMap<String, Imports> = BTreeMap::new();
+    for pending in collected.uses.iter().filter(|item| item.from_file == file) {
+        let imports = modules.entry(pending.from_module.clone()).or_default();
+        if pending.item.wildcard {
+            imports.glob = true;
+        }
+        let name = pending.item.alias.as_ref();
+        imports
+            .names
+            .extend(name.or(pending.item.segments.last()).cloned());
+    }
+    modules
+}
+
+struct InlineScan<'a> {
+    index: &'a ModuleIndex,
+    source: &'a str,
+    file: &'a Path,
+    imports: BTreeMap<String, Imports>,
+    seen: BTreeSet<(String, u32, Vec<String>)>,
+    found: Vec<PendingUse>,
+}
+
+impl InlineScan<'_> {
+    /// `in_path` is set for the left part of a path that was already recorded.
+    fn visit(&mut self, node: Node<'_>, module: &str, in_path: bool) {
+        match node.kind() {
+            "use_declaration" | "extern_crate_declaration" | "visibility_modifier" => {}
+            "mod_item" => self.visit_mod(node, module),
+            "token_tree" => self.visit_tokens(node, module),
+            "scoped_identifier" | "scoped_type_identifier" => {
+                if !in_path && starts_with_name(node) {
+                    self.record(module, line_of(node), path_segments(node, self.source));
+                }
+                self.visit_path_parts(node, module);
+            }
+            "generic_type" if in_path => self.visit_path_parts(node, module),
+            _ => self.visit_children(node, module),
+        }
+    }
+
+    fn visit_children(&mut self, node: Node<'_>, module: &str) {
+        for child in children(node) {
+            self.visit(child, module, false);
+        }
+    }
+
+    fn visit_path_parts(&mut self, node: Node<'_>, module: &str) {
+        for child in children(node) {
+            let on_path = matches!(
+                child.kind(),
+                "scoped_identifier" | "scoped_type_identifier" | "generic_type"
+            );
+            self.visit(child, module, on_path);
+        }
+    }
+
+    fn visit_mod(&mut self, node: Node<'_>, module: &str) {
+        let (Some(name), Some(body)) = (
+            node.child_by_field_name("name"),
+            node.child_by_field_name("body"),
+        ) else {
+            return;
+        };
+        let inner = format!("{module}::{}", node_text(name, self.source));
+        self.visit_children(body, &inner);
+    }
+
+    /// Macro input is a flat token list, so join `a :: b` runs by hand.
+    fn visit_tokens(&mut self, node: Node<'_>, module: &str) {
+        let mut run: Vec<String> = Vec::new();
+        let mut line = 0;
+        let mut after_colons = false;
+        for child in children(node) {
+            let text = node_text(child, self.source);
+            if text == "::" && !run.is_empty() {
+                after_colons = true;
+                continue;
+            }
+            let is_name = matches!(child.kind(), "identifier" | "crate" | "self" | "super");
+            if !(is_name && after_colons) {
+                self.record(module, line, std::mem::take(&mut run));
+                line = line_of(child);
+            }
+            after_colons = false;
+            if is_name {
+                run.push(text.to_string());
+            } else if child.kind() == "token_tree" {
+                self.visit_tokens(child, module);
+            }
+        }
+        self.record(module, line, run);
+    }
+
+    fn record(&mut self, module: &str, line: u32, segments: Vec<String>) {
+        if segments.len() < 2 || !self.is_unimported(module, &segments[0]) {
+            return;
+        }
+        if !self
+            .seen
+            .insert((module.to_string(), line, segments.clone()))
+        {
+            return;
+        }
+        let pending = PendingUse {
+            from_module: module.to_string(),
+            from_file: self.file.to_path_buf(),
+            line,
+            item: UseItem {
+                segments,
+                alias: None,
+                wildcard: false,
+            },
+        };
+        if self.names_a_dependency(&pending) {
+            self.found.push(pending);
+        }
+    }
+
+    /// The `use` line is already an edge, so later uses of the name are not.
+    fn is_unimported(&self, module: &str, first: &str) -> bool {
+        match self.imports.get(module) {
+            Some(imports) => !imports.names.contains(first),
+            None => true,
+        }
+    }
+
+    fn names_a_dependency(&self, pending: &PendingUse) -> bool {
+        match resolve_use(self.index, pending) {
+            ResolvedTarget::Package { .. } => true,
+            ResolvedTarget::External => self.looks_like_crate(pending),
+            ResolvedTarget::Missing => false,
+        }
+    }
+
+    fn looks_like_crate(&self, pending: &PendingUse) -> bool {
+        let name = &pending.item.segments[0];
+        let glob = self
+            .imports
+            .get(&pending.from_module)
+            .is_some_and(|imports| imports.glob);
+        !glob
+            && name.starts_with(|ch: char| ch.is_ascii_lowercase())
+            && !NOT_CRATES.contains(&name.as_str())
+    }
+}
+
+/// False for `<T as Trait>::name`, whose first part is a type and not a path.
+fn starts_with_name(node: Node<'_>) -> bool {
+    match node.child_by_field_name("path") {
+        Some(path) => match path.kind() {
+            "scoped_identifier" | "scoped_type_identifier" => starts_with_name(path),
+            "generic_type" => path
+                .child_by_field_name("type")
+                .is_some_and(|inner| inner.kind() == "type_identifier" || starts_with_name(inner)),
+            "bracketed_type" => false,
+            _ => true,
+        },
+        // `::std::mem` has no path before the first `::`.
+        None => true,
+    }
+}

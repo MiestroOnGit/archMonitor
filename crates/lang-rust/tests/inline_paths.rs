@@ -1,0 +1,93 @@
+#[path = "harness/extract.rs"]
+mod extract;
+#[path = "harness/project.rs"]
+mod project;
+
+use archmonitor_plugin_api::LanguageFacts;
+use extract::extract_root;
+use project::{write_crate, TempProject};
+
+fn facts_for(files: &[(&str, &str)]) -> LanguageFacts {
+    let project = TempProject::new();
+    write_crate(&project.root, "demo", files);
+    extract_root(&project.root)
+}
+
+/// Edges other than the module tree, as `(line, from, to)`.
+fn use_edges(facts: &LanguageFacts) -> Vec<(u32, &str, &str)> {
+    facts
+        .edges
+        .iter()
+        .filter(|edge| !edge.raw_target.starts_with("mod "))
+        .map(|edge| {
+            (
+                edge.line,
+                edge.from_package.as_str(),
+                edge.to_package.as_str(),
+            )
+        })
+        .collect()
+}
+
+fn externals(facts: &LanguageFacts) -> Vec<&str> {
+    facts
+        .unresolved
+        .iter()
+        .map(|item| item.target.as_str())
+        .collect()
+}
+
+#[test]
+fn paths_without_a_use_become_edges() {
+    let facts = facts_for(&[
+        ("src/lib.rs", "mod domain;\nmod store;\n"),
+        ("src/store.rs", "pub fn open() {}\npub struct Row;\n"),
+        (
+            "src/domain.rs",
+            r#"struct Order { row: crate::store::Row }
+fn save() { crate::store::open(); }
+fn load() -> Vec<super::store::Row> { vec![crate::store::Row] }
+mod inner { fn f() { super::super::store::open(); } }
+"#,
+        ),
+    ]);
+    let store = "rust:demo::store";
+    assert_eq!(
+        use_edges(&facts),
+        [
+            (1, "rust:demo::domain", store),
+            (2, "rust:demo::domain", store),
+            (3, "rust:demo::domain", store),
+            (4, "rust:demo::domain::inner", store),
+        ]
+    );
+}
+
+#[test]
+fn imported_names_do_not_repeat_the_use_edge() {
+    let facts = facts_for(&[
+        ("src/lib.rs", "mod domain;\nmod store;\n"),
+        ("src/store.rs", "pub fn open() {}\n"),
+        (
+            "src/domain.rs",
+            "fn save() { store::open(); }\nuse crate::store;\n",
+        ),
+    ]);
+    assert_eq!(
+        use_edges(&facts),
+        [(2, "rust:demo::domain", "rust:demo::store")]
+    );
+}
+
+#[test]
+fn only_crate_like_names_count_as_external() {
+    let facts = facts_for(&[(
+        "src/lib.rs",
+        r#"#[allow(clippy::all)]
+#[derive(serde::Serialize)]
+struct A;
+fn f() { Vec::<u8>::new(); u32::MAX; reqwest::get(); Self::x(); }
+"#,
+    )]);
+    assert_eq!(externals(&facts), ["serde::Serialize", "reqwest::get"]);
+}

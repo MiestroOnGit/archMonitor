@@ -1,3 +1,5 @@
+pub(crate) mod inline;
+
 use crate::index::ModuleIndex;
 use crate::paths::{join_module_path, split_module_path, UseItem};
 use crate::pending::PendingUse;
