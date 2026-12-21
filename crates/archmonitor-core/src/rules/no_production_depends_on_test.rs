@@ -4,6 +4,7 @@ use super::Rule;
 use crate::graph::ArchGraph;
 use crate::policy::PolicyIndex;
 use crate::report::Finding;
+use std::path::Path;
 
 pub struct NoProductionDependsOnTest;
 
@@ -18,33 +19,28 @@ impl Rule for NoProductionDependsOnTest {
             if !edge_is_resolved(graph, &edge.to_package) {
                 continue;
             }
-            if is_test_path(&edge.from_file) {
-                continue;
-            }
             let Some(from) = graph.packages.get(&edge.from_package) else {
                 continue;
             };
-            if is_test_path(&from.path) {
-                continue;
-            }
             let Some(rule) = package_rule(policies, from, self.id()) else {
                 continue;
             };
+            let is_test = |path: &Path| is_test_path(path, &rule.params.test_paths);
+            if is_test(&edge.from_file) || is_test(&from.path) {
+                continue;
+            }
             if path_excluded(&edge.from_file, &rule.params.exclude) {
                 continue;
             }
             let target_is_test = edge
                 .to_file
                 .as_ref()
-                .map(|file| is_test_path(file))
+                .map(|file| is_test(file))
                 .unwrap_or(false)
                 || graph
                     .packages
                     .get(&edge.to_package)
-                    .map(|package| {
-                        is_test_path(&package.path)
-                            || is_test_path(std::path::Path::new(&package.name))
-                    })
+                    .map(|package| is_test(&package.path) || is_test(Path::new(&package.name)))
                     .unwrap_or(false);
             if !target_is_test {
                 continue;
