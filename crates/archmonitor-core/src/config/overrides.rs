@@ -1,6 +1,9 @@
-use super::rule::{EncapsulationConfig, RuleValue, Severity};
+use super::rule::{EncapsulationConfig, RuleValue, RuleValueVisitor, Severity};
+use serde::de::value::StrDeserializer;
+use serde::de::{Error as DeError, MapAccess, Visitor};
 use serde::{Deserialize, Deserializer, Serialize};
 use std::collections::BTreeMap;
+use std::fmt;
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct OverrideConfig {
@@ -28,6 +31,7 @@ impl<'de> Deserialize<'de> for OverrideConfig {
 }
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct OverrideHelper {
     #[serde(default)]
     languages: Vec<String>,
@@ -41,11 +45,45 @@ struct OverrideHelper {
     encapsulation: Option<EncapsulationConfig>,
 }
 
-#[derive(Deserialize)]
-#[serde(untagged)]
 enum RuleMapValue {
     Rule(RuleValue),
     Severity(Severity),
+}
+
+impl<'de> Deserialize<'de> for RuleMapValue {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        deserializer.deserialize_any(RuleMapValueVisitor)
+    }
+}
+
+struct RuleMapValueVisitor;
+
+impl<'de> Visitor<'de> for RuleMapValueVisitor {
+    type Value = RuleMapValue;
+
+    fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        RuleValueVisitor.expecting(f)
+    }
+
+    fn visit_bool<E: DeError>(self, value: bool) -> Result<RuleMapValue, E> {
+        RuleValueVisitor.visit_bool(value).map(RuleMapValue::Rule)
+    }
+
+    fn visit_u64<E: DeError>(self, value: u64) -> Result<RuleMapValue, E> {
+        RuleValueVisitor.visit_u64(value).map(RuleMapValue::Rule)
+    }
+
+    fn visit_i64<E: DeError>(self, value: i64) -> Result<RuleMapValue, E> {
+        RuleValueVisitor.visit_i64(value).map(RuleMapValue::Rule)
+    }
+
+    fn visit_str<E: DeError>(self, value: &str) -> Result<RuleMapValue, E> {
+        Severity::deserialize(StrDeserializer::new(value)).map(RuleMapValue::Severity)
+    }
+
+    fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<RuleMapValue, A::Error> {
+        RuleValueVisitor.visit_map(map).map(RuleMapValue::Rule)
+    }
 }
 
 fn split_override_rules<E: serde::de::Error>(
