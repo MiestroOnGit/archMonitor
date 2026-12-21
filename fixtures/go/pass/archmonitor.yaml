@@ -1,0 +1,10 @@
+version: 1
+roots: [src]
+severity: warn
+rules:
+  min_interface_implementations:
+    min: 1
+  max_package_width: 20
+  max_package_depth: 8
+  max_injected_dependencies: 8
+  no_package_cycles: true
