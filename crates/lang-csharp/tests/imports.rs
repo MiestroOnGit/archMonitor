@@ -162,3 +162,45 @@ public class StaticApp {}
         .iter()
         .any(|item| item.implementor == alias_app.id && item.contract == greeter.id));
 }
+
+fn qualified_reference_edges(order: &str) -> Vec<(u32, String, String)> {
+    let facts = extract(vec![
+        source(
+            "src/Store.cs",
+            "namespace Shop.Store;\npublic class Table { public static void Open() {} }\n",
+        ),
+        source("src/Order.cs", order),
+    ]);
+    assert!(facts.unresolved.is_empty(), "{:?}", facts.unresolved);
+    facts
+        .edges
+        .iter()
+        .map(|edge| {
+            (
+                edge.line,
+                edge.from_package.as_str().to_string(),
+                edge.raw_target.clone(),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn qualified_names_become_edges() {
+    let edge = |line| {
+        (
+            line,
+            "csharp:Shop.Domain".to_string(),
+            "Shop.Store.Table".to_string(),
+        )
+    };
+    let file_scoped = qualified_reference_edges(
+        "namespace Shop.Domain;\nclass Order {\n  Shop.Store.Table a;\n  global::Shop.Store.Table b;\n  void Save() {\n    Store.Table.Open();\n  }\n}\n",
+    );
+    assert_eq!(file_scoped, [edge(3), edge(4), edge(6)]);
+
+    let block_scoped = qualified_reference_edges(
+        "namespace Shop {\n  namespace Domain {\n    class Order { Store.Table a; }\n  }\n}\n",
+    );
+    assert_eq!(block_scoped, [edge(3)]);
+}

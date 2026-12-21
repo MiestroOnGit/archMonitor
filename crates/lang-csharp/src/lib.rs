@@ -14,6 +14,7 @@ mod injections;
 mod names;
 mod packages;
 mod partials;
+mod references;
 mod resolve;
 mod syntax;
 mod walker;

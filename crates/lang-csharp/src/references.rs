@@ -1,0 +1,120 @@
+//! Qualified names used in code without a `using` directive.
+
+use crate::index::{package_of_type, TypeIndex};
+use crate::syntax::{dotted_name, line_of, named_children, namespace_name};
+use archmonitor_plugin_api::{EdgeFact, LanguageFacts, LanguageId, PackageId};
+use std::collections::BTreeSet;
+use std::path::Path;
+use tree_sitter::Node;
+
+pub(crate) struct ReferenceScan<'a> {
+    pub(crate) source: &'a str,
+    pub(crate) file: &'a Path,
+    pub(crate) index: &'a TypeIndex,
+}
+
+type Seen = BTreeSet<(u32, String)>;
+
+impl ReferenceScan<'_> {
+    /// Add one edge per line and target. A dotted name that is not a project
+    /// type is usually a member chain, so it is dropped instead of reported.
+    pub(crate) fn collect(&self, root: Node<'_>, facts: &mut LanguageFacts) {
+        self.visit_children(root, "", &mut BTreeSet::new(), facts);
+    }
+
+    fn visit_children(
+        &self,
+        node: Node<'_>,
+        namespace: &str,
+        seen: &mut Seen,
+        facts: &mut LanguageFacts,
+    ) {
+        // A file-scoped namespace covers the siblings that follow it.
+        let mut namespace = namespace.to_string();
+        for child in named_children(node) {
+            match child.kind() {
+                "using_directive" => {}
+                "file_scoped_namespace_declaration" => {
+                    namespace = namespace_name(child, self.source);
+                    self.visit_body(child, &namespace, seen, facts);
+                }
+                "namespace_declaration" => {
+                    let name = namespace_name(child, self.source);
+                    let nested = crate::syntax::qualify(&namespace, &name);
+                    self.visit_body(child, &nested, seen, facts);
+                }
+                _ => self.visit(child, &namespace, seen, facts),
+            }
+        }
+    }
+
+    /// Visit a namespace without reading its own name as a reference.
+    fn visit_body(
+        &self,
+        node: Node<'_>,
+        namespace: &str,
+        seen: &mut Seen,
+        facts: &mut LanguageFacts,
+    ) {
+        if let Some(body) = node.child_by_field_name("body") {
+            self.visit_children(body, namespace, seen, facts);
+        }
+    }
+
+    fn visit(&self, node: Node<'_>, namespace: &str, seen: &mut Seen, facts: &mut LanguageFacts) {
+        let edge = is_dotted(node.kind())
+            .then(|| self.edge(node, namespace))
+            .flatten();
+        if let Some(edge) = edge {
+            if seen.insert((edge.line, edge.raw_target.clone())) {
+                facts.edges.push(edge);
+            }
+            return;
+        }
+        self.visit_children(node, namespace, seen, facts);
+    }
+
+    fn edge(&self, node: Node<'_>, namespace: &str) -> Option<EdgeFact> {
+        let name = dotted_name(node, self.source);
+        let ty = match name.strip_prefix("global::") {
+            Some(global) => self.index.longest_qualified_prefix(global)?,
+            None => self.lookup(&name, namespace)?,
+        };
+        let to_package = package_of_type(ty);
+        if to_package == namespace {
+            return None;
+        }
+        let language = LanguageId::csharp();
+        Some(EdgeFact {
+            from_package: PackageId::new(&language, namespace),
+            from_file: self.file.to_path_buf(),
+            to_package: PackageId::new(&language, to_package),
+            to_file: Some(ty.file.clone()),
+            line: line_of(node),
+            raw_target: ty.qualified_name.clone(),
+        })
+    }
+
+    /// C# searches each enclosing namespace, innermost first, then the global one.
+    fn lookup(&self, name: &str, namespace: &str) -> Option<&archmonitor_plugin_api::TypeFact> {
+        let mut scope = Some(namespace.to_string()).filter(|scope| !scope.is_empty());
+        while let Some(current) = scope {
+            // Require at least one segment past the scope, so the scope's own
+            // name never matches.
+            let candidate = format!("{current}.{name}");
+            let found = self.index.longest_qualified_prefix(&candidate);
+            if let Some(ty) = found.filter(|ty| ty.qualified_name.len() > current.len()) {
+                return Some(ty);
+            }
+            scope = crate::syntax::parent_package_name(&current);
+        }
+        self.index.longest_qualified_prefix(name)
+    }
+}
+
+fn is_dotted(kind: &str) -> bool {
+    matches!(
+        kind,
+        "qualified_name" | "alias_qualified_name" | "member_access_expression"
+    )
+}
