@@ -125,14 +125,18 @@ A path is a test path when a directory is `test`, `tests`, `__tests__`, or `__mo
 
 ### `forbidden_dependencies`
 
-Configured `{from, to}` package pairs are rejected.
+Configured `{from, to}` package pairs and `{from, external}` library pairs are rejected.
 
 ```yaml
 forbidden_dependencies:
   forbidden:
     - from: domain
       to: infrastructure
+    - from: domain
+      external: org.springframework
 ```
+
+`external` covers the library and everything inside it. Globs work too, such as `@angular/*`. In Java and C#, only `import` and `using` lines count as library use.
 
 ### `max_types_per_package`
 

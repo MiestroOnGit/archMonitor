@@ -93,7 +93,7 @@ Table fields:
 | `skip_comments` | Used by `max_lines_per_file`. Default `true` omits comment-only lines. |
 | `layers` | Ordered layers for `package_dependency_direction`. |
 | `may_depend_on` | Explicit allowed edges for `package_dependency_direction`. |
-| `forbidden` | `{from, to}` pairs for `forbidden_dependencies`. |
+| `forbidden` | `{from, to}` or `{from, external}` pairs for `forbidden_dependencies`. |
 
 ## Overrides
 

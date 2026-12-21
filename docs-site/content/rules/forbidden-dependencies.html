@@ -1,17 +1,21 @@
-<p>Configured package pairs may not depend on each other.</p>
+<p>Configured packages may not depend on other packages or on libraries.</p>
 
 <h2>What it reads</h2>
 <p>The rule reads resolved edges and the <code>forbidden</code> list on the source package policy.</p>
 
 <h2>How the value is calculated</h2>
 <p>Each pair has a <code>from</code> glob and a <code>to</code> glob. A glob matches a package name, path, or id. An edge fails when both ends match one pair. Unresolved targets are skipped.</p>
+<p>A pair with <code>external</code> instead of <code>to</code> names a library outside the project. It covers the library and everything inside it, so <code>org.springframework</code> covers <code>org.springframework.web.Controller</code>. Globs work too, such as <code>@angular/*</code>.</p>
+<p>In Java and C#, only <code>import</code> and <code>using</code> lines count as library use. A fully qualified library name inside the code is not seen.</p>
 
 <h2>Configuration</h2>
 <pre><code>rules:
   forbidden_dependencies:
     forbidden:
       - from: domain
-        to: infrastructure</code></pre>
+        to: infrastructure
+      - from: domain
+        external: org.springframework</code></pre>
 <p><code>init</code> leaves this rule commented with an empty list.</p>
 
 <h2>Finding</h2>
