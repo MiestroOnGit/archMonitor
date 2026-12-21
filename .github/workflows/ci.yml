@@ -60,6 +60,10 @@ jobs:
       - name: Verify adapter wrappers
         run: python3 integrations/wrapper_check.py
 
+      - name: Test the npm package
+        working-directory: integrations/npm
+        run: npm test
+
       - name: Verify Gradle fixture
         working-directory: integrations/gradle/fixture
         env:

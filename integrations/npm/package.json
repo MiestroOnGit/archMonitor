@@ -1,7 +1,7 @@
 {
   "name": "archmonitor",
   "version": "0.3.0",
-  "description": "Thin npm/bun wrapper that execs the native archmonitor CLI",
+  "description": "Architecture fitness checker for many languages",
   "license": "MIT",
   "private": true,
   "bin": {
@@ -9,12 +9,14 @@
   },
   "files": [
     "bin",
-    "lib"
+    "lib",
+    "install.js"
   ],
   "engines": {
     "node": ">=18"
   },
   "scripts": {
+    "postinstall": "node install.js",
     "test": "node --test test/*.test.js"
   }
 }
