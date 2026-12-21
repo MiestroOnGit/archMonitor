@@ -101,7 +101,7 @@ impl InlineScan<'_> {
             "mod_item" => self.visit_mod(node, module),
             "token_tree" => self.visit_tokens(node, module),
             "scoped_identifier" | "scoped_type_identifier" => {
-                if !in_path && starts_with_name(node) {
+                if !in_path && path_starts_with_identifier(node) {
                     self.record(module, line_of(node), path_segments(node, self.source));
                 }
                 self.visit_path_parts(node, module);
@@ -218,13 +218,13 @@ impl InlineScan<'_> {
 }
 
 /// False for `<T as Trait>::name`, whose first part is a type and not a path.
-fn starts_with_name(node: Node<'_>) -> bool {
+fn path_starts_with_identifier(node: Node<'_>) -> bool {
     match node.child_by_field_name("path") {
         Some(path) => match path.kind() {
-            "scoped_identifier" | "scoped_type_identifier" => starts_with_name(path),
-            "generic_type" => path
-                .child_by_field_name("type")
-                .is_some_and(|inner| inner.kind() == "type_identifier" || starts_with_name(inner)),
+            "scoped_identifier" | "scoped_type_identifier" => path_starts_with_identifier(path),
+            "generic_type" => path.child_by_field_name("type").is_some_and(|inner| {
+                inner.kind() == "type_identifier" || path_starts_with_identifier(inner)
+            }),
             "bracketed_type" => false,
             _ => true,
         },
