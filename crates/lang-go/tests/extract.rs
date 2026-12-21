@@ -197,3 +197,28 @@ fn interfaces_without_known_methods_are_not_contracts() {
     assert!(is_contract(&facts, "Port"));
     assert!(!facts.types.iter().any(|ty| ty.name == "ID"));
 }
+
+#[test]
+fn constructors_count_collaborators() {
+    let facts = extract(&[(
+        "a/a.go",
+        "package a\n\ntype Service struct{}\n\nfunc NewService(ctx context.Context, a, b *Repo, c clock.Clock, name string, opts ...Option) (*Service, error) {\n\treturn nil, nil\n}\n\nfunc Newest(a *Repo) *Service { return nil }\n",
+    )]);
+    assert_eq!(facts.injections.len(), 1);
+    assert_eq!(
+        facts.injections[0].collaborators,
+        ["Repo", "Repo", "clock.Clock"]
+    );
+}
+
+#[test]
+fn functions_and_local_types_are_scored() {
+    let facts = extract(&[(
+        "a/a.go",
+        "package a\n\nfunc (s *S) Run(n int) int {\n\ttype local struct{}\n\tfor {\n\t\tswitch n {\n\t\tcase 1:\n\t\tcase 2:\n\t\tdefault:\n\t\t}\n\t}\n}\n",
+    )]);
+    let run = &facts.functions[0];
+    assert_eq!((run.name.as_str(), run.nesting_depth), ("Run", 2));
+    assert_eq!(run.cyclomatic_complexity, 4);
+    assert!(facts.types[0].nested_in_function);
+}

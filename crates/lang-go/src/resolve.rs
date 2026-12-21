@@ -28,6 +28,7 @@ pub(crate) fn resolve(cx: &ExtractContext, pending: Pending, facts: &mut Languag
     let sets = MethodSets { shapes: &shapes };
     mark_contracts(&mut files, &sets);
     add_implementations(&files, &sets, facts);
+    add_constructors(&mut files, facts);
     for file in files {
         facts.types.extend(file.types.into_iter().map(|(ty, _)| ty));
     }
@@ -162,5 +163,22 @@ fn add_implementations(files: &[PendingFile], sets: &MethodSets<'_>, facts: &mut
                 file: item.ty.file.clone(),
                 line: item.ty.line,
             }));
+    }
+}
+
+fn add_constructors(files: &mut [PendingFile], facts: &mut LanguageFacts) {
+    let ids: HashMap<TypeKey, _> = files
+        .iter()
+        .flat_map(|file| file.types.iter().map(|(ty, _)| (file.key(&ty.name), ty)))
+        .filter(|(_, ty)| !ty.is_nested)
+        .map(|(key, ty)| (key, ty.id.clone()))
+        .collect();
+    for file in files {
+        for constructor in std::mem::take(&mut file.constructors) {
+            if let Some(id) = ids.get(&file.key(&constructor.type_name)) {
+                let fact = constructor.into_fact(id.clone(), file.path.clone());
+                facts.injections.push(fact);
+            }
+        }
     }
 }

@@ -2,12 +2,46 @@
 
 use crate::methods::{EmbeddedType, Method, TypeKey, TypeShape};
 use crate::packages::{package_id, Packages};
-use crate::syntax::{field_text, line_of, named_children, parameter_count, result_count, TypeRef};
-use archmonitor_plugin_api::{slash_path, LanguageId, SourceFile, TypeFact, TypeId, TypeKind};
+use crate::syntax::{
+    field_text, line_of, named_children, names_declared, parameter_count, result_count,
+    result_types, TypeRef,
+};
+use archmonitor_plugin_api::{
+    slash_path, InjectionFact, InjectionSite, LanguageId, SourceFile, TypeFact, TypeId, TypeKind,
+};
 use extract_common::node_text;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use tree_sitter::{Node, Tree};
+
+/// Values that carry data or control, not collaborators.
+const PLAIN_TYPES: &[&str] = &[
+    "any",
+    "bool",
+    "byte",
+    "comparable",
+    "complex64",
+    "complex128",
+    "error",
+    "float32",
+    "float64",
+    "int",
+    "int8",
+    "int16",
+    "int32",
+    "int64",
+    "rune",
+    "string",
+    "uint",
+    "uint8",
+    "uint16",
+    "uint32",
+    "uint64",
+    "uintptr",
+    "context.Context",
+    "time.Duration",
+    "time.Time",
+];
 
 #[derive(Default)]
 pub(crate) struct Pending {
@@ -24,12 +58,33 @@ pub(crate) struct PendingFile {
     pub(crate) types: Vec<(TypeFact, TypeShape)>,
     /// Methods declared outside their type, by receiver type name.
     pub(crate) methods: Vec<(String, Method)>,
+    pub(crate) constructors: Vec<Constructor>,
 }
 
 pub(crate) struct Import {
     pub(crate) path: String,
     pub(crate) alias: Option<String>,
     pub(crate) line: u32,
+}
+
+/// A `New…` function and the type it builds.
+pub(crate) struct Constructor {
+    pub(crate) type_name: String,
+    pub(crate) collaborators: Vec<String>,
+    pub(crate) line: u32,
+}
+
+impl Constructor {
+    pub(crate) fn into_fact(self, type_id: TypeId, file: PathBuf) -> InjectionFact {
+        InjectionFact {
+            type_id,
+            site: InjectionSite::Constructor,
+            collaborator_count: self.collaborators.len() as u32,
+            collaborators: self.collaborators,
+            file,
+            line: self.line,
+        }
+    }
 }
 
 impl PendingFile {
@@ -60,11 +115,13 @@ pub(crate) fn collect_file(file: &SourceFile, tree: &Tree, pending: &mut Pending
         imports: Vec::new(),
         types: Vec::new(),
         methods: Vec::new(),
+        constructors: Vec::new(),
     };
     for child in children {
         match child.kind() {
             "import_declaration" => collect_imports(child, source, &mut out.imports),
             "method_declaration" => out.methods.extend(declared_method(child, source)),
+            "function_declaration" => out.constructors.extend(constructor(child, source)),
             _ => {}
         }
     }
@@ -192,4 +249,39 @@ fn declared_method(node: Node<'_>, source: &str) -> Option<(String, Method)> {
     let receiver = node.child_by_field_name("receiver")?.named_child(0)?;
     let ty = TypeRef::read(receiver.child_by_field_name("type")?, source)?;
     Some((ty.name, method(node, source)?))
+}
+
+fn constructor(node: Node<'_>, source: &str) -> Option<Constructor> {
+    let name = field_text(node, "name", source)?;
+    let rest = name.strip_prefix("New")?;
+    if rest.starts_with(char::is_lowercase) {
+        return None;
+    }
+    let built = TypeRef::read(*result_types(node).first()?, source)?;
+    if built.qualifier.is_some() {
+        return None;
+    }
+    let parameters = named_children(node.child_by_field_name("parameters")?);
+    Some(Constructor {
+        type_name: built.name,
+        collaborators: parameters
+            .into_iter()
+            .flat_map(|parameter| collaborators(parameter, source))
+            .collect(),
+        line: line_of(node),
+    })
+}
+
+/// `opts ...Option` configures the value, so it is not a collaborator.
+fn collaborators(parameter: Node<'_>, source: &str) -> Vec<String> {
+    if parameter.kind() != "parameter_declaration" {
+        return Vec::new();
+    }
+    let ty = parameter.child_by_field_name("type");
+    match ty.and_then(|ty| TypeRef::read(ty, source)) {
+        Some(ty) if !PLAIN_TYPES.contains(&ty.label().as_str()) => {
+            vec![ty.label(); names_declared(parameter)]
+        }
+        _ => Vec::new(),
+    }
 }

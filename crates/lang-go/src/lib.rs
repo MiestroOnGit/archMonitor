@@ -4,6 +4,7 @@
 //! `implements`, so a type implements an interface when its methods match.
 
 mod collect;
+mod functions;
 mod methods;
 mod modules;
 mod packages;
@@ -15,7 +16,9 @@ use archmonitor_plugin_api::{
     ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
     SourceFile,
 };
-use extract_common::{metrics_for_parsed_file, run_frontend_pipeline, FrontendHooks};
+use extract_common::{
+    metrics_for_parsed_file, run_frontend_pipeline, FrontendHooks, FunctionSyntax,
+};
 use std::cell::RefCell;
 use tree_sitter::{Language, Tree};
 
@@ -76,5 +79,9 @@ impl FrontendHooks for GoHooks {
     ) -> Result<(), FrontendError> {
         resolve::resolve(cx, self.pending.take(), facts);
         Ok(())
+    }
+
+    fn function_syntax(&self) -> Option<&'static FunctionSyntax> {
+        Some(&functions::FUNCTION_SYNTAX)
     }
 }

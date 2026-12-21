@@ -28,6 +28,13 @@ impl TypeRef {
             _ => None,
         }
     }
+
+    pub(crate) fn label(&self) -> String {
+        match &self.qualifier {
+            Some(qualifier) => format!("{qualifier}.{}", self.name),
+            None => self.name.clone(),
+        }
+    }
 }
 
 pub(crate) fn field_text(node: Node<'_>, field: &str, source: &str) -> Option<String> {
@@ -49,7 +56,7 @@ pub(crate) fn parameter_count(list: Node<'_>) -> usize {
     named_children(list).into_iter().map(names_declared).sum()
 }
 
-fn names_declared(parameter: Node<'_>) -> usize {
+pub(crate) fn names_declared(parameter: Node<'_>) -> usize {
     if !matches!(
         parameter.kind(),
         "parameter_declaration" | "variadic_parameter_declaration"
@@ -59,6 +66,20 @@ fn names_declared(parameter: Node<'_>) -> usize {
     let mut cursor = parameter.walk();
     let names = parameter.children_by_field_name("name", &mut cursor);
     names.filter(|name| name.is_named()).count().max(1)
+}
+
+/// The type nodes of a result, which is either one type or a list.
+pub(crate) fn result_types(function: Node<'_>) -> Vec<Node<'_>> {
+    let Some(result) = function.child_by_field_name("result") else {
+        return Vec::new();
+    };
+    if result.kind() != "parameter_list" {
+        return vec![result];
+    }
+    named_children(result)
+        .into_iter()
+        .filter_map(|item| item.child_by_field_name("type"))
+        .collect()
 }
 
 pub(crate) fn result_count(function: Node<'_>) -> usize {
