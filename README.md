@@ -49,8 +49,6 @@ The HTML documentation site is published at [https://miestroongit.github.io/arch
 - [Integrations](docs/integrations/README.md)
 - [CI and releases](docs/ci.md)
 
-The v1 design notes remain in [PLAN.md](PLAN.md).
-
 ## License
 
 archMonitor is available under the [MIT License](LICENSE).

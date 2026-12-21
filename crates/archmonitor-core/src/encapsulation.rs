@@ -72,7 +72,7 @@ pub fn classify_visibility(
     }
     let entries = public_entries_for(package.language.as_str(), encapsulation);
     if entries.is_empty() || !package_matches_public_entry(package, &entries) {
-        // PLAN: a package with no declared or default entry point is fully public.
+        // A package with no declared or default entry point is fully public.
         return Visibility::FullyPublic;
     }
     Visibility::Public
