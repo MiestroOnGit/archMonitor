@@ -1,3 +1,4 @@
+use crate::config::SCHEMA_URL;
 use crate::init_hooks::write_build_hooks;
 use std::collections::BTreeSet;
 use std::fs;
@@ -268,6 +269,7 @@ fn render_config(root: &Path, languages: &[String], build_files: &[String]) -> S
     yaml.push_str(&format!("# Detected build files: {build_label}\n"));
     yaml.push_str("# Enabled rules inherit top-level severity unless they set their own.\n");
     yaml.push_str("# Commented rules are present with defaults and stay off until enabled.\n\n");
+    yaml.push_str(&format!("# yaml-language-server: $schema={SCHEMA_URL}\n"));
     yaml.push_str("version: 1\n");
     yaml.push_str(&format!("roots: [{}]\n", format_roots(&roots)));
     yaml.push_str("severity: warn\n");
