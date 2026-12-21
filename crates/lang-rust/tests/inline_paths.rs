@@ -91,3 +91,22 @@ fn f() { Vec::<u8>::new(); u32::MAX; reqwest::get(); Self::x(); }
     )]);
     assert_eq!(externals(&facts), ["serde::Serialize", "reqwest::get"]);
 }
+
+#[test]
+fn integration_tests_share_a_common_module() {
+    let facts = facts_for(&[
+        ("src/lib.rs", ""),
+        ("tests/api.rs", "mod common;\nuse common::setup;\n"),
+        ("tests/common/mod.rs", "pub fn setup() {}\n"),
+    ]);
+    assert!(externals(&facts).is_empty(), "{:?}", facts.unresolved);
+    let common = facts
+        .edges
+        .iter()
+        .find(|edge| edge.raw_target == "mod common")
+        .expect("mod common resolves");
+    assert_eq!(
+        common.to_file.as_deref(),
+        Some(std::path::Path::new("tests/common/mod.rs"))
+    );
+}

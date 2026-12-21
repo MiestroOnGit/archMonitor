@@ -1,6 +1,6 @@
 use crate::index::{ModEdge, ModuleIndex};
 use crate::paths::{children, line_of, normalize_rel, path_attr};
-use archmonitor_plugin_api::SourceFile;
+use archmonitor_plugin_api::{slash_path, SourceFile};
 use extract_common::{node_text, parse_source, Node};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -302,13 +302,21 @@ fn mod_child_dir(current_file: &Path, dir: &Path) -> PathBuf {
         .file_stem()
         .and_then(|stem| stem.to_str())
         .unwrap_or("");
-    let file_name = current_file
-        .file_name()
-        .and_then(|name| name.to_str())
-        .unwrap_or("");
-    if matches!(file_name, "lib.rs" | "main.rs" | "mod.rs") {
+    if matches!(stem, "lib" | "main" | "mod") || is_target_root(dir) {
         dir.to_path_buf()
     } else {
         dir.join(stem)
     }
+}
+
+/// Cargo compiles each file directly in these directories as its own crate, so
+/// `mod common;` in `tests/a.rs` names `tests/common/mod.rs`.
+fn is_target_root(dir: &Path) -> bool {
+    let slash = slash_path(dir);
+    if slash == "src/bin" || slash.ends_with("/src/bin") {
+        return true;
+    }
+    let mut parts = slash.rsplit('/');
+    let is_target_dir = matches!(parts.next(), Some("tests" | "benches" | "examples"));
+    is_target_dir && !parts.any(|part| part == "src")
 }
