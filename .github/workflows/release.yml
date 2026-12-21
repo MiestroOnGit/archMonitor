@@ -84,8 +84,10 @@ jobs:
         include:
           - runner: ubuntu-latest
             target: linux-x86_64
+            musl: x86_64-unknown-linux-musl
           - runner: ubuntu-24.04-arm
             target: linux-aarch64
+            musl: aarch64-unknown-linux-musl
           - runner: macos-latest
             target: macos-aarch64
           - runner: macos-15-intel
@@ -109,6 +111,18 @@ jobs:
 
       - name: Build release binaries
         run: cargo build --workspace --locked --release
+
+      # A static binary runs on every distribution, whatever its glibc version.
+      - name: Build static Linux binaries
+        if: matrix.musl
+        env:
+          MUSL_TARGET: ${{ matrix.musl }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y musl-tools
+          rustup target add "${MUSL_TARGET}"
+          cargo build -p archmonitor-cli --locked --release --target "${MUSL_TARGET}"
+          cp "target/${MUSL_TARGET}/release/archmonitor" "target/${MUSL_TARGET}/release/cargo-archmonitor" target/release/
 
       - name: Self-check
         run: |
