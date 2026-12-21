@@ -81,6 +81,12 @@ fn validate_table(scope: &str, id: &str, table: &RuleTable) -> Result<(), String
         }
     }
     validate_globs(&format!("{scope}.exclude"), &table.exclude)?;
+    if let Some(test_paths) = &table.test_paths {
+        if test_paths.is_empty() {
+            return Err(format!("{scope}.test_paths needs at least one glob"));
+        }
+        validate_globs(&format!("{scope}.test_paths"), test_paths)?;
+    }
     for pair in &table.forbidden {
         let globs = [pair.from.clone(), pair.to.clone()];
         validate_globs(&format!("{scope}.forbidden"), &globs)?;
@@ -89,7 +95,7 @@ fn validate_table(scope: &str, id: &str, table: &RuleTable) -> Result<(), String
 }
 
 /// Every rule-specific field, whether it is set, and whether `id` reads it.
-fn table_fields(id: &str, table: &RuleTable) -> [(&'static str, bool, bool); 7] {
+fn table_fields(id: &str, table: &RuleTable) -> [(&'static str, bool, bool); 8] {
     let direction = id == "package_dependency_direction";
     [
         ("min", table.min.is_some(), limit_field(id) == Some("min")),
@@ -103,6 +109,11 @@ fn table_fields(id: &str, table: &RuleTable) -> [(&'static str, bool, bool); 7] 
             "skip_comments",
             table.skip_comments.is_some(),
             id == "max_lines_per_file",
+        ),
+        (
+            "test_paths",
+            table.test_paths.is_some(),
+            id == "no_production_depends_on_test",
         ),
         ("layers", !table.layers.is_empty(), direction),
         ("may_depend_on", !table.may_depend_on.is_empty(), direction),
