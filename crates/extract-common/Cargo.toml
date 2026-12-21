@@ -10,6 +10,7 @@ workspace = true
 
 [dependencies]
 archmonitor-plugin-api = { workspace = true }
+rayon = { workspace = true }
 tree-sitter = { workspace = true }
 thiserror = { workspace = true }
 
