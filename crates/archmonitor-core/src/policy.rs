@@ -19,6 +19,8 @@ pub struct RuleParams {
     pub max: Option<u64>,
     pub allow_static_nested: bool,
     pub skip_comments: bool,
+    /// Globs of test files. Empty means the naming habits of each language.
+    pub test_paths: Vec<String>,
     pub layers: Vec<String>,
     pub may_depend_on: BTreeMap<String, Vec<String>>,
     pub forbidden: Vec<ForbiddenDependency>,
@@ -32,6 +34,7 @@ impl Default for RuleParams {
             max: None,
             allow_static_nested: false,
             skip_comments: true,
+            test_paths: Vec::new(),
             layers: Vec::new(),
             may_depend_on: BTreeMap::new(),
             forbidden: Vec::new(),
@@ -270,12 +273,10 @@ fn apply_table(rule: &mut ResolvedRule, id: &str, table: &RuleTable, inherited_s
             rule.enabled = true;
         }
     }
-    if let Some(allow) = table.allow_static_nested {
-        rule.params.allow_static_nested = allow;
-    }
-    if let Some(skip_comments) = table.skip_comments {
-        rule.params.skip_comments = skip_comments;
-    }
+    let params = &mut rule.params;
+    set_if_given(&mut params.allow_static_nested, &table.allow_static_nested);
+    set_if_given(&mut params.skip_comments, &table.skip_comments);
+    set_if_given(&mut params.test_paths, &table.test_paths);
     if !table.layers.is_empty() {
         rule.params.layers = table.layers.clone();
     }
@@ -342,5 +343,11 @@ fn disable_off_severity(policy: &mut ResolvedPolicy) {
         if rule.severity == Severity::Off {
             rule.enabled = false;
         }
+    }
+}
+
+fn set_if_given<T: Clone>(current: &mut T, given: &Option<T>) {
+    if let Some(value) = given {
+        *current = value.clone();
     }
 }

@@ -76,6 +76,8 @@ pub struct RuleTable {
     #[serde(default)]
     pub skip_comments: Option<bool>,
     #[serde(default)]
+    pub test_paths: Option<Vec<String>>,
+    #[serde(default)]
     pub layers: Vec<String>,
     #[serde(default)]
     pub may_depend_on: BTreeMap<String, Vec<String>>,
