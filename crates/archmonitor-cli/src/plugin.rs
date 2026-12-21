@@ -154,11 +154,12 @@ fn invoke_plugin(
         .stderr(Stdio::piped())
         .spawn()?;
 
-    if let Some(mut stdin) = child.stdin.take() {
-        stdin.write_all(&payload)?;
-    }
-
+    // Write on another thread. A plugin that prints before it has read all of
+    // its input would otherwise block on a full pipe while this side does too.
+    let stdin = child.stdin.take();
+    let writer = std::thread::spawn(move || stdin.map(|mut pipe| pipe.write_all(&payload)));
     let output = child.wait_with_output()?;
+    let written = writer.join();
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         return Err(FrontendError::msg(format!(
@@ -166,6 +167,13 @@ fn invoke_plugin(
             path.display(),
             output.status
         )));
+    }
+
+    // A failed write is only the cause when the plugin claims to have succeeded.
+    if let Ok(Some(Err(err))) = written {
+        if err.kind() != std::io::ErrorKind::BrokenPipe {
+            return Err(err.into());
+        }
     }
 
     let value: serde_json::Value = serde_json::from_slice(&output.stdout)?;

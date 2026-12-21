@@ -54,3 +54,19 @@ fn check_warns_about_a_plugin_that_fails() {
         .success()
         .stderr(predicates::str::contains("skipping external plugin"));
 }
+
+#[test]
+fn large_requests_and_early_output_do_not_deadlock() {
+    let dir = TempDir::new().unwrap();
+    fs::write(dir.path().join("archmonitor.yaml"), "version: 1\n").unwrap();
+    fs::write(dir.path().join("big.demo"), "x".repeat(400_000)).unwrap();
+    // Fill the stderr pipe before reading any input.
+    let body = format!(
+        "head -c 200000 /dev/zero | tr '\\0' x >&2\ncat >/dev/null\nprintf '%s\\n' '{ANSWER}'"
+    );
+    with_plugin(&dir, &body)
+        .arg("check")
+        .timeout(std::time::Duration::from_secs(20))
+        .assert()
+        .success();
+}
