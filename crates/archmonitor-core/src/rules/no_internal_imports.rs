@@ -7,6 +7,10 @@ use super::Rule;
 use crate::graph::{ArchGraph, GraphPackage, ResolvedEdge};
 use crate::policy::{PolicyIndex, ResolvedPolicy};
 use crate::report::Finding;
+use archmonitor_plugin_api::LanguageId;
+use std::path::PathBuf;
+
+const GO_INTERNAL: &str = "internal";
 
 pub struct NoInternalImports;
 
@@ -37,7 +41,7 @@ impl Rule for NoInternalImports {
                 continue;
             }
             let target_policy = package_policy(policies, target);
-            if import_targets_internal(target, edge, &target_policy) {
+            if import_targets_internal(from, target, edge, &target_policy) {
                 findings.push(finding(
                     self.id(),
                     rule.severity,
@@ -57,11 +61,15 @@ impl Rule for NoInternalImports {
 }
 
 fn import_targets_internal(
+    from: &GraphPackage,
     target: &GraphPackage,
     edge: &ResolvedEdge,
     policy: &ResolvedPolicy,
 ) -> bool {
-    let internal_names = internal_names_for(policy);
+    let mut internal_names = internal_names_for(policy);
+    if shares_go_internal_parent(from, target) {
+        internal_names.retain(|name| name != GO_INTERNAL);
+    }
     if name_matches_internal(&target.name, &internal_names)
         || path_has_internal_name(&target.path, &internal_names)
     {
@@ -81,6 +89,19 @@ fn import_targets_internal(
         }
         _ => named_or_fully_public(target, edge, policy),
     }
+}
+
+/// Go opens `x/internal/…` to everything below `x`, and only to that.
+fn shares_go_internal_parent(from: &GraphPackage, target: &GraphPackage) -> bool {
+    if target.language != LanguageId::go() {
+        return false;
+    }
+    let path: Vec<_> = target.path.iter().collect();
+    let internal = path.iter().rposition(|part| *part == GO_INTERNAL);
+    internal.is_some_and(|index| {
+        from.path
+            .starts_with(path[..index].iter().collect::<PathBuf>())
+    })
 }
 
 fn java_target_is_internal(target: &GraphPackage, edge: &ResolvedEdge) -> bool {
