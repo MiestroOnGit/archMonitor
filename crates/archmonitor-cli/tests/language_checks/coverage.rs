@@ -21,6 +21,7 @@ pub fn all_cases() -> Vec<Case> {
     cases.extend(cpp_cases());
     cases.extend(rust::cases());
     cases.extend(examples::cases("go"));
+    cases.extend(examples::cases("kotlin"));
     cases.extend(stub::cases());
     cases
 }
@@ -36,6 +37,7 @@ pub fn languages() -> &'static [&'static str] {
         "cpp",
         "rust",
         "go",
+        "kotlin",
         "stub",
     ]
 }
