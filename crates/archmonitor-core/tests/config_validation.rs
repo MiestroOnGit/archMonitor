@@ -1,4 +1,4 @@
-use archmonitor_core::load_config;
+use archmonitor_core::{discover_files, load_config};
 use std::fs;
 use tempfile::TempDir;
 
@@ -99,4 +99,14 @@ fn toml_gets_the_same_checks() {
     );
     let message = load_config(dir.path(), None).unwrap_err().to_string();
     assert!(message.contains("did you mean 'no_package_cycles'?"));
+}
+
+#[test]
+fn missing_root_is_an_error() {
+    let dir = project("archmonitor.yaml", "roots: [srcc]\n");
+    let config = load_config(dir.path(), None).unwrap();
+    let message = discover_files(dir.path(), &config, &[])
+        .unwrap_err()
+        .to_string();
+    assert!(message.contains("source root 'srcc'"), "{message}");
 }
