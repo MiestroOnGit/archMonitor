@@ -43,6 +43,9 @@ pub struct CheckReport {
     /// Findings accepted by the baseline.
     #[serde(default)]
     pub baselined: usize,
+    /// Findings accepted by a comment in the source.
+    #[serde(default)]
+    pub suppressed: usize,
     pub findings: Vec<Finding>,
     pub diagnostics: Vec<ParseDiagnostic>,
     pub unresolved: Vec<UnresolvedDependency>,

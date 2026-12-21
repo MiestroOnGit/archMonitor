@@ -15,6 +15,7 @@ mod policy;
 mod policy_paths;
 mod report;
 mod rules;
+mod suppressions;
 
 pub use crate::config::BUILTIN_RULE_IDS;
 pub use baseline::{Baseline, BaselineError, BASELINE_FILE};

@@ -5,6 +5,7 @@ use crate::graph::{attach_file_metrics, merge_graph, ArchGraph};
 use crate::policy::PolicyIndex;
 use crate::report::{CheckReport, OutputFormat};
 use crate::rules::{builtin_rules, RuleEngine};
+use crate::suppressions;
 use archmonitor_plugin_api::{
     ExtractContext, FrontendError, LanguageFacts, LanguageFrontend, SourceFile,
 };
@@ -55,14 +56,16 @@ impl CheckFacade {
         let engine = RuleEngine::new(builtin_rules());
         let findings = engine.evaluate(&pipeline.graph, &policies);
 
-        Ok(CheckReport {
+        let mut report = CheckReport {
             files_checked: pipeline.graph.files.len(),
             findings,
             diagnostics: pipeline.graph.diagnostics,
             unresolved: pipeline.graph.unresolved,
             notes: pipeline.notes,
             ..CheckReport::default()
-        })
+        };
+        suppressions::apply(&mut report, &pipeline.files);
+        Ok(report)
     }
 
     pub fn graph_json(&self, options: &CheckOptions) -> Result<String, FacadeError> {
@@ -130,6 +133,7 @@ impl CheckFacade {
             config,
             graph,
             notes,
+            files: discovery.files,
         })
     }
 
@@ -145,6 +149,7 @@ struct Pipeline {
     config: LoadedConfig,
     graph: ArchGraph,
     notes: Vec<String>,
+    files: Vec<SourceFile>,
 }
 
 /// Point out configs that load but leave nothing for the rules to look at.

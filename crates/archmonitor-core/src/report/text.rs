@@ -92,8 +92,14 @@ fn push_unresolved_count(out: &mut String, report: &CheckReport) {
 }
 
 fn accepted_label(report: &CheckReport) -> String {
-    match report.baselined {
-        0 => String::new(),
-        count => format!(", {count} in the baseline"),
+    let mut label = String::new();
+    for (count, name) in [
+        (report.baselined, "in the baseline"),
+        (report.suppressed, "suppressed"),
+    ] {
+        if count > 0 {
+            label.push_str(&format!(", {count} {name}"));
+        }
     }
+    label
 }
