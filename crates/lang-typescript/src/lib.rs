@@ -5,6 +5,7 @@
 //! `baseUrl`. Unresolved specifiers stay unresolved and are never guessed into
 //! project edges.
 
+mod component;
 mod config;
 mod extract;
 mod functions;
@@ -39,7 +40,7 @@ impl LanguageFrontend for TypeScriptFrontend {
     }
 
     fn file_extensions(&self) -> &[&str] {
-        &["ts", "tsx", "mts", "cts"]
+        &["ts", "tsx", "mts", "cts", "vue", "svelte"]
     }
 
     fn extract(
@@ -47,6 +48,7 @@ impl LanguageFrontend for TypeScriptFrontend {
         cx: &ExtractContext,
         files: &[SourceFile],
     ) -> Result<LanguageFacts, FrontendError> {
+        let files = &component::script_only(files);
         let hooks = TypeScriptHooks {
             pending: RefCell::new(PendingFacts {
                 packages: collect_packages(files, &LanguageId::typescript()),
@@ -57,7 +59,9 @@ impl LanguageFrontend for TypeScriptFrontend {
     }
 
     fn file_metrics(&self, file: &SourceFile) -> FileMetrics {
-        metrics_for_parsed_file(typescript_language(file), &file.contents)
+        let script = component::script_source(file);
+        let source = script.as_deref().unwrap_or(&file.contents);
+        metrics_for_parsed_file(typescript_language(file), source)
     }
 }
 

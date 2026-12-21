@@ -224,7 +224,7 @@ fn is_cpp_source_ext(ext: &str) -> bool {
 fn language_id_for_extension(ext: &str, cpp_present: bool) -> Option<&'static str> {
     Some(match ext {
         "java" => "java",
-        "ts" | "tsx" | "mts" | "cts" => "typescript",
+        "ts" | "tsx" | "mts" | "cts" | "vue" | "svelte" => "typescript",
         "js" | "jsx" | "mjs" | "cjs" => "javascript",
         "py" => "python",
         "c" => "c",

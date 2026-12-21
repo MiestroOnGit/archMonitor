@@ -214,7 +214,7 @@ fn record_build_file(scan: &mut ProjectScan, name: &str) {
 fn record_source_extension(scan: &mut ProjectScan, path: &Path) {
     match path.extension().and_then(|ext| ext.to_str()).unwrap_or("") {
         "java" => scan.saw_java_source = true,
-        "ts" | "tsx" | "mts" | "cts" => scan.saw_typescript_source = true,
+        "ts" | "tsx" | "mts" | "cts" | "vue" | "svelte" => scan.saw_typescript_source = true,
         "js" | "jsx" | "mjs" | "cjs" => scan.saw_javascript_source = true,
         "py" => scan.saw_python_source = true,
         "c" => scan.saw_c_source = true,
