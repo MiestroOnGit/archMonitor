@@ -2,7 +2,7 @@ use crate::config::Severity;
 use crate::graph::{ArchGraph, GraphPackage, GraphType};
 use crate::policy::{PolicyIndex, ResolvedPolicy, ResolvedRule, RuleParams};
 use crate::report::Finding;
-use archmonitor_plugin_api::{slash_path, LanguageId, PackageId};
+use archmonitor_plugin_api::{slash_path, LanguageId, PackageId, TypeId};
 use globset::{Glob, GlobSet, GlobSetBuilder};
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -236,43 +236,33 @@ pub(crate) fn skip_function_language(language: &LanguageId) -> bool {
     language.as_str() == "stub"
 }
 
-pub(crate) fn concrete_implementation_count(graph: &ArchGraph, contract: &GraphType) -> u64 {
-    let mut implementors_of: std::collections::BTreeMap<
-        archmonitor_plugin_api::TypeId,
-        Vec<archmonitor_plugin_api::TypeId>,
-    > = std::collections::BTreeMap::new();
-    for fact in &graph.implementations {
-        implementors_of
-            .entry(fact.contract.clone())
-            .or_default()
-            .push(fact.implementor.clone());
-    }
+/// Direct implementors of each contract.
+pub(crate) struct Implementors<'a>(HashMap<&'a TypeId, Vec<&'a TypeId>>);
 
-    let mut seen = HashSet::new();
-    let mut queue = VecDeque::new();
-    queue.push_back(contract.id.clone());
-    seen.insert(contract.id.clone());
-    let mut concrete = HashSet::new();
-
-    while let Some(current) = queue.pop_front() {
-        let Some(children) = implementors_of.get(&current) else {
-            continue;
-        };
-        for child_id in children {
-            if !seen.insert(child_id.clone()) {
-                continue;
-            }
-            queue.push_back(child_id.clone());
-            if graph
-                .types
-                .get(child_id)
-                .is_some_and(|child| child.is_concrete)
-            {
-                concrete.insert(child_id.clone());
-            }
+impl<'a> Implementors<'a> {
+    pub(crate) fn new(graph: &'a ArchGraph) -> Self {
+        let mut found: HashMap<&TypeId, Vec<&TypeId>> = HashMap::new();
+        for fact in &graph.implementations {
+            let implementors = found.entry(&fact.contract).or_default();
+            implementors.push(&fact.implementor);
         }
+        Self(found)
     }
-    concrete.len() as u64
+
+    /// Concrete types below a contract, through any number of other contracts.
+    pub(crate) fn concrete_count(&self, graph: &ArchGraph, contract: &TypeId) -> u64 {
+        let mut seen = HashSet::from([contract]);
+        let mut queue = VecDeque::from([contract]);
+        let mut concrete = 0;
+        while let Some(current) = queue.pop_front() {
+            let children = self.0.get(current).into_iter().flatten();
+            let new: Vec<&TypeId> = children.copied().filter(|id| seen.insert(id)).collect();
+            let is_concrete = |id: &&&TypeId| graph.types.get(*id).is_some_and(|ty| ty.is_concrete);
+            concrete += new.iter().filter(is_concrete).count() as u64;
+            queue.extend(new);
+        }
+        concrete
+    }
 }
 
 pub(crate) fn resolved_max(params: &RuleParams, default: u64) -> u64 {

@@ -1,6 +1,4 @@
-use super::support::{
-    concrete_implementation_count, finding, resolved_min, skip_contract_language, type_rule,
-};
+use super::support::{finding, resolved_min, skip_contract_language, type_rule, Implementors};
 use super::Rule;
 use crate::graph::ArchGraph;
 use crate::policy::PolicyIndex;
@@ -15,6 +13,7 @@ impl Rule for MinInterfaceImplementations {
 
     fn evaluate(&self, graph: &ArchGraph, policies: &PolicyIndex) -> Vec<Finding> {
         let mut findings = Vec::new();
+        let implementors = Implementors::new(graph);
         for ty in graph.types.values() {
             if !ty.is_contract || skip_contract_language(&ty.language) {
                 continue;
@@ -23,7 +22,7 @@ impl Rule for MinInterfaceImplementations {
                 continue;
             };
             let min = resolved_min(&rule.params, 1);
-            let count = concrete_implementation_count(graph, ty);
+            let count = implementors.concrete_count(graph, &ty.id);
             if count < min {
                 findings.push(finding(
                     self.id(),
