@@ -151,6 +151,26 @@
       "expect_pass": true,
       "expect_fail": true
     },
+    "go": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/api/api.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/api/api.go`\n\n```go\npackage api\n\nfunc Run() {}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n",
+          "go.mod": "module example.com/demo\n\ngo 1.21\n",
+          "src/api/api.go": "package api\n\nfunc Run() {}\n"
+        }
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/a/b/c/d/d.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/a/b/c/d/d.go`\n\n```go\npackage d\n\nfunc Run() {}\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n",
+          "go.mod": "module example.com/demo\n\ngo 1.21\n",
+          "src/a/b/c/d/d.go": "package d\n\nfunc Run() {}\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
     "stub": {
       "pass": {
         "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_depth: 2\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n\n**Result:** the check reports no finding.\n",

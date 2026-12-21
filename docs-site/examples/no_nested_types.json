@@ -149,6 +149,26 @@
       "expect_pass": true,
       "expect_fail": true
     },
+    "go": {
+      "pass": {
+        "markdown": "Each type is declared at the top level.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/api/reader.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_nested_types: true\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/api/reader.go`\n\n```go\npackage api\n\ntype Reader struct{}\n\ntype State struct{}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_nested_types: true\n",
+          "go.mod": "module example.com/demo\n\ngo 1.21\n",
+          "src/api/reader.go": "package api\n\ntype Reader struct{}\n\ntype State struct{}\n"
+        }
+      },
+      "fail": {
+        "markdown": "One type is declared inside another type or function.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/api/reader.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_nested_types: true\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/api/reader.go`\n\n```go\npackage api\n\nfunc Read() int {\n\ttype state struct{ value int }\n\treturn state{1}.value\n}\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_nested_types: true\n",
+          "go.mod": "module example.com/demo\n\ngo 1.21\n",
+          "src/api/reader.go": "package api\n\nfunc Read() int {\n\ttype state struct{ value int }\n\treturn state{1}.value\n}\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
     "stub": {
       "pass": {
         "markdown": "Stub emits no types.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_nested_types: true\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",

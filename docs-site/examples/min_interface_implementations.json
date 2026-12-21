@@ -152,6 +152,27 @@
       "expect_pass": true,
       "expect_fail": true
     },
+    "go": {
+      "pass": {
+        "markdown": "The contract has one concrete implementation.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/api/memory.go\nsrc/api/store.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/api/store.go`\n\n```go\npackage api\n\ntype Store interface {\n\tGet(id string) (string, error)\n}\n```\n\n`src/api/memory.go`\n\n```go\npackage api\n\ntype MemoryStore struct{}\n\nfunc (m *MemoryStore) Get(id string) (string, error) {\n\treturn id, nil\n}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n",
+          "go.mod": "module example.com/demo\n\ngo 1.21\n",
+          "src/api/store.go": "package api\n\ntype Store interface {\n\tGet(id string) (string, error)\n}\n",
+          "src/api/memory.go": "package api\n\ntype MemoryStore struct{}\n\nfunc (m *MemoryStore) Get(id string) (string, error) {\n\treturn id, nil\n}\n"
+        }
+      },
+      "fail": {
+        "markdown": "The contract has no concrete implementation.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/api/store.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/api/store.go`\n\n```go\npackage api\n\ntype Store interface {\n\tGet(id string) (string, error)\n}\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n",
+          "go.mod": "module example.com/demo\n\ngo 1.21\n",
+          "src/api/store.go": "package api\n\ntype Store interface {\n\tGet(id string) (string, error)\n}\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
     "stub": {
       "pass": {
         "markdown": "Stub emits no types, so this check has no contract to score.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",

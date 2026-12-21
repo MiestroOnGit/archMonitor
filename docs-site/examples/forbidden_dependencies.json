@@ -173,6 +173,28 @@
       "expect_pass": true,
       "expect_fail": true
     },
+    "go": {
+      "pass": {
+        "markdown": "The forbidden pair is domain to api. The passing tree depends the other way.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/api/api.go\nsrc/domain/domain.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: \"**domain\"\n        to: \"**api\"\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/api/api.go`\n\n```go\npackage api\n\nimport \"example.com/demo/src/domain\"\n\nfunc Run() {\n\tdomain.Run()\n}\n```\n\n`src/domain/domain.go`\n\n```go\npackage domain\n\nfunc Run() {}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: \"**domain\"\n        to: \"**api\"\n",
+          "go.mod": "module example.com/demo\n\ngo 1.21\n",
+          "src/api/api.go": "package api\n\nimport \"example.com/demo/src/domain\"\n\nfunc Run() {\n\tdomain.Run()\n}\n",
+          "src/domain/domain.go": "package domain\n\nfunc Run() {}\n"
+        }
+      },
+      "fail": {
+        "markdown": "The forbidden pair is domain to api.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/api/api.go\nsrc/domain/domain.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: \"**domain\"\n        to: \"**api\"\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/api/api.go`\n\n```go\npackage api\n\nfunc Run() {}\n```\n\n`src/domain/domain.go`\n\n```go\npackage domain\n\nimport \"example.com/demo/src/api\"\n\nfunc Run() {\n\tapi.Run()\n}\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: \"**domain\"\n        to: \"**api\"\n",
+          "go.mod": "module example.com/demo\n\ngo 1.21\n",
+          "src/api/api.go": "package api\n\nfunc Run() {}\n",
+          "src/domain/domain.go": "package domain\n\nimport \"example.com/demo/src/api\"\n\nfunc Run() {\n\tapi.Run()\n}\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
     "stub": {
       "pass": {
         "markdown": "Stub emits no dependency edges.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.stub\nsrc/domain/domain.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: src/domain\n        to: src/api\n```\n\n`src/api/api.stub`\n\n```text\napi\n```\n\n`src/domain/domain.stub`\n\n```text\ndomain\n```\n\n**Result:** the check reports no finding.\n",
