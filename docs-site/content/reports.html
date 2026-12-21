@@ -2,17 +2,17 @@
 
 <h2>Text</h2>
 <pre><code>archmonitor check --format text</code></pre>
-<p>Each finding is one line:</p>
+<p>Each finding is one line. A cycle adds one indented line for each import behind it.</p>
 <pre class="finding finding-warn"><code>warn max_package_width src/api package api: package api has width 9 (subpackages + source modules); maximum is 8</code></pre>
-<p>The report also prints parse diagnostics, unresolved dependencies, and a final count of errors and warnings.</p>
+<p>The report also prints parse diagnostics, the number of imports that did not resolve, and a final count of errors, warnings, and checked files. <code>--verbose</code> lists every unresolved and external import.</p>
 
 <h2>JSON</h2>
 <pre><code>archmonitor check --format json</code></pre>
-<p>The JSON report contains <code>findings</code>, <code>diagnostics</code>, <code>unresolved</code>, and <code>notes</code>. Each finding has <code>rule_id</code>, <code>severity</code>, <code>message</code>, <code>file</code>, <code>line</code>, <code>package</code>, and <code>type_name</code>.</p>
+<p>The JSON report contains <code>findings</code>, <code>diagnostics</code>, <code>unresolved</code>, <code>notes</code>, and <code>files_checked</code>. Each finding has <code>rule_id</code>, <code>severity</code>, <code>message</code>, <code>file</code>, <code>line</code>, <code>package</code>, and <code>type_name</code>. A finding with supporting locations also has <code>related</code>.</p>
 
 <h2>SARIF</h2>
 <pre><code>archmonitor check --format sarif</code></pre>
-<p>Use SARIF when a CI system or code-scanning tool ingests static analysis results.</p>
+<p>Use SARIF when a CI system or code-scanning tool ingests static analysis results. Imports that did not resolve are run notifications, not results, and external imports are left out.</p>
 
 <h2>Graph output</h2>
 <pre><code>archmonitor graph --format json

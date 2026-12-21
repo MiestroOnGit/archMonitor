@@ -56,6 +56,7 @@ If both YAML and TOML exist, YAML wins and the run reports the ignored TOML file
 archmonitor check --format text
 archmonitor check --format json
 archmonitor check --format sarif
+archmonitor check --verbose
 archmonitor check --config path/to/archmonitor.yaml
 archmonitor graph --format json
 archmonitor graph --format dot

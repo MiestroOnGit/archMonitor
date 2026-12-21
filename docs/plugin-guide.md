@@ -100,6 +100,8 @@ External plugins read a `PluginRequest` on stdin and write a `PluginResponse` on
 }
 ```
 
+At startup the CLI sends each plugin a request with no files. The answer sets the language id and `file_extensions`. A plugin that fails this request is skipped with a warning, and `archmonitor languages` lists it as broken.
+
 The teaching binary is [`fixtures/stub/archmonitor-plugin-stub`](../fixtures/stub/archmonitor-plugin-stub).
 
 ## Stub language
