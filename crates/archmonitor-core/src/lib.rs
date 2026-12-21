@@ -29,7 +29,7 @@ pub use graph::{
 };
 pub use init::{detect_languages, init_project, InitError, InitOptions, InitResult};
 pub use policy::{resolve_policy, PolicyIndex, ResolvedPolicy, ResolvedRule, RuleParams};
-pub use report::{render_report, CheckReport, Finding, OutputFormat, TextDetail};
+pub use report::{render_report, CheckReport, Finding, OutputFormat, RelatedLocation, TextDetail};
 pub use rules::{builtin_rules, rule_summary, Rule, RuleEngine};
 
 pub use archmonitor_plugin_api::{LanguageFrontend, LanguageId};

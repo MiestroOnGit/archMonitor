@@ -134,6 +134,7 @@ fn warning_only_report_counts_warnings() {
             line: None,
             package: Some("pkg".into()),
             type_name: None,
+            related: Vec::new(),
         }],
         ..CheckReport::default()
     };
@@ -155,6 +156,7 @@ fn text_report_includes_file_only_location() {
             line: None,
             package: Some("crate::a".into()),
             type_name: None,
+            related: Vec::new(),
         }],
         ..CheckReport::default()
     };

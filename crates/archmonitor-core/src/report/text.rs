@@ -27,6 +27,10 @@ pub(crate) fn render_text(report: &CheckReport, detail: TextDetail) -> String {
                 finding.message
             )),
         }
+        for related in &finding.related {
+            let location = location_label(Some(related.file.as_path()), related.line);
+            out.push_str(&format!("  at {location} {}\n", related.message));
+        }
     }
 
     for diagnostic in &report.diagnostics {

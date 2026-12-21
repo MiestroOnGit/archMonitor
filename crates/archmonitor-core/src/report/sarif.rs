@@ -1,4 +1,4 @@
-use super::{severity_label, CheckReport, Finding};
+use super::{severity_label, CheckReport, Finding, RelatedLocation};
 use crate::config::{Severity, BUILTIN_RULE_IDS};
 use crate::rules::rule_summary;
 use archmonitor_plugin_api::{ParseDiagnostic, UnresolvedDependency};
@@ -109,13 +109,23 @@ fn finding_result(finding: &Finding) -> Value {
     if let Some(type_name) = &finding.type_name {
         properties.insert("type".into(), json!(type_name));
     }
-    json!({
+    let mut result = json!({
         "ruleId": finding.rule_id,
         "level": sarif_level(finding.severity),
         "message": { "text": finding.message },
         "locations": locations(finding.file.as_deref(), finding.line),
         "properties": properties,
-    })
+    });
+    if !finding.related.is_empty() {
+        result["relatedLocations"] = finding.related.iter().map(related_location).collect();
+    }
+    result
+}
+
+fn related_location(related: &RelatedLocation) -> Value {
+    let mut location = location(&related.file, related.line);
+    location["message"] = json!({ "text": related.message });
+    location
 }
 
 fn sarif_level(severity: Severity) -> &'static str {

@@ -23,6 +23,16 @@ pub struct Finding {
     pub line: Option<u32>,
     pub package: Option<String>,
     pub type_name: Option<String>,
+    /// Other places that explain the finding, such as each import of a cycle.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub related: Vec<RelatedLocation>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct RelatedLocation {
+    pub file: PathBuf,
+    pub line: Option<u32>,
+    pub message: String,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]

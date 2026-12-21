@@ -128,6 +128,7 @@ pub(crate) fn finding(
         line,
         package,
         type_name,
+        related: Vec::new(),
     }
 }
 
