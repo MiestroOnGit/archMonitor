@@ -11,7 +11,15 @@ const TEST_PROJECT_SUFFIXES: &[&str] = &[".Test", ".Tests", ".UnitTests", ".Inte
 pub(crate) fn is_test_path(path: &Path) -> bool {
     let slash = slash_path(path);
     let mut segments = slash.split('/').filter(|part| !part.is_empty());
-    segments.any(is_test_segment) || is_test_file(path)
+    segments.any(is_test_segment) || is_gradle_test_source_set(&slash) || is_test_file(path)
+}
+
+/// `src/integrationTest`, `src/androidTest`, `src/commonTest`.
+fn is_gradle_test_source_set(slash: &str) -> bool {
+    let parts: Vec<&str> = slash.split('/').collect();
+    parts
+        .windows(2)
+        .any(|pair| pair[0] == "src" && pair[1].ends_with("Test"))
 }
 
 fn is_test_segment(segment: &str) -> bool {
@@ -81,6 +89,7 @@ mod tests {
             "Shop.Tests/Fixtures.cs",
             "store/store_test.go",
             "native/test_store.c",
+            "app/src/androidTest/kotlin/Fixtures.kt",
         ] {
             assert!(is_test_path(Path::new(path)), "{path} is a test path");
         }
