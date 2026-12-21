@@ -46,3 +46,17 @@ fn compiled_names_resolve_to_their_source() {
         );
     }
 }
+
+#[test]
+fn typescript_and_javascript_depend_on_each_other() {
+    assert_flagged(
+        "src/domain/a.ts",
+        "import '../store/db';\n",
+        "src/store/db.js",
+    );
+    assert_flagged(
+        "src/domain/a.js",
+        "require('../store/db');\n",
+        "src/store/db.ts",
+    );
+}

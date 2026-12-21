@@ -1,25 +1,43 @@
 //! Path and module-specifier helpers for the JavaScript frontend.
 
-use std::collections::HashSet;
+use archmonitor_plugin_api::{LanguageId, SourceFile};
+use std::collections::HashMap;
 use std::path::{Component, Path, PathBuf};
 
-pub const JS_EXTENSIONS: &[&str] = &["js", "jsx", "mjs", "cjs", "ts", "tsx"];
-pub const JS_INDEX_FILES: &[&str] = &["index.js", "index.jsx", "index.mjs", "index.cjs"];
+pub const JS_EXTENSIONS: &[&str] = &["js", "jsx", "mjs", "cjs", "ts", "tsx", "d.ts", "mts", "cts"];
+pub const JS_INDEX_FILES: &[&str] = &[
+    "index.js",
+    "index.jsx",
+    "index.mjs",
+    "index.cjs",
+    "index.ts",
+    "index.tsx",
+];
 
+/// Every discovered file and the language it was assigned to.
 #[derive(Clone, Debug)]
 pub struct FileIndex {
-    files: HashSet<String>,
+    files: HashMap<String, LanguageId>,
 }
 
 impl FileIndex {
-    pub fn new(paths: impl IntoIterator<Item = PathBuf>) -> Self {
+    pub fn new(files: &[SourceFile]) -> Self {
         Self {
-            files: paths.into_iter().map(|path| slash_path(&path)).collect(),
+            files: files
+                .iter()
+                .map(|file| (slash_path(&file.relative_path), file.language.clone()))
+                .collect(),
         }
     }
 
     pub fn contains(&self, path: &Path) -> bool {
-        self.files.contains(&slash_path(path))
+        self.files.contains_key(&slash_path(path))
+    }
+
+    /// TypeScript and JavaScript import each other, and package ids name the
+    /// language, so an edge must point at the language of the target file.
+    pub fn language_of(&self, path: &Path) -> Option<&LanguageId> {
+        self.files.get(&slash_path(path))
     }
 
     pub fn resolve_module(
