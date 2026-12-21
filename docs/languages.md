@@ -15,19 +15,20 @@ archMonitor analyzes source. Each language frontend owns parsing and resolution 
 | C / C++ | Directory. C++ namespaces are optional. |
 | Rust | Module, with crate roots from `Cargo.toml` |
 | Go | Directory, with import paths from `go.mod` |
+| Kotlin | Named package from `package` headers |
 
 ## Capability matrix
 
-| Capability | Java | C# | TypeScript | JavaScript | Python | C | C++ | Rust | Go |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Packages | declarations | namespaces | directories | directories | directories | directories | directories | modules | directories |
-| Contracts | interfaces, abstract classes | interfaces, abstract classes | interfaces, abstract classes | not applicable | `ABC` / `Protocol` | not applicable | abstract classes | traits | interfaces with methods |
-| Implementations | `implements` / `extends` | `base_list` | `implements` | not applicable | class bases | not applicable | `base_class_clause` | `impl Trait for Type` | matching method sets |
-| Injection | constructors, `@Inject` / `@Autowired` fields | constructors, primary constructors, `[Inject]` fields and properties | constructor params | constructor params | `__init__` params | not applicable | constructors | `new` / `from_*` params | `New…` params |
-| Nested types | member, inner, local, anonymous | nested class, interface, struct, record, enum | class/interface in class, namespace, or function | same as TypeScript | class in class or function | nested struct/union | nested class/struct/union | type in type, function, or impl | type in function |
-| Functions | methods, constructors | methods, constructors, local functions, lambdas | functions, methods | functions, methods | functions | functions | functions, methods | functions, closures | functions, methods, function literals |
-| Dependencies | `import`, qualified names | `using`, `using static`, alias `using`, `global using`, qualified names | ES imports, `tsconfig` paths | ES and CJS imports | `import` / `from` | `#include` | `#include` | `use` / `mod`, inline paths | `import` through `go.mod` |
-| File extensions | `.java` | `.cs` | `.ts`, `.tsx`, `.mts`, `.cts`, `.vue`, `.svelte` | `.js`, `.jsx`, `.mjs`, `.cjs` | `.py` | `.c`, `.h` | `.cc`, `.cpp`, `.cxx`, `.hpp`, `.hh`, `.hxx`, `.h` | `.rs` | `.go` |
+| Capability | Java | C# | TypeScript | JavaScript | Python | C | C++ | Rust | Go | Kotlin |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Packages | declarations | namespaces | directories | directories | directories | directories | directories | modules | directories | headers |
+| Contracts | interfaces, abstract classes | interfaces, abstract classes | interfaces, abstract classes | not applicable | `ABC` / `Protocol` | not applicable | abstract classes | traits | interfaces with methods | interfaces, abstract and sealed classes |
+| Implementations | `implements` / `extends` | `base_list` | `implements` | not applicable | class bases | not applicable | `base_class_clause` | `impl Trait for Type` | matching method sets | supertypes |
+| Injection | constructors, `@Inject` / `@Autowired` fields | constructors, primary constructors, `[Inject]` fields and properties | constructor params | constructor params | `__init__` params | not applicable | constructors | `new` / `from_*` params | `New…` params | constructors, `@Inject` / `@Autowired` properties |
+| Nested types | member, inner, local, anonymous | nested class, interface, struct, record, enum | class/interface in class, namespace, or function | same as TypeScript | class in class or function | nested struct/union | nested class/struct/union | type in type, function, or impl | type in function | nested, inner, local, anonymous |
+| Functions | methods, constructors | methods, constructors, local functions, lambdas | functions, methods | functions, methods | functions | functions | functions, methods | functions, closures | functions, methods, function literals | functions |
+| Dependencies | `import`, qualified names | `using`, `using static`, alias `using`, `global using`, qualified names | ES imports, `tsconfig` paths | ES and CJS imports | `import` / `from` | `#include` | `#include` | `use` / `mod`, inline paths | `import` through `go.mod` | `import`, qualified names |
+| File extensions | `.java` | `.cs` | `.ts`, `.tsx`, `.mts`, `.cts`, `.vue`, `.svelte` | `.js`, `.jsx`, `.mjs`, `.cjs` | `.py` | `.c`, `.h` | `.cc`, `.cpp`, `.cxx`, `.hpp`, `.hh`, `.hxx`, `.h` | `.rs` | `.go` | `.kt` |
 
 Plain JavaScript and C skip `min_interface_implementations` with an explicit “not applicable” note.
 
@@ -46,6 +47,7 @@ The stub language emits directory packages, including parent directories, so pac
 - Unresolved C# usings whose names start with `System`, `Microsoft`, or `Windows` stay external. Other unresolved usings stay unresolved. The frontend does not guess edges.
 - Vue and Svelte components are read as TypeScript, from their `<script>` blocks only.
 - Go import paths resolve through every `go.mod` in the project. A type implements an interface when it has all its methods by name, number of parameters, and number of results. `package store_test` is a package of its own.
+- Kotlin and Java files of one project import each other. A class that implements an interface across that border is not linked to it.
 - External libraries stay external and do not become project edges.
 - A file with tree-sitter `ERROR` nodes still yields recovered facts. The run records a parse diagnostic for that file.
 
@@ -55,7 +57,7 @@ archMonitor runs on source so a check can happen before or without a full compil
 
 ### Reflection
 
-Java, C#, Kotlin-style reflective lookups, and similar runtime wiring are unresolved. A class loaded by name, a service locator, `Class.forName`, or C# `Type.GetType` does not become a graph edge.
+Java, C#, and Kotlin reflective lookups, and similar runtime wiring are unresolved. A class loaded by name, a service locator, `Class.forName`, or C# `Type.GetType` does not become a graph edge.
 
 ### Dynamic `import()`
 
@@ -77,6 +79,7 @@ TypeScript and JavaScript `import()` expressions are dynamic. The frontend recor
 - Delegates and top-level statements as a synthetic type are outside this slice.
 - Python `ABC` / `Protocol` detection is structural and can miss dynamic bases.
 - Go build tags are not evaluated, so files for every platform contribute facts.
+- Kotlin `.kts` scripts are not read.
 - Bytecode-only couplings are outside this source model.
 
 When a target cannot be resolved, archMonitor records an unresolved dependency with file and line. It does not guess an edge.

@@ -1,0 +1,31 @@
+<p>The Kotlin frontend reads <code>.kt</code> files. Packages come from <code>package</code> headers. Gradle scripts and other <code>.kts</code> files are not read.</p>
+
+<h2>What it extracts</h2>
+<ul>
+	<li>Packages from <code>package</code> headers</li>
+	<li>Interfaces, abstract classes, and sealed classes as contracts</li>
+	<li>Implementations from the supertypes of classes and objects</li>
+	<li>Imports and fully qualified names</li>
+	<li>Primary and secondary constructor parameters, and <code>@Inject</code> or <code>@Autowired</code> properties, as injection</li>
+	<li>Nested, inner, local, and anonymous types</li>
+	<li>Functions for function metrics</li>
+</ul>
+
+<h2>Resolution</h2>
+<p>An import may name a type, a member of a type, or a top-level function or property. In a project that mixes Kotlin and Java, imports resolve in both directions.</p>
+<p>The directories may leave out the common prefix of the packages, as the Kotlin conventions allow.</p>
+
+<h2>Injection count</h2>
+<p>Parameters of basic types such as <code>Int</code> and <code>String</code> are not counted. Constructors of <code>data</code>, <code>value</code>, <code>enum</code>, and <code>annotation</code> classes list the parts of a value, so they are not counted either.</p>
+
+<h2>Nested types</h2>
+<p>A companion object is not a type of its own. A nested class counts as static unless it is <code>inner</code>, local, or anonymous.</p>
+
+<h2>Function metrics</h2>
+<p>The body of a lambda counts toward the function around it.</p>
+
+<h2>Encapsulation</h2>
+<p>Package names such as <code>internal</code> and <code>impl</code> are internal. The <code>internal</code> modifier is not read.</p>
+
+<h2>Limits</h2>
+<p>A Kotlin class that implements a Java interface of the same project is not linked to it, and neither is the reverse. Set <code>min_interface_implementations</code> aside for such interfaces. The grammar does not know some rare syntax. Such a file still yields facts, and the report names the line. See <a href="../limits.html">source-level limits</a>.</p>
