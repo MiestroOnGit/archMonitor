@@ -79,6 +79,7 @@ dependencies = [
  "lang-c",
  "lang-cpp",
  "lang-csharp",
+ "lang-go",
  "lang-java",
  "lang-javascript",
  "lang-python",

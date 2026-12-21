@@ -18,6 +18,7 @@ pub fn builtin_frontends() -> Vec<Box<dyn LanguageFrontend>> {
         Box::new(lang_cpp::CppFrontend),
         Box::new(lang_rust::RustFrontend),
         Box::new(lang_csharp::CSharpFrontend),
+        Box::new(lang_go::GoFrontend),
         Box::new(lang_stub::StubFrontend),
     ]
 }

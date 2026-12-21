@@ -23,6 +23,7 @@ archmonitor-plugin-api = { workspace = true }
 lang-c = { workspace = true }
 lang-cpp = { workspace = true }
 lang-csharp = { workspace = true }
+lang-go = { workspace = true }
 lang-java = { workspace = true }
 lang-javascript = { workspace = true }
 lang-python = { workspace = true }

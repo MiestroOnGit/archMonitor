@@ -38,6 +38,12 @@
               },
               "type": "array"
             },
+            "go": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
             "java": {
               "items": {
                 "type": "string"
