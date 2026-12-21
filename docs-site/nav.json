@@ -95,6 +95,11 @@
 					"content": "languages/rust.html"
 				},
 				{
+					"title": "Go",
+					"path": "languages/go.html",
+					"content": "languages/go.html"
+				},
+				{
 					"title": "Stub",
 					"path": "languages/stub.html",
 					"content": "languages/stub.html"

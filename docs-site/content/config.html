@@ -93,6 +93,8 @@
 	<li>Python public entries: <code>__init__.py</code></li>
 	<li>Java public entries: types in the package root</li>
 	<li>C# public entries: types in the package root</li>
+	<li>Go: <code>x/internal</code> is open to packages below <code>x</code>, as in Go itself</li>
+	<li>Go packages are otherwise public unless an internal name marks them</li>
 	<li>C and C++ public entries: headers in <code>include/</code> or the package root</li>
 	<li>Rust public entries: <code>lib.rs</code>, <code>mod.rs</code>, and <code>main.rs</code></li>
 	<li>Internal directory and file names: <code>internal</code>, <code>impl</code></li>
