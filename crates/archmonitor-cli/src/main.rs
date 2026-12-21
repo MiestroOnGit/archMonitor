@@ -1,11 +1,10 @@
 mod plugin;
 mod registry;
-mod rules;
 
 use anyhow::{Context, Result};
 use archmonitor_core::{
-    detect_languages, init_project, render_report, CheckFacade, CheckOptions, InitOptions,
-    OutputFormat, BUILTIN_RULE_IDS,
+    detect_languages, init_project, render_report, rule_summary, CheckFacade, CheckOptions,
+    InitOptions, OutputFormat, BUILTIN_RULE_IDS,
 };
 use clap::{Parser, Subcommand, ValueEnum};
 use std::env;
@@ -183,7 +182,7 @@ fn run_graph(format: GraphFormat) -> Result<u8> {
 
 fn run_rules() {
     for rule_id in BUILTIN_RULE_IDS {
-        println!("{rule_id}\t{}", rules::rule_summary(rule_id));
+        println!("{rule_id}\t{}", rule_summary(rule_id));
     }
 }
 

@@ -69,6 +69,7 @@ const RULE_SUMMARIES: &[(&str, &str)] = &[
     ),
 ];
 
+/// One-line description of a built-in rule.
 pub fn rule_summary(rule_id: &str) -> &'static str {
     RULE_SUMMARIES
         .iter()

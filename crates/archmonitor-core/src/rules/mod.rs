@@ -17,8 +17,11 @@ mod no_nested_types;
 mod no_package_cycles;
 mod no_production_depends_on_test;
 mod package_dependency_direction;
+mod summaries;
 mod support;
 mod test_paths;
+
+pub use summaries::rule_summary;
 
 /// Rule strategy. Core iterates rules and never switches on rule id in the pipeline.
 /// Rules may read the merged graph, resolved policy, and source locations.
