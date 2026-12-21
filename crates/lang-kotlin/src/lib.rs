@@ -4,7 +4,9 @@
 //! files of the project.
 
 mod collect;
+mod functions;
 mod index;
+mod injections;
 mod packages;
 mod references;
 mod resolve;
@@ -16,7 +18,9 @@ use archmonitor_plugin_api::{
     ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
     SourceFile,
 };
-use extract_common::{metrics_for_parsed_file, run_frontend_pipeline, FrontendHooks};
+use extract_common::{
+    metrics_for_parsed_file, run_frontend_pipeline, FrontendHooks, FunctionSyntax,
+};
 use std::cell::RefCell;
 use tree_sitter::{Language, Tree};
 
@@ -78,5 +82,9 @@ impl FrontendHooks for KotlinHooks {
     ) -> Result<(), FrontendError> {
         resolve::resolve(self.pending.take(), facts);
         Ok(())
+    }
+
+    fn function_syntax(&self) -> Option<&'static FunctionSyntax> {
+        Some(&functions::FUNCTION_SYNTAX)
     }
 }

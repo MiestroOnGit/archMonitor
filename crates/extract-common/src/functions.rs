@@ -43,12 +43,24 @@ fn collect_functions(
 }
 
 fn is_scored_function(node: Node<'_>, syntax: &FunctionSyntax) -> bool {
-    kind_in(node.kind(), syntax.function_kinds) && node.child_by_field_name("body").is_some()
+    kind_in(node.kind(), syntax.function_kinds) && function_body(node).is_some()
+}
+
+/// The body, by field name, or by node kind for the Kotlin grammar, which does
+/// not name the field.
+fn function_body(node: Node<'_>) -> Option<Node<'_>> {
+    node.child_by_field_name("body").or_else(|| {
+        let mut cursor = node.walk();
+        let body = node
+            .named_children(&mut cursor)
+            .find(|child| child.kind() == "function_body");
+        body
+    })
 }
 
 fn score_function(node: Node<'_>, file: &SourceFile, syntax: &FunctionSyntax) -> FunctionFact {
     let mut metrics = FunctionMetrics::new();
-    if let Some(body) = node.child_by_field_name("body") {
+    if let Some(body) = function_body(node) {
         score_node(body, 0, file.contents.as_str(), syntax, &mut metrics);
     }
     FunctionFact {

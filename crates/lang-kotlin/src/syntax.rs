@@ -33,10 +33,30 @@ pub(crate) fn has_modifier(node: Node<'_>, modifier: &str, source: &str) -> bool
         .any(|item| node_text(*item, source) == modifier)
 }
 
+/// Simple names of the annotations on a declaration.
+pub(crate) fn annotation_names(node: Node<'_>, source: &str) -> Vec<String> {
+    modifiers(node)
+        .into_iter()
+        .filter(|item| item.kind() == "annotation")
+        .filter_map(|item| find_kind(item, "user_type"))
+        .filter_map(|ty| type_name(ty, source))
+        .filter_map(|name| name.rsplit('.').next().map(str::to_string))
+        .collect()
+}
+
 fn modifiers(node: Node<'_>) -> Vec<Node<'_>> {
     child_of_kind(node, "modifiers")
         .map(named_children)
         .unwrap_or_default()
+}
+
+fn find_kind<'a>(node: Node<'a>, kind: &str) -> Option<Node<'a>> {
+    if node.kind() == kind {
+        return Some(node);
+    }
+    named_children(node)
+        .into_iter()
+        .find_map(|child| find_kind(child, kind))
 }
 
 /// The dotted name of a type, without type arguments or `?`.

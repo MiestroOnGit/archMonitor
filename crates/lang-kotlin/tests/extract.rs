@@ -147,6 +147,31 @@ fn nesting_follows_inner_and_companion() {
 }
 
 #[test]
+fn constructors_count_collaborators_but_value_classes_do_not() {
+    let facts = extract(&[(
+        "src/a/A.kt",
+        "package a\n\nclass Service @Inject constructor(private val repo: Repo, clock: Clock?, name: String, retries: Int = 3) {\n    @Inject\n    lateinit var log: Log\n    lateinit var plain: Log\n}\n\ndata class Order(val a: Line, val b: Line)\n",
+    )]);
+    let found: Vec<_> = facts
+        .injections
+        .iter()
+        .map(|item| item.collaborators.join(","))
+        .collect();
+    assert_eq!(found, ["Repo,Clock", "Log"]);
+}
+
+#[test]
+fn functions_count_lambda_bodies() {
+    let facts = extract(&[(
+        "src/a/A.kt",
+        "package a\n\nfun run(items: List<Int>): Int {\n    items.forEach {\n        if (it > 1 && it < 9) {\n            println(it)\n        }\n    }\n    return when (items.size) {\n        0 -> 1\n        1 -> 2\n        else -> 3\n    }\n}\n",
+    )]);
+    let run = &facts.functions[0];
+    assert_eq!((run.name.as_str(), run.line_count), ("run", 12));
+    assert_eq!((run.nesting_depth, run.cyclomatic_complexity), (1, 5));
+}
+
+#[test]
 fn package_paths_follow_files_that_skip_the_common_prefix() {
     let facts = extract(&[(
         "src/store/Table.kt",

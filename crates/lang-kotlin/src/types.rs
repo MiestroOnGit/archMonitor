@@ -1,5 +1,6 @@
 //! Classes, interfaces, and objects.
 
+use crate::injections::{collect_injections, FileText};
 use crate::packages::package_id;
 use crate::syntax::{
     child_of_kind, has_keyword, has_modifier, line_of, named_children, qualify, type_name,
@@ -19,8 +20,8 @@ pub(crate) struct Supertype {
 }
 
 pub(crate) struct TypeWalk<'a> {
-    source: &'a str,
-    file: &'a Path,
+    pub(crate) source: &'a str,
+    pub(crate) file: &'a Path,
     package: &'a str,
     pub(crate) supertypes: Vec<Supertype>,
     outer: Vec<(TypeId, String)>,
@@ -52,6 +53,11 @@ pub(crate) fn collect_types(node: Node<'_>, walk: &mut TypeWalk<'_>, facts: &mut
         Some(name) => {
             let fact = type_fact(node, name, walk);
             record_supertypes(node, &fact, walk);
+            let text = FileText {
+                source: walk.source,
+                file: walk.file,
+            };
+            collect_injections(node, &fact.id, text, facts);
             walk.outer
                 .push((fact.id.clone(), fact.qualified_name.clone()));
             facts.types.push(fact);
