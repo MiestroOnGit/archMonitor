@@ -4,7 +4,7 @@ mod registry;
 use anyhow::{Context, Result};
 use archmonitor_core::{
     detect_languages, init_project, render_report, rule_summary, CheckFacade, CheckOptions,
-    InitOptions, OutputFormat, BUILTIN_RULE_IDS,
+    InitOptions, OutputFormat, TextDetail, BUILTIN_RULE_IDS,
 };
 use clap::{Parser, Subcommand, ValueEnum};
 use std::env;
@@ -39,6 +39,9 @@ enum Commands {
         /// Explicit config path
         #[arg(long)]
         config: Option<PathBuf>,
+        /// List every external and unresolved import in the text report
+        #[arg(long, short)]
+        verbose: bool,
     },
     /// Print the merged architecture graph
     Graph {
@@ -89,7 +92,18 @@ fn run() -> Result<u8> {
     let cli = Cli::parse();
     match cli.command {
         Commands::Init { no_hooks } => run_init(!no_hooks),
-        Commands::Check { format, config } => run_check(format.into(), config),
+        Commands::Check {
+            format,
+            config,
+            verbose,
+        } => {
+            let detail = if verbose {
+                TextDetail::Verbose
+            } else {
+                TextDetail::Findings
+            };
+            run_check(format.into(), config, detail)
+        }
         Commands::Graph { format } => run_graph(format),
         Commands::Rules => {
             run_rules();
@@ -157,11 +171,11 @@ fn run_init(add_hooks: bool) -> Result<u8> {
     Ok(0)
 }
 
-fn run_check(format: OutputFormat, config: Option<PathBuf>) -> Result<u8> {
+fn run_check(format: OutputFormat, config: Option<PathBuf>, detail: TextDetail) -> Result<u8> {
     let options = check_options(format, config)?;
     let facade = CheckFacade::new(registry::frontends());
     let report = facade.check(&options)?;
-    print!("{}", render_report(&report, format));
+    print!("{}", render_report(&report, format, detail));
     if report.error_count() > 0 {
         Ok(1)
     } else {

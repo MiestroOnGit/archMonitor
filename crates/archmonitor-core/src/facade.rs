@@ -56,6 +56,7 @@ impl CheckFacade {
         let findings = engine.evaluate(&pipeline.graph, &policies);
 
         Ok(CheckReport {
+            files_checked: pipeline.graph.files.len(),
             findings,
             diagnostics: pipeline.graph.diagnostics,
             unresolved: pipeline.graph.unresolved,

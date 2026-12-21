@@ -1,4 +1,4 @@
-use archmonitor_core::{render_report, CheckReport, Finding, OutputFormat, Severity};
+use archmonitor_core::{render_report, CheckReport, Finding, OutputFormat, Severity, TextDetail};
 use std::path::PathBuf;
 
 fn sample_report() -> CheckReport {
@@ -31,19 +31,38 @@ fn sample_report() -> CheckReport {
 
 #[test]
 fn text_report_includes_rule_location_and_subject() {
-    let rendered = render_report(&sample_report(), OutputFormat::Text);
+    let rendered = render_report(&sample_report(), OutputFormat::Text, TextDetail::Findings);
     assert!(rendered.contains("error max_package_width backend/src/Wide.java:12"));
     assert!(rendered.contains("package com.example.wide type Wide"));
     assert!(rendered.contains("package width 9 exceeds 8"));
     assert!(rendered.contains("parse_diagnostic backend/src/Broken.java:3"));
-    assert!(rendered.contains("unresolved_dependency frontend/src/api.ts:1"));
-    assert!(rendered.contains("$lib/api"));
-    assert!(rendered.contains("1 error(s), 1 warning(s)"));
+    assert!(rendered.contains("1 error(s), 1 warning(s) in 0 file(s)"));
+}
+
+#[test]
+fn text_report_lists_imports_only_when_verbose() {
+    let mut report = sample_report();
+    let mut local = report.unresolved[0].clone();
+    local.target = "./missing".into();
+    local.external = false;
+    report.unresolved.push(local);
+
+    let short = render_report(&report, OutputFormat::Text, TextDetail::Findings);
+    assert!(!short.contains("$lib/api"), "{short}");
+    assert!(
+        short.contains("note 1 import(s) did not resolve"),
+        "{short}"
+    );
+
+    let verbose = render_report(&report, OutputFormat::Text, TextDetail::Verbose);
+    assert!(verbose.contains("unresolved_dependency frontend/src/api.ts:1"));
+    assert!(verbose.contains("$lib/api (external)"), "{verbose}");
+    assert!(verbose.contains("./missing (unresolved)"), "{verbose}");
 }
 
 #[test]
 fn json_report_includes_findings_diagnostics_and_unresolved() {
-    let rendered = render_report(&sample_report(), OutputFormat::Json);
+    let rendered = render_report(&sample_report(), OutputFormat::Json, TextDetail::Findings);
     let value: serde_json::Value = serde_json::from_str(&rendered).expect("json");
     assert_eq!(value["findings"][0]["rule_id"], "max_package_width");
     assert_eq!(value["findings"][0]["package"], "com.example.wide");
@@ -55,7 +74,7 @@ fn json_report_includes_findings_diagnostics_and_unresolved() {
 
 #[test]
 fn sarif_report_includes_rule_location_and_subject() {
-    let rendered = render_report(&sample_report(), OutputFormat::Sarif);
+    let rendered = render_report(&sample_report(), OutputFormat::Sarif, TextDetail::Findings);
     let value: serde_json::Value = serde_json::from_str(&rendered).expect("sarif");
     assert_eq!(value["version"], "2.1.0");
     let result = &value["runs"][0]["results"][0];
@@ -89,7 +108,7 @@ fn warning_only_report_counts_warnings() {
     };
     assert_eq!(report.error_count(), 0);
     assert_eq!(report.warn_count(), 1);
-    let rendered = render_report(&report, OutputFormat::Text);
+    let rendered = render_report(&report, OutputFormat::Text, TextDetail::Findings);
     assert!(rendered.contains("warn max_package_depth"));
     assert!(rendered.contains("0 error(s), 1 warning(s)"));
 }
@@ -108,6 +127,6 @@ fn text_report_includes_file_only_location() {
         }],
         ..CheckReport::default()
     };
-    let rendered = render_report(&report, OutputFormat::Text);
+    let rendered = render_report(&report, OutputFormat::Text, TextDetail::Findings);
     assert!(rendered.contains("warn no_package_cycles src/a.rs package crate::a: cycle detected"));
 }

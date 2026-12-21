@@ -27,6 +27,9 @@ pub struct Finding {
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct CheckReport {
+    /// Number of source files the rules looked at.
+    #[serde(default)]
+    pub files_checked: usize,
     pub findings: Vec<Finding>,
     pub diagnostics: Vec<ParseDiagnostic>,
     pub unresolved: Vec<UnresolvedDependency>,
@@ -50,9 +53,18 @@ impl CheckReport {
     }
 }
 
-pub fn render_report(report: &CheckReport, format: OutputFormat) -> String {
+/// How much of the dependency record the text report prints. JSON always has all of it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum TextDetail {
+    #[default]
+    Findings,
+    /// Also list every external and unresolved import.
+    Verbose,
+}
+
+pub fn render_report(report: &CheckReport, format: OutputFormat, detail: TextDetail) -> String {
     match format {
-        OutputFormat::Text => text::render_text(report),
+        OutputFormat::Text => text::render_text(report, detail),
         OutputFormat::Json => json::render_json(report),
         OutputFormat::Sarif => sarif::render_sarif(report),
     }
