@@ -61,6 +61,37 @@ fn text_report_lists_imports_only_when_verbose() {
 }
 
 #[test]
+fn sarif_report_keeps_run_details_out_of_the_results() {
+    let mut report = sample_report();
+    let mut local = report.unresolved[0].clone();
+    local.target = "./missing".into();
+    local.external = false;
+    report.unresolved.push(local);
+
+    let rendered = render_report(&report, OutputFormat::Sarif, TextDetail::Findings);
+    let value: serde_json::Value = serde_json::from_str(&rendered).expect("sarif");
+    let run = &value["runs"][0];
+    let results = run["results"].as_array().unwrap();
+    let rule_ids: Vec<_> = results.iter().map(|item| &item["ruleId"]).collect();
+    assert_eq!(rule_ids, ["max_package_width", "parse_diagnostic"]);
+
+    let invocation = &run["invocations"][0];
+    assert_eq!(invocation["executionSuccessful"], true);
+    let notes = invocation["toolExecutionNotifications"].to_string();
+    assert!(notes.contains("./missing"), "{notes}");
+    assert!(!notes.contains("$lib/api"), "{notes}");
+
+    let driver = &run["tool"]["driver"];
+    assert_eq!(driver["version"], env!("CARGO_PKG_VERSION"));
+    let rule = &driver["rules"][0];
+    assert_ne!(rule["shortDescription"]["text"], "max_package_width");
+    assert!(rule["helpUri"]
+        .as_str()
+        .unwrap()
+        .ends_with("/rules/max-package-width.html"));
+}
+
+#[test]
 fn json_report_includes_findings_diagnostics_and_unresolved() {
     let rendered = render_report(&sample_report(), OutputFormat::Json, TextDetail::Findings);
     let value: serde_json::Value = serde_json::from_str(&rendered).expect("json");

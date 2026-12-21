@@ -1,7 +1,12 @@
-use super::{severity_label, CheckReport};
-use crate::config::Severity;
+use super::{severity_label, CheckReport, Finding};
+use crate::config::{Severity, BUILTIN_RULE_IDS};
+use crate::rules::rule_summary;
+use archmonitor_plugin_api::{ParseDiagnostic, UnresolvedDependency};
 use serde_json::{json, Value};
-use std::collections::BTreeSet;
+use std::path::Path;
+
+const SITE: &str = "https://miestroongit.github.io/archMonitor";
+const PARSE_RULE: &str = "parse_diagnostic";
 
 pub(crate) fn render_sarif(report: &CheckReport) -> String {
     let document = sarif_document(report);
@@ -16,112 +21,86 @@ fn sarif_document(report: &CheckReport) -> Value {
             "tool": {
                 "driver": {
                     "name": "archMonitor",
-                    "informationUri": "https://example.invalid/archMonitor",
+                    "version": env!("CARGO_PKG_VERSION"),
+                    "informationUri": SITE,
                     "rules": sarif_rules(report),
                 }
             },
+            // The run itself worked. Findings do not make it a failed execution.
             "invocations": [{
-                "executionSuccessful": report.error_count() == 0,
-                "toolExecutionNotifications": sarif_notes(report),
+                "executionSuccessful": true,
+                "toolExecutionNotifications": notifications(report),
             }],
             "results": sarif_results(report),
         }],
     })
 }
 
+/// Describe only the rules this report uses.
 fn sarif_rules(report: &CheckReport) -> Vec<Value> {
-    sarif_rule_ids(report)
+    let mut rules: Vec<Value> = BUILTIN_RULE_IDS
         .iter()
-        .map(|id| {
-            json!({
-                "id": id,
-                "name": id,
-                "shortDescription": { "text": id },
-            })
-        })
-        .collect()
-}
-
-fn sarif_rule_ids(report: &CheckReport) -> BTreeSet<String> {
-    let mut rule_ids = BTreeSet::new();
-    for finding in &report.findings {
-        rule_ids.insert(finding.rule_id.clone());
-    }
+        .filter(|id| report.findings.iter().any(|item| item.rule_id == **id))
+        .map(|id| rule_descriptor(id))
+        .collect();
     if !report.diagnostics.is_empty() {
-        rule_ids.insert("parse_diagnostic".into());
+        rules.push(json!({
+            "id": PARSE_RULE,
+            "name": PARSE_RULE,
+            "shortDescription": { "text": "the parser skipped source it could not read" },
+        }));
     }
-    if !report.unresolved.is_empty() {
-        rule_ids.insert("unresolved_dependency".into());
-    }
-    rule_ids
+    rules
 }
 
-fn sarif_notes(report: &CheckReport) -> Vec<Value> {
-    report
+fn rule_descriptor(id: &str) -> Value {
+    json!({
+        "id": id,
+        "name": id,
+        "shortDescription": { "text": rule_summary(id) },
+        "helpUri": format!("{SITE}/rules/{}.html", id.replace('_', "-")),
+    })
+}
+
+/// Notes and imports that did not resolve describe the run, not the code, so
+/// code scanning must not open an alert for them. External imports are left out.
+fn notifications(report: &CheckReport) -> Vec<Value> {
+    let notes = report
         .notes
         .iter()
-        .map(|note| {
-            json!({
-                "level": "note",
-                "message": { "text": note },
-            })
-        })
-        .collect()
+        .map(|note| json!({ "level": "note", "message": { "text": note } }));
+    let unresolved = report
+        .unresolved
+        .iter()
+        .filter(|item| !item.external)
+        .map(unresolved_notification);
+    notes.chain(unresolved).collect()
+}
+
+fn unresolved_notification(item: &UnresolvedDependency) -> Value {
+    json!({
+        "level": "note",
+        "message": { "text": format!("import {} did not resolve", item.target) },
+        "locations": locations(Some(&item.from_file), Some(item.line)),
+    })
 }
 
 fn sarif_results(report: &CheckReport) -> Vec<Value> {
-    let mut results = Vec::new();
-    for finding in &report.findings {
-        results.push(finding_result(finding));
-    }
-    for diagnostic in &report.diagnostics {
-        results.push(diagnostic_result(diagnostic));
-    }
-    for unresolved in &report.unresolved {
-        results.push(unresolved_result(unresolved));
-    }
-    results
+    let findings = report.findings.iter().map(finding_result);
+    let diagnostics = report.diagnostics.iter().map(diagnostic_result);
+    findings.chain(diagnostics).collect()
 }
 
-fn diagnostic_result(diagnostic: &archmonitor_plugin_api::ParseDiagnostic) -> Value {
+fn diagnostic_result(diagnostic: &ParseDiagnostic) -> Value {
     json!({
-        "ruleId": "parse_diagnostic",
+        "ruleId": PARSE_RULE,
         "level": "warning",
         "message": { "text": diagnostic.message },
-        "locations": [physical_location(Some(&diagnostic.file), diagnostic.line)],
+        "locations": locations(Some(&diagnostic.file), diagnostic.line),
     })
 }
 
-fn unresolved_result(unresolved: &archmonitor_plugin_api::UnresolvedDependency) -> Value {
-    let kind = if unresolved.external {
-        "external"
-    } else {
-        "unresolved"
-    };
-    let mut properties = json!({
-        "target": unresolved.target,
-        "kind": kind,
-    });
-    if let Some(package) = &unresolved.from_package {
-        properties["package"] = json!(package.as_str());
-    }
-    json!({
-        "ruleId": "unresolved_dependency",
-        "level": "note",
-        "message": { "text": format!("{} ({kind})", unresolved.target) },
-        "locations": [physical_location(Some(&unresolved.from_file), Some(unresolved.line))],
-        "properties": properties,
-    })
-}
-
-fn finding_result(finding: &super::Finding) -> Value {
-    let mut result = json!({
-        "ruleId": finding.rule_id,
-        "level": sarif_level(finding.severity),
-        "message": { "text": finding.message },
-        "locations": [physical_location(finding.file.as_ref(), finding.line)],
-    });
-
+fn finding_result(finding: &Finding) -> Value {
     let mut properties = serde_json::Map::new();
     properties.insert("severity".into(), json!(severity_label(finding.severity)));
     if let Some(package) = &finding.package {
@@ -130,8 +109,13 @@ fn finding_result(finding: &super::Finding) -> Value {
     if let Some(type_name) = &finding.type_name {
         properties.insert("type".into(), json!(type_name));
     }
-    result["properties"] = Value::Object(properties);
-    result
+    json!({
+        "ruleId": finding.rule_id,
+        "level": sarif_level(finding.severity),
+        "message": { "text": finding.message },
+        "locations": locations(finding.file.as_deref(), finding.line),
+        "properties": properties,
+    })
 }
 
 fn sarif_level(severity: Severity) -> &'static str {
@@ -142,16 +126,19 @@ fn sarif_level(severity: Severity) -> &'static str {
     }
 }
 
-fn physical_location(file: Option<&std::path::PathBuf>, line: Option<u32>) -> Value {
-    let mut physical = serde_json::Map::new();
-    if let Some(file) = file {
-        physical.insert(
-            "artifactLocation".into(),
-            json!({ "uri": file.to_string_lossy().replace('\\', "/") }),
-        );
-    }
+fn locations(file: Option<&Path>, line: Option<u32>) -> Vec<Value> {
+    file.map(|file| location(file, line)).into_iter().collect()
+}
+
+fn location(file: &Path, line: Option<u32>) -> Value {
+    let mut physical = json!({
+        "artifactLocation": {
+            "uri": file.to_string_lossy().replace('\\', "/"),
+            "uriBaseId": "%SRCROOT%",
+        }
+    });
     if let Some(line) = line {
-        physical.insert("region".into(), json!({ "startLine": line }));
+        physical["region"] = json!({ "startLine": line });
     }
-    json!({ "physicalLocation": Value::Object(physical) })
+    json!({ "physicalLocation": physical })
 }
