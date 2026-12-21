@@ -28,7 +28,7 @@ Exit `0` means the check completed without error-severity findings. Exit `1` mea
 
 ## Docs
 
-The HTML documentation site is published at [https://miestroongit.github.io/archMonitor/](https://miestroongit.github.io/archMonitor/).
+The HTML documentation site is published at [https://miestroongit.github.io/archMonitor/](https://miestroongit.github.io/archMonitor/). Source lives in [`docs-site/`](docs-site/README.md) on `main`. A merge to `main` that changes `docs-site/` publishes `gh-pages`.
 
 - [Getting started](docs/getting-started.md)
 - [Configuration](docs/configuration.md)
