@@ -41,6 +41,7 @@ fn languages_lists_builtin_frontends() {
         .stdout(predicates::str::contains("rust"))
         .stdout(predicates::str::contains("csharp"))
         .stdout(predicates::str::contains("go\tgo\tbuilt-in"))
+        .stdout(predicates::str::contains("kotlin\tkt\tbuilt-in"))
         .stdout(predicates::str::contains("cs"))
         .stdout(predicates::str::contains("stub"));
 }

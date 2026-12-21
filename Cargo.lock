@@ -82,6 +82,7 @@ dependencies = [
  "lang-go",
  "lang-java",
  "lang-javascript",
+ "lang-kotlin",
  "lang-python",
  "lang-rust",
  "lang-stub",

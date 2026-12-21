@@ -219,6 +219,7 @@ fn frontends() -> Vec<Box<dyn LanguageFrontend>> {
         Box::new(lang_java::JavaFrontend),
         Box::new(lang_csharp::CSharpFrontend),
         Box::new(lang_go::GoFrontend),
+        Box::new(lang_kotlin::KotlinFrontend),
         Box::new(lang_typescript::TypeScriptFrontend),
         Box::new(lang_javascript::JavaScriptFrontend),
         Box::new(lang_python::PythonFrontend),

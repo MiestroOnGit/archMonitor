@@ -56,6 +56,12 @@
               },
               "type": "array"
             },
+            "kotlin": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
             "python": {
               "items": {
                 "type": "string"
