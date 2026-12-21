@@ -1,6 +1,5 @@
 use assert_cmd::cargo::cargo_bin_cmd;
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use tempfile::TempDir;
 
@@ -197,8 +196,11 @@ fn check_after_init_does_not_require_language_extractors() {
     assert!(value.get("findings").is_some());
 }
 
+#[cfg(unix)]
 #[test]
 fn languages_loads_external_plugin_from_path() {
+    use std::os::unix::fs::PermissionsExt;
+
     let dir = TempDir::new().unwrap();
     let plugin = dir.path().join("archmonitor-plugin-demo");
     write(
@@ -212,11 +214,11 @@ printf '%s\n' '{"protocol_version":1,"file_extensions":["demo"],"facts":{"langua
     permissions.set_mode(0o755);
     fs::set_permissions(&plugin, permissions).unwrap();
 
-    let path = format!(
-        "{}:{}",
-        dir.path().display(),
-        std::env::var("PATH").unwrap_or_default()
-    );
+    let mut path_entries = vec![dir.path().to_path_buf()];
+    if let Some(existing) = std::env::var_os("PATH") {
+        path_entries.extend(std::env::split_paths(&existing));
+    }
+    let path = std::env::join_paths(path_entries).unwrap();
 
     bin()
         .env("PATH", path)

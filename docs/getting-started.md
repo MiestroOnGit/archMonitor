@@ -4,9 +4,24 @@ archMonitor is an architecture fitness checker. It reads source, builds a langua
 
 One repository uses one config file. Build tools only invoke the CLI.
 
-## Install locally
+## Install from a release
 
 v1 is installed from this repository. Packages are not published to npm, Maven Central, or Bazel Central.
+
+Download the archive for your platform from [GitHub Releases](https://github.com/MiestroOnGit/archMonitor/releases), check it against `SHA256SUMS`, extract it, and put the binaries on `PATH`.
+
+| Platform | Archive |
+| --- | --- |
+| Linux x86_64 | `archmonitor-linux-x86_64.tar.gz` |
+| Linux ARM64 | `archmonitor-linux-aarch64.tar.gz` |
+| macOS Apple Silicon | `archmonitor-macos-aarch64.tar.gz` |
+| macOS Intel | `archmonitor-macos-x86_64.tar.gz` |
+| Windows x86_64 | `archmonitor-windows-x86_64.zip` |
+| Windows ARM64 | `archmonitor-windows-aarch64.zip` |
+
+Each archive contains `archmonitor` and `cargo-archmonitor`. Windows binaries use the `.exe` suffix.
+
+## Install from source
 
 ```bash
 cargo build --release

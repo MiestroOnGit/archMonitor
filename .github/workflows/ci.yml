@@ -69,3 +69,47 @@ jobs:
         run: |
           cmake -S integrations/cmake/fixture -B "$RUNNER_TEMP/archmonitor-cmake"
           cmake --build "$RUNNER_TEMP/archmonitor-cmake" --target archmonitor_check
+
+  platform:
+    name: Test ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04-arm
+            target: linux-aarch64
+          - runner: macos-latest
+            target: macos-aarch64
+          - runner: macos-15-intel
+            target: macos-x86_64
+          - runner: windows-latest
+            target: windows-x86_64
+          - runner: windows-11-arm
+            target: windows-aarch64
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run tests
+        run: cargo test --workspace --locked
+
+      - name: Build release binaries
+        run: cargo build --workspace --locked --release
+
+      - name: Self-check
+        run: |
+          export PATH="$PWD/target/release:$PATH"
+          archmonitor check --config archmonitor.yaml
+
+      - name: Package release artifacts
+        run: bash .github/scripts/package-release.sh dist "${{ matrix.target }}"

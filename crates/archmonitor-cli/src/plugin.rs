@@ -184,12 +184,32 @@ fn invoke_plugin(
 }
 
 fn plugin_language_id(path: &Path) -> Option<String> {
-    let name = path.file_name()?.to_str()?;
+    let name = plugin_file_name(path)?;
     let language = name.strip_prefix(PLUGIN_PREFIX)?;
     if language.is_empty() || language.contains('.') {
         return None;
     }
     Some(language.to_string())
+}
+
+fn plugin_file_name(path: &Path) -> Option<&str> {
+    let name = path.file_name()?.to_str()?;
+    Some(strip_exe_suffix(name))
+}
+
+fn strip_exe_suffix(name: &str) -> &str {
+    #[cfg(windows)]
+    {
+        if name.len() >= 4 && name.as_bytes()[name.len() - 4..].eq_ignore_ascii_case(b".exe") {
+            &name[..name.len() - 4]
+        } else {
+            name
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        name
+    }
 }
 
 fn path_dirs() -> Vec<PathBuf> {
@@ -211,7 +231,9 @@ fn is_executable(path: &Path) -> bool {
     }
     #[cfg(not(unix))]
     {
-        true
+        path.extension()
+            .and_then(|ext| ext.to_str())
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("exe"))
     }
 }
 

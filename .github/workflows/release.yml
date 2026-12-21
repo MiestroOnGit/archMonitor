@@ -15,8 +15,8 @@ permissions:
   pull-requests: read
 
 jobs:
-  build:
-    name: Test, build, and package
+  check:
+    name: Check formatting, Clippy, and tests
     runs-on: ubuntu-latest
     steps:
       - name: Check out
@@ -39,6 +39,42 @@ jobs:
       - name: Run tests
         run: cargo test --workspace --locked
 
+  package:
+    name: Package ${{ matrix.target }}
+    needs: check
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            target: linux-x86_64
+          - runner: ubuntu-24.04-arm
+            target: linux-aarch64
+          - runner: macos-latest
+            target: macos-aarch64
+          - runner: macos-15-intel
+            target: macos-x86_64
+          - runner: windows-latest
+            target: windows-x86_64
+          - runner: windows-11-arm
+            target: windows-aarch64
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run tests
+        run: cargo test --workspace --locked
+
       - name: Build release binaries
         run: cargo build --workspace --locked --release
 
@@ -48,19 +84,19 @@ jobs:
           archmonitor check --config archmonitor.yaml
 
       - name: Package release artifacts
-        run: bash .github/scripts/package-release.sh dist
+        run: bash .github/scripts/package-release.sh dist "${{ matrix.target }}"
 
       - name: Upload release artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: release-dist
+          name: release-${{ matrix.target }}
           path: dist/
           if-no-files-found: error
 
   merge-release:
     name: Create merge release
     if: github.event_name == 'push'
-    needs: build
+    needs: package
     runs-on: ubuntu-latest
     steps:
       - name: Check out
@@ -71,8 +107,12 @@ jobs:
       - name: Download release artifacts
         uses: actions/download-artifact@v8
         with:
-          name: release-dist
+          pattern: release-*
+          merge-multiple: true
           path: dist
+
+      - name: Write checksums
+        run: bash .github/scripts/write-checksums.sh dist
 
       - name: Write one-line changelog
         id: changelog
@@ -96,12 +136,17 @@ jobs:
           make_latest: false
           files: |
             dist/archmonitor-linux-x86_64.tar.gz
+            dist/archmonitor-linux-aarch64.tar.gz
+            dist/archmonitor-macos-aarch64.tar.gz
+            dist/archmonitor-macos-x86_64.tar.gz
+            dist/archmonitor-windows-x86_64.zip
+            dist/archmonitor-windows-aarch64.zip
             dist/SHA256SUMS
 
   full-release:
     name: Create full release
     if: github.event_name == 'workflow_dispatch'
-    needs: build
+    needs: package
     runs-on: ubuntu-latest
     steps:
       - name: Check out
@@ -112,8 +157,12 @@ jobs:
       - name: Download release artifacts
         uses: actions/download-artifact@v8
         with:
-          name: release-dist
+          pattern: release-*
+          merge-multiple: true
           path: dist
+
+      - name: Write checksums
+        run: bash .github/scripts/write-checksums.sh dist
 
       - name: Resolve version
         id: version
@@ -142,4 +191,9 @@ jobs:
           make_latest: true
           files: |
             dist/archmonitor-linux-x86_64.tar.gz
+            dist/archmonitor-linux-aarch64.tar.gz
+            dist/archmonitor-macos-aarch64.tar.gz
+            dist/archmonitor-macos-x86_64.tar.gz
+            dist/archmonitor-windows-x86_64.zip
+            dist/archmonitor-windows-aarch64.zip
             dist/SHA256SUMS

@@ -6,14 +6,16 @@ One repository uses one config file. Build tools only invoke `archmonitor check`
 
 ## Install
 
-v1 is installed from this repository:
+Download a platform archive from [GitHub Releases](https://github.com/MiestroOnGit/archMonitor/releases): Linux x86_64 or ARM64, macOS Apple Silicon or Intel, and Windows x86_64 or ARM64. Each archive contains `archmonitor` and `cargo-archmonitor`. Verify the download with `SHA256SUMS`.
+
+You can also build from this repository:
 
 ```bash
 cargo build --release
 export PATH="$PWD/target/release:$PATH"
 ```
 
-The release directory contains `archmonitor` and `cargo-archmonitor`.
+The release directory contains `archmonitor` and `cargo-archmonitor`. See [Getting started](docs/getting-started.md) for the archive names.
 
 ## First run
 
