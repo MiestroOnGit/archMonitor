@@ -7,29 +7,26 @@ use crate::syntax::{
 };
 use crate::walker::ImplWalker;
 use archmonitor_plugin_api::{ImplementationFact, LanguageFacts, SourceFile, TypeFact};
-use extract_common::{language_from_fn, parse_source};
-use tree_sitter::Node;
+use extract_common::{for_each_parsed, TypeLookup};
+use tree_sitter::{Node, Tree};
 
 pub(crate) fn resolve_implementations(files: &[SourceFile], facts: &mut LanguageFacts) {
     let language: tree_sitter::Language = tree_sitter_java::LANGUAGE.into();
-    let language = language_from_fn(language);
-    let index_types = facts.types.clone();
+    let types = facts.types.clone();
+    let index_types = TypeLookup::new(&types);
     let index = TypeIndex::new(facts);
-    for file in files {
-        resolve_file_implementations(file, language.clone(), &index_types, &index, facts);
-    }
+    for_each_parsed(files, &language, |file, tree| {
+        resolve_file_implementations(file, tree, &index_types, &index, facts);
+    });
 }
 
 fn resolve_file_implementations(
     file: &SourceFile,
-    language: tree_sitter::Language,
-    index_types: &[TypeFact],
+    tree: &Tree,
+    index_types: &TypeLookup<'_>,
     index: &TypeIndex,
     facts: &mut LanguageFacts,
 ) {
-    let Ok(tree) = parse_source(language, &file.contents) else {
-        return;
-    };
     let source = file.contents.as_str();
     let package = package_name(tree.root_node(), source);
     let imports = crate::imports::file_imports(tree.root_node(), source);
@@ -123,9 +120,10 @@ fn find_type_fact(walker: &ImplWalker<'_>, node: Node<'_>) -> Option<TypeFact> {
     let line = line_of(node);
     walker
         .types
+        .named(name)
         .iter()
-        .find(|ty| ty.file == walker.file && ty.line == line && ty.name == name)
-        .cloned()
+        .find(|ty| ty.file == walker.file && ty.line == line)
+        .map(|ty| (*ty).clone())
 }
 
 fn find_anonymous_fact(walker: &ImplWalker<'_>, node: Node<'_>) -> Option<TypeFact> {
@@ -133,9 +131,10 @@ fn find_anonymous_fact(walker: &ImplWalker<'_>, node: Node<'_>) -> Option<TypeFa
     let name = format!("$anon{line}");
     walker
         .types
+        .named(&name)
         .iter()
-        .find(|ty| ty.file == walker.file && ty.line == line && ty.name == name)
-        .cloned()
+        .find(|ty| ty.file == walker.file && ty.line == line)
+        .map(|ty| (*ty).clone())
 }
 
 fn emit_contracts(node: Node<'_>, implementor: &TypeFact, walker: &mut ImplWalker<'_>) {

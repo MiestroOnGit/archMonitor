@@ -62,19 +62,6 @@ impl TypeIndex {
     }
 }
 
-pub(crate) fn unique_qualified(types: &[TypeFact], name: &str) -> Option<TypeFact> {
-    let matches: Vec<_> = types
-        .iter()
-        .filter(|ty| ty.qualified_name == name)
-        .cloned()
-        .collect();
-    if matches.len() == 1 {
-        matches.into_iter().next()
-    } else {
-        None
-    }
-}
-
 pub(crate) fn is_external_import(path: &str, index: &TypeIndex) -> bool {
     if is_jdk_or_external_prefix(path) {
         return true;

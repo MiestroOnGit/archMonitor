@@ -2,12 +2,14 @@
 
 mod functions;
 mod jvm;
+mod lookup;
 mod metrics;
 mod pipeline;
 mod ts;
 
 pub use functions::{extract_functions, FunctionSyntax};
 pub use jvm::JvmPeers;
+pub use lookup::TypeLookup;
 pub use metrics::{metrics_for_parsed_file, metrics_from_tree};
 pub use pipeline::{for_each_parsed, run_frontend_pipeline, FrontendHooks};
 pub use ts::{

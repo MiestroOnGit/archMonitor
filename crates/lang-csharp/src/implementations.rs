@@ -1,15 +1,14 @@
 use crate::imports::{file_usings, UsingDirective};
 use crate::index::TypeIndex;
 use crate::names::resolve_type_name;
-use crate::partials::canonical_type;
 use crate::references::ReferenceScan;
 use crate::syntax::{
     declaration_name, is_skipped_base, is_type_declaration, line_of, named_children, type_node_name,
 };
 use crate::walker::ImplWalker;
 use archmonitor_plugin_api::{ImplementationFact, LanguageFacts, SourceFile, TypeFact};
-use extract_common::{language_from_fn, parse_source};
-use tree_sitter::Node;
+use extract_common::{for_each_parsed, TypeLookup};
+use tree_sitter::{Node, Tree};
 
 pub(crate) fn resolve_implementations(
     files: &[SourceFile],
@@ -18,34 +17,32 @@ pub(crate) fn resolve_implementations(
     global_usings: &[UsingDirective],
 ) {
     let language: tree_sitter::Language = tree_sitter_c_sharp::LANGUAGE.into();
-    let language = language_from_fn(language);
-    let index_types = facts.types.clone();
+    let types = facts.types.clone();
+    let index_types = TypeLookup::new(&types);
     let index = TypeIndex::new(facts);
-    for file in files {
+    let originals = TypeLookup::new(originals);
+    for_each_parsed(files, &language, |file, tree| {
         resolve_file_implementations(
             file,
-            language.clone(),
+            tree,
             &index_types,
             &index,
-            originals,
+            &originals,
             global_usings,
             facts,
         );
-    }
+    });
 }
 
 fn resolve_file_implementations(
     file: &SourceFile,
-    language: tree_sitter::Language,
-    index_types: &[TypeFact],
+    tree: &Tree,
+    index_types: &TypeLookup<'_>,
     index: &TypeIndex,
-    originals: &[TypeFact],
+    originals: &TypeLookup<'_>,
     global_usings: &[UsingDirective],
     facts: &mut LanguageFacts,
 ) {
-    let Ok(tree) = parse_source(language, &file.contents) else {
-        return;
-    };
     let source = file.contents.as_str();
     let mut usings = file_usings(tree.root_node(), source);
     for item in global_usings {
@@ -140,9 +137,13 @@ fn find_type_fact(walker: &ImplWalker<'_>, node: Node<'_>) -> Option<TypeFact> {
     let line = line_of(node);
     let original = walker
         .originals
+        .named(name)
         .iter()
-        .find(|ty| ty.file == walker.file && ty.line == line && ty.name == name)?;
-    canonical_type(walker.types, original).cloned()
+        .find(|ty| ty.file == walker.file && ty.line == line)?;
+    walker
+        .types
+        .first_qualified(&original.qualified_name)
+        .cloned()
 }
 
 fn emit_contracts(node: Node<'_>, implementor: &TypeFact, walker: &mut ImplWalker<'_>) {
