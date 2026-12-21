@@ -23,6 +23,28 @@
       "expect_pass": true,
       "expect_fail": true
     },
+    "csharp": {
+      "pass": {
+        "markdown": "Production code depends on production code.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.cs\nsrc/app/App.cs\nsrc/test/Fixture.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n```\n\n`src/api/Api.cs`\n\n```csharp\nnamespace api;\n\npublic class Api {}\n```\n\n`src/test/Fixture.cs`\n\n```csharp\nnamespace test;\n\npublic class Fixture {}\n```\n\n`src/app/App.cs`\n\n```csharp\nusing api;\nnamespace app;\n\npublic class App {\n    Api api;\n}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n",
+          "src/api/Api.cs": "namespace api;\n\npublic class Api {}\n",
+          "src/test/Fixture.cs": "namespace test;\n\npublic class Fixture {}\n",
+          "src/app/App.cs": "using api;\nnamespace app;\n\npublic class App {\n    Api api;\n}\n"
+        }
+      },
+      "fail": {
+        "markdown": "Production code depends on a path under `test`.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.cs\nsrc/app/App.cs\nsrc/test/Fixture.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n```\n\n`src/api/Api.cs`\n\n```csharp\nnamespace api;\n\npublic class Api {}\n```\n\n`src/test/Fixture.cs`\n\n```csharp\nnamespace test;\n\npublic class Fixture {}\n```\n\n`src/app/App.cs`\n\n```csharp\nusing test;\nnamespace app;\n\npublic class App {\n    Fixture fixture;\n}\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n",
+          "src/api/Api.cs": "namespace api;\n\npublic class Api {}\n",
+          "src/test/Fixture.cs": "namespace test;\n\npublic class Fixture {}\n",
+          "src/app/App.cs": "using test;\nnamespace app;\n\npublic class App {\n    Fixture fixture;\n}\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
     "typescript": {
       "pass": {
         "markdown": "Production code depends on production code.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.ts\nsrc/app/app.ts\nsrc/test/fixture.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n```\n\n`src/api/api.ts`\n\n```ts\nexport const api = 1;\n```\n\n`src/test/fixture.ts`\n\n```ts\nexport const fixture = 1;\n```\n\n`src/app/app.ts`\n\n```ts\nimport { api } from \"../api/api\";\nexport const app = api;\n```\n\n**Result:** the check reports no finding.\n",

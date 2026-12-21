@@ -9,12 +9,12 @@
 <pre><code>cargo build --release
 export PATH="$PWD/target/release:$PATH"
 archmonitor --help</code></pre>
-<p>The release directory contains <code>archmonitor</code> and <code>cargo-archmonitor</code>. Keep <code>archmonitor</code> on <code>PATH</code>.</p>
+<p>The release directory contains <code>archmonitor</code> and <code>cargo-archmonitor</code>. Keep <code>archmonitor</code> on <code>PATH</code> for Gradle, Maven, npm/bun, Bazel, CMake, Cargo, .NET, and shell hooks.</p>
 
 <h2>Write a config</h2>
 <p>From the project you want to check:</p>
 <pre><code>archmonitor init</code></pre>
-<p><code>init</code> detects languages and build files. It writes <code>archmonitor.yaml</code> and <code>archmonitor.exclude</code>. When <code>build.gradle</code>, <code>build.gradle.kts</code>, or <code>CMakeLists.txt</code> is at the project root, it also writes the matching hook. Pass <code>--no-hooks</code> to write only the config and exclude files.</p>
+<p><code>init</code> detects languages and build files. It writes <code>archmonitor.yaml</code> and <code>archmonitor.exclude</code>. When <code>build.gradle</code>, <code>build.gradle.kts</code>, or <code>CMakeLists.txt</code> is at the project root, it also writes the matching hook. Cargo projects run <code>cargo archmonitor</code> or <code>archmonitor check</code> after the CLI is installed. .NET projects run <code>archmonitor check</code> once the CLI is on <code>PATH</code>. Pass <code>--no-hooks</code> to write only the config and exclude files.</p>
 <p>The generated config enables <code>min_interface_implementations</code>, <code>max_package_width</code>, <code>max_package_depth</code>, <code>max_injected_dependencies</code>, and <code>no_package_cycles</code>. Top-level severity is <code>warn</code>.</p>
 
 <h2>Run the check</h2>

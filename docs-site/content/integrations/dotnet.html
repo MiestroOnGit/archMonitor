@@ -1,0 +1,17 @@
+<p>.NET projects invoke the same CLI. There is no MSBuild adapter in v1. Put <code>archmonitor</code> on <code>PATH</code>, then run <code>archmonitor check</code> from the project root.</p>
+
+<h2>Run the check</h2>
+<pre><code>archmonitor init
+archmonitor check</code></pre>
+<p><code>init</code> detects C# from <code>.cs</code> files and from <code>.csproj</code>, <code>.sln</code>, or <code>.slnx</code> files. It writes <code>archmonitor.yaml</code> and <code>archmonitor.exclude</code>. When a .NET project is present, it also prints:</p>
+<pre><code>.NET: run `archmonitor check` once the CLI is on PATH.</code></pre>
+
+<h2>Keep generated output out of the check</h2>
+<p>Default excludes include <code>**/bin/**</code> and <code>**/obj/**</code>. Keep those globs, or list extra generated paths in <code>exclude</code> or <code>archmonitor.exclude</code>.</p>
+
+<h2>MSBuild or Make</h2>
+<p>Call the CLI from a target or script. Analysis stays in the CLI.</p>
+<pre><code>.PHONY: archmonitor
+archmonitor:
+	archmonitor check</code></pre>
+<p>See <a href="shell.html">shell and Make</a> for the same snippet, and <a href="../languages/csharp.html">C#</a> for what the frontend extracts.</p>

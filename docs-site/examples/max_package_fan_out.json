@@ -23,6 +23,28 @@
       "expect_pass": true,
       "expect_fail": true
     },
+    "csharp": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.cs\nsrc/billing/Billing.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n```\n\n`src/api/Api.cs`\n\n```csharp\nusing billing;\nnamespace api;\n\npublic class Api {}\n```\n\n`src/billing/Billing.cs`\n\n```csharp\nnamespace billing;\n\npublic class Billing {}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n",
+          "src/api/Api.cs": "using billing;\nnamespace api;\n\npublic class Api {}\n",
+          "src/billing/Billing.cs": "namespace billing;\n\npublic class Billing {}\n"
+        }
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.cs\nsrc/billing/Billing.cs\nsrc/catalog/Catalog.cs\nsrc/shipping/Shipping.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n```\n\n`src/api/Api.cs`\n\n```csharp\nusing billing;\nusing catalog;\nusing shipping;\nnamespace api;\n\npublic class Api {}\n```\n\n`src/billing/Billing.cs`\n\n```csharp\nnamespace billing;\n\npublic class Billing {}\n```\n\n`src/catalog/Catalog.cs`\n\n```csharp\nnamespace catalog;\n\npublic class Catalog {}\n```\n\n`src/shipping/Shipping.cs`\n\n```csharp\nnamespace shipping;\n\npublic class Shipping {}\n```\n\n**Result:** the check reports a finding because the package depends on more packages than the limit.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n",
+          "src/api/Api.cs": "using billing;\nusing catalog;\nusing shipping;\nnamespace api;\n\npublic class Api {}\n",
+          "src/billing/Billing.cs": "namespace billing;\n\npublic class Billing {}\n",
+          "src/catalog/Catalog.cs": "namespace catalog;\n\npublic class Catalog {}\n",
+          "src/shipping/Shipping.cs": "namespace shipping;\n\npublic class Shipping {}\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
     "typescript": {
       "pass": {
         "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.ts\nsrc/billing/billing.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n```\n\n`src/api/api.ts`\n\n```ts\nimport { billing } from \"../billing/billing\";\nexport const api = 1;\n```\n\n`src/billing/billing.ts`\n\n```ts\nexport const billing = 1;\n```\n\n**Result:** the check reports no finding.\n",

@@ -1,0 +1,26 @@
+<p>The C# frontend reads <code>.cs</code> files. The language id is <code>csharp</code>. Packages come from <code>namespace</code> declarations, including file-scoped namespaces.</p>
+
+<h2>What it extracts</h2>
+<ul>
+	<li>Packages from <code>namespace</code> declarations</li>
+	<li>Classes, interfaces, structs, records, and enums</li>
+	<li>Contracts: interfaces and abstract classes</li>
+	<li>Implementations from <code>base_list</code></li>
+	<li><code>using</code>, <code>using static</code>, alias <code>using</code>, and <code>global using</code></li>
+	<li>Constructor injection, primary constructors, and <code>[Inject]</code> fields and properties</li>
+	<li>Nested classes, interfaces, structs, records, and enums</li>
+	<li>Methods, constructors, local functions, and lambdas for function metrics</li>
+</ul>
+
+<h2>Resolution</h2>
+<p>A file may declare more than one namespace. Compilation-unit <code>using</code> directives apply to every namespace that owns types in that file. <code>global using</code> emits an edge from the declaring file’s package, and name lookup for implementations sees global usings on every C# file. Partial types merge by qualified name.</p>
+<p>Unresolved usings whose names start with <code>System</code>, <code>Microsoft</code>, or <code>Windows</code> stay external. Other unresolved usings stay unresolved. The frontend does not guess edges.</p>
+
+<h2>Injection count</h2>
+<p>Constructor and primary-constructor parameters that are primitives or strings are not counted. Each <code>[Inject]</code> field or property adds one collaborator.</p>
+
+<h2>Encapsulation</h2>
+<p>A C# type is public when it lives directly in the package root. A type in a nested directory is internal.</p>
+
+<h2>Limits</h2>
+<p>Analysis is source-level. Roslyn, MSBuild, <code>#if</code> evaluation, source generators, implicit SDK usings, <code>.csproj</code> project references, Razor, <code>.csx</code>, F#, and VB are outside this slice. Both sides of an <code>#if</code> branch may contribute facts when the grammar keeps them. Delegates and top-level statements as a synthetic type are outside this slice. Reflective lookups such as <code>Type.GetType</code> do not become graph edges. See <a href="../limits.html">source-level limits</a>.</p>

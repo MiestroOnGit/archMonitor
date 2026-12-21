@@ -54,6 +54,11 @@
 					"content": "languages/java.html"
 				},
 				{
+					"title": "C#",
+					"path": "languages/csharp.html",
+					"content": "languages/csharp.html"
+				},
+				{
 					"title": "TypeScript",
 					"path": "languages/typescript.html",
 					"content": "languages/typescript.html"
@@ -215,6 +220,11 @@
 					"title": "Cargo",
 					"path": "integrations/cargo.html",
 					"content": "integrations/cargo.html"
+				},
+				{
+					"title": ".NET",
+					"path": "integrations/dotnet.html",
+					"content": "integrations/dotnet.html"
 				},
 				{
 					"title": "Gradle",

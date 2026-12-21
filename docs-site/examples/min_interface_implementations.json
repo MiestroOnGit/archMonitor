@@ -20,6 +20,25 @@
       "expect_pass": true,
       "expect_fail": true
     },
+    "csharp": {
+      "pass": {
+        "markdown": "The contract has one concrete implementation.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/MemoryStore.cs\nsrc/api/Store.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n```\n\n`src/api/Store.cs`\n\n```csharp\nnamespace api;\n\npublic interface Store {}\n```\n\n`src/api/MemoryStore.cs`\n\n```csharp\nnamespace api;\n\npublic class MemoryStore : Store {}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n",
+          "src/api/Store.cs": "namespace api;\n\npublic interface Store {}\n",
+          "src/api/MemoryStore.cs": "namespace api;\n\npublic class MemoryStore : Store {}\n"
+        }
+      },
+      "fail": {
+        "markdown": "The contract has no concrete implementation.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Store.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n```\n\n`src/api/Store.cs`\n\n```csharp\nnamespace api;\n\npublic interface Store {}\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n",
+          "src/api/Store.cs": "namespace api;\n\npublic interface Store {}\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
     "typescript": {
       "pass": {
         "markdown": "The contract has one concrete implementation.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/memory.ts\nsrc/api/store.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n```\n\n`src/api/store.ts`\n\n```ts\nexport interface Store { get(): void }\n```\n\n`src/api/memory.ts`\n\n```ts\nimport { Store } from \"./store\";\nexport class MemoryStore implements Store { get() {} }\n```\n\n**Result:** the check reports no finding.\n",

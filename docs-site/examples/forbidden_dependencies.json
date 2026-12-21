@@ -21,6 +21,26 @@
       "expect_pass": true,
       "expect_fail": true
     },
+    "csharp": {
+      "pass": {
+        "markdown": "The forbidden pair is domain to api. The passing tree depends the other way.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.cs\nsrc/domain/Domain.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: domain\n        to: api\n```\n\n`src/api/Api.cs`\n\n```csharp\nusing domain;\nnamespace api;\n\npublic class Api {\n    Domain domain;\n}\n```\n\n`src/domain/Domain.cs`\n\n```csharp\nnamespace domain;\n\npublic class Domain {}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: domain\n        to: api\n",
+          "src/api/Api.cs": "using domain;\nnamespace api;\n\npublic class Api {\n    Domain domain;\n}\n",
+          "src/domain/Domain.cs": "namespace domain;\n\npublic class Domain {}\n"
+        }
+      },
+      "fail": {
+        "markdown": "The forbidden pair is domain to api.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.cs\nsrc/domain/Domain.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: domain\n        to: api\n```\n\n`src/api/Api.cs`\n\n```csharp\nusing domain;\nnamespace api;\n\npublic class Api {\n    Domain domain;\n}\n```\n\n`src/domain/Domain.cs`\n\n```csharp\nusing api;\nnamespace domain;\n\npublic class Domain {\n    Api api;\n}\n```\n\n**Result:** the check reports a finding for that edge.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: domain\n        to: api\n",
+          "src/api/Api.cs": "using domain;\nnamespace api;\n\npublic class Api {\n    Domain domain;\n}\n",
+          "src/domain/Domain.cs": "using api;\nnamespace domain;\n\npublic class Domain {\n    Api api;\n}\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
     "typescript": {
       "pass": {
         "markdown": "The forbidden pair is domain to api. The passing tree depends the other way.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.ts\nsrc/domain/domain.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: src/domain\n        to: src/api\n```\n\n`src/api/api.ts`\n\n```ts\nimport { domain } from \"../domain/domain\";\nexport function api(): number {\n  return domain();\n}\n```\n\n`src/domain/domain.ts`\n\n```ts\nexport function domain(): number {\n  return 1;\n}\n```\n\n**Result:** the check reports no finding.\n",

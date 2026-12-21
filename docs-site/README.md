@@ -10,7 +10,7 @@ python3 scripts/verify-example-code.py
 python3 scripts/build-docs-site.py
 ```
 
-`generate-rule-examples.py` writes the pass and fail trees under `docs-site/examples/`. `verify-example-code.py` compiles those trees with each language toolchain.
+`generate-rule-examples.py` writes the pass and fail trees under `docs-site/examples/` for Java, C#, TypeScript, JavaScript, Python, C, C++, Rust, and Stub. `verify-example-code.py` compiles those trees with each language toolchain, including `dotnet` for C#.
 
 Preview it:
 
