@@ -312,6 +312,7 @@
 	};
 	var LANGUAGES = [
 		["java", "Java"],
+		["csharp", "C#"],
 		["typescript", "TypeScript"],
 		["javascript", "JavaScript"],
 		["python", "Python"],

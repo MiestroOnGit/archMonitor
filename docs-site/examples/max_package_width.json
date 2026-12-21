@@ -22,6 +22,27 @@
       "expect_pass": true,
       "expect_fail": true
     },
+    "csharp": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/One.cs\nsrc/api/Two.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_width: 2\n```\n\n`src/api/One.cs`\n\n```csharp\nnamespace api;\n\npublic class One {}\n```\n\n`src/api/Two.cs`\n\n```csharp\nnamespace api;\n\npublic class Two {}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_width: 2\n",
+          "src/api/One.cs": "namespace api;\n\npublic class One {}\n",
+          "src/api/Two.cs": "namespace api;\n\npublic class Two {}\n"
+        }
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/One.cs\nsrc/api/Three.cs\nsrc/api/Two.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_width: 2\n```\n\n`src/api/One.cs`\n\n```csharp\nnamespace api;\n\npublic class One {}\n```\n\n`src/api/Two.cs`\n\n```csharp\nnamespace api;\n\npublic class Two {}\n```\n\n`src/api/Three.cs`\n\n```csharp\nnamespace api;\n\npublic class Three {}\n```\n\n**Result:** the check reports a finding because the package is wider than the limit.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_width: 2\n",
+          "src/api/One.cs": "namespace api;\n\npublic class One {}\n",
+          "src/api/Two.cs": "namespace api;\n\npublic class Two {}\n",
+          "src/api/Three.cs": "namespace api;\n\npublic class Three {}\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
     "typescript": {
       "pass": {
         "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.ts\nsrc/api/two.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_width: 2\n```\n\n`src/api/one.ts`\n\n```ts\nexport const one = 1;\n```\n\n`src/api/two.ts`\n\n```ts\nexport const two = 1;\n```\n\n**Result:** the check reports no finding.\n",

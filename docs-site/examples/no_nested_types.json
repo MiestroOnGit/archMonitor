@@ -20,6 +20,25 @@
       "expect_pass": true,
       "expect_fail": true
     },
+    "csharp": {
+      "pass": {
+        "markdown": "Each type is declared at the top level.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Reader.cs\nsrc/api/State.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_nested_types: true\n```\n\n`src/api/Reader.cs`\n\n```csharp\nnamespace api;\n\npublic class Reader {}\n```\n\n`src/api/State.cs`\n\n```csharp\nnamespace api;\n\npublic class State {}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_nested_types: true\n",
+          "src/api/Reader.cs": "namespace api;\n\npublic class Reader {}\n",
+          "src/api/State.cs": "namespace api;\n\npublic class State {}\n"
+        }
+      },
+      "fail": {
+        "markdown": "One type is declared inside another type or function.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Reader.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_nested_types: true\n```\n\n`src/api/Reader.cs`\n\n```csharp\nnamespace api;\n\npublic class Reader {\n    class State {}\n}\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_nested_types: true\n",
+          "src/api/Reader.cs": "namespace api;\n\npublic class Reader {\n    class State {}\n}\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
     "typescript": {
       "pass": {
         "markdown": "Each type is declared at the top level. A TypeScript or JavaScript class currently also emits an anonymous nested type, so this passing tree uses interfaces or functions.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/reader.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_nested_types: true\n```\n\n`src/api/reader.ts`\n\n```ts\nexport interface Reader { read(): void }\nexport interface State { value: number }\n```\n\n**Result:** the check reports no finding.\n",

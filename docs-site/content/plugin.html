@@ -1,5 +1,5 @@
 <p>A new language feeds the same graph and the same rules. Add a frontend. Leave the rule engine unchanged.</p>
-<p>Rust is a built-in analyzed language in <code>crates/lang-rust</code>. The stub language in <code>crates/lang-stub</code> is the executable example.</p>
+<p>Rust is a built-in analyzed language in <code>crates/lang-rust</code>. C# is a built-in analyzed language in <code>crates/lang-csharp</code>. The stub language in <code>crates/lang-stub</code> is the executable example.</p>
 
 <h2>Implement the contract</h2>
 <pre><code>trait LanguageFrontend {
@@ -44,4 +44,12 @@
 	<li>Ship either an in-tree crate or an external plugin binary.</li>
 	<li>Add pass and fail fixtures and a capability matrix entry.</li>
 </ol>
+<p>Package identity follows the language:</p>
+<ul>
+	<li>Java: <code>package</code> declarations</li>
+	<li>C#: <code>namespace</code> declarations, including file-scoped namespaces</li>
+	<li>TypeScript, JavaScript, Python, C, C++: directories</li>
+	<li>Rust: modules, with crate roots from <code>Cargo.toml</code></li>
+	<li>Stub: directories</li>
+</ul>
 <p>Keep parser libraries and language resolution inside the frontend. Core continues to merge facts, resolve policy, and run rules.</p>

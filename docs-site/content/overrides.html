@@ -13,6 +13,9 @@ overrides:
     paths: ["backend/**"]
     rules:
       max_package_width: 8
+  - languages: [csharp]
+    rules:
+      max_package_width: 12
   - paths: ["frontend/src/legacy/**"]
     rules:
       max_package_width: 20
@@ -25,7 +28,7 @@ overrides:
 	<li>When two overrides have the same specificity, the later one wins.</li>
 	<li>Keys the override omits keep the current resolved value.</li>
 </ol>
-<p>A Java package uses the Java-resolved limits. A TypeScript directory uses the TypeScript-resolved limits. Type-level rules such as <code>max_injected_dependencies</code> resolve against the type language and file path.</p>
+<p>A Java package uses the Java-resolved limits. A C# namespace uses the C#-resolved limits. A TypeScript directory uses the TypeScript-resolved limits. Type-level rules such as <code>max_injected_dependencies</code> resolve against the type language and file path.</p>
 
 <h2>Override encapsulation</h2>
 <p>An override can replace <code>encapsulation.internal_names</code> and <code>encapsulation.public_entries</code>.</p>

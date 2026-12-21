@@ -18,4 +18,5 @@ The release directory contains `archmonitor` and `cargo-archmonitor`.
 - [Bazel](bazel.md)
 - [CMake](cmake.md)
 - [Cargo](cargo.md)
+- [.NET](dotnet.md)
 - [GitHub Actions](github-actions.md)

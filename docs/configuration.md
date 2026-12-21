@@ -107,6 +107,9 @@ overrides:
     paths: ["backend/**"]
     rules:
       max_package_width: 8
+  - languages: [csharp]
+    rules:
+      max_package_width: 12
   - paths: ["frontend/src/legacy/**"]
     rules:
       max_package_width: 20

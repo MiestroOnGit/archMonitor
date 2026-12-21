@@ -193,12 +193,44 @@ def check_rust(root: Path) -> list[str]:
 	return []
 
 
+def check_csharp(root: Path) -> list[str]:
+	sources = list(root.rglob("*.cs"))
+	if not sources:
+		return []
+	dotnet = shutil.which("dotnet")
+	if dotnet is None:
+		return ["dotnet is required to check C# examples"]
+	(root / "Example.csproj").write_text(
+		"""<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Library</OutputType>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <EnableDefaultCompileItems>true</EnableDefaultCompileItems>
+  </PropertyGroup>
+</Project>
+""",
+		encoding="utf-8",
+	)
+	env = os.environ.copy()
+	env["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1"
+	env["DOTNET_SKIP_FIRST_TIME_EXPERIENCE"] = "1"
+	env["DOTNET_NOLOGO"] = "1"
+	proc = run([dotnet, "build", "--nologo", "-v", "q"], root, env=env)
+	if proc.returncode != 0:
+		return ["dotnet build failed:\n" + (proc.stdout + proc.stderr).strip()]
+	return []
+
+
 def check_case(lang: str, files: dict[str, str]) -> list[str]:
 	with tempfile.TemporaryDirectory() as tmp:
 		root = Path(tmp)
 		write_tree(files, root)
 		if lang == "java":
 			return check_java(root, files)
+		if lang == "csharp":
+			return check_csharp(root)
 		if lang == "python":
 			return check_python(root)
 		if lang == "javascript":

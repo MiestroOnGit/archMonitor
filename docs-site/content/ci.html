@@ -13,7 +13,7 @@ archmonitor check</code></pre>
 <pre><code>archmonitor check --format sarif</code></pre>
 
 <h2>Use a build-tool hook</h2>
-<p>Gradle, Maven, CMake, Bazel, npm, and Cargo adapters all exec the same CLI. See <a href="integrations/index.html">build tools</a> and <a href="integrations/github-actions.html">GitHub Actions</a>.</p>
+<p>Gradle, Maven, CMake, Bazel, npm, and Cargo adapters all exec the same CLI. .NET projects call the CLI directly. See <a href="integrations/index.html">build tools</a> and <a href="integrations/github-actions.html">GitHub Actions</a>.</p>
 
 <h2>This repository</h2>
 <p>Pull-request CI in this repository runs formatting, Clippy, tests, a release build, and <code>archmonitor check --config archmonitor.yaml</code>. Clippy covers function-length and nesting limits for this workspace. File, type, and cyclomatic limits are enforced by <code>archmonitor check</code>.</p>

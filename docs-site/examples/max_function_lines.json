@@ -19,6 +19,24 @@
       "expect_pass": true,
       "expect_fail": true
     },
+    "csharp": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Handler.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n```\n\n`src/api/Handler.cs`\n\n```csharp\nnamespace api;\n\npublic class Handler {\n  int Handle(int n) {\n    return n;\n  }\n}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n",
+          "src/api/Handler.cs": "namespace api;\n\npublic class Handler {\n  int Handle(int n) {\n    return n;\n  }\n}\n"
+        }
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Handler.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n```\n\n`src/api/Handler.cs`\n\n```csharp\nnamespace api;\n\npublic class Handler {\n  int Handle(int n) {\n    int a = 1;\n    int b = 2;\n    int c = 3;\n    return a + b + c + n;\n  }\n}\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n",
+          "src/api/Handler.cs": "namespace api;\n\npublic class Handler {\n  int Handle(int n) {\n    int a = 1;\n    int b = 2;\n    int c = 3;\n    return a + b + c + n;\n  }\n}\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
     "typescript": {
       "pass": {
         "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/handler.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n```\n\n`src/api/handler.ts`\n\n```ts\nexport function handle(n: number): number {\n  return n;\n}\n```\n\n**Result:** the check reports no finding.\n",

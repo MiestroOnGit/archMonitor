@@ -14,7 +14,7 @@ export PATH="$PWD/target/release:$PATH"
 archmonitor --help
 ```
 
-The release directory contains `archmonitor` and `cargo-archmonitor`. Keep `archmonitor` on `PATH` for Gradle, Maven, npm/bun, Bazel, CMake, Cargo, .NET, and shell hooks. Adapters also accept `ARCHMONITOR_BIN` or a configured binary path.
+The release directory contains `archmonitor` and `cargo-archmonitor`. Keep `archmonitor` on `PATH` for Gradle, Maven, npm/bun, Bazel, CMake, Cargo, .NET, and shell hooks. See [.NET](integrations/dotnet.md). Adapters also accept `ARCHMONITOR_BIN` or a configured binary path.
 
 ## First run
 

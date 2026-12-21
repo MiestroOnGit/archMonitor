@@ -22,6 +22,27 @@
       "expect_pass": true,
       "expect_fail": true
     },
+    "csharp": {
+      "pass": {
+        "markdown": "The passing import targets the package entry.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.cs\nsrc/app/App.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_internal_imports: true\nencapsulation:\n  internal_names: [internal, impl, hidden]\n```\n\n`src/api/Api.cs`\n\n```csharp\nnamespace api;\n\npublic class Api {}\n```\n\n`src/app/App.cs`\n\n```csharp\nusing api;\nnamespace app;\n\npublic class App {\n    Api api;\n}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_internal_imports: true\nencapsulation:\n  internal_names: [internal, impl, hidden]\n",
+          "src/api/Api.cs": "namespace api;\n\npublic class Api {}\n",
+          "src/app/App.cs": "using api;\nnamespace app;\n\npublic class App {\n    Api api;\n}\n"
+        }
+      },
+      "fail": {
+        "markdown": "The failing import targets `api.hidden.Secret` in the nested `hidden` package.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.cs\nsrc/api/hidden/Secret.cs\nsrc/app/App.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_internal_imports: true\nencapsulation:\n  internal_names: [internal, impl, hidden]\n```\n\n`src/api/Api.cs`\n\n```csharp\nnamespace api;\n\npublic class Api {}\n```\n\n`src/api/hidden/Secret.cs`\n\n```csharp\nnamespace api.hidden;\n\npublic class Secret {}\n```\n\n`src/app/App.cs`\n\n```csharp\nusing api.hidden;\nnamespace app;\n\npublic class App {\n    Secret secret;\n}\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_internal_imports: true\nencapsulation:\n  internal_names: [internal, impl, hidden]\n",
+          "src/api/Api.cs": "namespace api;\n\npublic class Api {}\n",
+          "src/api/hidden/Secret.cs": "namespace api.hidden;\n\npublic class Secret {}\n",
+          "src/app/App.cs": "using api.hidden;\nnamespace app;\n\npublic class App {\n    Secret secret;\n}\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
     "typescript": {
       "pass": {
         "markdown": "The passing import targets the package entry.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/index.ts\nsrc/api/secret.ts\nsrc/app/app.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_internal_imports: true\n```\n\n`src/api/index.ts`\n\n```ts\nexport const api = 1;\n```\n\n`src/api/secret.ts`\n\n```ts\nexport const secret = 1;\n```\n\n`src/app/app.ts`\n\n```ts\nimport { api } from \"../api/index\";\nexport const app = api;\n```\n\n**Result:** the check reports no finding.\n",

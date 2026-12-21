@@ -1,7 +1,7 @@
 <p>archMonitor runs on source so a check can happen before or without a full compile. These constructs are only partly visible.</p>
 
 <h2>Reflection</h2>
-<p>Java reflective lookups and similar runtime wiring are unresolved. A class loaded by name, a service locator, or <code>Class.forName</code> does not become a graph edge.</p>
+<p>Java, C#, and similar runtime wiring are unresolved. A class loaded by name, a service locator, <code>Class.forName</code>, or C# <code>Type.GetType</code> does not become a graph edge.</p>
 
 <h2>Dynamic import</h2>
 <p>TypeScript and JavaScript <code>import()</code> expressions are dynamic. The frontend records a static import when the specifier is a literal it can resolve. A computed specifier stays unresolved.</p>
@@ -15,6 +15,8 @@
 <h2>Other source-level gaps</h2>
 <ul>
 	<li>Java annotation processors and Lombok constructors are invisible to source parsing.</li>
+	<li>C# analysis is source-level. Roslyn, MSBuild, <code>#if</code> evaluation, source generators, implicit SDK usings, <code>.csproj</code> project references, Razor, <code>.csx</code>, F#, and VB are outside this slice. Both sides of an <code>#if</code> branch may contribute facts when the grammar keeps them.</li>
+	<li>C# delegates and top-level statements as a synthetic type are outside this slice.</li>
 	<li>Python <code>ABC</code> and <code>Protocol</code> detection is structural and can miss dynamic bases.</li>
 	<li>Bytecode-only couplings are outside this source model.</li>
 </ul>

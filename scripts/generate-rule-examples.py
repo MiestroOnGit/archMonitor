@@ -11,6 +11,7 @@ OUT = ROOT / "docs-site" / "examples"
 
 LANGUAGES = [
 	("java", "Java"),
+	("csharp", "C#"),
 	("typescript", "TypeScript"),
 	("javascript", "JavaScript"),
 	("python", "Python"),
@@ -22,6 +23,7 @@ LANGUAGES = [
 
 FENCE = {
 	"java": "java",
+	"csharp": "csharp",
 	"typescript": "ts",
 	"javascript": "js",
 	"python": "python",
@@ -79,9 +81,32 @@ def java_source(package: str, name: str, body: str = "", imports: list[str] | No
 	return path, "\n".join(lines) + "\n"
 
 
+def csharp_source(
+	namespace: str,
+	name: str,
+	body: str = "",
+	usings: list[str] | None = None,
+	kind: str = "class",
+) -> tuple[str, str]:
+	path = f"src/{namespace.replace('.', '/')}/{name}.cs"
+	lines: list[str] = []
+	if usings:
+		lines.extend(f"using {item};" for item in usings)
+	lines.append(f"namespace {namespace};")
+	lines.append("")
+	if body:
+		lines.append(f"public {kind} {name} {{")
+		lines.append(body.rstrip("\n"))
+		lines.append("}")
+	else:
+		lines.append(f"public {kind} {name} {{}}")
+	return path, "\n".join(lines) + "\n"
+
+
 def unit(lang: str) -> tuple[str, str]:
 	return {
 		"java": java_source("api", "One"),
+		"csharp": csharp_source("api", "One"),
 		"typescript": ("src/api/one.ts", "export const one = 1;\n"),
 		"javascript": ("src/api/one.js", "export const one = 1;\n"),
 		"python": ("src/api/one.py", "VALUE = 1\n"),
@@ -96,6 +121,7 @@ def extra_file(lang: str, name: str) -> tuple[str, str]:
 	stem = name.lower()
 	return {
 		"java": java_source("api", name),
+		"csharp": csharp_source("api", name),
 		"typescript": (f"src/api/{stem}.ts", f"export const {stem} = 1;\n"),
 		"javascript": (f"src/api/{stem}.js", f"export const {stem} = 1;\n"),
 		"python": (f"src/api/{stem}.py", f"VALUE = 1\n"),
@@ -152,6 +178,10 @@ def depth_files(lang: str, deep: bool) -> dict[str, str]:
 		pkg = "a.b.c.d" if deep else "api"
 		path, content = java_source(pkg, "Leaf")
 		files[path] = content
+	elif lang == "csharp":
+		pkg = "a.b.c.d" if deep else "api"
+		path, content = csharp_source(pkg, "Leaf")
+		files[path] = content
 	elif lang == "rust":
 		if deep:
 			files["src/lib.rs"] = "mod a;\n"
@@ -186,6 +216,14 @@ def fan_files(lang: str, count: int) -> dict[str, str]:
 		for name in targets:
 			type_name = name.capitalize()
 			path, content = java_source(name, type_name)
+			files[path] = content
+	elif lang == "csharp":
+		usings = [name for name in targets]
+		path, content = csharp_source("api", "Api", usings=usings)
+		files[path] = content
+		for name in targets:
+			type_name = name.capitalize()
+			path, content = csharp_source(name, type_name)
 			files[path] = content
 	elif lang == "typescript":
 		imports = "".join(
@@ -249,6 +287,24 @@ def cycle_files(lang: str, cyclic: bool) -> dict[str, str]:
 			)
 		else:
 			path, content = java_source("domain", "Domain")
+		files[path] = content
+	elif lang == "csharp":
+		path, content = csharp_source(
+			"api",
+			"Api",
+			"    Domain domain;",
+			usings=["domain"],
+		)
+		files[path] = content
+		if cyclic:
+			path, content = csharp_source(
+				"domain",
+				"Domain",
+				"    Api api;",
+				usings=["api"],
+			)
+		else:
+			path, content = csharp_source("domain", "Domain")
 		files[path] = content
 	elif lang == "typescript":
 		files["src/api/api.ts"] = (
@@ -356,6 +412,24 @@ def direction_files(lang: str, bad: bool) -> dict[str, str]:
 		else:
 			path, content = java_source("domain", "Domain")
 		files[path] = content
+	elif lang == "csharp":
+		path, content = csharp_source(
+			"api",
+			"Api",
+			"    Domain domain;",
+			usings=["domain"],
+		)
+		files[path] = content
+		if bad:
+			path, content = csharp_source(
+				"domain",
+				"Domain",
+				"    Api api;",
+				usings=["api"],
+			)
+		else:
+			path, content = csharp_source("domain", "Domain")
+		files[path] = content
 	elif lang == "typescript":
 		files["src/api/api.ts"] = (
 			'import { domain } from "../domain/domain";\n'
@@ -427,7 +501,7 @@ def forbidden_files(lang: str, bad: bool) -> dict[str, str]:
 	files = {
 		"archmonitor.yaml": config(
 			"  forbidden_dependencies:\n    forbidden:\n      - from: domain\n        to: api"
-			if lang == "java"
+			if lang in {"java", "csharp"}
 			else "  forbidden_dependencies:\n    forbidden:\n      - from: src/domain\n        to: src/api"
 			if lang != "rust"
 			else "  forbidden_dependencies:\n    forbidden:\n      - from: demo::domain\n        to: demo::api"
@@ -445,7 +519,7 @@ def internal_files(lang: str, bad: bool) -> dict[str, str]:
 			"  no_internal_imports: true",
 			extra=(
 				"encapsulation:\n  internal_names: [internal, impl, hidden]"
-				if lang == "java"
+				if lang in {"java", "csharp"}
 				else ""
 			),
 		)
@@ -469,6 +543,27 @@ def internal_files(lang: str, bad: bool) -> dict[str, str]:
 				"App",
 				"    Api api;",
 				imports=["api.Api"],
+			)
+			files[path] = content
+	elif lang == "csharp":
+		path, content = csharp_source("api", "Api")
+		files[path] = content
+		if bad:
+			path, content = csharp_source("api.hidden", "Secret")
+			files[path] = content
+			path, content = csharp_source(
+				"app",
+				"App",
+				"    Secret secret;",
+				usings=["api.hidden"],
+			)
+			files[path] = content
+		else:
+			path, content = csharp_source(
+				"app",
+				"App",
+				"    Api api;",
+				usings=["api"],
 			)
 			files[path] = content
 	elif lang == "typescript":
@@ -554,6 +649,26 @@ def prod_test_files(lang: str, bad: bool) -> dict[str, str]:
 				imports=["api.Api"],
 			)
 		files[path] = content
+	elif lang == "csharp":
+		path, content = csharp_source("api", "Api")
+		files[path] = content
+		path, content = csharp_source("test", "Fixture")
+		files[path] = content
+		if bad:
+			path, content = csharp_source(
+				"app",
+				"App",
+				"    Fixture fixture;",
+				usings=["test"],
+			)
+		else:
+			path, content = csharp_source(
+				"app",
+				"App",
+				"    Api api;",
+				usings=["api"],
+			)
+		files[path] = content
 	elif lang == "typescript":
 		files["src/api/api.ts"] = "export const api = 1;\n"
 		files["src/test/fixture.ts"] = "export const fixture = 1;\n"
@@ -621,6 +736,13 @@ def contract_files(lang: str, implemented: bool) -> dict[str, str] | None:
 			files["src/api/MemoryStore.java"] = (
 				"package api;\n\npublic class MemoryStore implements Store {}\n"
 			)
+	elif lang == "csharp":
+		path, content = csharp_source("api", "Store", kind="interface")
+		files[path] = content
+		if implemented:
+			files["src/api/MemoryStore.cs"] = (
+				"namespace api;\n\npublic class MemoryStore : Store {}\n"
+			)
 	elif lang == "typescript":
 		files["src/api/store.ts"] = "export interface Store { get(): void }\n"
 		if implemented:
@@ -652,6 +774,18 @@ def inject_files(lang: str, count: int) -> dict[str, str] | None:
 		params = ", ".join(f"{name} {name.lower()}" for name in names)
 		fields = "\n".join(f"    {name} {name.lower()};" for name in names)
 		path, content = java_source(
+			"api",
+			"Service",
+			f"{fields}\n    public Service({params}) {{}}",
+		)
+		files[path] = content
+	elif lang == "csharp":
+		for name in names:
+			path, content = csharp_source("api", name)
+			files[path] = content
+		params = ", ".join(f"{name} {name.lower()}" for name in names)
+		fields = "\n".join(f"    {name} {name.lower()};" for name in names)
+		path, content = csharp_source(
 			"api",
 			"Service",
 			f"{fields}\n    public Service({params}) {{}}",
@@ -702,6 +836,15 @@ def nested_files(lang: str, nested: bool) -> dict[str, str] | None:
 			files[path] = content
 			path, content = java_source("api", "State")
 			files[path] = content
+	elif lang == "csharp":
+		if nested:
+			path, content = csharp_source("api", "Reader", "    class State {}")
+			files[path] = content
+		else:
+			path, content = csharp_source("api", "Reader")
+			files[path] = content
+			path, content = csharp_source("api", "State")
+			files[path] = content
 	elif lang == "typescript":
 		files["src/api/reader.ts"] = (
 			"export function reader() {\n  class State {}\n  return State;\n}\n"
@@ -749,6 +892,12 @@ def types_package_files(lang: str, count: int) -> dict[str, str] | None:
 		if count > 1:
 			path, content = java_source("api", "Two")
 			files[path] = content
+	elif lang == "csharp":
+		path, content = csharp_source("api", "One")
+		files[path] = content
+		if count > 1:
+			path, content = csharp_source("api", "Two")
+			files[path] = content
 	elif lang == "typescript":
 		files["src/api/types.ts"] = "export interface One { value: number }\n" + (
 			"export interface Two { value: number }\n" if count > 1 else ""
@@ -780,6 +929,13 @@ def types_file_files(lang: str, count: int) -> dict[str, str] | None:
 			files["src/api/Types.java"] = "package api;\n\nclass Types {}\n\nclass Extra {}\n"
 		else:
 			path, content = java_source("api", "One")
+			files[path] = content
+	if lang == "csharp":
+		files = {"archmonitor.yaml": files["archmonitor.yaml"]}
+		if count > 1:
+			files["src/api/Types.cs"] = "namespace api;\n\nclass Types {}\n\nclass Extra {}\n"
+		else:
+			path, content = csharp_source("api", "One")
 			files[path] = content
 	if lang == "javascript":
 		files["src/api/types.js"] = "export class One {}\n" + ("export class Two {}\n" if count > 1 else "")
@@ -815,6 +971,17 @@ def long_file_body(lang: str) -> str:
 			"    int extra5 = 5;\n"
 			"}\n"
 		),
+		"csharp": (
+			"namespace api;\n"
+			"\n"
+			"public class One {\n"
+			"    int extra1 = 1;\n"
+			"    int extra2 = 2;\n"
+			"    int extra3 = 3;\n"
+			"    int extra4 = 4;\n"
+			"    int extra5 = 5;\n"
+			"}\n"
+		),
 		"typescript": "".join(f"export const extra{i} = {i};\n" for i in range(1, 7)),
 		"javascript": "".join(f"export const extra{i} = {i};\n" for i in range(1, 7)),
 		"python": "".join(f"EXTRA{i} = {i}\n" for i in range(1, 7)),
@@ -841,6 +1008,18 @@ def function_files(lang: str, rule: str, failing: bool) -> dict[str, str] | None
 			inner = "    if (n > 0) {\n      return n;\n    }\n    return 0;\n"
 		files["src/api/Handler.java"] = (
 			f"package api;\n\npublic class Handler {{\n  int handle(int n) {{\n{inner}  }}\n}}\n"
+		)
+	elif lang == "csharp":
+		if not failing:
+			inner = "    return n;\n"
+		elif rule == "lines":
+			inner = "    int a = 1;\n    int b = 2;\n    int c = 3;\n    return a + b + c + n;\n"
+		elif rule == "nest":
+			inner = "    if (n > 0) {\n      if (n > 1) {\n        return n;\n      }\n    }\n    return 0;\n"
+		else:
+			inner = "    if (n > 0) {\n      return n;\n    }\n    return 0;\n"
+		files["src/api/Handler.cs"] = (
+			f"namespace api;\n\npublic class Handler {{\n  int Handle(int n) {{\n{inner}  }}\n}}\n"
 		)
 	elif lang == "typescript":
 		if not failing:
@@ -1037,7 +1216,7 @@ def pair_for(rule: str, lang: str) -> dict:
 			"The failing import targets a module named `internal`. A Rust module file with no `mod.rs` entry is otherwise treated as public."
 			if lang == "rust"
 			else "The failing import targets `api.hidden.Secret` in the nested `hidden` package."
-			if lang == "java"
+			if lang in {"java", "csharp"}
 			else "The failing import targets an internal unit."
 		)
 		return {
