@@ -13,16 +13,18 @@ const TEST_PROJECT_SUFFIXES: &[&str] = &[".Test", ".Tests", ".UnitTests", ".Inte
 /// Configured globs replace the naming habits.
 pub(crate) fn is_test_path(path: &Path, globs: &[String]) -> bool {
     if globs.is_empty() {
-        has_test_name(path)
+        path_is_named_like_a_test(path)
     } else {
         path_excluded(path, globs)
     }
 }
 
-fn has_test_name(path: &Path) -> bool {
+fn path_is_named_like_a_test(path: &Path) -> bool {
     let slash = slash_path(path);
     let mut segments = slash.split('/').filter(|part| !part.is_empty());
-    segments.any(is_test_segment) || is_gradle_test_source_set(&slash) || is_test_file(path)
+    segments.any(directory_is_named_for_tests)
+        || is_gradle_test_source_set(&slash)
+        || file_is_named_like_a_test(path)
 }
 
 /// `src/integrationTest`, `src/androidTest`, `src/commonTest`.
@@ -33,14 +35,14 @@ fn is_gradle_test_source_set(slash: &str) -> bool {
         .any(|pair| pair[0] == "src" && pair[1].ends_with("Test"))
 }
 
-fn is_test_segment(segment: &str) -> bool {
+fn directory_is_named_for_tests(segment: &str) -> bool {
     TEST_DIRS.contains(&segment)
         || TEST_PROJECT_SUFFIXES
             .iter()
             .any(|suffix| segment.ends_with(suffix))
 }
 
-fn is_test_file(path: &Path) -> bool {
+fn file_is_named_like_a_test(path: &Path) -> bool {
     let text = |part: Option<&std::ffi::OsStr>| {
         part.and_then(|part| part.to_str())
             .unwrap_or("")
@@ -53,7 +55,9 @@ fn is_test_file(path: &Path) -> bool {
         "rs" => stem.ends_with("_test"),
         "py" => stem.starts_with("test_") || stem.ends_with("_test") || stem == "conftest",
         "java" | "kt" | "cs" => {
-            has_test_suffix(&stem) || starts_with_word(&stem, "Test") || stem.ends_with("_test")
+            last_camel_case_word_is_test(&stem)
+                || first_camel_case_word_is(&stem, "Test")
+                || stem.ends_with("_test")
         }
         // foo.test.ts and foo.spec.js: the marker is the last part of the stem.
         _ => {
@@ -61,19 +65,19 @@ fn is_test_file(path: &Path) -> bool {
                 || stem.ends_with(".spec")
                 || stem.ends_with("_test")
                 || stem.starts_with("test_")
-                || has_test_suffix(&stem)
+                || last_camel_case_word_is_test(&stem)
         }
     }
 }
 
-fn has_test_suffix(stem: &str) -> bool {
+fn last_camel_case_word_is_test(stem: &str) -> bool {
     ["Test", "Tests", "TestCase"]
         .iter()
         .any(|suffix| stem.ends_with(suffix))
 }
 
-/// `TestOrder` starts with the word `Test`. `Testimonial` does not.
-fn starts_with_word(stem: &str, word: &str) -> bool {
+/// The first word of `TestOrder` is `Test`. The first word of `Testimonial` is not.
+fn first_camel_case_word_is(stem: &str, word: &str) -> bool {
     stem.strip_prefix(word)
         .and_then(|rest| rest.chars().next())
         .is_some_and(|next| next.is_ascii_uppercase())
@@ -81,7 +85,7 @@ fn starts_with_word(stem: &str, word: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::has_test_name;
+    use super::path_is_named_like_a_test;
     use std::path::Path;
 
     #[test]
@@ -102,7 +106,10 @@ mod tests {
             "native/test_store.c",
             "app/src/androidTest/kotlin/Fixtures.kt",
         ] {
-            assert!(has_test_name(Path::new(path)), "{path} is a test path");
+            assert!(
+                path_is_named_like_a_test(Path::new(path)),
+                "{path} is a test path"
+            );
         }
     }
 
@@ -116,7 +123,10 @@ mod tests {
             "src/spec.ts",
             "src/protest.py",
         ] {
-            assert!(!has_test_name(Path::new(path)), "{path} is production");
+            assert!(
+                !path_is_named_like_a_test(Path::new(path)),
+                "{path} is production"
+            );
         }
     }
 }
