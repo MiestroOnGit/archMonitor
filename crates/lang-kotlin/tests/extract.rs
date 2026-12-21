@@ -44,6 +44,89 @@ fn ty<'a>(facts: &'a LanguageFacts, qualified: &str) -> &'a TypeFact {
         .unwrap_or_else(|| panic!("missing {qualified} in {:?}", facts.types))
 }
 
+fn edges(facts: &LanguageFacts) -> Vec<(u32, &str, Option<&str>)> {
+    facts
+        .edges
+        .iter()
+        .map(|edge| {
+            let file = edge.to_file.as_deref().and_then(|file| file.to_str());
+            (edge.line, edge.to_package.as_str(), file)
+        })
+        .collect()
+}
+
+const STORE: (&str, &str) = (
+    "src/shop/store/Table.kt",
+    "package shop.store\n\nclass Table { class Row }\n\nfun open() = Table()\n",
+);
+
+#[test]
+fn imports_and_qualified_names_become_edges() {
+    let facts = extract(&[
+        STORE,
+        (
+            "src/shop/api/Api.kt",
+            "package shop.api\n\nimport shop.store.Table\nimport shop.store.Table.Row as R\nimport shop.store.open\nimport shop.store.*\nimport shop.gone.X\nimport org.other.Y\n\nfun f(t: shop.store.Table) = shop.store.Table.Row()\n",
+        ),
+    ]);
+    let table = Some("src/shop/store/Table.kt");
+    assert_eq!(
+        edges(&facts),
+        [
+            (3, "kotlin:shop.store", table),
+            (4, "kotlin:shop.store", table),
+            (5, "kotlin:shop.store", None),
+            (6, "kotlin:shop.store", None),
+            (10, "kotlin:shop.store", table),
+            (10, "kotlin:shop.store", table),
+        ]
+    );
+    let unresolved: Vec<_> = facts
+        .unresolved
+        .iter()
+        .map(|item| (item.target.as_str(), item.external))
+        .collect();
+    assert_eq!(unresolved, [("shop.gone.X", true), ("org.other.Y", true)]);
+}
+
+#[test]
+fn supertypes_resolve_like_kotlin_scopes() {
+    let facts = extract(&[
+        (
+            "src/shop/port/Ports.kt",
+            "package shop.port\n\ninterface Port\nabstract class Base(n: Int) : Port\nsealed class State {\n    object On : State()\n}\n",
+        ),
+        (
+            "src/shop/app/App.kt",
+            "package shop.app\n\nimport shop.port.*\nimport shop.port.Port as P\n\nclass A : Base(1)\nclass B(p: P) : P by p\nclass C : shop.port.Port\nclass D : Missing\nval e = object : Port {\n}\n",
+        ),
+    ]);
+    let name = |id| facts.types.iter().find(|ty| &ty.id == id).unwrap();
+    let mut found: Vec<_> = facts
+        .implementations
+        .iter()
+        .map(|item| {
+            (
+                name(&item.implementor).name.as_str(),
+                name(&item.contract).name.as_str(),
+            )
+        })
+        .collect();
+    found.sort_unstable();
+    assert_eq!(
+        found,
+        [
+            ("$anon10", "Port"),
+            ("A", "Base"),
+            ("B", "Port"),
+            ("Base", "Port"),
+            ("C", "Port"),
+            ("On", "State"),
+        ]
+    );
+    assert!(ty(&facts, "shop.port.State").is_contract);
+}
+
 #[test]
 fn nesting_follows_inner_and_companion() {
     let facts = extract(&[(

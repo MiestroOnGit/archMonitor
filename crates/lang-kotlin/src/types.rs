@@ -1,16 +1,28 @@
 //! Classes, interfaces, and objects.
 
 use crate::packages::package_id;
-use crate::syntax::{has_keyword, has_modifier, line_of, named_children, qualify};
+use crate::syntax::{
+    child_of_kind, has_keyword, has_modifier, line_of, named_children, qualify, type_name,
+};
 use archmonitor_plugin_api::{slash_path, LanguageFacts, LanguageId, TypeFact, TypeId, TypeKind};
 use extract_common::node_text;
 use std::path::Path;
 use tree_sitter::Node;
 
+/// A name after the `:` of a declaration, resolved once all files are known.
+pub(crate) struct Supertype {
+    pub(crate) implementor: TypeId,
+    /// Qualified name of the declaring type.
+    pub(crate) scope: String,
+    pub(crate) name: String,
+    pub(crate) line: u32,
+}
+
 pub(crate) struct TypeWalk<'a> {
     source: &'a str,
     file: &'a Path,
     package: &'a str,
+    pub(crate) supertypes: Vec<Supertype>,
     outer: Vec<(TypeId, String)>,
     in_function: bool,
 }
@@ -21,6 +33,7 @@ impl<'a> TypeWalk<'a> {
             source,
             file,
             package,
+            supertypes: Vec::new(),
             outer: Vec::new(),
             in_function: false,
         }
@@ -38,6 +51,7 @@ pub(crate) fn collect_types(node: Node<'_>, walk: &mut TypeWalk<'_>, facts: &mut
     match declared_name(node, walk.source) {
         Some(name) => {
             let fact = type_fact(node, name, walk);
+            record_supertypes(node, &fact, walk);
             walk.outer
                 .push((fact.id.clone(), fact.qualified_name.clone()));
             facts.types.push(fact);
@@ -116,5 +130,37 @@ fn type_kind(node: Node<'_>, source: &str) -> TypeKind {
         TypeKind::AbstractClass
     } else {
         TypeKind::Class
+    }
+}
+
+fn record_supertypes(node: Node<'_>, fact: &TypeFact, walk: &mut TypeWalk<'_>) {
+    let Some(list) = child_of_kind(node, "delegation_specifiers") else {
+        return;
+    };
+    let names = named_children(list)
+        .into_iter()
+        .filter_map(|item| supertype_name(item, walk.source));
+    let found: Vec<Supertype> = names
+        .map(|name| Supertype {
+            implementor: fact.id.clone(),
+            scope: fact.qualified_name.clone(),
+            name,
+            line: fact.line,
+        })
+        .collect();
+    walk.supertypes.extend(found);
+}
+
+/// `Port`, `Base(1)`, or `Port by delegate`.
+fn supertype_name(specifier: Node<'_>, source: &str) -> Option<String> {
+    let inner = match specifier.kind() {
+        "delegation_specifier" => specifier.named_child(0)?,
+        _ => specifier,
+    };
+    match inner.kind() {
+        "constructor_invocation" | "explicit_delegation" => {
+            type_name(inner.named_child(0)?, source)
+        }
+        _ => type_name(inner, source),
     }
 }

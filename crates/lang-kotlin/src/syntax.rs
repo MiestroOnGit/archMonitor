@@ -39,6 +39,17 @@ fn modifiers(node: Node<'_>) -> Vec<Node<'_>> {
         .unwrap_or_default()
 }
 
+/// The dotted name of a type, without type arguments or `?`.
+pub(crate) fn type_name(node: Node<'_>, source: &str) -> Option<String> {
+    match node.kind() {
+        "user_type" | "qualified_identifier" => Some(joined_identifiers(node, source)),
+        "nullable_type" | "parenthesized_type" => named_children(node)
+            .into_iter()
+            .find_map(|child| type_name(child, source)),
+        _ => None,
+    }
+}
+
 pub(crate) fn joined_identifiers(node: Node<'_>, source: &str) -> String {
     let parts: Vec<&str> = named_children(node)
         .into_iter()
@@ -46,6 +57,21 @@ pub(crate) fn joined_identifiers(node: Node<'_>, source: &str) -> String {
         .map(|child| node_text(child, source).trim_matches('`'))
         .collect();
     parts.join(".")
+}
+
+/// `a.b.c` when a navigation chain holds nothing but names.
+pub(crate) fn navigation_name(node: Node<'_>, source: &str) -> Option<String> {
+    if node.kind() == "identifier" {
+        return Some(node_text(node, source).trim_matches('`').to_string());
+    }
+    if node.kind() != "navigation_expression" {
+        return None;
+    }
+    let parts: Option<Vec<String>> = named_children(node)
+        .into_iter()
+        .map(|child| navigation_name(child, source))
+        .collect();
+    parts.map(|parts| parts.join("."))
 }
 
 pub(crate) fn qualify(scope: &str, name: &str) -> String {

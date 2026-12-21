@@ -1,18 +1,23 @@
 //! Kotlin language frontend for archMonitor.
 //!
-//! Packages come from `package` headers.
+//! Packages come from `package` headers. Imports resolve against the Kotlin
+//! files of the project.
 
 mod collect;
+mod index;
 mod packages;
+mod references;
+mod resolve;
 mod syntax;
 mod types;
 
-use crate::collect::collect_file;
+use crate::collect::{collect_file, PendingFile};
 use archmonitor_plugin_api::{
     ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
     SourceFile,
 };
 use extract_common::{metrics_for_parsed_file, run_frontend_pipeline, FrontendHooks};
+use std::cell::RefCell;
 use tree_sitter::{Language, Tree};
 
 pub struct KotlinFrontend;
@@ -31,7 +36,7 @@ impl LanguageFrontend for KotlinFrontend {
         cx: &ExtractContext,
         files: &[SourceFile],
     ) -> Result<LanguageFacts, FrontendError> {
-        run_frontend_pipeline(&KotlinHooks, cx, files)
+        run_frontend_pipeline(&KotlinHooks::default(), cx, files)
     }
 
     fn file_metrics(&self, file: &SourceFile) -> FileMetrics {
@@ -39,7 +44,10 @@ impl LanguageFrontend for KotlinFrontend {
     }
 }
 
-struct KotlinHooks;
+#[derive(Default)]
+struct KotlinHooks {
+    pending: RefCell<Vec<PendingFile>>,
+}
 
 impl FrontendHooks for KotlinHooks {
     fn language_id(&self) -> LanguageId {
@@ -57,7 +65,8 @@ impl FrontendHooks for KotlinHooks {
         tree: &Tree,
         facts: &mut LanguageFacts,
     ) -> Result<(), FrontendError> {
-        collect_file(file, tree, facts);
+        let pending = collect_file(file, tree, facts);
+        self.pending.borrow_mut().push(pending);
         Ok(())
     }
 
@@ -65,8 +74,9 @@ impl FrontendHooks for KotlinHooks {
         &self,
         _cx: &ExtractContext,
         _files: &[SourceFile],
-        _facts: &mut LanguageFacts,
+        facts: &mut LanguageFacts,
     ) -> Result<(), FrontendError> {
+        resolve::resolve(self.pending.take(), facts);
         Ok(())
     }
 }
