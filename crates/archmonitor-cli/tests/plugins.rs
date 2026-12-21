@@ -1,0 +1,56 @@
+#![cfg(unix)]
+
+use assert_cmd::cargo::cargo_bin_cmd;
+use std::fs;
+use std::os::unix::fs::PermissionsExt;
+use tempfile::TempDir;
+
+const ANSWER: &str = r#"{"protocol_version":1,"file_extensions":["demo"],"facts":{"language":"demo","packages":[],"types":[],"edges":[],"implementations":[],"injections":[],"unresolved":[],"diagnostics":[]}}"#;
+
+/// A command that finds `archmonitor-plugin-demo` with this shell body on `PATH`.
+fn with_plugin(dir: &TempDir, body: &str) -> assert_cmd::Command {
+    let plugin = dir.path().join("archmonitor-plugin-demo");
+    fs::write(&plugin, format!("#!/bin/sh\n{body}\n")).unwrap();
+    fs::set_permissions(&plugin, fs::Permissions::from_mode(0o755)).unwrap();
+    let mut entries = vec![dir.path().to_path_buf()];
+    if let Some(existing) = std::env::var_os("PATH") {
+        entries.extend(std::env::split_paths(&existing));
+    }
+    let mut command = cargo_bin_cmd!("archmonitor");
+    command
+        .current_dir(dir.path())
+        .env("PATH", std::env::join_paths(entries).unwrap());
+    command
+}
+
+#[test]
+fn languages_loads_external_plugin_from_path() {
+    let dir = TempDir::new().unwrap();
+    with_plugin(&dir, &format!("cat >/dev/null\nprintf '%s\\n' '{ANSWER}'"))
+        .arg("languages")
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("demo\tdemo\tplugin "));
+}
+
+#[test]
+fn languages_marks_a_plugin_that_fails() {
+    let dir = TempDir::new().unwrap();
+    with_plugin(&dir, "echo 'no runtime' >&2; exit 3")
+        .arg("languages")
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("broken plugin "))
+        .stdout(predicates::str::contains("no runtime"));
+}
+
+#[test]
+fn check_warns_about_a_plugin_that_fails() {
+    let dir = TempDir::new().unwrap();
+    fs::write(dir.path().join("archmonitor.yaml"), "version: 1\n").unwrap();
+    with_plugin(&dir, "exit 3")
+        .arg("check")
+        .assert()
+        .success()
+        .stderr(predicates::str::contains("skipping external plugin"));
+}

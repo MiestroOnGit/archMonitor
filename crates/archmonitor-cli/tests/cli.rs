@@ -195,35 +195,3 @@ fn check_after_init_does_not_require_language_extractors() {
     let value: serde_json::Value = serde_json::from_str(&stdout).expect("json report");
     assert!(value.get("findings").is_some());
 }
-
-#[cfg(unix)]
-#[test]
-fn languages_loads_external_plugin_from_path() {
-    use std::os::unix::fs::PermissionsExt;
-
-    let dir = TempDir::new().unwrap();
-    let plugin = dir.path().join("archmonitor-plugin-demo");
-    write(
-        &plugin,
-        r#"#!/bin/sh
-cat >/dev/null
-printf '%s\n' '{"protocol_version":1,"file_extensions":["demo"],"facts":{"language":"demo","packages":[],"types":[],"edges":[],"implementations":[],"injections":[],"unresolved":[],"diagnostics":[]}}'
-"#,
-    );
-    let mut permissions = fs::metadata(&plugin).unwrap().permissions();
-    permissions.set_mode(0o755);
-    fs::set_permissions(&plugin, permissions).unwrap();
-
-    let mut path_entries = vec![dir.path().to_path_buf()];
-    if let Some(existing) = std::env::var_os("PATH") {
-        path_entries.extend(std::env::split_paths(&existing));
-    }
-    let path = std::env::join_paths(path_entries).unwrap();
-
-    bin()
-        .env("PATH", path)
-        .arg("languages")
-        .assert()
-        .success()
-        .stdout(predicates::str::contains("demo"));
-}

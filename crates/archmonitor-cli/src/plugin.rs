@@ -51,25 +51,30 @@ impl LanguageFrontend for ExternalPluginFrontend {
         files: &[SourceFile],
     ) -> Result<LanguageFacts, FrontendError> {
         let response = self.invoke(cx.clone(), files.to_vec())?;
-        if response.protocol_version != PROTOCOL_VERSION {
-            return Err(FrontendError::msg(format!(
-                "plugin {} returned protocol version {}, expected {PROTOCOL_VERSION}",
-                self.path.display(),
-                response.protocol_version
-            )));
-        }
         Ok(response.facts)
     }
 }
 
 struct PluginWireResponse {
-    protocol_version: u32,
     facts: LanguageFacts,
     file_extensions: Vec<String>,
 }
 
-pub fn discover_external_plugins(builtin_ids: &HashSet<String>) -> Vec<ExternalPluginFrontend> {
-    let mut plugins = Vec::new();
+/// A plugin on `PATH` that did not answer the empty request used to probe it.
+pub struct BrokenPlugin {
+    pub language: String,
+    pub path: PathBuf,
+    pub error: FrontendError,
+}
+
+#[derive(Default)]
+pub struct ExternalPlugins {
+    pub loaded: Vec<ExternalPluginFrontend>,
+    pub broken: Vec<BrokenPlugin>,
+}
+
+pub fn discover_external_plugins(builtin_ids: &HashSet<String>) -> ExternalPlugins {
+    let mut plugins = ExternalPlugins::default();
     let mut seen = HashSet::new();
 
     for dir in path_dirs() {
@@ -88,35 +93,34 @@ pub fn discover_external_plugins(builtin_ids: &HashSet<String>) -> Vec<ExternalP
             if !is_executable(&path) {
                 continue;
             }
-            match load_plugin(path, language) {
-                Ok(plugin) => plugins.push(plugin),
-                Err(err) => eprintln!("archmonitor: skipping external plugin: {err}"),
+            match load_plugin(&path, &language) {
+                Ok(plugin) => plugins.loaded.push(plugin),
+                Err(error) => plugins.broken.push(BrokenPlugin {
+                    language,
+                    path,
+                    error,
+                }),
             }
         }
     }
 
-    plugins.sort_by(|left, right| left.language.as_str().cmp(right.language.as_str()));
+    plugins
+        .loaded
+        .sort_by(|left, right| left.language.as_str().cmp(right.language.as_str()));
     plugins
 }
 
-fn load_plugin(path: PathBuf, language: String) -> Result<ExternalPluginFrontend, String> {
+fn load_plugin(path: &Path, language: &str) -> Result<ExternalPluginFrontend, FrontendError> {
     let probe_context = ExtractContext {
         project_root: PathBuf::from("."),
         roots: Vec::new(),
         files: Vec::new(),
     };
-    let (facts_language, mut extensions) = match invoke_plugin(&path, probe_context, Vec::new()) {
-        Ok(response) => {
-            let facts_language = response.facts.language.as_str().to_string();
-            (facts_language, response.file_extensions)
-        }
-        Err(_) => (String::new(), Vec::new()),
-    };
-
-    let language = if facts_language.is_empty() {
-        language
-    } else {
-        facts_language
+    let response = invoke_plugin(path, probe_context, Vec::new())?;
+    let mut extensions = response.file_extensions;
+    let language = match response.facts.language.as_str() {
+        "" => language.to_string(),
+        reported => reported.to_string(),
     };
     if extensions.is_empty() {
         extensions.push(language.clone());
@@ -132,7 +136,7 @@ fn load_plugin(path: PathBuf, language: String) -> Result<ExternalPluginFrontend
         language: LanguageId::new(language),
         extensions,
         extension_refs,
-        path,
+        path: path.to_path_buf(),
     })
 }
 
@@ -176,8 +180,14 @@ fn invoke_plugin(
         })
         .unwrap_or_default();
     let response: PluginResponse = serde_json::from_value(value)?;
+    if response.protocol_version != PROTOCOL_VERSION {
+        return Err(FrontendError::msg(format!(
+            "plugin {} returned protocol version {}, expected {PROTOCOL_VERSION}",
+            path.display(),
+            response.protocol_version
+        )));
+    }
     Ok(PluginWireResponse {
-        protocol_version: response.protocol_version,
         facts: response.facts,
         file_extensions,
     })
