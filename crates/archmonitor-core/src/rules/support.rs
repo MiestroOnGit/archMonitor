@@ -6,6 +6,7 @@ use archmonitor_plugin_api::{slash_path, LanguageId, PackageId};
 use globset::{Glob, GlobSet, GlobSetBuilder};
 use std::collections::{HashSet, VecDeque};
 use std::path::Path;
+use std::sync::Arc;
 
 pub(crate) fn package_rule(
     policies: &PolicyIndex,
@@ -35,7 +36,10 @@ pub(crate) fn language_path_rule(
     active_rule(&policy, rule_id, path)
 }
 
-pub(crate) fn package_policy(policies: &PolicyIndex, package: &GraphPackage) -> ResolvedPolicy {
+pub(crate) fn package_policy(
+    policies: &PolicyIndex,
+    package: &GraphPackage,
+) -> Arc<ResolvedPolicy> {
     policies.for_package(package)
 }
 
