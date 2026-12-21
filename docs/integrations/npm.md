@@ -2,12 +2,9 @@
 
 The local package lives in [`integrations/npm`](../../integrations/npm). Its name is `archmonitor`. The `bin` entry execs the native CLI. The package does not reimplement analysis.
 
-v1 does not publish this package to the npm registry. Install the native binary first:
+The install step of the package downloads the release binary of the same version and checks it against `SHA256SUMS`. Set `ARCHMONITOR_SKIP_DOWNLOAD=1` to skip the download. If the download fails, the install still succeeds and the wrapper looks for another binary.
 
-```bash
-cargo build --release
-export PATH="$PWD/target/release:$PATH"
-```
+The package is not on the npm registry yet. Install it from a checkout.
 
 ## npx and bunx
 
@@ -41,9 +38,10 @@ If the wrapper is invoked with no arguments, it runs `check`.
 The wrapper resolves the native binary in this order:
 
 1. `ARCHMONITOR_BIN`
-2. `archmonitor` on `PATH`, skipping the npm wrapper itself
-3. `./target/release/archmonitor`
-4. `./target/debug/archmonitor`
+2. the binary downloaded by the install step
+3. `archmonitor` on `PATH`, skipping the npm wrapper itself
+4. `./target/release/archmonitor`
+5. `./target/debug/archmonitor`
 
 ```bash
 ARCHMONITOR_BIN=/opt/archmonitor npx archmonitor check
@@ -64,4 +62,4 @@ npm run archmonitor
 bun run archmonitor
 ```
 
-The script still needs the native binary on `PATH` or `ARCHMONITOR_BIN`.
+Without the downloaded binary, the script needs one on `PATH` or in `ARCHMONITOR_BIN`.

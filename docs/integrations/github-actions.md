@@ -1,15 +1,12 @@
 # GitHub Actions
 
-GitHub Actions runs the CLI directly. The workflow builds or installs `archmonitor`, puts it on `PATH`, then runs `archmonitor check`.
-
-v1 does not publish a dedicated Action. Use a normal job step.
-
-## Check after a local release build
+The action installs a release and runs `archmonitor check`. It works on Linux, macOS, and Windows runners.
 
 ```yaml
 name: architecture
 on:
   push:
+    branches: [main]
   pull_request:
 
 jobs:
@@ -17,25 +14,35 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Build archMonitor
-        run: cargo build --release
-        working-directory: path/to/archMonitor
-      - name: Architecture check
-        run: |
-          export PATH="$GITHUB_WORKSPACE/path/to/archMonitor/target/release:$PATH"
-          archmonitor check
+      - uses: MiestroOnGit/archMonitor@v0.3.0
 ```
 
-If the repository being checked is archMonitor itself:
+| Input | Default | Meaning |
+| --- | --- | --- |
+| `version` | the tag of the action, otherwise `latest` | Release to install: `0.3.0`, `nightly`, or `latest`. |
+| `args` | `check` | Arguments for `archmonitor`, split on spaces. |
+| `working-directory` | `.` | Directory to run in. |
+
+Later steps in the job can call `archmonitor` too.
+
+## Show findings on the pull request
 
 ```yaml
-      - name: Build archMonitor
-        run: cargo build --release
-      - name: Architecture check
-        run: |
-          export PATH="$PWD/target/release:$PATH"
-          archmonitor check
+jobs:
+  archmonitor:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: MiestroOnGit/archMonitor@v0.3.0
+        with:
+          args: check --format sarif --output archmonitor.sarif
+      - uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: archmonitor.sarif
 ```
 
 ## Preinstalled binary

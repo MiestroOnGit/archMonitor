@@ -1,6 +1,12 @@
 <p>Run <code>archmonitor check</code> in CI after the binary is on <code>PATH</code>. A finding with <code>severity: error</code> fails the job with exit code <code>1</code>.</p>
 
+<h2>GitHub Actions</h2>
+<pre><code>- uses: MiestroOnGit/archMonitor@v0.3.0</code></pre>
+<p>See <a href="integrations/github-actions.html">GitHub Actions</a> for the inputs.</p>
+
 <h2>Install or build the binary</h2>
+<pre><code>curl -fsSL https://raw.githubusercontent.com/MiestroOnGit/archMonitor/main/install.sh | sh</code></pre>
+<p>Or build from a checkout:</p>
 <pre><code>cargo build --release
 export PATH="$PWD/target/release:$PATH"
 archmonitor check</code></pre>
