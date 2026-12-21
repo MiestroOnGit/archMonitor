@@ -57,6 +57,23 @@ pub fn load_config(
     })
 }
 
+const CONFIG_NAMES: &[&str] = &["archmonitor.yaml", "archmonitor.yml", "archmonitor.toml"];
+
+/// Find the nearest directory at or above `start` that holds a config, and that
+/// config. The search stops at the root of the Git repository.
+pub fn find_project_root(start: &Path) -> Result<(PathBuf, PathBuf), ConfigError> {
+    for dir in start.ancestors() {
+        let config = CONFIG_NAMES.iter().map(|name| dir.join(name));
+        if let Some(config) = config.into_iter().find(|path| path.is_file()) {
+            return Ok((dir.to_path_buf(), config));
+        }
+        if dir.join(".git").exists() {
+            break;
+        }
+    }
+    Err(ConfigError::NotFound(start.to_path_buf()))
+}
+
 fn resolve_config_path(
     project_root: &Path,
     explicit: Option<&Path>,

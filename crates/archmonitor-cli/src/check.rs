@@ -1,7 +1,8 @@
 use crate::registry;
 use anyhow::{Context, Result};
 use archmonitor_core::{
-    render_report, CheckFacade, CheckOptions, CheckReport, OutputFormat, TextDetail,
+    find_project_root, render_report, CheckFacade, CheckOptions, CheckReport, OutputFormat,
+    TextDetail,
 };
 use clap::{Args, ValueEnum};
 use std::env;
@@ -30,7 +31,7 @@ pub struct CheckArgs {
     /// Report format
     #[arg(long, value_enum, default_value_t = ReportFormat::Text)]
     format: ReportFormat,
-    /// Explicit config path
+    /// Explicit config path. The current directory stays the project root
     #[arg(long)]
     config: Option<PathBuf>,
     /// Write the report to a file and print the text report as well
@@ -84,10 +85,20 @@ impl CheckArgs {
     }
 }
 
+/// Resolve the project root and config. Without `--config`, a subdirectory of
+/// the project works too.
 pub fn check_options(config: Option<PathBuf>) -> Result<CheckOptions> {
+    let current = env::current_dir().context("failed to read current directory")?;
+    let (project_root, config_path) = match config {
+        Some(config) => {
+            let config = current.join(config);
+            (current, config)
+        }
+        None => find_project_root(&current)?,
+    };
     Ok(CheckOptions {
-        project_root: env::current_dir().context("failed to read current directory")?,
-        config_path: config,
+        project_root,
+        config_path: Some(config_path),
         format: OutputFormat::Text,
     })
 }

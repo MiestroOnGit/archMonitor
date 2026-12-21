@@ -1,4 +1,4 @@
-//! Flags of the check command.
+//! Baselines, suppression comments, ignored files, and the flags around them.
 
 use assert_cmd::cargo::cargo_bin_cmd;
 use predicates::str::contains;
@@ -33,8 +33,12 @@ impl Project {
     }
 
     fn run(&self, args: &[&str]) -> assert_cmd::assert::Assert {
+        self.run_in(".", args)
+    }
+
+    fn run_in(&self, dir: &str, args: &[&str]) -> assert_cmd::assert::Assert {
         cargo_bin_cmd!("archmonitor")
-            .current_dir(self.0.path())
+            .current_dir(self.0.path().join(dir))
             .args(args)
             .assert()
     }
@@ -60,4 +64,37 @@ fn output_writes_the_report_and_still_prints_text() {
         .stdout(contains("error max_lines_per_file src/a.py"));
     let sarif: serde_json::Value = serde_json::from_str(&project.read("report.sarif")).unwrap();
     assert_eq!(sarif["version"], "2.1.0");
+}
+
+#[test]
+fn subdirectories_use_the_project_config() {
+    let project = Project::new(TWO_LINES);
+    project.python("a", 5);
+    project
+        .run_in("src", &["check"])
+        .code(1)
+        .stdout(contains("src/a.py"));
+    project.run_in("src", &["graph"]).success();
+
+    // A nested repository is its own project.
+    fs::create_dir_all(project.0.path().join("other/.git")).unwrap();
+    project
+        .run_in("other", &["check"])
+        .code(2)
+        .stderr(contains("no archMonitor config found"));
+}
+
+#[test]
+fn graph_accepts_an_explicit_config() {
+    let project = Project::new(TWO_LINES);
+    project.python("a", 1);
+    fs::rename(
+        project.0.path().join("archmonitor.yaml"),
+        project.0.path().join("arch.yaml"),
+    )
+    .unwrap();
+    project
+        .run(&["graph", "--config", "arch.yaml"])
+        .success()
+        .stdout(contains("python:src"));
 }

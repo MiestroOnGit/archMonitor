@@ -9,6 +9,7 @@ use archmonitor_core::{
 use check::{check_options, CheckArgs};
 use clap::{Parser, Subcommand, ValueEnum};
 use std::env;
+use std::path::PathBuf;
 use std::process::ExitCode;
 
 #[derive(Parser, Debug)]
@@ -38,6 +39,9 @@ enum Commands {
         /// Graph format
         #[arg(long, value_enum, default_value_t = GraphFormat::Json)]
         format: GraphFormat,
+        /// Explicit config path
+        #[arg(long)]
+        config: Option<PathBuf>,
     },
     /// List built-in architecture rules
     Rules,
@@ -66,7 +70,7 @@ fn run() -> Result<u8> {
     match cli.command {
         Commands::Init { no_hooks } => run_init(!no_hooks),
         Commands::Check(args) => args.run(),
-        Commands::Graph { format } => run_graph(format),
+        Commands::Graph { format, config } => run_graph(format, config),
         Commands::Rules => {
             run_rules();
             Ok(0)
@@ -133,8 +137,8 @@ fn run_init(add_hooks: bool) -> Result<u8> {
     Ok(0)
 }
 
-fn run_graph(format: GraphFormat) -> Result<u8> {
-    let options = check_options(None)?;
+fn run_graph(format: GraphFormat, config: Option<PathBuf>) -> Result<u8> {
+    let options = check_options(config)?;
     let facade = CheckFacade::new(registry::frontends());
     let rendered = match format {
         GraphFormat::Json => facade.graph_json(&options)?,
