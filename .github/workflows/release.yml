@@ -3,12 +3,23 @@ name: Release
 on:
   push:
     branches: [main, master]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "docs-site/**"
+      - "LICENSE"
+      - ".github/dependabot.yml"
   workflow_dispatch:
     inputs:
       version:
         description: Full release version, for example 0.3.0. Cargo.toml must name the same version.
         required: true
         type: string
+
+# A newer merge replaces a nightly build that is still running.
+concurrency:
+  group: release-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 permissions:
   contents: write
@@ -114,8 +125,8 @@ jobs:
           path: dist/
           if-no-files-found: error
 
-  merge-release:
-    name: Create merge release
+  nightly:
+    name: Update the nightly release
     if: github.event_name == 'push'
     needs: package
     runs-on: ubuntu-latest
@@ -147,12 +158,22 @@ jobs:
             echo "CHANGELOG_EOF"
           } >> "$GITHUB_OUTPUT"
 
-      - name: Create prerelease
+      - name: Remove the previous nightly release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view nightly >/dev/null 2>&1; then
+            gh release delete nightly --cleanup-tag --yes
+          fi
+
+      - name: Create nightly release
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: dev-${{ github.sha }}
-          name: dev-${{ github.sha }}
-          body: ${{ steps.changelog.outputs.summary }}
+          tag_name: nightly
+          target_commitish: ${{ github.sha }}
+          name: Nightly
+          body: |
+            Built from ${{ github.sha }}: ${{ steps.changelog.outputs.summary }}
           prerelease: true
           make_latest: false
           files: |
