@@ -39,7 +39,7 @@ impl LanguageFrontend for TypeScriptFrontend {
     }
 
     fn file_extensions(&self) -> &[&str] {
-        &["ts", "tsx"]
+        &["ts", "tsx", "mts", "cts"]
     }
 
     fn extract(
