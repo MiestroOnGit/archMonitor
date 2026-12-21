@@ -4,8 +4,10 @@ use crate::policy::{PolicyIndex, ResolvedPolicy, ResolvedRule, RuleParams};
 use crate::report::Finding;
 use archmonitor_plugin_api::{slash_path, LanguageId, PackageId};
 use globset::{Glob, GlobSet, GlobSetBuilder};
-use std::collections::{HashSet, VecDeque};
+use std::cell::RefCell;
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::Path;
+use std::rc::Rc;
 use std::sync::Arc;
 
 pub(crate) fn package_rule(
@@ -58,7 +60,7 @@ pub(crate) fn path_excluded(path: &Path, patterns: &[String]) -> bool {
     if patterns.is_empty() {
         return false;
     }
-    let Ok(globs) = compile_globs(patterns) else {
+    let Some(globs) = cached_globs(patterns) else {
         return false;
     };
     glob_matches_path(&globs, &slash_path(path))
@@ -68,7 +70,7 @@ pub(crate) fn glob_matches_any(patterns: &[String], candidates: &[&str]) -> bool
     if patterns.is_empty() {
         return false;
     }
-    let Ok(globs) = compile_globs(patterns) else {
+    let Some(globs) = cached_globs(patterns) else {
         return false;
     };
     candidates.iter().any(|candidate| {
@@ -83,6 +85,23 @@ pub(crate) fn subject_matches_glob(pattern: &str, package: &GraphPackage) -> boo
         &[pattern.to_string()],
         &[&package.name, path.as_str(), package.id.as_str()],
     )
+}
+
+thread_local! {
+    static GLOBS: RefCell<HashMap<Vec<String>, Option<Rc<GlobSet>>>> = RefCell::default();
+}
+
+/// Rules ask for the same few patterns once per package or edge, and compiling a
+/// glob costs far more than matching it.
+fn cached_globs(patterns: &[String]) -> Option<Rc<GlobSet>> {
+    GLOBS.with_borrow_mut(|globs| {
+        if let Some(found) = globs.get(patterns) {
+            return found.clone();
+        }
+        let compiled = compile_globs(patterns).ok().map(Rc::new);
+        globs.insert(patterns.to_vec(), compiled.clone());
+        compiled
+    })
 }
 
 fn compile_globs(patterns: &[String]) -> Result<GlobSet, globset::Error> {
