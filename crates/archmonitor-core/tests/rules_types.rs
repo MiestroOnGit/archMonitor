@@ -178,6 +178,43 @@ fn no_production_depends_on_test_flags_production_edges_into_test_paths() {
 }
 
 #[test]
+fn test_paths_replace_the_naming_habits() {
+    let python = LanguageId::python();
+    let mut graph = ArchGraph::default();
+    let files = ["shop/order.py", "shop/check_order.py", "shop/test_bench.py"];
+    insert_package(&mut graph, package(&python, "shop", "shop", None, &files));
+    insert_package(
+        &mut graph,
+        package(&python, "qa", "qa", None, &["qa/fakes.py"]),
+    );
+    let import = |from: &str, to: &str, target: &str, line: u32| {
+        edge(&python, "shop", from, to, Some(target), line)
+    };
+    graph.edges = vec![
+        import("shop/order.py", "qa", "qa/fakes.py", 1),
+        import("shop/check_order.py", "qa", "qa/fakes.py", 2),
+        import("shop/order.py", "shop", "shop/check_order.py", 3),
+        import("shop/order.py", "shop", "shop/test_bench.py", 4),
+    ];
+    let lines = |yaml: &str| -> Vec<Option<u32>> {
+        let (_dir, policies) = load_yaml(yaml);
+        findings_for(evaluate(&graph, &policies), "no_production_depends_on_test")
+            .iter()
+            .map(|finding| finding.line)
+            .collect()
+    };
+    let by_habit = "rules:\n  no_production_depends_on_test: true\n";
+    assert_eq!(lines(by_habit), [Some(4)]);
+
+    let by_glob =
+        "rules:\n  no_production_depends_on_test:\n    test_paths: [\"qa/**\", \"check_*.py\"]\n";
+    assert_eq!(lines(by_glob), [Some(1), Some(3)]);
+
+    let for_python = "rules:\n  no_production_depends_on_test: true\noverrides:\n  - languages: [python]\n    rules:\n      no_production_depends_on_test:\n        test_paths: [\"qa/**\"]\n";
+    assert_eq!(lines(for_python), [Some(1), Some(2)]);
+}
+
+#[test]
 fn forbidden_dependencies_match_package_name_or_path_globs() {
     let java = LanguageId::java();
     let mut graph = ArchGraph::default();
