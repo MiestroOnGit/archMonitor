@@ -1,6 +1,17 @@
 use archmonitor_core::{config_schema, BUILTIN_RULE_IDS};
 use serde_json::Value;
 
+const PUBLISHED: &str = include_str!("../../../docs-site/assets/archmonitor.schema.json");
+
+#[test]
+fn published_schema_is_up_to_date() {
+    assert_eq!(
+        config_schema(),
+        PUBLISHED.replace("\r\n", "\n"),
+        "run `archmonitor schema > docs-site/assets/archmonitor.schema.json`"
+    );
+}
+
 #[test]
 fn schema_describes_every_rule_with_the_settings_it_reads() {
     let schema: Value = serde_json::from_str(&config_schema()).unwrap();
