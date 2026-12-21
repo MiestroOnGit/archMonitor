@@ -276,3 +276,18 @@ fn detect_languages_skips_dependency_trees() {
     );
     assert_eq!(detect_languages(dir.path()), vec!["rust".to_string()]);
 }
+
+/// The published crate cannot reach files outside its directory, so the CMake
+/// adapter is kept twice.
+#[test]
+fn cmake_templates_match_the_published_adapter() {
+    let core = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let read = |path: &str| fs::read_to_string(core.join(path)).expect(path);
+    for file in ["ArchMonitor.cmake", "archmonitor_run.cmake"] {
+        assert_eq!(
+            read(&format!("templates/{file}")),
+            read(&format!("../../integrations/cmake/{file}")),
+            "{file} differs"
+        );
+    }
+}
