@@ -5,15 +5,18 @@ use crate::index::TypeIndex;
 use crate::syntax::qualify;
 use crate::types::Supertype;
 use archmonitor_plugin_api::{
-    EdgeFact, ImplementationFact, LanguageFacts, PackageId, TypeFact, UnresolvedDependency,
+    EdgeFact, ExtractContext, ImplementationFact, LanguageFacts, LanguageId, PackageId, TypeFact,
+    UnresolvedDependency,
 };
+use extract_common::JvmPeers;
 use std::path::PathBuf;
 
-pub(crate) fn resolve(files: Vec<PendingFile>, facts: &mut LanguageFacts) {
+pub(crate) fn resolve(cx: &ExtractContext, files: Vec<PendingFile>, facts: &mut LanguageFacts) {
     let index = TypeIndex::new(facts);
+    let java = JvmPeers::new(&cx.files, LanguageId::java());
     for file in &files {
         for import in &file.imports {
-            resolve_import(file, import, &index, facts);
+            resolve_import(file, import, &index, &java, facts);
         }
         for reference in &file.references {
             if let Some(ty) = index.longest_prefix(&reference.name) {
@@ -57,6 +60,7 @@ fn resolve_import(
     file: &PendingFile,
     import: &Import,
     index: &TypeIndex,
+    java: &JvmPeers,
     facts: &mut LanguageFacts,
 ) {
     let target = import.target();
@@ -64,13 +68,17 @@ fn resolve_import(
         push_edge(file, found, import.line, &target, facts);
         return;
     }
-    facts.unresolved.push(UnresolvedDependency {
+    let item = UnresolvedDependency {
         from_package: Some(file.package_id()),
         from_file: file.path.clone(),
         line: import.line,
         external: !index.looks_like_project(&target),
         target,
-    });
+    };
+    match java.resolve(&item) {
+        Some(edge) => facts.edges.extend(edge),
+        None => facts.unresolved.push(item),
+    }
 }
 
 fn import_target(import: &Import, index: &TypeIndex) -> Option<Target> {

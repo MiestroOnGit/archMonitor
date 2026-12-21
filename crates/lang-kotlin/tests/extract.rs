@@ -90,6 +90,26 @@ fn imports_and_qualified_names_become_edges() {
 }
 
 #[test]
+fn java_files_of_the_project_resolve() {
+    let facts = extract(&[
+        (
+            "src/shop/db/Db.java",
+            "// Copyright\npackage shop.db;\n\npublic class Db {}\n",
+        ),
+        ("src/shop/api/Util.java", "package shop.api;\nclass Util {}\n"),
+        (
+            "src/shop/api/Api.kt",
+            "package shop.api\n\nimport shop.db.Db\nimport shop.api.Util\nimport org.other.Y\n\nclass Api\n",
+        ),
+    ]);
+    assert_eq!(
+        edges(&facts),
+        [(3, "java:shop.db", Some("src/shop/db/Db.java"))]
+    );
+    assert_eq!(facts.unresolved.len(), 1);
+}
+
+#[test]
 fn supertypes_resolve_like_kotlin_scopes() {
     let facts = extract(&[
         (

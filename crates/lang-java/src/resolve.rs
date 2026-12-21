@@ -1,11 +1,12 @@
 use crate::implementations::resolve_implementations;
 use crate::imports::resolve_imports;
 use crate::packages::finalize_packages;
-use archmonitor_plugin_api::{ExtractContext, LanguageFacts, SourceFile};
+use archmonitor_plugin_api::{ExtractContext, LanguageFacts, LanguageId, SourceFile};
+use extract_common::JvmPeers;
 
-pub fn resolve(_cx: &ExtractContext, files: &[SourceFile], facts: &mut LanguageFacts) {
+pub fn resolve(cx: &ExtractContext, files: &[SourceFile], facts: &mut LanguageFacts) {
     finalize_packages(facts);
-    resolve_imports(facts);
+    resolve_imports(&JvmPeers::new(&cx.files, LanguageId::kotlin()), facts);
     resolve_implementations(files, facts);
     sort_facts(facts);
 }

@@ -1,7 +1,7 @@
 //! Kotlin language frontend for archMonitor.
 //!
 //! Packages come from `package` headers. Imports resolve against the Kotlin
-//! files of the project.
+//! files of the project first and against its Java files second.
 
 mod collect;
 mod functions;
@@ -76,11 +76,11 @@ impl FrontendHooks for KotlinHooks {
 
     fn resolve(
         &self,
-        _cx: &ExtractContext,
+        cx: &ExtractContext,
         _files: &[SourceFile],
         facts: &mut LanguageFacts,
     ) -> Result<(), FrontendError> {
-        resolve::resolve(self.pending.take(), facts);
+        resolve::resolve(cx, self.pending.take(), facts);
         Ok(())
     }
 

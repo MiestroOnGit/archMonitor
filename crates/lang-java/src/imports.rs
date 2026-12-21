@@ -3,6 +3,7 @@ use crate::syntax::{line_of, named_children};
 use archmonitor_plugin_api::{
     EdgeFact, LanguageFacts, LanguageId, PackageId, UnresolvedDependency,
 };
+use extract_common::JvmPeers;
 use std::path::{Path, PathBuf};
 use tree_sitter::Node;
 
@@ -60,7 +61,7 @@ fn import_target(node: Node<'_>, source: &str) -> Option<String> {
     Some(target)
 }
 
-pub(crate) fn resolve_imports(facts: &mut LanguageFacts) {
+pub(crate) fn resolve_imports(kotlin: &JvmPeers, facts: &mut LanguageFacts) {
     let pending = std::mem::take(&mut facts.unresolved);
     let index = TypeIndex::new(facts);
 
@@ -69,11 +70,12 @@ pub(crate) fn resolve_imports(facts: &mut LanguageFacts) {
             ImportResolution::Package { package, file } => {
                 push_resolved_import(facts, item, package, file);
             }
-            ImportResolution::Unresolved { external } => {
-                facts
+            ImportResolution::Unresolved { external } => match kotlin.resolve(&item) {
+                Some(edge) => facts.edges.extend(edge),
+                None => facts
                     .unresolved
-                    .push(UnresolvedDependency { external, ..item });
-            }
+                    .push(UnresolvedDependency { external, ..item }),
+            },
         }
     }
 }
