@@ -112,3 +112,29 @@ fn strings_do_not_suppress_findings() {
         .stdout(contains("6 error(s)"))
         .stdout(contains("suppressed").not());
 }
+
+/// Each file holds one finding, with a comment above it.
+#[test]
+fn comments_cover_the_item_below_them() {
+    let marker = "archmonitor:ignore max_function_lines, no_nested_types -- fine";
+    let files = [
+        ("a.py", format!("import functools\n# {marker}\n@functools.cache\ndef f():\n    x = 1\n    return x\n")),
+        ("b.ts", format!("class A {{\n  // {marker}\n  @Dec({{\n    a: 1,\n  }})\n  f() {{\n    return 1;\n  }}\n}}\n")),
+        ("c.rs", format!("/// {marker}\n#[inline]\nfn f() {{\n    g();\n}}\n")),
+        ("d.cpp", format!("// {marker}\ntemplate <typename T>\nvoid f(T a) {{\n  g();\n}}\n")),
+        ("E.java", format!("class E {{\n  /** {marker} */\n  @Override\n  void f() {{\n    g();\n  }}\n}}\n")),
+        ("F.cs", format!("class F {{\n  /* About F.\n   * {marker}\n   */\n  [Obsolete]\n  void G() {{\n    H();\n  }}\n}}\n")),
+        ("G.java", format!("class G {{\n  /** {marker} */\n  class H {{}}\n}}\n")),
+    ];
+    let project = Project::new(&[(
+        "archmonitor.yaml",
+        "severity: error\nrules: {max_function_lines: 1, no_nested_types: true}\n",
+    )]);
+    for (path, contents) in &files {
+        project.write(path, contents);
+    }
+    project
+        .run(&["check"])
+        .success()
+        .stdout(contains("in 7 file(s), 7 suppressed"));
+}

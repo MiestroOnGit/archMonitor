@@ -5,19 +5,25 @@
 //! // archmonitor:ignore-file max_lines_per_file -- generated table
 //! ```
 
+mod item;
+
 use crate::config::BUILTIN_RULE_IDS;
 use crate::report::{CheckReport, Finding};
 use archmonitor_plugin_api::{LanguageFrontend, ParseDiagnostic, SourceComment, SourceFile};
-use std::collections::HashMap;
+use item::lines_of_next_item;
+use std::collections::{BTreeSet, HashMap};
+use std::ops::RangeInclusive;
 use std::path::Path;
 
 const MARKER: &str = "archmonitor:ignore";
 const COMMENT_STARTS: &[&str] = &["//", "/*", "*", "#", "<!--"];
+/// Characters of comment markers, including `///`, `//!`, and `/**`.
+const COMMENT_MARKERS: &[char] = &['/', '*', '!', '#', '<', '-', ' ', '\t'];
 
 struct Suppression {
     rules: Vec<String>,
     /// `None` covers the whole file.
-    line: Option<u32>,
+    lines: Option<RangeInclusive<u32>>,
 }
 
 /// Drop the findings that a comment accepts, and report comments that are not
@@ -46,7 +52,11 @@ pub(crate) fn apply(
 
 impl Suppression {
     fn covers(&self, finding: &Finding) -> bool {
-        let line_matches = self.line.is_none() || self.line == finding.line;
+        let line_matches = match (&self.lines, finding.line) {
+            (None, _) => true,
+            (Some(lines), Some(line)) => lines.contains(&line),
+            (Some(_), None) => false,
+        };
         line_matches && self.rules.contains(&finding.rule_id)
     }
 }
@@ -57,12 +67,16 @@ fn read_file(
     diagnostics: &mut Vec<ParseDiagnostic>,
 ) -> Vec<Suppression> {
     let markers: Vec<Marker<'_>> = comments.iter().flat_map(markers).collect();
+    let alone = comments.iter().filter(|comment| !comment.beside_code);
+    let alone: BTreeSet<u32> = alone
+        .flat_map(|comment| (comment.line..).take(comment.text.lines().count()))
+        .collect();
     let mut found = Vec::new();
     for marker in &markers {
         match parse_comment(marker.text) {
             Ok((rules, whole_file)) => found.push(Suppression {
                 rules,
-                line: (!whole_file).then(|| covered_line(&markers, marker)),
+                lines: (!whole_file).then(|| covered_lines(file, &alone, marker)),
             }),
             Err(message) => diagnostics.push(ParseDiagnostic {
                 file: file.relative_path.clone(),
@@ -88,11 +102,14 @@ fn markers(comment: &SourceComment) -> Vec<Marker<'_>> {
     lines
         .filter_map(|(line, text)| {
             let (before, text) = text.split_once(MARKER)?;
-            COMMENT_STARTS.contains(&before.trim()).then_some(Marker {
-                text,
-                line,
-                beside_code: comment.beside_code,
-            })
+            before
+                .chars()
+                .all(|ch| COMMENT_MARKERS.contains(&ch))
+                .then_some(Marker {
+                    text,
+                    line,
+                    beside_code: comment.beside_code,
+                })
         })
         .collect()
 }
@@ -150,14 +167,15 @@ fn parse_comment(text: &str) -> Result<(Vec<String>, bool), String> {
 }
 
 /// A comment beside code covers its own line. A comment on its own line covers
-/// the next line, past any other suppression comments.
-fn covered_line(markers: &[Marker<'_>], marker: &Marker<'_>) -> u32 {
-    let mut line = marker.line;
-    while markers
-        .iter()
-        .any(|other| other.line == line && !other.beside_code)
-    {
-        line += 1;
+/// the item below it, past any other comments.
+fn covered_lines(
+    file: &SourceFile,
+    alone: &BTreeSet<u32>,
+    marker: &Marker<'_>,
+) -> RangeInclusive<u32> {
+    if marker.beside_code {
+        marker.line..=marker.line
+    } else {
+        lines_of_next_item(&file.contents, marker.line, alone)
     }
-    line
 }
