@@ -1,4 +1,5 @@
 use super::rule::{EncapsulationConfig, RuleValue, RuleValueVisitor, Severity};
+use super::unique_keys;
 use serde::de::value::StrDeserializer;
 use serde::de::{Error as DeError, MapAccess, Visitor};
 use serde::{Deserialize, Deserializer, Serialize};
@@ -37,7 +38,7 @@ struct OverrideHelper {
     languages: Vec<String>,
     #[serde(default)]
     paths: Vec<String>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "unique_keys::deserialize")]
     rules: BTreeMap<String, RuleMapValue>,
     #[serde(default)]
     severity: Option<Severity>,

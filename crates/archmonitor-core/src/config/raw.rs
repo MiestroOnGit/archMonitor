@@ -1,6 +1,6 @@
 use super::overrides::OverrideConfig;
 use super::rule::{EncapsulationConfig, RuleValue, Severity};
-use super::{default_exclude_patterns, ConfigFormat};
+use super::{default_exclude_patterns, unique_keys, ConfigFormat};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -21,7 +21,7 @@ pub struct RawConfig {
     /// Skip files that `.gitignore` names. On unless set to `false`.
     #[serde(default = "default_true")]
     pub respect_gitignore: bool,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "unique_keys::deserialize")]
     pub rules: BTreeMap<String, RuleValue>,
     #[serde(default)]
     pub overrides: Vec<OverrideConfig>,

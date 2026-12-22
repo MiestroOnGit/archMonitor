@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use thiserror::Error;
 
 #[derive(Debug, Error)]
@@ -17,9 +17,35 @@ pub enum ConfigError {
     MissingRoot { path: PathBuf, root: String },
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ConfigFormat {
+    #[default]
     Yaml,
     Toml,
+}
+
+impl ConfigFormat {
+    /// The preferred file name.
+    pub fn file_name(self) -> &'static str {
+        match self {
+            Self::Yaml => "archmonitor.yaml",
+            Self::Toml => "archmonitor.toml",
+        }
+    }
+}
+
+/// Every config file name and its format. The first one found wins.
+pub const CONFIG_FILES: &[(&str, ConfigFormat)] = &[
+    ("archmonitor.yaml", ConfigFormat::Yaml),
+    ("archmonitor.yml", ConfigFormat::Yaml),
+    ("archmonitor.toml", ConfigFormat::Toml),
+];
+
+/// The first config file in `dir`.
+pub(crate) fn config_in(dir: &Path) -> Option<(PathBuf, ConfigFormat)> {
+    CONFIG_FILES
+        .iter()
+        .map(|(name, format)| (dir.join(name), *format))
+        .find(|(path, _)| path.is_file())
 }
