@@ -3,12 +3,14 @@ mod overrides;
 mod raw;
 mod rule;
 mod schema;
+mod unique_keys;
 mod validate;
 
 use std::fs;
 use std::path::{Path, PathBuf};
 
-pub use error::{ConfigError, ConfigFormat};
+pub(crate) use error::config_in;
+pub use error::{ConfigError, ConfigFormat, CONFIG_FILES};
 pub use overrides::OverrideConfig;
 pub use raw::{LoadedConfig, RawConfig};
 pub use rule::{EncapsulationConfig, ForbiddenDependency, RuleTable, RuleValue, Severity};
@@ -61,14 +63,11 @@ pub fn load_config(
     })
 }
 
-const CONFIG_NAMES: &[&str] = &["archmonitor.yaml", "archmonitor.yml", "archmonitor.toml"];
-
 /// Find the nearest directory at or above `start` that holds a config, and that
 /// config. The search stops at the root of the Git repository.
 pub fn find_project_root(start: &Path) -> Result<(PathBuf, PathBuf), ConfigError> {
     for dir in start.ancestors() {
-        let config = CONFIG_NAMES.iter().map(|name| dir.join(name));
-        if let Some(config) = config.into_iter().find(|path| path.is_file()) {
+        if let Some((config, _)) = config_in(dir) {
             return Ok((dir.to_path_buf(), config));
         }
         if dir.join(".git").exists() {
@@ -89,15 +88,9 @@ fn resolve_config_path(
         return resolve_explicit_config(project_root, explicit, toml_path, toml_exists);
     }
 
-    for name in ["archmonitor.yaml", "archmonitor.yml"] {
-        let path = project_root.join(name);
-        if path.is_file() {
-            let ignored_toml = if toml_exists { Some(toml_path) } else { None };
-            return Ok((path, ConfigFormat::Yaml, ignored_toml));
-        }
-    }
-    if toml_exists {
-        return Ok((toml_path, ConfigFormat::Toml, None));
+    if let Some((path, format)) = config_in(project_root) {
+        let ignored_toml = (format == ConfigFormat::Yaml && toml_exists).then_some(toml_path);
+        return Ok((path, format, ignored_toml));
     }
     Err(ConfigError::NotFound(project_root.to_path_buf()))
 }
