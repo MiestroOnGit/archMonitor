@@ -26,6 +26,10 @@ pub(crate) fn script_source(file: &SourceFile) -> Option<String> {
     let mut done = 0;
     for script in scripts(&file.contents, kind) {
         push_blank(&mut out, &file.contents[done..script.start]);
+        if let Some(module) = script.src.filter(|_| kind == Kind::Vue) {
+            // The file that `src` names stands in for the block.
+            out.push_str(&format!("import {module:?};"));
+        }
         out.push_str(&file.contents[script.start..script.end]);
         done = script.end;
     }
@@ -43,12 +47,13 @@ fn component_kind(file: &SourceFile) -> Option<Kind> {
 }
 
 /// A script block. `start..end` is its code.
-struct Script {
+struct Script<'a> {
     start: usize,
     end: usize,
+    src: Option<&'a str>,
 }
 
-fn scripts(source: &str, kind: Kind) -> Vec<Script> {
+fn scripts(source: &str, kind: Kind) -> Vec<Script<'_>> {
     let mut found = Vec::new();
     let mut at = 0;
     while at < source.len() {
@@ -64,7 +69,8 @@ fn scripts(source: &str, kind: Kind) -> Vec<Script> {
         let start = at + tag.length;
         let end = start + content_length(&source[start..], &tag, kind);
         if tag.name == "script" && tag.holds_code() {
-            found.push(Script { start, end });
+            let src = tag.attribute("src");
+            found.push(Script { start, end, src });
         }
         at = end;
     }
@@ -253,6 +259,13 @@ mod tests {
     fn vue_reads_only_top_level_scripts() {
         let source = "<template>\n<template #a>\"<!--\"</template>\n<p>it's</p>\n</template>\n<docs>\n<script>no</script>\n</docs>\n<script>yes</script>";
         assert_eq!(vue(source), "\n\n\n\n\n\n\nyes");
+    }
+
+    #[test]
+    fn vue_scripts_may_name_a_file() {
+        let source =
+            "<template/>\n<script lang=\"ts\" src=\"../db.ts\"></script>\n<script src='./b' />";
+        assert_eq!(vue(source), "\nimport \"../db.ts\";\nimport \"./b\";");
     }
 
     #[test]

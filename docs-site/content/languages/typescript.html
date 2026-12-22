@@ -1,5 +1,5 @@
 <p>The TypeScript frontend reads <code>.ts</code>, <code>.tsx</code>, <code>.mts</code>, and <code>.cts</code> files. Packages are directories. TypeScript and JavaScript files in one directory share its package, so they never count as depending on each other.</p>
-<p>It also reads the <code>&lt;script&gt;</code> blocks of <code>.vue</code> and <code>.svelte</code> components. Imports, types, and functions in them count like those of a module. Templates and styles are not read, but their lines count toward <code>max_lines_per_file</code>.</p>
+<p>It also reads the <code>&lt;script&gt;</code> blocks of <code>.vue</code> and <code>.svelte</code> components. Imports, types, and functions in them count like those of a module. A Vue <code>&lt;script src=&quot;./a.ts&quot;&gt;</code> counts as an import of that file. Templates and styles are not read, but their lines count toward <code>max_lines_per_file</code>.</p>
 
 <h2>What it extracts</h2>
 <ul>
