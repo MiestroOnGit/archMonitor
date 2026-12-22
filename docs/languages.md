@@ -76,7 +76,7 @@ TypeScript and JavaScript `import()` expressions are dynamic. The frontend recor
 ### Other source-level gaps
 
 - Java annotation processors and Lombok constructors are invisible to source parsing.
-- C# analysis is source-level. Roslyn, MSBuild, `#if` evaluation, source generators, implicit SDK usings, `.csproj` project references, Razor, `.csx`, F#, and VB are outside this slice. Both sides of an `#if` branch may contribute facts when the grammar keeps them.
+- C# analysis is source-level. Roslyn, MSBuild, `#if` evaluation, source generators, implicit SDK usings, `.csproj` project references, Razor, `.csx`, F#, and VB are outside this slice. Only the first branch of an `#if` is read, so types and dependencies in `#elif` and `#else` are not checked.
 - A C# type used by its simple name from a parent namespace, without a `using`, does not become an edge.
 - Delegates and top-level statements as a synthetic type are outside this slice.
 - Python `ABC` / `Protocol` detection is structural and can miss dynamic bases.

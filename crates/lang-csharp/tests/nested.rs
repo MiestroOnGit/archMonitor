@@ -105,3 +105,67 @@ public class Broken
         "partial parses must not invent unnamed types"
     );
 }
+
+#[test]
+fn types_after_a_syntax_error_keep_the_file_scoped_namespace() {
+    let facts = extract(vec![source(
+        "src/Com/Broken/Broken.cs",
+        r#"
+namespace Com.Broken;
+
+public class Unclosed {
+
+public class Next {}
+"#,
+    )]);
+
+    assert!(!facts.diagnostics.is_empty());
+    assert_eq!(type_named(&facts, "Next").qualified_name, "Com.Broken.Next");
+}
+
+#[test]
+fn only_the_first_branch_of_a_directive_gives_types() {
+    let facts = extract(vec![source(
+        "src/Com/App/Clock.cs",
+        r#"
+namespace Com.App;
+
+#if NET
+public class Modern {}
+#elif MONO
+public class Mono {}
+#else
+public class Legacy {}
+#endif
+
+public class Always {}
+"#,
+    )]);
+
+    assert!(facts.diagnostics.is_empty(), "{:?}", facts.diagnostics);
+    let names: Vec<_> = facts.types.iter().map(|ty| &ty.qualified_name).collect();
+    assert_eq!(names, ["Com.App.Modern", "Com.App.Always"]);
+}
+
+#[test]
+fn directives_and_comments_are_not_part_of_a_namespace_name() {
+    let facts = extract(vec![source(
+        "src/Com/App/Clock.cs",
+        r#"
+namespace Com
+#if GENERATED
+    .Generated
+#endif
+    ./* the app */App
+{
+    public class Clock {}
+}
+"#,
+    )]);
+
+    assert!(facts.diagnostics.is_empty(), "{:?}", facts.diagnostics);
+    assert_eq!(
+        type_named(&facts, "Clock").qualified_name,
+        "Com.Generated.App.Clock"
+    );
+}

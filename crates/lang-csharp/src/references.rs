@@ -31,27 +31,29 @@ impl ReferenceScan<'_> {
         seen: &mut Seen,
         facts: &mut LanguageFacts,
     ) {
-        // A file-scoped namespace covers the siblings that follow it.
+        // A file-scoped namespace also covers the siblings that follow it, which
+        // are there after a syntax error.
         let mut namespace = namespace.to_string();
         for child in named_children(node) {
             match child.kind() {
                 "using_directive" => {}
                 "file_scoped_namespace_declaration" => {
                     namespace = namespace_name(child, self.source);
-                    self.visit_body(child, &namespace, seen, facts);
+                    self.visit_members(child, &namespace, seen, facts);
                 }
                 "namespace_declaration" => {
                     let name = namespace_name(child, self.source);
                     let nested = crate::syntax::qualify(&namespace, &name);
-                    self.visit_body(child, &nested, seen, facts);
+                    self.visit_members(child, &nested, seen, facts);
                 }
                 _ => self.visit(child, &namespace, seen, facts),
             }
         }
     }
 
-    /// Visit a namespace without reading its own name as a reference.
-    fn visit_body(
+    /// Visit a namespace without reading its own name as a reference. A
+    /// file-scoped one holds its members itself, without a body.
+    fn visit_members(
         &self,
         node: Node<'_>,
         namespace: &str,
@@ -60,6 +62,13 @@ impl ReferenceScan<'_> {
     ) {
         if let Some(body) = node.child_by_field_name("body") {
             self.visit_children(body, namespace, seen, facts);
+            return;
+        }
+        let name = node.child_by_field_name("name");
+        for child in named_children(node) {
+            if child.kind() != "using_directive" && Some(child) != name {
+                self.visit(child, namespace, seen, facts);
+            }
         }
     }
 

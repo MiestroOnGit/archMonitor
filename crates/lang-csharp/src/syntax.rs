@@ -62,9 +62,13 @@ pub fn declaration_name<'a>(node: Node<'a>, source: &'a str) -> Option<&'a str> 
     }
 }
 
+/// The name of a namespace, without the comments and directives that may split it.
 pub fn namespace_name(node: Node<'_>, source: &str) -> String {
     node.child_by_field_name("name")
-        .map(|name| normalize_type_name(node_text(name, source)))
+        .map(|name| {
+            dotted_name(name, source)
+                .unwrap_or_else(|| normalize_type_name(node_text(name, source)))
+        })
         .unwrap_or_default()
 }
 

@@ -79,10 +79,13 @@ fn collect_namespace_names(node: Node<'_>, source: &str, parent: &str, out: &mut
     }
 }
 
+/// A file-scoped namespace holds the members that follow it. After a syntax error
+/// the parser may leave some of them behind it instead, so it stays in effect.
 fn visit_compilation_unit(node: Node<'_>, ctx: &mut CollectCtx<'_>, facts: &mut LanguageFacts) {
     for child in named_children(node) {
         if child.kind() == "file_scoped_namespace_declaration" {
             apply_file_scoped_namespace(child, ctx);
+            visit_children(child, ctx, facts);
             continue;
         }
         visit_node(child, ctx, facts);

@@ -84,6 +84,9 @@ fn members_and_variables_win_over_namespaces() {
         "string F() { foreach (var Customer in all) { Use(Customer.Address); } }",
         "string F() => all.Select(Customer => Customer.Address);",
         "string F(object o) => o is Buyer Customer ? Customer.Address : null;",
+        "string F() { var (Customer, count) = Find(); return Customer.Address; }",
+        "string F() { foreach (var (id, (Customer, n)) in all) { Use(Customer.Address); } }",
+        "extension(Buyer Customer) { string F() => Customer.Address; }",
     ] {
         let code = format!("namespace Shop.Orders;\nclass Order {{ {body} }}\n");
         let found = targets_beside_a_customer_namespace(&[&code]);
@@ -125,4 +128,31 @@ fn attributes_may_leave_out_their_suffix() {
     );
     let target = "Shop.Stock.RequiredAttribute".to_string();
     assert_eq!(found, [(3, target.clone()), (4, target)]);
+}
+
+#[test]
+fn the_name_of_a_namespace_is_not_a_dependency() {
+    for code in [
+        "namespace Shop.Stock.Item.Tests;\nclass A {}\n",
+        "namespace Shop.Stock.Item.Tests\n{\n  class A {}\n}\n",
+    ] {
+        assert_eq!(edges(code), [], "{code}");
+    }
+}
+
+#[test]
+fn code_after_a_syntax_error_keeps_the_file_scoped_namespace() {
+    let facts = extract(vec![
+        source("src/Item.cs", "namespace Shop.Stock;\nclass Item {}\n"),
+        source(
+            "src/Code.cs",
+            "namespace Shop.Orders;\nclass Unclosed {\nclass Order { Stock.Item item; }\n",
+        ),
+    ]);
+    let found: Vec<_> = facts
+        .edges
+        .iter()
+        .map(|edge| (edge.from_package.as_str(), edge.raw_target.as_str()))
+        .collect();
+    assert_eq!(found, [("csharp:Shop.Orders", "Shop.Stock.Item")]);
 }

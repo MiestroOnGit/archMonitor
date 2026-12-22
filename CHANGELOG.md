@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### Behavior changes
+
+- In C#, only the first branch of an `#if` is read. Types and dependencies in `#elif` and `#else` are no longer checked.
+- More C# files are read without syntax errors, so an existing project can get new findings. Use a baseline to accept them.
+
+### Added
+
+- Newer C# syntax, such as `extension` blocks.
+
+### Fixed
+
+- A C# `using` directive inside an `#if` counts as a dependency.
+
 ## 0.4.0
 
 ### Behavior changes
