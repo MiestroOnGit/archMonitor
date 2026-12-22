@@ -82,3 +82,30 @@ fn type_aliases_lead_to_their_target() {
     ]);
     assert_eq!(found, [("shop.app.A".into(), "shop.api.Cache".into())]);
 }
+
+#[test]
+fn functions_named_like_modifiers_do_not_hide_their_class() {
+    let facts = extract(&[(
+        "app/Door.kt",
+        r#"package shop.app
+
+class Door(a: A, b: B) {
+    fun enter() {
+        open()
+        val wait = suspend { 1 }
+    }
+
+    fun leave(x: Any) = when (x) {
+        is Key if x.fits -> close()
+        else -> private()
+    }
+}
+interface Clock { fun now(): Long }
+"#,
+    )]);
+    assert!(facts.diagnostics.is_empty(), "{:?}", facts.diagnostics);
+    let functions = facts.functions.iter();
+    let names: Vec<_> = functions.map(|it| (it.name.as_str(), it.line)).collect();
+    assert_eq!(names, [("enter", 4), ("leave", 9)]);
+    assert_eq!(facts.injections[0].collaborator_count, 2);
+}

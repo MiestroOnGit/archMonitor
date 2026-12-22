@@ -28,4 +28,4 @@
 <p>Package names such as <code>internal</code> and <code>impl</code> are internal. The <code>internal</code> modifier is not read.</p>
 
 <h2>Limits</h2>
-<p>A Kotlin class that implements a Java interface of the same project is not linked to it, and neither is the reverse. Set <code>min_interface_implementations</code> aside for such interfaces. The grammar does not know some rare syntax. Such a file still yields facts, and the report names the line. See <a href="../limits.html">source-level limits</a>.</p>
+<p>A Kotlin class that implements a Java interface of the same project is not linked to it, and neither is the reverse. Set <code>min_interface_implementations</code> aside for such interfaces. The grammar does not know some rare syntax. The report then has a <code>parse_diagnostic</code> for the file, and the class around that code may be missing from the check, so treat it as unchecked. Use <code>--fail-on warn</code> to make that fail. See <a href="../limits.html">source-level limits</a>.</p>
