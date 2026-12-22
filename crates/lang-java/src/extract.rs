@@ -2,8 +2,8 @@ use crate::imports::collect_imports;
 use crate::injections::{collect_injections, collect_injections_from_body};
 use crate::packages::ensure_package_chain;
 use crate::syntax::{
-    declaration_name, has_modifier, is_function_boundary, is_type_declaration, line_of,
-    named_children, package_name, qualify,
+    declaration_name, has_modifier, is_function_boundary, is_functional_interface,
+    is_type_declaration, line_of, named_children, package_name, qualify,
 };
 use archmonitor_plugin_api::{
     slash_path, ExtractContext, LanguageFacts, LanguageId, PackageId, SourceFile, TypeFact, TypeId,
@@ -247,8 +247,12 @@ fn anonymous_type_fact(node: Node<'_>, ctx: &CollectCtx<'_>) -> TypeFact {
 
 fn classify_type(node: Node<'_>, source: &str) -> (TypeKind, bool, bool) {
     match node.kind() {
-        "interface_declaration" | "annotation_type_declaration" => {
-            (TypeKind::Interface, true, false)
+        // The compiler and the runtime supply annotations, so no class of the
+        // project implements an `@interface`.
+        "annotation_type_declaration" => (TypeKind::Interface, false, false),
+        "interface_declaration" => {
+            let is_contract = !is_functional_interface(node, source);
+            (TypeKind::Interface, is_contract, false)
         }
         "enum_declaration" => (TypeKind::Enum, false, true),
         "record_declaration" => (TypeKind::Class, false, true),
