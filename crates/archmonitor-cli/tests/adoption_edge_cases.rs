@@ -78,3 +78,37 @@ fn package_findings_survive_renamed_files() {
         .success()
         .stdout(contains("no longer occur").not());
 }
+
+#[test]
+fn strings_do_not_suppress_findings() {
+    let marker = "archmonitor:ignore-file max_lines_per_file -- generated";
+    let files = [
+        ("a.py", format!("HELP = \"# {marker}\"\nx = 1\n")),
+        ("b.py", format!("HELP = \"\"\"\n# {marker}\n\"\"\"\n")),
+        (
+            "c.ts",
+            format!("const help = \"// {marker}\";\nlet x = 1;\n"),
+        ),
+        ("d.ts", format!("const help = `\n// {marker}\n`;\n")),
+        (
+            "e.rs",
+            format!("const HELP: &str = \"// {marker}\";\nfn f() {{}}\n"),
+        ),
+        (
+            "F.java",
+            format!("class F {{\n  String h = \"// {marker}\"; }}\n"),
+        ),
+    ];
+    let project = Project::new(&[(
+        "archmonitor.yaml",
+        "severity: error\nrules: {max_lines_per_file: 1}\n",
+    )]);
+    for (path, contents) in &files {
+        project.write(path, contents);
+    }
+    project
+        .run(&["check"])
+        .code(1)
+        .stdout(contains("6 error(s)"))
+        .stdout(contains("suppressed").not());
+}

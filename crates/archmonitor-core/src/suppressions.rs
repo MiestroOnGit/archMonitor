@@ -7,7 +7,7 @@
 
 use crate::config::BUILTIN_RULE_IDS;
 use crate::report::{CheckReport, Finding};
-use archmonitor_plugin_api::{ParseDiagnostic, SourceFile};
+use archmonitor_plugin_api::{LanguageFrontend, ParseDiagnostic, SourceComment, SourceFile};
 use std::collections::HashMap;
 use std::path::Path;
 
@@ -22,10 +22,18 @@ struct Suppression {
 
 /// Drop the findings that a comment accepts, and report comments that are not
 /// valid. An invalid comment suppresses nothing.
-pub(crate) fn apply(report: &mut CheckReport, files: &[SourceFile]) {
+pub(crate) fn apply(
+    report: &mut CheckReport,
+    files: &[SourceFile],
+    frontends: &[Box<dyn LanguageFrontend>],
+) {
     let mut by_file: HashMap<&Path, Vec<Suppression>> = HashMap::new();
     for file in files.iter().filter(|file| file.contents.contains(MARKER)) {
-        let found = read_file(file, &mut report.diagnostics);
+        let frontend = frontends.iter().find(|item| item.id() == file.language);
+        let comments = frontend
+            .and_then(|frontend| frontend.comments(file))
+            .unwrap_or_else(|| comments_in_text(&file.contents));
+        let found = read_file(file, &comments, &mut report.diagnostics);
         by_file.insert(&file.relative_path, found);
     }
     let before = report.findings.len();
@@ -43,21 +51,22 @@ impl Suppression {
     }
 }
 
-fn read_file(file: &SourceFile, diagnostics: &mut Vec<ParseDiagnostic>) -> Vec<Suppression> {
-    let lines: Vec<&str> = file.contents.lines().collect();
+fn read_file(
+    file: &SourceFile,
+    comments: &[SourceComment],
+    diagnostics: &mut Vec<ParseDiagnostic>,
+) -> Vec<Suppression> {
+    let markers: Vec<Marker<'_>> = comments.iter().flat_map(markers).collect();
     let mut found = Vec::new();
-    for (index, line) in lines.iter().enumerate() {
-        let Some(comment) = marker_comment(line) else {
-            continue;
-        };
-        match parse_comment(comment.text) {
+    for marker in &markers {
+        match parse_comment(marker.text) {
             Ok((rules, whole_file)) => found.push(Suppression {
                 rules,
-                line: (!whole_file).then(|| covered_line(&lines, index, comment.alone)),
+                line: (!whole_file).then(|| covered_line(&markers, marker)),
             }),
             Err(message) => diagnostics.push(ParseDiagnostic {
                 file: file.relative_path.clone(),
-                line: Some(index as u32 + 1),
+                line: Some(marker.line),
                 message,
             }),
         }
@@ -65,25 +74,50 @@ fn read_file(file: &SourceFile, diagnostics: &mut Vec<ParseDiagnostic>) -> Vec<S
     found
 }
 
-struct MarkerComment<'a> {
+struct Marker<'a> {
     /// What follows the marker.
     text: &'a str,
-    /// The comment has the line to itself.
-    alone: bool,
+    line: u32,
+    beside_code: bool,
 }
 
-/// The marker counts only right after the start of a comment, so prose and
-/// strings that mention it do nothing.
-fn marker_comment(line: &str) -> Option<MarkerComment<'_>> {
-    let (before, text) = line.split_once(MARKER)?;
-    let before = before.trim();
-    let code = COMMENT_STARTS
-        .iter()
-        .find_map(|start| before.strip_suffix(start))?;
-    Some(MarkerComment {
-        text,
-        alone: code.trim().is_empty(),
-    })
+/// The markers of one comment. A marker counts only right after the start of a
+/// comment line, so prose that mentions it does nothing.
+fn markers(comment: &SourceComment) -> Vec<Marker<'_>> {
+    let lines = (comment.line..).zip(comment.text.lines());
+    lines
+        .filter_map(|(line, text)| {
+            let (before, text) = text.split_once(MARKER)?;
+            COMMENT_STARTS.contains(&before.trim()).then_some(Marker {
+                text,
+                line,
+                beside_code: comment.beside_code,
+            })
+        })
+        .collect()
+}
+
+/// Comments of a language whose frontend does not report them. A string can be
+/// mistaken for one.
+fn comments_in_text(source: &str) -> Vec<SourceComment> {
+    let mut found = Vec::new();
+    for (line, text) in (1..).zip(source.lines()) {
+        let Some((before, after)) = text.split_once(MARKER) else {
+            continue;
+        };
+        let before = before.trim();
+        let start = COMMENT_STARTS
+            .iter()
+            .find(|start| before.ends_with(**start));
+        if let Some(start) = start {
+            found.push(SourceComment {
+                text: format!("{start} {MARKER}{after}"),
+                line,
+                beside_code: before.len() > start.len(),
+            });
+        }
+    }
+    found
 }
 
 fn parse_comment(text: &str) -> Result<(Vec<String>, bool), String> {
@@ -117,14 +151,13 @@ fn parse_comment(text: &str) -> Result<(Vec<String>, bool), String> {
 
 /// A comment beside code covers its own line. A comment on its own line covers
 /// the next line, past any other suppression comments.
-fn covered_line(lines: &[&str], index: usize, alone: bool) -> u32 {
-    if !alone {
-        return index as u32 + 1;
-    }
-    let next = lines
+fn covered_line(markers: &[Marker<'_>], marker: &Marker<'_>) -> u32 {
+    let mut line = marker.line;
+    while markers
         .iter()
-        .enumerate()
-        .skip(index + 1)
-        .find(|(_, line)| !marker_comment(line).is_some_and(|comment| comment.alone));
-    next.map_or(index + 1, |(next, _)| next + 1) as u32
+        .any(|other| other.line == line && !other.beside_code)
+    {
+        line += 1;
+    }
+    line
 }
