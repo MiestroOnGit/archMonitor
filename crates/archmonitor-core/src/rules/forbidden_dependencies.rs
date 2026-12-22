@@ -3,7 +3,7 @@ use super::Rule;
 use crate::graph::{ArchGraph, GraphPackage};
 use crate::policy::{PolicyIndex, ResolvedRule};
 use crate::report::Finding;
-use archmonitor_plugin_api::UnresolvedDependency;
+use archmonitor_plugin_api::{LanguageId, UnresolvedDependency};
 use globset::Glob;
 
 pub struct ForbiddenDependencies;
@@ -93,7 +93,8 @@ fn forbidden_library_finding(
         .unwrap_or(&item.target);
     let library = rule.params.forbidden.iter().find_map(|pair| {
         let library = pair.external.as_ref()?;
-        let matches = subject_matches_glob(&pair.from, from) && names_library(library, target);
+        let matches = subject_matches_glob(&pair.from, from)
+            && names_library(library, target, &from.language);
         matches.then_some(library)
     })?;
     Some(finding(
@@ -112,34 +113,62 @@ fn forbidden_library_finding(
 
 /// Whether `pattern` names `target` or something that contains it, so
 /// `org.springframework` covers `org.springframework.web.Controller`.
-fn names_library(pattern: &str, target: &str) -> bool {
-    let Ok(glob) = Glob::new(pattern) else {
+fn names_library(pattern: &str, target: &str, language: &LanguageId) -> bool {
+    let pattern = library_name(pattern, language);
+    let target = library_name(target, language);
+    let Ok(glob) = Glob::new(&pattern) else {
         return false;
     };
     let glob = glob.compile_matcher();
     let mut prefixes = target
         .match_indices(['.', '/', ':'])
         .map(|(end, _)| &target[..end]);
-    glob.is_match(target) || prefixes.any(|prefix| glob.is_match(prefix))
+    glob.is_match(&target) || prefixes.any(|prefix| glob.is_match(prefix))
+}
+
+/// One spelling for names that a language lets people write in two ways.
+fn library_name(name: &str, language: &LanguageId) -> String {
+    match language.as_str() {
+        // `async-trait` in Cargo.toml is `async_trait` in code.
+        "rust" => name.replace('-', "_"),
+        "typescript" | "javascript" => name.strip_prefix("node:").unwrap_or(name).to_string(),
+        _ => name.to_string(),
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::names_library;
+    use archmonitor_plugin_api::LanguageId;
 
     #[test]
     fn library_patterns_stop_at_name_boundaries() {
-        for (pattern, target) in [
-            ("org.springframework", "org.springframework.web.Controller"),
-            ("org.*.web", "org.springframework.web.Controller"),
-            ("@angular/*", "@angular/core/testing"),
-            ("tokio", "tokio::sync::Mutex"),
-            ("boost", "boost/asio.hpp"),
-            ("react", "react"),
+        let (java, typescript) = (LanguageId::java(), LanguageId::typescript());
+        for (pattern, target, language) in [
+            ("org.springframework", "org.springframework.web.X", &java),
+            ("org.*.web", "org.springframework.web.X", &java),
+            ("@angular/*", "@angular/core/testing", &typescript),
+            ("tokio", "tokio::sync::Mutex", &LanguageId::rust()),
+            ("boost", "boost/asio.hpp", &LanguageId::cpp()),
+            ("react", "react", &typescript),
         ] {
-            assert!(names_library(pattern, target), "{pattern} {target}");
+            assert!(names_library(pattern, target, language), "{pattern}");
         }
-        assert!(!names_library("react", "react-dom"));
-        assert!(!names_library("org.spring", "org.springframework.web.X"));
+        assert!(!names_library("react", "react-dom", &typescript));
+        assert!(!names_library("org.spring", "org.springframework.X", &java));
+    }
+
+    #[test]
+    fn both_spellings_of_a_library_match() {
+        let (rust, javascript) = (LanguageId::rust(), LanguageId::javascript());
+        for pattern in ["async-trait", "async_trait"] {
+            assert!(names_library(pattern, "async_trait::async_trait", &rust));
+        }
+        for pattern in ["fs", "node:fs"] {
+            for target in ["fs", "node:fs", "node:fs/promises"] {
+                assert!(names_library(pattern, target, &javascript), "{pattern}");
+            }
+        }
+        assert!(!names_library("fs", "fs-extra", &javascript));
     }
 }
