@@ -1,7 +1,18 @@
+# Checks pull requests and every merge. Nothing here publishes: release.yml does
+# that. macOS runs in macos.yml. An account gets five macOS jobs at once, so
+# running them here made pull requests wait on each other.
 name: CI
 
 on:
   pull_request:
+  push:
+    branches: [main, master]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "docs-site/**"
+      - "LICENSE"
+      - ".github/dependabot.yml"
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -52,6 +63,17 @@ jobs:
       - name: Build release binaries
         run: cargo build --workspace --locked --release
 
+      # A static binary runs on every distribution, whatever its glibc version.
+      - name: Build static Linux binaries
+        if: github.event_name == 'push'
+        env:
+          MUSL_TARGET: x86_64-unknown-linux-musl
+        run: |
+          sudo apt-get install -y musl-tools
+          rustup target add "${MUSL_TARGET}"
+          cargo build -p archmonitor-cli --locked --release --target "${MUSL_TARGET}"
+          cp "target/${MUSL_TARGET}/release/archmonitor" "target/${MUSL_TARGET}/release/cargo-archmonitor" target/release/
+
       - name: Self-check
         run: |
           export PATH="$PWD/target/release:$PATH"
@@ -77,6 +99,10 @@ jobs:
           cmake -S integrations/cmake/fixture -B "$RUNNER_TEMP/archmonitor-cmake"
           cmake --build "$RUNNER_TEMP/archmonitor-cmake" --target archmonitor_check
 
+      - name: Package release artifacts
+        if: github.event_name == 'push'
+        run: bash .github/scripts/package-release.sh dist linux-x86_64
+
   platform:
     name: Test ${{ matrix.target }}
     runs-on: ${{ matrix.runner }}
@@ -90,10 +116,6 @@ jobs:
           - runner: ubuntu-24.04-arm
             target: linux-aarch64
             musl: aarch64-unknown-linux-musl
-          - runner: macos-latest
-            target: macos-aarch64
-          - runner: macos-15-intel
-            target: macos-x86_64
           - runner: windows-latest
             target: windows-x86_64
           - runner: windows-11-arm
@@ -159,7 +181,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [ubuntu-latest, macos-latest, windows-latest]
+        runner: [ubuntu-latest, windows-latest]
     steps:
       - name: Check out
         uses: actions/checkout@v7
