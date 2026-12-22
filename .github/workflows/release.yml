@@ -291,10 +291,11 @@ jobs:
           rustup update stable
           cargo +stable publish --workspace --locked --dry-run
 
-  # npm trusts this workflow, so there is no token. The first version has to be
-  # published by hand, and this is skipped until then. See docs/ci.md.
+  # npm trusts this workflow to stage a version, so there is no token. A maintainer
+  # approves it on npm. The first version has to be published by hand, and this is
+  # skipped until then. See docs/ci.md.
   npm:
-    name: Publish to npm
+    name: Stage for npm
     needs: [check, full-release]
     runs-on: ubuntu-latest
     permissions:
@@ -306,7 +307,7 @@ jobs:
       - name: Check out
         uses: actions/checkout@v7
 
-      # Trusted publishing needs Node 22.14 and npm 11.5.1.
+      # Trusted publishing needs Node 22.14, and staging needs npm 11.15.
       - name: Set up Node
         uses: actions/setup-node@v7
         with:
@@ -314,7 +315,7 @@ jobs:
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
 
-      - name: Publish the npm package
+      - name: Stage the npm package
         working-directory: integrations/npm
         run: bash ../../.github/scripts/publish-npm.sh "${TAG#v}"
 

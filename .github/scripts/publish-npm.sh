@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Publish the npm package in the current directory. Does nothing when npm has this
-# version, or when the package does not exist yet.
+# Stage the npm package in the current directory. npm publishes it once a maintainer
+# approves it with a second factor. Does nothing when npm has this version, or when
+# the package does not exist yet.
 set -euo pipefail
 
 version="$1"
@@ -34,4 +35,5 @@ channel=latest
 if [[ "${version}" == *-* ]]; then
   channel=next
 fi
-npm publish --access public --tag "${channel}"
+npm stage publish --access public --tag "${channel}"
+echo "::notice::archmonitor ${version} is staged but not published yet. Approve it on npmjs.com, or with npm stage approve. See docs/ci.md."
