@@ -204,7 +204,7 @@ A comment accepts a finding and says why:
 
 `archmonitor:ignore` covers its own line, or the item below it when the comment stands alone. Decorators, attributes, and other comments may stand in between. `archmonitor:ignore-file` covers the whole file. Separate several rules with commas. The reason after `--` is required: a comment without one, or with an unknown rule, suppresses nothing and is reported. A comment that matches no finding is named in a note.
 
-Findings about a whole package have no line. Use `archmonitor:ignore-file` in the file that the finding names, or an override.
+Findings about a whole package have no line. Use `archmonitor:ignore-file` in any file of the package, or an override.
 
 ## TOML
 

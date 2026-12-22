@@ -51,17 +51,18 @@ impl CheckFacade {
 
     pub fn check(&self, options: &CheckOptions) -> Result<CheckReport, FacadeError> {
         let pipeline = self.run_pipeline(options)?;
+        let mut graph = pipeline.graph;
         let policies = PolicyIndex::new(pipeline.config);
-        self.classify_packages(&pipeline.graph, &policies);
+        self.classify_packages(&graph, &policies);
 
         let engine = RuleEngine::new(builtin_rules());
-        let findings = engine.evaluate(&pipeline.graph, &policies);
+        let findings = engine.evaluate(&graph, &policies);
 
         let mut report = CheckReport {
-            files_checked: pipeline.graph.files.len(),
+            files_checked: graph.files.len(),
             findings,
-            diagnostics: pipeline.graph.diagnostics,
-            unresolved: pipeline.graph.unresolved,
+            diagnostics: std::mem::take(&mut graph.diagnostics),
+            unresolved: std::mem::take(&mut graph.unresolved),
             notes: pipeline.notes,
             ..CheckReport::default()
         };
@@ -70,6 +71,7 @@ impl CheckFacade {
             &pipeline.files,
             &self.frontends,
             policies.config(),
+            &graph,
         );
         Ok(report)
     }

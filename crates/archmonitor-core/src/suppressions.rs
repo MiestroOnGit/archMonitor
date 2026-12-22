@@ -8,6 +8,7 @@
 mod item;
 
 use crate::config::{LoadedConfig, BUILTIN_RULE_IDS};
+use crate::graph::ArchGraph;
 use crate::report::{CheckReport, Finding};
 use archmonitor_plugin_api::{
     slash_path, LanguageFrontend, ParseDiagnostic, SourceComment, SourceFile,
@@ -16,7 +17,7 @@ use item::lines_of_next_item;
 use std::cell::Cell;
 use std::collections::{BTreeSet, HashMap};
 use std::ops::RangeInclusive;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 const MARKER: &str = "archmonitor:ignore";
 const COMMENT_STARTS: &[&str] = &["//", "/*", "*", "#", "<!--"];
@@ -39,6 +40,7 @@ pub(crate) fn apply(
     files: &[SourceFile],
     frontends: &[Box<dyn LanguageFrontend>],
     config: &LoadedConfig,
+    graph: &ArchGraph,
 ) {
     let mut by_file: HashMap<&Path, Vec<Suppression>> = HashMap::new();
     for file in files.iter().filter(|file| file.contents.contains(MARKER)) {
@@ -51,11 +53,27 @@ pub(crate) fn apply(
     }
     let before = report.findings.len();
     report.findings.retain(|finding| {
-        let suppressions = finding.file.as_deref().and_then(|file| by_file.get(file));
-        !suppressions.is_some_and(|items| items.iter().any(|item| item.accepts(finding)))
+        let files: Vec<&Path> = if finding.is_about_package() {
+            files_of_package(graph, finding)
+        } else {
+            finding.file.as_deref().into_iter().collect()
+        };
+        let mut suppressions = files.into_iter().filter_map(|file| by_file.get(file));
+        !suppressions.any(|items| items.iter().any(|item| item.accepts(finding)))
     });
     report.suppressed = before - report.findings.len();
     report.notes.extend(unused_notes(&by_file, config));
+}
+
+/// A finding about a package names one of its files. A comment in any of them
+/// counts, because adding or renaming a file changes which one is named.
+fn files_of_package<'a>(graph: &'a ArchGraph, finding: &Finding) -> Vec<&'a Path> {
+    let packages = graph.packages.values();
+    packages
+        .filter(|package| Some(&package.name) == finding.package.as_ref())
+        .flat_map(|package| graph.shared_packages(&package.id))
+        .flat_map(|package| package.files.iter().map(PathBuf::as_path))
+        .collect()
 }
 
 /// Name the comments that suppress nothing. The finding is gone, or the comment

@@ -157,3 +157,23 @@ fn comments_that_match_nothing_are_noted() {
         .stdout(contains("a.py:1 matches no finding"))
         .stdout(contains("a.py:6").not());
 }
+
+#[test]
+fn any_file_of_a_package_can_accept_a_finding_about_it() {
+    let project = Project::new(&[
+        (
+            "archmonitor.yaml",
+            "severity: error\nrules: {max_package_width: 2}\n",
+        ),
+        ("p/a.py", ""),
+        ("p/b.py", ""),
+        (
+            "p/n.py",
+            "# archmonitor:ignore-file max_package_width -- one adapter per file\n",
+        ),
+    ]);
+    project
+        .run(&["check"])
+        .success()
+        .stdout(contains("1 suppressed"));
+}
