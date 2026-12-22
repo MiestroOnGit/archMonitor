@@ -16,7 +16,7 @@
       <plugin>
         <groupId>dev.archmonitor</groupId>
         <artifactId>archmonitor-maven-plugin</artifactId>
-        <version>0.3.0</version>
+        <version>0.4.0</version>
         <executions>
           <execution>
             <id>archmonitor-check</id>
