@@ -4,6 +4,7 @@
 //! injected by the CLI.
 
 mod config;
+mod coverage;
 mod discovery;
 mod encapsulation;
 mod facade;

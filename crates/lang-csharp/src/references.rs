@@ -2,6 +2,7 @@
 
 use crate::index::{package_of_type, TypeIndex};
 use crate::syntax::{dotted_name, line_of, named_children, namespace_name};
+use crate::values::ValueNames;
 use archmonitor_plugin_api::{EdgeFact, LanguageFacts, LanguageId, PackageId};
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -11,6 +12,7 @@ pub(crate) struct ReferenceScan<'a> {
     pub(crate) source: &'a str,
     pub(crate) file: &'a Path,
     pub(crate) index: &'a TypeIndex,
+    pub(crate) values: &'a ValueNames<'a>,
 }
 
 type Seen = BTreeSet<(u32, String)>;
@@ -62,26 +64,48 @@ impl ReferenceScan<'_> {
     }
 
     fn visit(&self, node: Node<'_>, namespace: &str, seen: &mut Seen, facts: &mut LanguageFacts) {
-        let edge = may_be_qualified_name(node.kind())
-            .then(|| self.edge(node, namespace))
-            .flatten();
-        if let Some(edge) = edge {
+        if !may_be_qualified_name(node.kind()) {
+            self.visit_children(node, namespace, seen, facts);
+            return;
+        }
+        if let Some(edge) = self.edge(node, namespace) {
             if seen.insert((edge.line, edge.raw_target.clone())) {
                 facts.edges.push(edge);
             }
-            return;
         }
-        self.visit_children(node, namespace, seen, facts);
+        self.visit_name_parts(node, namespace, seen, facts);
+    }
+
+    /// Visit what a dotted name holds besides its own parts: type arguments, and
+    /// the call or other expression that it starts with.
+    fn visit_name_parts(
+        &self,
+        node: Node<'_>,
+        namespace: &str,
+        seen: &mut Seen,
+        facts: &mut LanguageFacts,
+    ) {
+        for child in named_children(node) {
+            if may_be_qualified_name(child.kind()) && dotted_name(node, self.source).is_some() {
+                self.visit_name_parts(child, namespace, seen, facts);
+            } else {
+                self.visit(child, namespace, seen, facts);
+            }
+        }
     }
 
     fn edge(&self, node: Node<'_>, namespace: &str) -> Option<EdgeFact> {
-        let name = dotted_name(node, self.source);
-        let ty = match name.strip_prefix("global::") {
-            Some(global) => self.index.longest_qualified_prefix(global)?,
-            None => self.lookup(&name, namespace)?,
-        };
+        let name = dotted_name(node, self.source)?;
+        // `[A.Required]` is short for `A.RequiredAttribute`.
+        let is_attribute = node
+            .parent()
+            .is_some_and(|parent| parent.kind() == "attribute");
+        let attribute = is_attribute.then(|| format!("{name}Attribute"));
+        let ty = attribute
+            .and_then(|name| self.find(&name, namespace))
+            .or_else(|| self.find(&name, namespace))?;
         let to_package = package_of_type(ty);
-        if to_package == namespace {
+        if to_package == namespace || self.starts_with_a_value(node, &name) {
             return None;
         }
         let language = LanguageId::csharp();
@@ -93,6 +117,18 @@ impl ReferenceScan<'_> {
             line: line_of(node),
             raw_target: ty.qualified_name.clone(),
         })
+    }
+
+    fn starts_with_a_value(&self, node: Node<'_>, name: &str) -> bool {
+        let first = name.split('.').next().unwrap_or(name);
+        node.kind() == "member_access_expression" && self.values.is_value(node, first, self.source)
+    }
+
+    fn find(&self, name: &str, namespace: &str) -> Option<&archmonitor_plugin_api::TypeFact> {
+        match name.strip_prefix("global::") {
+            Some(global) => self.index.longest_qualified_prefix(global),
+            None => self.lookup(name, namespace),
+        }
     }
 
     /// C# searches each enclosing namespace, innermost first, then the global one.

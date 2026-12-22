@@ -26,6 +26,9 @@
 	</tbody>
 </table>
 
+<h2>Paths and globs</h2>
+<p>Paths and globs are relative to the project root. A leading <code>./</code> or <code>/</code> and a trailing <code>/</code> make no difference: <code>src/api</code>, <code>./src/api</code>, and <code>src/api/</code> mean the same.</p>
+
 <h2>Validation</h2>
 <p>The config is checked before anything runs. These are config errors with exit code <code>2</code>:</p>
 <ul>
@@ -34,7 +37,12 @@
 	<li>a glob that does not compile</li>
 	<li>a root that does not exist</li>
 </ul>
-<p>A run that finds no source files, or an override for a language that no frontend provides, still completes and prints a note.</p>
+<p>These settings load, but they leave something unchecked. The run completes and prints a note:</p>
+<ul>
+	<li>the roots hold no source files, or the config enables no rule</li>
+	<li>an override names a language that no frontend provides, or a path that matches no file</li>
+	<li>a layer, or a <code>forbidden_dependencies</code> glob, matches no package, or <code>test_paths</code> matches no file</li>
+</ul>
 
 <h2>Rule values</h2>
 <p>A rule entry may be a boolean, a number, or a table.</p>

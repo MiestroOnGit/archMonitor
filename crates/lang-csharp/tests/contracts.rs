@@ -104,3 +104,16 @@ fn extracts_records_structs_and_enums() {
     let status = type_named(&facts, "Status");
     assert_eq!(status.kind, TypeKind::Enum);
 }
+
+/// Both files declare the same types outside any package, as exercises do.
+#[test]
+fn unresolved_nested_names_do_not_recurse_forever() {
+    let main = "public class Main {\n  public class Graph { public interface IVisitor {} }\n  class Printer : Main.Graph.IVisitor {}\n}\n";
+    let facts = extract(vec![
+        source("src/ex1/Main.cs", main),
+        source("src/ex2/Main.cs", main),
+        source("src/Outer.cs", "public class Outer : Lib.Base {}\n"),
+        source("src/Job.cs", "public class Job : Outer.Mid.ITask {}\n"),
+    ]);
+    assert!(facts.types.iter().any(|ty| ty.name == "Job"));
+}

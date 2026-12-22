@@ -1,6 +1,6 @@
 mod path;
 
-use super::support::{edge_is_resolved, package_finding, package_rule};
+use super::support::{edge_is_resolved, package_finding, shared_package_rule};
 use super::Rule;
 use crate::graph::{ArchGraph, GraphPackage, ResolvedEdge};
 use crate::policy::{PolicyIndex, ResolvedRule};
@@ -45,7 +45,7 @@ fn cycle_subject<'a>(
     members.sort_by(|a, b| a.name.cmp(&b.name).then_with(|| a.id.cmp(&b.id)));
     members
         .into_iter()
-        .find_map(|package| Some((package, package_rule(policies, package, rule_id)?)))
+        .find_map(|package| shared_package_rule(graph, policies, &package.id, rule_id))
 }
 
 fn cycle_finding(
@@ -55,8 +55,9 @@ fn cycle_finding(
     subject: &GraphPackage,
     rule: &ResolvedRule,
 ) -> Finding {
-    let mut stops = shortest_cycle(adjacency, group, &subject.id);
-    stops.push(subject.id.clone());
+    let start = graph.shared_id(&subject.id);
+    let mut stops = shortest_cycle(adjacency, group, &start);
+    stops.push(start);
     let names: Vec<&str> = stops.iter().map(|id| package_name(graph, id)).collect();
     let mut message = format!("package cycle: {}", names.join(" -> "));
     let on_path = stops.len() - 1;
@@ -103,21 +104,19 @@ fn package_adjacency(graph: &ArchGraph) -> Adjacency<'_> {
     let mut adjacency: Adjacency<'_> = graph
         .packages
         .keys()
-        .map(|id| (id.clone(), BTreeMap::new()))
+        .map(|id| (graph.shared_id(id), BTreeMap::new()))
         .collect();
     for edge in &graph.edges {
-        if edge.from_package == edge.to_package
+        let from = graph.shared_id(&edge.from_package);
+        let to = graph.shared_id(&edge.to_package);
+        if from == to
             || !edge_is_resolved(graph, &edge.from_package)
             || !edge_is_resolved(graph, &edge.to_package)
             || rust_module_tree_edge(graph, edge)
         {
             continue;
         }
-        adjacency
-            .entry(edge.from_package.clone())
-            .or_default()
-            .entry(edge.to_package.clone())
-            .or_insert(edge);
+        adjacency.entry(from).or_default().entry(to).or_insert(edge);
     }
     adjacency
 }
