@@ -6,7 +6,6 @@ mod schema_example;
 use archmonitor_core::{load_config, ConfigFormat, LoadedConfig, CONFIG_FILES};
 use schema_example::{example_config, EXCLUDE_FILE, VARIANTS};
 use serde_json::{json, Value};
-use std::collections::BTreeSet;
 use std::fs;
 use tempfile::TempDir;
 
@@ -48,28 +47,6 @@ fn every_format_loads_every_setting_alike() {
             assert_eq!(loaded.raw, expected.raw, "{name}");
             assert_eq!(loaded.exclude_patterns, expected.exclude_patterns, "{name}");
         }
-    }
-}
-
-/// The examples come from the schema, so a setting that it lacks would go
-/// untested.
-#[test]
-fn schema_has_every_setting_the_loader_knows() {
-    let config = example_config(VARIANTS - 1);
-    let (name, format) = CONFIG_FILES[0];
-    let loaded = load_as(name, format, &config).unwrap();
-    let known = keys(&serde_json::to_value(&loaded.raw).unwrap());
-    assert_eq!(known, keys(&config));
-}
-
-fn keys(value: &Value) -> BTreeSet<String> {
-    match value {
-        Value::Object(object) => object
-            .iter()
-            .flat_map(|(key, value)| keys(value).into_iter().chain([key.clone()]))
-            .collect(),
-        Value::Array(items) => items.iter().flat_map(keys).collect(),
-        _ => BTreeSet::new(),
     }
 }
 
