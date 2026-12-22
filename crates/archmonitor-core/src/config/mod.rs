@@ -139,11 +139,29 @@ fn parse_raw(path: &Path, format: ConfigFormat, text: &str) -> Result<RawConfig,
             path: path.to_path_buf(),
             message: err.to_string(),
         }),
-        ConfigFormat::Toml => toml::from_str(text).map_err(|err| ConfigError::Parse {
-            path: path.to_path_buf(),
-            message: err.to_string(),
-        }),
+        ConfigFormat::Toml => {
+            let raw = toml::from_str(text).map_err(|err| ConfigError::Parse {
+                path: path.to_path_buf(),
+                message: err.to_string(),
+            })?;
+            reject_toml_shapes(text).map_err(|message| ConfigError::Parse {
+                path: path.to_path_buf(),
+                message,
+            })?;
+            Ok(raw)
+        }
     }
+}
+
+/// TOML arrays can fill a struct, and tables can name an enum value, so
+/// `forbidden = [["a", "b"]]` would load. Read the same data the way YAML is read,
+/// so that both formats accept the same configs.
+fn reject_toml_shapes(text: &str) -> Result<(), String> {
+    let value: toml::Value = toml::from_str(text).map_err(|err| err.to_string())?;
+    serde_yaml_ng::to_value(value)
+        .and_then(serde_yaml_ng::from_value::<RawConfig>)
+        .map(|_| ())
+        .map_err(|err| err.to_string())
 }
 
 fn collect_exclude_patterns(

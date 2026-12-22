@@ -97,6 +97,10 @@ fn every_format_rejects_the_same_mistakes_alike() {
         json!({ "overrides": [{ "paths": ["["] }] }),
         json!({ "overrides": [{ "rules": { "max_package_width": "error" } }] }),
         json!({ "encapsulation": { "internal": ["impl"] } }),
+        json!({ "encapsulation": [["impl"]] }),
+        json!({ "overrides": [[["java"], ["src"]]] }),
+        json!({ "severity": { "error": {} } }),
+        json!({ "rules": { "forbidden_dependencies": { "forbidden": [["a", "b"]] } } }),
     ];
     for config in mistakes {
         let errors: Vec<String> = CONFIG_FILES
