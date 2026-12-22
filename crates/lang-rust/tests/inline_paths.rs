@@ -110,3 +110,23 @@ fn integration_tests_share_a_common_module() {
         Some(std::path::Path::new("tests/common/mod.rs"))
     );
 }
+
+#[test]
+fn a_shared_test_module_may_have_modules_of_its_own() {
+    let facts = facts_for(&[
+        ("src/lib.rs", ""),
+        ("tests/api.rs", "mod common;\n"),
+        ("tests/common.rs", "pub mod helpers;\n"),
+        ("tests/common/helpers.rs", "pub fn help() {}\n"),
+    ]);
+    let helpers = facts
+        .edges
+        .iter()
+        .find(|edge| edge.raw_target == "mod helpers")
+        .expect("mod helpers resolves");
+    assert_eq!(
+        helpers.to_file.as_deref(),
+        Some(std::path::Path::new("tests/common/helpers.rs"))
+    );
+    assert!(externals(&facts).is_empty(), "{:?}", facts.unresolved);
+}
