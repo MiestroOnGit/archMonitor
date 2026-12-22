@@ -326,17 +326,21 @@ jobs:
             exit 0
           fi
           npm config set //registry.npmjs.org/:_authToken "${TOKEN}"
-          npm publish --access public
+          channel=latest
+          if [[ "${TAG}" == *-* ]]; then
+            channel=next
+          fi
+          npm publish --access public --tag "${channel}"
 
       - name: Download the formula
-        if: steps.secret.outputs.found && matrix.registry == 'Homebrew'
+        if: steps.secret.outputs.found && matrix.registry == 'Homebrew' && !contains(needs.check.outputs.tag, '-')
         uses: actions/download-artifact@v8
         with:
           name: homebrew-formula
           path: formula
 
       - name: Update the Homebrew tap
-        if: steps.secret.outputs.found && matrix.registry == 'Homebrew'
+        if: steps.secret.outputs.found && matrix.registry == 'Homebrew' && !contains(needs.check.outputs.tag, '-')
         env:
           TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
         run: |
