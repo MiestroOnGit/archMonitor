@@ -85,7 +85,8 @@ fn table_notes(scope: &str, table: &RuleTable, graph: &ArchGraph, notes: &mut Ve
     let globs = table
         .forbidden
         .iter()
-        .flat_map(|pair| [&pair.from, &pair.to]);
+        .flat_map(|pair| [Some(&pair.from), pair.to.as_ref()])
+        .flatten();
     for glob in globs {
         if !packages().any(|package| package_matches_glob(glob, package)) {
             notes.push(format!("'{glob}' in {scope} matches no package"));

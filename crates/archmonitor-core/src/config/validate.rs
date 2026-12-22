@@ -88,7 +88,14 @@ fn validate_table(scope: &str, id: &str, table: &RuleTable) -> Result<(), String
         validate_globs(&format!("{scope}.test_paths"), test_paths)?;
     }
     for pair in &table.forbidden {
-        let globs = [pair.from.clone(), pair.to.clone()];
+        if pair.to.is_some() == pair.external.is_some() {
+            return Err(format!(
+                "{scope}.forbidden entries need either 'to' or 'external'"
+            ));
+        }
+        let mut globs = vec![pair.from.clone()];
+        globs.extend(pair.to.clone());
+        globs.extend(pair.external.clone());
         validate_globs(&format!("{scope}.forbidden"), &globs)?;
     }
     Ok(())

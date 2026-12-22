@@ -43,7 +43,7 @@ fn normalize_table(table: &mut RuleTable) {
         .collect();
     for pair in &mut table.forbidden {
         pair.from = normalize_pattern(&pair.from);
-        pair.to = normalize_pattern(&pair.to);
+        pair.to = pair.to.as_deref().map(normalize_pattern);
     }
 }
 

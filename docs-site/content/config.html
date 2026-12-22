@@ -69,7 +69,7 @@
 		<tr><td><code>test_paths</code></td><td>Globs of test files for <code>no_production_depends_on_test</code>. They replace the built-in names.</td></tr>
 		<tr><td><code>layers</code></td><td>Ordered layers for <code>package_dependency_direction</code>.</td></tr>
 		<tr><td><code>may_depend_on</code></td><td>Explicit allowed edges for <code>package_dependency_direction</code>.</td></tr>
-		<tr><td><code>forbidden</code></td><td><code>from</code> and <code>to</code> pairs for <code>forbidden_dependencies</code>.</td></tr>
+		<tr><td><code>forbidden</code></td><td><code>from</code> with <code>to</code> or <code>external</code>, for <code>forbidden_dependencies</code>.</td></tr>
 	</tbody>
 </table>
 <p>A rule starts disabled unless the config enables it. <code>severity: off</code> disables it. Numeric defaults fill in only for enabled rules that omit <code>min</code> or <code>max</code>.</p>

@@ -147,6 +147,16 @@ fn check_notes_when_nothing_was_checked() {
     assert!(notes.contains("language 'cobol'"), "{notes}");
 }
 
+#[test]
+fn forbidden_pairs_need_exactly_one_target() {
+    for pair in ["{from: a}", "{from: a, to: b, external: c}"] {
+        assert_error(
+            &format!("rules:\n  forbidden_dependencies:\n    forbidden:\n      - {pair}\n"),
+            "need either 'to' or 'external'",
+        );
+    }
+}
+
 /// `src/api` may not depend on `src/db`, however the config writes the paths.
 #[test]
 fn paths_may_start_with_a_dot_and_end_with_a_slash() {
@@ -172,6 +182,6 @@ fn paths_may_start_with_a_dot_and_end_with_a_slash() {
         };
         assert_eq!(forbidden.exclude, ["src/api"]);
         assert_eq!(forbidden.forbidden[0].from, "src/api");
-        assert_eq!(forbidden.forbidden[0].to, "src/db");
+        assert_eq!(forbidden.forbidden[0].to.as_deref(), Some("src/db"));
     }
 }

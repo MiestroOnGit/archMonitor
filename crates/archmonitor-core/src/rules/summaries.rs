@@ -41,7 +41,7 @@ const RULE_SUMMARIES: &[(&str, &str)] = &[
     ),
     (
         "forbidden_dependencies",
-        "configured package pairs may not depend on each other",
+        "configured packages may not depend on other packages or libraries",
     ),
     (
         "max_types_per_package",
