@@ -6,16 +6,25 @@ One repository uses one config file. Build tools only invoke `archmonitor check`
 
 ## Install
 
-Download a platform archive from [GitHub Releases](https://github.com/MiestroOnGit/archMonitor/releases): Linux x86_64 or ARM64, macOS Apple Silicon or Intel, and Windows x86_64 or ARM64. Each archive contains `archmonitor` and `cargo-archmonitor`. Verify the download with `SHA256SUMS`.
-
-You can also build from this repository:
+Linux, macOS, and Git Bash on Windows:
 
 ```bash
-cargo build --release
-export PATH="$PWD/target/release:$PATH"
+curl -fsSL https://raw.githubusercontent.com/MiestroOnGit/archMonitor/main/install.sh | sh
 ```
 
-The release directory contains `archmonitor` and `cargo-archmonitor`. See [Getting started](docs/getting-started.md) for the archive names.
+The script picks the archive for your platform, checks it against `SHA256SUMS`, and puts `archmonitor` and `cargo-archmonitor` in `~/.local/bin`. Or build with Cargo:
+
+```bash
+cargo install --locked --git https://github.com/MiestroOnGit/archMonitor archmonitor-cli
+```
+
+In GitHub Actions, add one step:
+
+```yaml
+- uses: MiestroOnGit/archMonitor@v0.3.0
+```
+
+See [Getting started](docs/getting-started.md) for versions, other directories, and the archives.
 
 ## First run
 

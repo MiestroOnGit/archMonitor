@@ -12,7 +12,7 @@ GitHub Actions covers pull requests, merge releases, and manually triggered full
 - runs `cargo test --workspace --locked`, including the language-by-rule matrix in `crates/archmonitor-cli/tests/language_checks.rs`
 - builds the release binaries
 - runs the repository self-check
-- installs Temurin 21 and verifies adapter wrappers and the Gradle and CMake fixtures
+- installs Temurin 21 and verifies adapter wrappers, the npm package, and the Gradle and CMake fixtures
 - runs the Gradle fixture through the committed wrapper in `integrations/gradle`
 
 The same workflow also tests, builds, self-checks, and packages these platforms:
@@ -23,7 +23,7 @@ The same workflow also tests, builds, self-checks, and packages these platforms:
 - Windows x86_64 (`windows-x86_64`)
 - Windows ARM64 (`windows-aarch64`)
 
-Another job builds with the oldest supported Rust version, `rust-version` in `Cargo.toml`.
+Two more jobs build with the oldest supported Rust version (`rust-version` in `Cargo.toml`) and run the [GitHub Action](integrations/github-actions.md).
 
 Clippy uses [`clippy.toml`](../clippy.toml) for function-length and nesting limits. File, type, and cyclomatic limits are enforced by `archmonitor check`.
 

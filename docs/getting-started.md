@@ -6,7 +6,20 @@ One repository uses one config file. Build tools only invoke the CLI.
 
 ## Install from a release
 
-v1 is installed from this repository. Packages are not published to npm, Maven Central, or Bazel Central.
+```bash
+curl -fsSL https://raw.githubusercontent.com/MiestroOnGit/archMonitor/main/install.sh | sh
+```
+
+The script checks the archive against `SHA256SUMS` and installs into `~/.local/bin`. It reads two variables:
+
+| Variable | Meaning |
+| --- | --- |
+| `ARCHMONITOR_VERSION` | Release to install: a version such as `0.3.0`, `nightly`, or `latest` (default). |
+| `ARCHMONITOR_INSTALL_DIR` | Directory for the binaries. |
+
+`nightly` is rebuilt from `main` after each merge that changes code.
+
+To install by hand:
 
 Download the archive for your platform from [GitHub Releases](https://github.com/MiestroOnGit/archMonitor/releases), check it against `SHA256SUMS`, extract it, and put the binaries on `PATH`.
 
@@ -21,7 +34,17 @@ Download the archive for your platform from [GitHub Releases](https://github.com
 
 Each archive contains `archmonitor` and `cargo-archmonitor`. Windows binaries use the `.exe` suffix.
 
+The Linux binaries are static from version 0.3.0 on and run on any distribution. Version 0.2.0 needs glibc 2.39 or later.
+
 ## Install from source
+
+This needs Rust 1.90 or later and a C compiler.
+
+```bash
+cargo install --locked --git https://github.com/MiestroOnGit/archMonitor archmonitor-cli
+```
+
+From a checkout:
 
 ```bash
 cargo build --release

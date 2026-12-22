@@ -79,7 +79,13 @@ if [[ "${archive_ext}" == "zip" ]]; then
       "Compress-Archive -Force -Path '$(cygpath -w "${cli}")','$(cygpath -w "${cargo_cli}")' -DestinationPath '$(cygpath -w "${archive_path}")'"
   fi
 else
-  tar -C "${bin_dir}" -czf "${archive_path}" "archmonitor${exe}" "cargo-archmonitor${exe}"
+  # The user of the build machine means nothing where the archive is unpacked.
+  if [[ "$(tar --version)" == *GNU* ]]; then
+    owner=(--owner=0 --group=0 --numeric-owner)
+  else
+    owner=(--uid 0 --gid 0 --numeric-owner)
+  fi
+  tar "${owner[@]}" -C "${bin_dir}" -czf "${archive_path}" "archmonitor${exe}" "cargo-archmonitor${exe}"
 fi
 
 printf 'Wrote %s\n' "${archive_path}"

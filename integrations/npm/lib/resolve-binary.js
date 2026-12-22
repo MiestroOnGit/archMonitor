@@ -22,6 +22,10 @@ function realPath(filePath) {
   }
 }
 
+/**
+ * Whether a file is this wrapper, or a script that starts it. npm links to the
+ * wrapper itself. pnpm and Windows write a small script that names it.
+ */
 function looksLikeWrapper(filePath) {
   try {
     const resolved = realPath(filePath);
@@ -30,16 +34,22 @@ function looksLikeWrapper(filePath) {
     }
     const fd = fs.openSync(resolved, "r");
     try {
-      const buf = Buffer.alloc(512);
+      const buf = Buffer.alloc(8192);
       const n = fs.readSync(fd, buf, 0, buf.length, 0);
       const head = buf.slice(0, n).toString("utf8");
-      return head.includes(WRAPPER_MARKER);
+      return head.includes(WRAPPER_MARKER) || /bin[\\/]archmonitor\.js/.test(head);
     } finally {
       fs.closeSync(fd);
     }
   } catch {
     return false;
   }
+}
+
+/** Where the install step puts the binary of this package. */
+function nativeBinary() {
+  const name = process.platform === "win32" ? "archmonitor.exe" : "archmonitor";
+  return path.join(__dirname, "..", "native", name);
 }
 
 function pathCandidates(binaryName) {
@@ -78,7 +88,8 @@ function localCandidates(cwd) {
 
 /**
  * Resolve the native archmonitor binary.
- * Order: explicit path, ARCHMONITOR_BIN, PATH (skipping this npm wrapper),
+ * Order: explicit path, ARCHMONITOR_BIN, the binary downloaded on install, PATH
+ * (skipping this npm wrapper),
  * then ./target/release and ./target/debug.
  */
 function resolveBinary(options = {}) {
@@ -94,6 +105,11 @@ function resolveBinary(options = {}) {
     return resolved;
   }
 
+  const native = nativeBinary();
+  if (isExecutable(native)) {
+    return native;
+  }
+
   for (const candidate of pathCandidates("archmonitor")) {
     if (isExecutable(candidate) && !looksLikeWrapper(candidate)) {
       return candidate;
@@ -107,7 +123,7 @@ function resolveBinary(options = {}) {
   }
 
   const error = new Error(
-    "archmonitor binary not found. Build it with `cargo build --release` and put `archmonitor` on PATH, or set ARCHMONITOR_BIN."
+    "archmonitor binary not found. Put `archmonitor` on PATH or set ARCHMONITOR_BIN. See https://github.com/MiestroOnGit/archMonitor#install."
   );
   error.code = "ARCHMONITOR_NOT_FOUND";
   throw error;
@@ -115,6 +131,7 @@ function resolveBinary(options = {}) {
 
 module.exports = {
   WRAPPER_MARKER,
+  nativeBinary,
   resolveBinary,
   looksLikeWrapper,
 };
