@@ -19,7 +19,28 @@ function archiveName(platform = process.platform, arch = process.arch) {
   return `archmonitor-${os}-${cpu}.${os === "windows" ? "zip" : "tar.gz"}`;
 }
 
+/** The proxy for release downloads. curl reads the same variables. */
+function usesProxy(env = process.env) {
+  return Boolean(env.HTTPS_PROXY || env.https_proxy || env.ALL_PROXY || env.all_proxy);
+}
+
+/** The fetch of Node ignores proxy settings, so curl downloads behind a proxy. */
+function curlBytes(url) {
+  const flags = ["--fail", "--silent", "--show-error", "--location"];
+  const result = spawnSync("curl", [...flags, url], { maxBuffer: 256 * 1024 * 1024 });
+  if (result.error) {
+    throw new Error(`a proxy is set, and curl is needed to use it: ${result.error.message}`);
+  }
+  if (result.status !== 0) {
+    throw new Error(`could not download ${url}: ${result.stderr.toString("utf8").trim()}`);
+  }
+  return result.stdout;
+}
+
 async function fetchBytes(url) {
+  if (usesProxy()) {
+    return curlBytes(url);
+  }
   const response = await fetch(url);
   if (!response.ok) {
     throw new Error(`${url} answered ${response.status}`);
@@ -56,18 +77,27 @@ async function downloadBinary({ version, releases = RELEASES, target = nativeBin
   if (actual !== expectedSum(sums.toString("utf8"), archive)) {
     throw new Error(`checksum mismatch for ${archive}`);
   }
+  // Unpack beside the target and move the result, so that a second process never
+  // sees half a file.
   const dir = path.dirname(target);
   fs.mkdirSync(dir, { recursive: true });
-  const file = path.join(dir, archive);
-  fs.writeFileSync(file, bytes);
-  // As root, tar would keep the owner that the files had on the build machine.
-  const flags = process.platform === "win32" ? ["-x"] : ["-x", "-o"];
-  const result = spawnSync(tarCommand(), [...flags, "-f", archive], { cwd: dir, encoding: "utf8" });
-  fs.rmSync(file);
-  if (result.error || result.status !== 0) {
-    throw new Error(`could not unpack ${archive}: ${result.error || result.stderr}`);
+  const work = fs.mkdtempSync(path.join(dir, "download-"));
+  try {
+    fs.writeFileSync(path.join(work, archive), bytes);
+    // As root, tar would keep the owner that the files had on the build machine.
+    const flags = process.platform === "win32" ? ["-x"] : ["-x", "-o"];
+    const result = spawnSync(tarCommand(), [...flags, "-f", archive], {
+      cwd: work,
+      encoding: "utf8",
+    });
+    if (result.error || result.status !== 0) {
+      throw new Error(`could not unpack ${archive}: ${result.error || result.stderr}`);
+    }
+    fs.renameSync(path.join(work, path.basename(target)), target);
+  } finally {
+    fs.rmSync(work, { recursive: true, force: true });
   }
   return target;
 }
 
-module.exports = { archiveName, downloadBinary };
+module.exports = { archiveName, downloadBinary, usesProxy };
