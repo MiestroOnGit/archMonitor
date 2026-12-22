@@ -155,3 +155,21 @@ fn macro_variables_in_paths_are_understood() {
     );
     assert_eq!(externals(&facts), ["serde::to_string"]);
 }
+
+#[test]
+fn paths_below_an_imported_module_reach_its_submodules() {
+    let facts = facts_for(&[
+        ("src/lib.rs", "mod app;\nmod store;\n"),
+        ("src/store/mod.rs", "pub mod db;\npub struct Row;\n"),
+        ("src/store/db.rs", "pub fn query() {}\n"),
+        (
+            "src/app.rs",
+            "use crate::store;\nuse crate::store as s;\nfn f() {\n  store::db::query();\n  s::db::query();\n  store::Row;\n}\n",
+        ),
+    ]);
+    let (app, store, db) = ("rust:demo::app", "rust:demo::store", "rust:demo::store::db");
+    assert_eq!(
+        use_edges(&facts),
+        [(1, app, store), (2, app, store), (4, app, db), (5, app, db)]
+    );
+}

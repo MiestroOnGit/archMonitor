@@ -39,7 +39,8 @@ const NOT_CRATES: &[&str] = &[
 /// Names that a module already brings into scope with `use`.
 #[derive(Default)]
 struct Imports {
-    names: BTreeSet<String>,
+    /// Each name with the full path it stands for.
+    names: BTreeMap<String, Vec<String>>,
     /// A glob import can supply any name, so unknown names prove nothing.
     glob: bool,
 }
@@ -76,10 +77,10 @@ fn imports_by_module(file: &Path, collected: &Collected) -> BTreeMap<String, Imp
         if pending.item.wildcard {
             imports.glob = true;
         }
-        let name = pending.item.alias.as_ref();
-        imports
-            .names
-            .extend(name.or(pending.item.segments.last()).cloned());
+        let segments = &pending.item.segments;
+        if let Some(name) = pending.item.alias.as_ref().or(segments.last()) {
+            imports.names.insert(name.clone(), segments.clone());
+        }
     }
     modules
 }
@@ -174,16 +175,35 @@ impl InlineScan<'_> {
     }
 
     fn record(&mut self, module: &str, line: u32, segments: Vec<String>) {
-        if segments.len() < 2 || !self.is_unimported(module, &segments[0]) {
-            return;
-        }
-        if !self
-            .seen
-            .insert((module.to_string(), line, segments.clone()))
+        if segments.len() < 2
+            || !self
+                .seen
+                .insert((module.to_string(), line, segments.clone()))
         {
             return;
         }
-        let pending = PendingUse {
+        let imports = self.imports.get(module);
+        let imported = imports.and_then(|imports| imports.names.get(&segments[0]));
+        let Some(imported) = imported.cloned() else {
+            let pending = self.pending(module, line, segments);
+            if self.names_a_dependency(&pending) {
+                self.found.push(pending);
+            }
+            return;
+        };
+        // The `use` line is already an edge to what it names. `store::db::open()`
+        // after `use crate::store` reaches one module further.
+        let full = [&imported, &segments[1..]].concat();
+        let used = self.resolved_module(&self.pending(module, line, imported));
+        let pending = self.pending(module, line, full);
+        let reached = self.resolved_module(&pending);
+        if reached.is_some() && reached != used {
+            self.found.push(pending);
+        }
+    }
+
+    fn pending(&self, module: &str, line: u32, segments: Vec<String>) -> PendingUse {
+        PendingUse {
             from_module: module.to_string(),
             from_file: self.file.to_path_buf(),
             line,
@@ -192,17 +212,13 @@ impl InlineScan<'_> {
                 alias: None,
                 wildcard: false,
             },
-        };
-        if self.names_a_dependency(&pending) {
-            self.found.push(pending);
         }
     }
 
-    /// The `use` line is already an edge, so later uses of the name are not.
-    fn is_unimported(&self, module: &str, first: &str) -> bool {
-        match self.imports.get(module) {
-            Some(imports) => !imports.names.contains(first),
-            None => true,
+    fn resolved_module(&self, pending: &PendingUse) -> Option<String> {
+        match resolve_use(self.index, pending) {
+            ResolvedTarget::Package { module, .. } => Some(module),
+            _ => None,
         }
     }
 
