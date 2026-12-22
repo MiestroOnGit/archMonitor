@@ -1,11 +1,12 @@
 use archmonitor_plugin_api::{PackageId, TypeId};
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::path::PathBuf;
 
 #[derive(Default)]
 pub(crate) struct Pending {
     pub(crate) imports: Vec<PendingImport>,
     pub(crate) bases: Vec<PendingBase>,
+    pub(crate) registrations: Vec<PendingRegistration>,
     pub(crate) aliases: HashMap<PathBuf, HashMap<String, String>>,
     pub(crate) class_meta: HashMap<TypeId, ClassMeta>,
 }
@@ -31,6 +32,17 @@ pub(crate) struct PendingBase {
 pub(crate) struct ClassMeta {
     pub(crate) direct_contract: bool,
     pub(crate) protocol: bool,
-    pub(crate) method_count: u32,
-    pub(crate) has_abstractmethod: bool,
+    /// Methods without a decorator that makes them properties.
+    pub(crate) methods: BTreeSet<String>,
+    pub(crate) abstract_names: BTreeSet<String>,
+    /// Methods with a body and class attributes.
+    pub(crate) defined_names: BTreeSet<String>,
+}
+
+/// `Port.register(Adapter)`, or `@Port.register` on a class.
+pub(crate) struct PendingRegistration {
+    pub(crate) contract: String,
+    pub(crate) implementor: String,
+    pub(crate) file: PathBuf,
+    pub(crate) line: u32,
 }

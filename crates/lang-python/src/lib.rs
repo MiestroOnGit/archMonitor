@@ -2,19 +2,21 @@
 //!
 //! Packages are directories (and the modules they contain). Contracts are
 //! detected structurally: a class is a contract when it inherits `ABC` or
-//! `Protocol`, uses `metaclass=ABCMeta`, declares `@abstractmethod`, or
-//! inherits a project contract without defining methods of its own.
+//! `Protocol`, uses `metaclass=ABCMeta`, declares `@abstractmethod`, or leaves an
+//! inherited abstract method undefined. A `Protocol` without methods, or with
+//! only `__call__`, is not one. A class implements a `Protocol` when it has all
+//! its methods by name.
 //!
 //! Limits of structural `ABC`/`Protocol` detection:
 //! - Dynamic bases (`class C(factory()):`) are not treated as contracts.
 //! - `ABC`/`Protocol` imported under an alias is recognized only when the
 //!   import is visible in the same file.
-//! - `ABC.register` virtual subclasses are not implementations.
-//! - Protocol structural subtyping without an explicit base is not recorded.
 //! - `importlib` and other runtime imports stay unresolved.
 
 mod collect;
+mod contracts;
 mod functions;
+mod lookup;
 mod modules;
 mod packages;
 mod pending;

@@ -9,6 +9,8 @@ mod go;
 mod java;
 #[path = "interface_contracts/kotlin.rs"]
 mod kotlin;
+#[path = "interface_contracts/python.rs"]
+mod python;
 #[path = "interface_contracts/typescript.rs"]
 mod typescript;
 
@@ -96,6 +98,14 @@ fn typescript() {
     check(
         || vec![Box::new(lang_typescript::TypeScriptFrontend)],
         typescript::CASES,
+    );
+}
+
+#[test]
+fn python() {
+    check(
+        || vec![Box::new(lang_python::PythonFrontend)],
+        python::CASES,
     );
 }
 

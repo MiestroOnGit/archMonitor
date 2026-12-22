@@ -1,4 +1,4 @@
-use extract_common::node_text;
+use extract_common::{node_text, walk_named};
 use std::collections::HashMap;
 use tree_sitter::Node;
 
@@ -16,15 +16,62 @@ pub(crate) fn function_name(node: Node<'_>, source: &str) -> String {
         .unwrap_or_default()
 }
 
-pub(crate) fn function_is_abstractmethod(node: Node<'_>, source: &str) -> bool {
-    if node.kind() != "decorated_definition" {
-        return false;
-    }
+/// The decorators of a definition, without `@` and arguments.
+pub(crate) fn decorator_names(node: Node<'_>, source: &str) -> Vec<String> {
     let mut cursor = node.walk();
-    let found = node.children(&mut cursor).any(|child| {
-        child.kind() == "decorator" && node_text(child, source).contains("abstractmethod")
+    let decorators = node
+        .named_children(&mut cursor)
+        .filter(|child| node.kind() == "decorated_definition" && child.kind() == "decorator");
+    decorators
+        .filter_map(|decorator| decorator.named_child(0))
+        .map(|name| base_text(name, source))
+        .collect()
+}
+
+pub(crate) fn is_property_decorator(name: &str) -> bool {
+    // `@name.setter` belongs to a property, too.
+    let last = name.rsplit('.').next().unwrap_or(name);
+    last.ends_with("property") || matches!(last, "setter" | "getter" | "deleter")
+}
+
+/// The names that `x = 1`, `x: int`, `x, y = pair`, or `x = y = 1` gives a class.
+pub(crate) fn attribute_names(statement: Node<'_>, source: &str) -> Vec<String> {
+    let mut names = Vec::new();
+    let mut next = statement.named_child(0);
+    while let Some(assignment) = next.filter(|node| node.kind() == "assignment") {
+        let left = assignment.child_by_field_name("left");
+        names.extend(
+            left.map(|left| identifiers(left, source))
+                .into_iter()
+                .flatten(),
+        );
+        next = assignment.child_by_field_name("right");
+    }
+    names
+}
+
+fn identifiers(node: Node<'_>, source: &str) -> Vec<String> {
+    let mut names = Vec::new();
+    walk_named(node, &mut |node| {
+        if node.kind() == "identifier" {
+            names.push(node_text(node, source).to_string());
+        }
     });
-    found
+    names
+}
+
+/// `Port` and the names in `Port.register(Adapter)`.
+pub(crate) fn registration(call: Node<'_>, source: &str) -> Option<(String, Vec<String>)> {
+    let function = base_text(call.child_by_field_name("function")?, source);
+    let contract = function.strip_suffix(".register")?.to_string();
+    let arguments = call.child_by_field_name("arguments")?;
+    let mut cursor = arguments.walk();
+    let names = arguments
+        .named_children(&mut cursor)
+        .filter(|child| matches!(child.kind(), "identifier" | "attribute"))
+        .map(|child| node_text(child, source).to_string())
+        .collect();
+    Some((contract, names))
 }
 
 pub(crate) fn parameter_name(node: Node<'_>, source: &str) -> Option<String> {
@@ -115,21 +162,24 @@ fn is_abcmeta_name(name: &str) -> bool {
     matches!(name, "ABCMeta" | "abc.ABCMeta" | "typing.ABCMeta") || name.ends_with(".ABCMeta")
 }
 
+/// `ABC` or `Protocol`. A class below `ABCMeta` is a metaclass, not a contract.
 pub(crate) fn is_contract_base(base: &str, aliases: &HashMap<String, String>) -> bool {
     let resolved = resolve_alias(base, aliases);
-    is_abc_or_protocol(&resolved) || is_abc_or_protocol(base)
+    let is_abc = |name: &str| name == "ABC" || name.ends_with(".ABC");
+    is_protocol_name(&resolved) || is_abc(&resolved) || is_abc(base)
 }
 
 pub(crate) fn is_protocol_base(base: &str, aliases: &HashMap<String, String>) -> bool {
-    let resolved = resolve_alias(base, aliases);
-    is_protocol_name(&resolved) || is_protocol_name(base)
+    is_protocol_name(&resolve_alias(base, aliases))
 }
 
+/// `typing.Protocol`, also through a module of the project that passes it on. The
+/// network protocols of asyncio and Twisted are ordinary classes.
 fn is_protocol_name(name: &str) -> bool {
-    matches!(
-        name,
-        "Protocol" | "typing.Protocol" | "typing_extensions.Protocol"
-    ) || name.ends_with(".Protocol")
+    let is_network = ["asyncio.", "twisted."]
+        .iter()
+        .any(|library| name.starts_with(library));
+    !is_network && (name == "Protocol" || name.ends_with(".Protocol"))
 }
 
 pub(crate) fn resolve_alias(name: &str, aliases: &HashMap<String, String>) -> String {
@@ -142,21 +192,6 @@ pub(crate) fn resolve_alias(name: &str, aliases: &HashMap<String, String>) -> St
         }
     }
     name.to_string()
-}
-
-fn is_abc_or_protocol(name: &str) -> bool {
-    matches!(
-        name,
-        "ABC"
-            | "abc.ABC"
-            | "Protocol"
-            | "typing.Protocol"
-            | "typing_extensions.Protocol"
-            | "ABCMeta"
-            | "abc.ABCMeta"
-    ) || name.ends_with(".ABC")
-        || name.ends_with(".Protocol")
-        || name.ends_with(".ABCMeta")
 }
 
 pub(crate) fn import_name_and_alias(node: Node<'_>, source: &str) -> (String, String) {
