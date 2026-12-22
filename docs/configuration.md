@@ -175,7 +175,7 @@ exclude: ["**/node_modules/**", "**/generated/**"]
 exclude_from: archmonitor.exclude
 ```
 
-Files that a `.gitignore` in the project or above it names are skipped too. Global ignore files do not count, so every machine checks the same files. Set `respect_gitignore: false` to check ignored files.
+Files that `.gitignore` names are skipped too. Like Git, archMonitor reads each `.gitignore` from the file up to the root of its repository, and none above that. Global ignore files do not count, so every machine checks the same files. Set `respect_gitignore: false` to check ignored files.
 
 `archmonitor.exclude` is a newline-delimited list. Each line is a glob or a concrete path. Blank lines and `#` comments are ignored.
 
