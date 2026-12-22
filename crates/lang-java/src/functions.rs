@@ -26,7 +26,8 @@ pub const FUNCTION_SYNTAX: FunctionSyntax = FunctionSyntax {
         "do_statement",
     ],
     branch_kinds: &["switch_block_statement_group", "switch_rule"],
-    branch_group_kinds: &["switch_expression", "switch_block"],
+    // `switch_expression` holds the selector and this block, for both forms.
+    branch_group_kinds: &["switch_block"],
     catch_kinds: &["catch_clause"],
     ternary_kinds: &["ternary_expression"],
     try_kinds: &[],

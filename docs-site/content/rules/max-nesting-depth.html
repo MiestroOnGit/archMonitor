@@ -4,7 +4,7 @@
 <p>The rule reads function nesting depth. The stub language skips this rule.</p>
 
 <h2>How the value is calculated</h2>
-<p>The count uses <code>if</code>, loops, <code>match</code> or <code>switch</code>, and <code>try</code> bodies. Module and <code>impl</code> wrappers are not counted. Nested functions are scored on their own. See <a href="../metrics.html">how metrics are calculated</a>.</p>
+<p>The count uses <code>if</code>, loops, <code>match</code> or <code>switch</code>, and <code>try</code> bodies. An <code>else if</code> stays at the depth of its <code>if</code>. Module and <code>impl</code> wrappers are not counted. Nested functions are scored on their own. See <a href="../metrics.html">how metrics are calculated</a>.</p>
 <div class="dimension">
 	<div class="dimension-line"><span class="dimension-value">nesting depth, maximum 4</span></div>
 	<p class="dimension-subject">one function</p>

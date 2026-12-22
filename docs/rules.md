@@ -185,7 +185,7 @@ A function or method may have at most N lines.
 
 ### `max_nesting_depth`
 
-Control-flow nesting inside a function or method may be at most N. The count uses `if`, loops, `match`/`switch`, and `try` bodies. Module and `impl` wrappers are not counted.
+Control-flow nesting inside a function or method may be at most N. The count uses `if`, loops, `match`/`switch`, and `try` bodies. An `else if` or `elif` stays at the depth of its `if`, so a flat chain is one level however long it is. An `if` inside `else { }` is one level deeper. Module and `impl` wrappers are not counted.
 
 `init` default: `4`. The rule starts commented out. The stub language skips this rule.
 

@@ -16,6 +16,8 @@
 
 ### Fixed
 
+- `max_nesting_depth` no longer adds a level for each `else if`. A flat chain is one level, as it already was in Python.
+- `max_cyclomatic_complexity` counts the branches of a Java `switch` once. It used to count them twice.
 - A C# `using` directive inside an `#if` counts as a dependency.
 - `min_interface_implementations` no longer reports types that no class is meant to implement:
   - Java annotation types and functional interfaces
