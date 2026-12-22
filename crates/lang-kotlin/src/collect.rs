@@ -15,6 +15,8 @@ pub(crate) struct PendingFile {
     pub(crate) imports: Vec<Import>,
     pub(crate) supertypes: Vec<Supertype>,
     pub(crate) references: Vec<Reference>,
+    /// Names of top-level functions and properties.
+    pub(crate) top_level: Vec<String>,
     /// Name and target of each `typealias`.
     pub(crate) type_aliases: Vec<(String, String)>,
 }
@@ -74,6 +76,10 @@ pub(crate) fn collect_file(
         path: file.relative_path.clone(),
         supertypes: walk.supertypes,
         references: collect_references(root, source),
+        top_level: named_children(root)
+            .into_iter()
+            .filter_map(|child| top_level_name(child, source))
+            .collect(),
         type_aliases: named_children(root)
             .into_iter()
             .filter(|child| child.kind() == "type_alias")
@@ -82,6 +88,17 @@ pub(crate) fn collect_file(
         package,
         imports,
     }
+}
+
+fn top_level_name(node: Node<'_>, source: &str) -> Option<String> {
+    let name = match node.kind() {
+        "function_declaration" => node.child_by_field_name("name")?,
+        "property_declaration" => {
+            child_of_kind(child_of_kind(node, "variable_declaration")?, "identifier")?
+        }
+        _ => return None,
+    };
+    Some(node_text(name, source).trim_matches('`').to_string())
 }
 
 fn type_alias(node: Node<'_>, source: &str) -> Option<(String, String)> {

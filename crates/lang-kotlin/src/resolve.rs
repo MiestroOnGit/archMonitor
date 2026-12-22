@@ -13,7 +13,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 
 pub(crate) fn resolve(cx: &ExtractContext, files: Vec<PendingFile>, facts: &mut LanguageFacts) {
-    let index = TypeIndex::new(facts);
+    let index = TypeIndex::new(facts, &files);
     let java = JvmPeers::new(&cx.files, LanguageId::java());
     let aliases: Aliases<'_> = files
         .iter()
@@ -28,14 +28,8 @@ pub(crate) fn resolve(cx: &ExtractContext, files: Vec<PendingFile>, facts: &mut 
             resolve_import(file, import, &index, &java, facts);
         }
         for reference in &file.references {
-            if let Some(ty) = index.longest_prefix(&reference.name) {
-                push_edge(
-                    file,
-                    Target::of(ty),
-                    reference.line,
-                    &ty.qualified_name,
-                    facts,
-                );
+            if let Some((target, name)) = reference_target(&reference.name, &index, &java) {
+                push_edge(file, target, reference.line, &name, facts);
             }
         }
         for supertype in &file.supertypes {
@@ -67,6 +61,23 @@ impl Target {
             file: Some(ty.file.clone()),
         }
     }
+}
+
+/// What a dotted name in code stands for: a type, a top-level function or
+/// property, or a Java class.
+fn reference_target(name: &str, index: &TypeIndex, java: &JvmPeers) -> Option<(Target, String)> {
+    if let Some(ty) = index.longest_prefix(name) {
+        return Some((Target::of(ty), ty.qualified_name.clone()));
+    }
+    if let Some((package, member)) = index.top_level_member(name) {
+        let target = Target {
+            package: crate::packages::package_id(package),
+            file: None,
+        };
+        return Some((target, qualify(package, member)));
+    }
+    let (package, file) = java.named_in_code(name)?;
+    Some((Target { package, file }, name.to_string()))
 }
 
 fn resolve_import(
@@ -110,6 +121,11 @@ fn import_target(import: &Import, index: &TypeIndex) -> Option<Target> {
     })
 }
 
+/// The name alone, because Java and Kotlin share their packages.
+fn package_name(id: &PackageId) -> &str {
+    id.as_str().split_once(':').map_or("", |(_, name)| name)
+}
+
 fn push_edge(
     file: &PendingFile,
     target: Target,
@@ -118,7 +134,7 @@ fn push_edge(
     facts: &mut LanguageFacts,
 ) {
     let from_package = file.package_id();
-    if target.package == from_package {
+    if package_name(&target.package) == file.package {
         return;
     }
     facts.edges.push(EdgeFact {

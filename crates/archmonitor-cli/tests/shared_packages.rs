@@ -4,10 +4,8 @@ use assert_cmd::cargo::cargo_bin_cmd;
 use std::fs;
 use tempfile::TempDir;
 
-/// Rule ids and messages of a check with every package rule on.
-fn findings(files: &[(&str, &str)]) -> Vec<String> {
+fn report(files: &[(&str, &str)], config: &str) -> serde_json::Value {
     let dir = TempDir::new().unwrap();
-    let config = "rules:\n  no_package_cycles: true\n  no_internal_imports: true\n  max_package_fan_out: 0\n  package_dependency_direction: {may_depend_on: {src: []}}\n";
     for (path, contents) in files.iter().chain(&[("archmonitor.yaml", config)]) {
         let path = dir.path().join(path);
         fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -18,7 +16,13 @@ fn findings(files: &[(&str, &str)]) -> Vec<String> {
         .args(["check", "--format", "json"])
         .output()
         .unwrap();
-    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    serde_json::from_slice(&output.stdout).unwrap()
+}
+
+/// Rule ids and messages of a check with every package rule on.
+fn findings(files: &[(&str, &str)]) -> Vec<String> {
+    let config = "rules:\n  no_package_cycles: true\n  no_internal_imports: true\n  max_package_fan_out: 0\n  package_dependency_direction: {may_depend_on: {src: []}}\n";
+    let report = report(files, config);
     let findings = report["findings"].as_array().unwrap();
     let text = |finding: &serde_json::Value, key: &str| finding[key].as_str().unwrap().to_string();
     findings
@@ -110,4 +114,38 @@ fn a_package_with_java_and_kotlin_counts_once_as_a_target() {
             .any(|item| item.contains("com.a depends on 1 other")),
         "{found:#?}"
     );
+}
+
+/// Lines that a rule against `com.shop.db` reports in `com.shop.api`.
+fn forbidden_lines(files: &[(&str, &str)]) -> Vec<u64> {
+    let config =
+        "rules:\n  forbidden_dependencies: {forbidden: [{from: com.shop.api, to: com.shop.db}]}\n";
+    let report = report(files, config);
+    let findings = report["findings"].as_array().unwrap().iter();
+    findings
+        .map(|item| item["line"].as_u64().unwrap())
+        .collect()
+}
+
+#[test]
+fn full_names_cross_between_java_and_kotlin() {
+    let kotlin = "package com.shop.api\nclass Api(val db: com.shop.db.Db)\nfun f() = com.shop.db.open()\nval c = com.shop.db.limit\nfun g(shop: Shop) = shop.db.Db\n";
+    let found = forbidden_lines(&[
+        ("Db.java", "package com.shop.db;\npublic class Db {}\n"),
+        (
+            "db.kt",
+            "package com.shop.db\nfun open() = 1\nval limit = 2\n",
+        ),
+        ("Api.kt", kotlin),
+    ]);
+    assert_eq!(found, [2, 3, 4]);
+
+    let found = forbidden_lines(&[
+        ("Table.kt", "package com.shop.db\nclass Table\n"),
+        (
+            "Api.java",
+            "package com.shop.api;\nclass Api {\n  com.shop.db.Table table;\n}\n",
+        ),
+    ]);
+    assert_eq!(found, [3]);
 }

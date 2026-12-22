@@ -42,6 +42,18 @@ impl JvmPeers {
         }))
     }
 
+    /// The package and file of a class of the other language that code names in
+    /// full. Only a name such as `com.shop.Table` counts: `store.open` is more
+    /// likely a variable and its member.
+    pub fn named_in_code(&self, name: &str) -> Option<(PackageId, Option<PathBuf>)> {
+        let (package, member) = self.split(name)?;
+        let is_class = member.starts_with(char::is_uppercase);
+        (is_class && package.contains('.')).then(|| {
+            let id = PackageId::new(&self.language, package);
+            (id, self.file_named(package, member))
+        })
+    }
+
     /// Split a dotted name after its longest known package.
     fn split<'a>(&self, path: &'a str) -> Option<(&'a str, &'a str)> {
         let dots = path.rmatch_indices('.').map(|(dot, _)| dot);
