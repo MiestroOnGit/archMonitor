@@ -47,6 +47,7 @@
   - Kotlin classes that implement a Java interface of the project, and the reverse
   - TypeScript, Python, and C++ classes below another abstract type
 - In Java and Kotlin, a class that imports `a.Port` implements that one, even when its own package has a `Port`, too.
+- In Rust, `no_internal_imports` no longer reports a `mod` declaration, such as `mod internal;`.
 
 ## 0.4.0
 

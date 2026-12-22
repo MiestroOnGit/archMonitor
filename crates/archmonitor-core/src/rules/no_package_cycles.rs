@@ -193,9 +193,6 @@ fn accept_imports(
 
 /// Rust `mod` edges and parent/child module uses are the module tree, not a package cycle.
 fn rust_module_tree_edge(graph: &ArchGraph, edge: &ResolvedEdge) -> bool {
-    if edge.raw_target.starts_with("mod ") {
-        return true;
-    }
     let Some(from) = graph.packages.get(&edge.from_package) else {
         return false;
     };
@@ -205,7 +202,8 @@ fn rust_module_tree_edge(graph: &ArchGraph, edge: &ResolvedEdge) -> bool {
     if from.language.as_str() != "rust" || to.language.as_str() != "rust" {
         return false;
     }
-    is_ancestor(graph, &edge.from_package, &edge.to_package)
+    edge.is_rust_mod_declaration(from)
+        || is_ancestor(graph, &edge.from_package, &edge.to_package)
         || is_ancestor(graph, &edge.to_package, &edge.from_package)
 }
 
