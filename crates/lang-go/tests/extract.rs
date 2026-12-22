@@ -222,3 +222,36 @@ fn functions_and_local_types_are_scored() {
     assert_eq!(run.cyclomatic_complexity, 4);
     assert!(facts.types[0].nested_in_function);
 }
+
+fn implementations(facts: &LanguageFacts) -> Vec<(&str, &str)> {
+    let name = |id| {
+        let ty = facts.types.iter().find(|ty| &ty.id == id).unwrap();
+        ty.qualified_name.as_str()
+    };
+    let mut found: Vec<_> = facts
+        .implementations
+        .iter()
+        .map(|item| (name(&item.implementor), name(&item.contract)))
+        .collect();
+    found.sort();
+    found
+}
+
+#[test]
+fn unexported_methods_belong_to_the_package_that_declares_them() {
+    let facts = extract(&[
+        ("go.mod", MODULE),
+        (
+            "ast/ast.go",
+            "package ast\ntype Node interface { Pos() int; node() }\ntype Ident struct{}\nfunc (*Ident) Pos() int { return 1 }\nfunc (*Ident) node() {}\nfunc (*Ident) Mark() {}\n",
+        ),
+        (
+            "ext/ext.go",
+            "package ext\nimport \"example.com/shop/ast\"\ntype Marked interface { ast.Node; Mark() }\ntype Other struct{}\nfunc (Other) Pos() int { return 1 }\nfunc (Other) node() {}\nfunc (Other) Mark() {}\n",
+        ),
+    ]);
+    assert_eq!(
+        implementations(&facts),
+        [("ast.Ident", "ast.Node"), ("ast.Ident", "ext.Marked")]
+    );
+}

@@ -242,6 +242,7 @@ fn method(node: Node<'_>, source: &str) -> Option<Method> {
         name: field_text(node, "name", source)?,
         parameters: parameter_count(node.child_by_field_name("parameters")?),
         results: result_count(node),
+        declared_in: None,
     })
 }
 

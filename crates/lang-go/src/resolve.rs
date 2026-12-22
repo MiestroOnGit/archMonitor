@@ -1,7 +1,7 @@
 //! Turn pending declarations into facts once every file is known.
 
 use crate::collect::{Import, Pending, PendingFile};
-use crate::methods::{satisfies, EmbeddedType, Method, MethodSets, TypeKey, TypeShape};
+use crate::methods::{EmbeddedType, Method, MethodSets, TypeKey, TypeShape};
 use crate::modules::{ImportTarget, Modules};
 use crate::packages::package_id;
 use crate::syntax::TypeRef;
@@ -74,14 +74,17 @@ impl ImportResolver<'_> {
         for file in files {
             for (ty, shape) in file.types.iter().filter(|(ty, _)| !ty.is_nested) {
                 let entry = shapes.entry(file.key(&ty.name)).or_default();
-                entry.methods.extend(shape.methods.iter().cloned());
+                let methods = shape.methods.iter();
+                entry
+                    .methods
+                    .extend(methods.map(|method| method.declared_in(&file.package)));
                 let embedded = shape.embedded.iter();
                 let known = embedded.filter_map(|item| self.known_type(file, item));
                 entry.embedded.extend(known);
             }
             for (receiver, method) in &file.methods {
                 let entry = shapes.entry(file.key(receiver)).or_default();
-                entry.methods.insert(method.clone());
+                entry.methods.insert(method.declared_in(&file.package));
             }
         }
         shapes
@@ -130,7 +133,6 @@ fn mark_contracts(files: &mut [PendingFile], sets: &MethodSets<'_>) {
 
 struct Candidate<'a> {
     ty: &'a TypeFact,
-    package: &'a str,
     methods: BTreeSet<Method>,
 }
 
@@ -141,20 +143,14 @@ fn add_implementations(files: &[PendingFile], sets: &MethodSets<'_>, facts: &mut
         .filter(|(_, ty)| !ty.is_nested)
         .map(|(file, ty)| Candidate {
             ty,
-            package: &file.package,
             methods: sets.of(&file.key(&ty.name)),
         })
         .filter(|item| !item.methods.is_empty())
         .collect();
     for contract in candidates.iter().filter(|item| item.ty.is_contract) {
-        let implementors = candidates.iter().filter(|item| {
-            item.ty.is_concrete
-                && satisfies(
-                    &item.methods,
-                    &contract.methods,
-                    item.package == contract.package,
-                )
-        });
+        let implementors = candidates
+            .iter()
+            .filter(|item| item.ty.is_concrete && item.methods.is_superset(&contract.methods));
         facts
             .implementations
             .extend(implementors.map(|item| ImplementationFact {
