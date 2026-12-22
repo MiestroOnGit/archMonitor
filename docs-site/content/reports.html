@@ -3,7 +3,7 @@
 <h2>Text</h2>
 <pre><code>archmonitor check --format text</code></pre>
 <p>Each finding is one line. A cycle adds one indented line for each import behind it.</p>
-<pre class="finding finding-warn"><code>warn max_package_width src/api package api: package api has width 9 (subpackages + source modules); maximum is 8</code></pre>
+<pre class="finding finding-warn"><code>warn max_package_width src/api/One.java package api: package api has width 9 (subpackages + source modules); maximum is 8</code></pre>
 <p>The report also prints parse diagnostics, the number of imports that did not resolve, and a final count of errors, warnings, and checked files. <code>--verbose</code> lists every unresolved and external import.</p>
 
 <h2>JSON</h2>

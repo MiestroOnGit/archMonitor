@@ -169,8 +169,8 @@ CASES = {
 	},
 	"max_package_depth": {
 		"config": "  max_package_depth: 2",
-		"pass": lambda lang: tree(lang, ("api",)),
-		"fail": lambda lang: tree(lang, ("a/b/c/d",)),
+		"pass": lambda lang: tree(lang, ("a" if lang == "go" else "a/b/c",)),
+		"fail": lambda lang: tree(lang, ("a/b" if lang == "go" else "a/b/c/d",)),
 	},
 	"max_injected_dependencies": {
 		"config": "  max_injected_dependencies: 1",

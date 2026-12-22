@@ -16,7 +16,8 @@ encapsulation:
 <p><code>init</code> leaves this rule commented. See <a href="../config.html">configuration reference</a> for default entry points.</p>
 
 <h2>Finding</h2>
-<pre class="finding finding-warn"><code>warn no_internal_imports src/app/main.ts package app: package app imports internal unit of package api (api/internal/secret)</code></pre>
+<p>The failing Java example on this page prints:</p>
+{{RESULT no_internal_imports java fail}}
 
 <h2>Diagram</h2>
 <div class="rule-diagram">
@@ -28,7 +29,7 @@ flowchart LR
 </div>
 
 <h2>Examples</h2>
-<p>Use the language menu in the header. The page then shows a passing tree and a failing tree for that language. These trees lower the limit so the files stay short.</p>
+<p>Use the language menu in the header. The page then shows a passing tree and a failing tree for that language.</p>
 <section class="rule-examples" data-rule="no_internal_imports">
 	<h3>Passing example</h3>
 	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>

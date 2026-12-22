@@ -30,7 +30,7 @@ What counts as an implementation:
 - A Rust `impl` that only forwards, such as `impl<T: Port> Port for Box<T>`, does not count.
 - An implementer that the source does not show is not counted: a proxy or generated class (Spring Data, Retrofit, MapStruct), or code that uses a library from outside. Put `archmonitor:ignore min_interface_implementations -- reason` above such an interface, or exclude its path.
 
-Plain JavaScript and C skip this rule with an explicit “not applicable” note.
+Plain JavaScript and C have no contracts, so this rule never reports anything for them.
 
 `init` default: `min: 1`.
 
@@ -42,7 +42,7 @@ A package or directory may have at most N immediate children. Children are subpa
 
 ### `max_package_depth`
 
-Package nesting from each source root may be at most N.
+A package may be nested at most N levels deep. Depth is the number of packages above the package. The topmost package has depth 0. That is the first part of the name in Java, C#, and Kotlin, the crate in Rust, and the project directory in the other languages, so there `src` has depth 1.
 
 `init` default: `8`.
 
@@ -163,13 +163,13 @@ no_nested_types:
   exclude: ["**/*Test.java", "**/*Builder*"]
 ```
 
-`allow_static_nested` can permit Java, C#, and C++ static nested types used as namespaced helpers. Nested C# types count as static nested unless they appear inside a function. `init` leaves this rule off.
+`allow_static_nested` can permit Java, C#, Kotlin, C, and C++ static nested types used as namespaced helpers. Nested C# types count as static nested unless they appear inside a function. `init` leaves this rule off.
 
 ### `no_production_depends_on_test`
 
 Production packages may not depend on test packages.
 
-A path is a test path when a directory is `test`, `tests`, `__tests__`, or `__mocks__`, when a .NET project directory ends with `.Tests`, or when the file name follows the habit of its language: `*.test.ts` and `*.spec.ts`, `test_*.py`, `*Test.java`, `*Tests.cs`, or `*_test`.
+A path is a test path when a directory is `test`, `tests`, `__tests__`, or `__mocks__`, when a .NET project directory ends with `.Test`, `.Tests`, `.UnitTests`, or `.IntegrationTests`, or when the file name follows the habit of its language: `*.test.ts` and `*.spec.ts`, `test_*.py`, `*Test.java`, `*Tests.cs`, or `*_test`.
 
 In Rust, code that only a test build compiles is test code as well: an item under `#[cfg(test)]`, `#[cfg(all(test, …))]`, or `#[test]`, and every file below a `mod` with such an attribute. `#[cfg(any(test, feature = "mocks"))]` is production code, because other builds compile it, too.
 

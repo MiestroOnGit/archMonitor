@@ -27,7 +27,7 @@
 	<li>C++: abstract classes</li>
 	<li>Rust: traits, but not one with a blanket <code>impl&lt;T&gt; Port for T</code> or one that a macro implements, because the number of implementers is open</li>
 </ul>
-<p>Plain JavaScript and C skip this rule with an explicit not-applicable note.</p>
+<p>Plain JavaScript and C have no contracts, so this rule never reports anything for them.</p>
 
 <h2>What counts as an implementation</h2>
 <ul>
@@ -38,7 +38,8 @@
 </ul>
 
 <h2>Finding</h2>
-<pre class="finding finding-warn"><code>warn min_interface_implementations src/api/Store.java type Store: contract Store has 0 concrete implementation(s); minimum is 1</code></pre>
+<p>The failing Java example on this page prints:</p>
+{{RESULT min_interface_implementations java fail}}
 
 <h2>Diagram</h2>
 <div class="rule-diagram">
@@ -50,7 +51,7 @@ flowchart TD
 </div>
 
 <h2>Examples</h2>
-<p>Use the language menu in the header. The page then shows a passing tree and a failing tree for that language. These trees lower the limit so the files stay short.</p>
+<p>Use the language menu in the header. The page then shows a passing tree and a failing tree for that language.</p>
 <section class="rule-examples" data-rule="min_interface_implementations">
 	<h3>Passing example</h3>
 	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>

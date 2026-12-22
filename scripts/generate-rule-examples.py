@@ -4,9 +4,11 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 import go_kotlin_examples
+from example_output import BIN, run_example
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs-site" / "examples"
@@ -48,14 +50,14 @@ def fence(lang: str, code: str) -> str:
 
 
 def config(rules: str, roots: str = "[src]", extra: str = "") -> str:
-	body = f"version: 1\nroots: {roots}\nrules:\n{rules.rstrip()}\n"
+	body = f"version: 1\nroots: {roots}\nseverity: error\nrules:\n{rules.rstrip()}\n"
 	if extra:
 		body += extra.rstrip() + "\n"
 	return body
 
 
 def render(files: dict[str, str], note: str, result: str, lang: str) -> str:
-	parts = [note, "", "Layout:", "", fence("text", "\n".join(sorted(files))), ""]
+	parts = [note, "", result, "", "Layout:", "", fence("text", "\n".join(sorted(files))), ""]
 	if "archmonitor.yaml" in files:
 		parts += ["`archmonitor.yaml`", "", fence("yaml", files["archmonitor.yaml"]), ""]
 	if "Cargo.toml" in files:
@@ -66,7 +68,6 @@ def render(files: dict[str, str], note: str, result: str, lang: str) -> str:
 		if path in {"archmonitor.yaml", "Cargo.toml", "go.mod"}:
 			continue
 		parts += [f"`{path}`", "", fence(lang, content), ""]
-	parts += [result]
 	return "\n".join(parts).strip() + "\n"
 
 
@@ -148,7 +149,13 @@ def with_base(lang: str, files: dict[str, str]) -> dict[str, str]:
 
 def example(lang: str, files: dict[str, str], note: str, result: str) -> dict:
 	files = with_base(lang, files)
-	return {"markdown": render(files, note, result, lang), "files": files}
+	exit_code, output = run_example(files)
+	return {
+		"markdown": render(files, note, result, lang),
+		"files": files,
+		"output": output,
+		"exit_code": exit_code,
+	}
 
 
 def na(lang: str, files: dict[str, str], reason: str) -> dict:
@@ -183,11 +190,11 @@ def width_files(lang: str, count: int) -> dict[str, str]:
 def depth_files(lang: str, deep: bool) -> dict[str, str]:
 	files = {"archmonitor.yaml": config("  max_package_depth: 2")}
 	if lang == "java":
-		pkg = "a.b.c.d" if deep else "api"
+		pkg = "a.b.c.d" if deep else "a.b.c"
 		path, content = java_source(pkg, "Leaf")
 		files[path] = content
 	elif lang == "csharp":
-		pkg = "a.b.c.d" if deep else "api"
+		pkg = "a.b.c.d" if deep else "a.b.c"
 		path, content = csharp_source(pkg, "Leaf")
 		files[path] = content
 	elif lang == "rust":
@@ -197,10 +204,11 @@ def depth_files(lang: str, deep: bool) -> dict[str, str]:
 			files["src/a/b.rs"] = "mod c;\n"
 			files["src/a/b/c.rs"] = "pub fn leaf() {}\n"
 		else:
-			files["src/lib.rs"] = "mod api;\n"
-			files["src/api.rs"] = "pub fn leaf() {}\n"
+			files["src/lib.rs"] = "mod a;\n"
+			files["src/a.rs"] = "mod b;\n"
+			files["src/a/b.rs"] = "pub fn leaf() {}\n"
 	elif lang == "stub":
-		files["src/api/one.stub" if not deep else "src/a/b/c/one.stub"] = "one\n"
+		files["src/a/one.stub" if not deep else "src/a/b/one.stub"] = "one\n"
 	else:
 		ext = {"typescript": "ts", "javascript": "js", "python": "py", "c": "c", "cpp": "cpp"}[lang]
 		body = {
@@ -210,7 +218,7 @@ def depth_files(lang: str, deep: bool) -> dict[str, str]:
 			"c": "int leaf(void) { return 1; }\n",
 			"cpp": "int leaf() { return 1; }\n",
 		}[lang]
-		files[f"src/api/leaf.{ext}" if not deep else f"src/a/b/c/leaf.{ext}"] = body
+		files[f"src/a/leaf.{ext}" if not deep else f"src/a/b/leaf.{ext}"] = body
 	return files
 
 
@@ -857,13 +865,13 @@ def nested_files(lang: str, nested: bool) -> dict[str, str] | None:
 		files["src/api/reader.ts"] = (
 			"export function reader() {\n  class State {}\n  return State;\n}\n"
 			if nested
-			else "export interface Reader { read(): void }\nexport interface State { value: number }\n"
+			else "export class Reader {}\nexport class State {}\n"
 		)
 	elif lang == "javascript":
 		files["src/api/reader.js"] = (
 			"export function reader() {\n  class State {}\n  return State;\n}\n"
 			if nested
-			else "export function reader() { return 1; }\nexport function state() { return 2; }\n"
+			else "export class Reader {}\nexport class State {}\n"
 		)
 	elif lang == "python":
 		files["src/api/reader.py"] = (
@@ -911,10 +919,7 @@ def types_package_files(lang: str, count: int) -> dict[str, str] | None:
 			"export interface Two { value: number }\n" if count > 1 else ""
 		)
 	elif lang == "javascript":
-		if count > 1:
-			files["src/api/types.js"] = "export class One {}\nexport class Two {}\n"
-		else:
-			files["src/api/types.js"] = "export function one() { return 1; }\n"
+		files["src/api/types.js"] = "export class One {}\n" + ("export class Two {}\n" if count > 1 else "")
 	elif lang == "python":
 		files["src/api/types.py"] = "class One:\n    pass\n" + ("\nclass Two:\n    pass\n" if count > 1 else "")
 	elif lang == "c":
@@ -1151,9 +1156,9 @@ def pair_for(rule: str, lang: str) -> dict:
 	if rule == "max_package_fan_out":
 		if lang == "stub":
 			return {
-				"pass": example(lang, fan_files(lang, 1), "Stub emits no dependency edges.", "**Result:** the check reports no finding."),
+				"pass": na(lang, fan_files(lang, 1), "Stub emits no dependency edges."),
 				"fail": na(lang, fan_files(lang, 3), "Stub emits no dependency edges, so fan-out stays 0."),
-				"expect_pass": True,
+				"expect_pass": False,
 				"expect_fail": False,
 			}
 		fan_note = (
@@ -1175,9 +1180,9 @@ def pair_for(rule: str, lang: str) -> dict:
 	if rule == "no_package_cycles":
 		if lang == "stub":
 			return {
-				"pass": example(lang, cycle_files(lang, False), "Stub emits no dependency edges.", "**Result:** the check reports no finding."),
+				"pass": na(lang, cycle_files(lang, False), "Stub emits no dependency edges."),
 				"fail": na(lang, cycle_files(lang, True), "Stub emits no dependency edges, so it cannot form a package cycle."),
-				"expect_pass": True,
+				"expect_pass": False,
 				"expect_fail": False,
 			}
 		return {
@@ -1189,9 +1194,9 @@ def pair_for(rule: str, lang: str) -> dict:
 	if rule == "package_dependency_direction":
 		if lang == "stub":
 			return {
-				"pass": example(lang, direction_files(lang, False), "Stub emits no dependency edges.", "**Result:** the check reports no finding."),
+				"pass": na(lang, direction_files(lang, False), "Stub emits no dependency edges."),
 				"fail": na(lang, direction_files(lang, True), "Stub emits no dependency edges, so direction cannot fail."),
-				"expect_pass": True,
+				"expect_pass": False,
 				"expect_fail": False,
 			}
 		return {
@@ -1203,9 +1208,9 @@ def pair_for(rule: str, lang: str) -> dict:
 	if rule == "forbidden_dependencies":
 		if lang == "stub":
 			return {
-				"pass": example(lang, forbidden_files(lang, False), "Stub emits no dependency edges.", "**Result:** the check reports no finding."),
+				"pass": na(lang, forbidden_files(lang, False), "Stub emits no dependency edges."),
 				"fail": na(lang, forbidden_files(lang, True), "Stub emits no dependency edges, so a forbidden pair cannot match."),
-				"expect_pass": True,
+				"expect_pass": False,
 				"expect_fail": False,
 			}
 		return {
@@ -1217,16 +1222,18 @@ def pair_for(rule: str, lang: str) -> dict:
 	if rule == "no_internal_imports":
 		if lang == "stub":
 			return {
-				"pass": example(lang, internal_files(lang, False), "Stub emits no dependency edges.", "**Result:** the check reports no finding."),
+				"pass": na(lang, internal_files(lang, False), "Stub emits no dependency edges."),
 				"fail": na(lang, internal_files(lang, True), "Stub emits no dependency edges, so an internal import cannot be recorded."),
-				"expect_pass": True,
+				"expect_pass": False,
 				"expect_fail": False,
 			}
 		internal_fail = (
 			"The failing import targets a module named `internal`. A Rust module file with no `mod.rs` entry is otherwise treated as public."
 			if lang == "rust"
 			else "The failing import targets `api.hidden.Secret` in the nested `hidden` package."
-			if lang in {"java", "csharp"}
+			if lang == "java"
+			else "The failing `using` targets the nested `api.hidden` namespace."
+			if lang == "csharp"
 			else "The failing import targets an internal unit."
 		)
 		return {
@@ -1238,13 +1245,13 @@ def pair_for(rule: str, lang: str) -> dict:
 	if rule == "no_production_depends_on_test":
 		if lang == "stub":
 			return {
-				"pass": example(lang, prod_test_files(lang, False), "Stub emits no dependency edges.", "**Result:** the check reports no finding."),
+				"pass": na(lang, prod_test_files(lang, False), "Stub emits no dependency edges."),
 				"fail": na(lang, prod_test_files(lang, True), "Stub emits no dependency edges, so a production import of test code cannot be recorded."),
-				"expect_pass": True,
+				"expect_pass": False,
 				"expect_fail": False,
 			}
 		test_fail = (
-			"Production code depends on `fixture_test.rs`. A file stem that ends with `_test` is a test path. `src/test.rs` is not."
+			"Production code depends on `fixture_test.rs`. A file stem that ends with `_test` is a test path. `src/test.rs` is not. The check reports both the `mod` line that declares the module and the `use` line."
 			if lang == "rust"
 			else "Production code depends on a path under `test`."
 		)
@@ -1304,13 +1311,8 @@ def pair_for(rule: str, lang: str) -> dict:
 				"expect_pass": False,
 				"expect_fail": False,
 			}
-		nested_pass = (
-			"Each type is declared at the top level. A TypeScript or JavaScript class currently also emits an anonymous nested type, so this passing tree uses interfaces or functions."
-			if lang in {"typescript", "javascript"}
-			else "Each type is declared at the top level."
-		)
 		return {
-			"pass": example(lang, nested_files(lang, False), nested_pass, "**Result:** the check reports no finding."),
+			"pass": example(lang, nested_files(lang, False), "Each type is declared at the top level.", "**Result:** the check reports no finding."),
 			"fail": example(lang, nested_files(lang, True), "One type is declared inside another type or function.", "**Result:** the check reports a finding."),
 			"expect_pass": True,
 			"expect_fail": True,
@@ -1328,8 +1330,6 @@ def pair_for(rule: str, lang: str) -> dict:
 		type_note = note
 		if lang == "typescript":
 			type_note = "This example lowers the limit so the files stay short. Interfaces count as one type each."
-		elif lang == "javascript":
-			type_note = "This example lowers the limit so the files stay short. A JavaScript class currently counts as the class plus an anonymous nested type, so the passing tree declares no class."
 		return {
 			"pass": example(lang, types_package_files(lang, 1), type_note, "**Result:** the check reports no finding."),
 			"fail": example(lang, types_package_files(lang, 2), type_note, "**Result:** the check reports a finding."),
@@ -1380,13 +1380,17 @@ def pair_for(rule: str, lang: str) -> dict:
 	raise KeyError(rule)
 
 
-def main() -> None:
+def main() -> int:
+	if not BIN.is_file():
+		print(f"missing archmonitor binary: {BIN}", file=sys.stderr)
+		return 1
 	OUT.mkdir(parents=True, exist_ok=True)
 	for rule in RULES:
 		payload = build_rule(rule)
 		(OUT / f"{rule}.json").write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
 	print(f"wrote {len(RULES)} example files to {OUT}")
+	return 0
 
 
 if __name__ == "__main__":
-	main()
+	sys.exit(main())

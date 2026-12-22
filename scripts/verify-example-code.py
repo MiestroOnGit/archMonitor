@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -273,17 +274,21 @@ def check_case(lang: str, files: dict[str, str]) -> list[str]:
 
 
 def main() -> int:
-	failures = []
-	checked = 0
+	cases = []
 	for path in sorted(EXAMPLES.glob("*.json")):
 		payload = json.loads(path.read_text(encoding="utf-8"))
-		rule = payload["rule"]
 		for lang, pair in payload["languages"].items():
 			for outcome in ("pass", "fail"):
-				checked += 1
-				errors = check_case(lang, pair[outcome]["files"])
-				if errors:
-					failures.append((rule, lang, outcome, errors))
+				cases.append((payload["rule"], lang, outcome, pair[outcome]["files"]))
+	# Each case starts a compiler, so leave some cores free.
+	with ThreadPoolExecutor(max_workers=max(1, (os.cpu_count() or 2) // 2)) as pool:
+		results = pool.map(lambda case: check_case(case[1], case[3]), cases)
+		failures = [
+			(rule, lang, outcome, errors)
+			for (rule, lang, outcome, _files), errors in zip(cases, results)
+			if errors
+		]
+	checked = len(cases)
 	print(f"checked {checked}, invalid {len(failures)}")
 	for rule, lang, outcome, errors in failures:
 		print(f"\n=== {rule} {lang} {outcome} ===")
