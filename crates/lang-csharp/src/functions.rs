@@ -8,6 +8,7 @@ pub const FUNCTION_SYNTAX: FunctionSyntax = FunctionSyntax {
         "lambda_expression",
         "anonymous_method_expression",
     ],
+    outermost_kinds: &[],
     nest_kinds: &[
         "if_statement",
         "for_statement",

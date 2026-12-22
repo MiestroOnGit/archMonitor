@@ -44,8 +44,10 @@ impl TypeIndex {
     pub(crate) fn longest_qualified_prefix(&self, name: &str) -> Option<&TypeFact> {
         let mut candidate = name;
         while candidate.contains('.') {
-            if let Some(ty) = self.unique_qualified(candidate) {
-                return Some(ty);
+            // Two source trees may declare the same type. Either one gives the
+            // package, which is all that a dependency needs.
+            if let Some(first) = self.by_qualified.get(candidate).and_then(|all| all.first()) {
+                return Some(&self.types[*first]);
             }
             candidate = candidate.rsplit_once('.')?.0;
         }

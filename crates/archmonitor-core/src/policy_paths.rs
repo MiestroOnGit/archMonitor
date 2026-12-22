@@ -64,6 +64,15 @@ impl Scope {
     }
 }
 
+/// Whether an override path covers any of these files and packages.
+pub(crate) fn any_path_matches<'a>(
+    pattern: &str,
+    mut paths: impl Iterator<Item = &'a Path>,
+) -> bool {
+    compile_path_globs(&[pattern.to_string()])
+        .is_ok_and(|globs| paths.any(|path| glob_matches_path(&globs, &slash_path(path))))
+}
+
 fn compile_path_globs(patterns: &[String]) -> Result<GlobSet, globset::Error> {
     let mut builder = GlobSetBuilder::new();
     for pattern in patterns {

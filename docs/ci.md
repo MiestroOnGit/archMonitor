@@ -52,7 +52,7 @@ Each archive contains `archmonitor` and `cargo-archmonitor` (`.exe` on Windows).
 2. Merge that change.
 3. In GitHub, open **Actions → Release → Run workflow** and enter the version, such as `0.3.0`.
 
-The workflow stops before building if the version is malformed, differs from `Cargo.toml`, or already has a tag. It then tests and builds again, and publishes `v0.3.0` with GitHub's generated release notes and the same archives. Full releases are marked latest.
+The workflow stops before building if the version is malformed, differs from `Cargo.toml`, or already has a tag. It then tests and builds again, and publishes `v0.3.0` with GitHub's generated release notes and the same archives. Full releases are marked latest. A version with a suffix, such as `0.4.0-rc.1`, becomes a prerelease instead, so the install script and the action do not pick it up.
 
 ## Package registries
 

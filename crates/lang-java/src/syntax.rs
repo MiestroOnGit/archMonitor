@@ -114,6 +114,24 @@ pub fn dotted_name(node: Node<'_>, source: &str) -> String {
         .collect()
 }
 
+/// The identifiers of `a.b.C<T>.D` as `a.b.C.D`. `None` when a call or another
+/// expression is in between.
+pub fn qualified_name(node: Node<'_>, source: &str) -> Option<String> {
+    let parts: Vec<Node<'_>> = named_children(node)
+        .into_iter()
+        .filter(|child| !child.kind().ends_with("annotation"))
+        .collect();
+    match (node.kind(), parts.as_slice()) {
+        ("identifier" | "type_identifier", _) => Some(node_text(node, source).to_string()),
+        ("generic_type", [name, ..]) => qualified_name(*name, source),
+        ("scoped_type_identifier" | "scoped_identifier" | "field_access", [scope, name]) => {
+            let scope = qualified_name(*scope, source)?;
+            Some(format!("{scope}.{}", qualified_name(*name, source)?))
+        }
+        _ => None,
+    }
+}
+
 pub fn type_node_name(node: Node<'_>, source: &str) -> Option<String> {
     match node.kind() {
         "type_identifier" | "identifier" | "scoped_type_identifier" | "scoped_identifier" => {

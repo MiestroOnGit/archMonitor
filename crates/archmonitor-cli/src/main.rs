@@ -1,4 +1,5 @@
 mod check;
+mod output;
 mod plugin;
 mod registry;
 
@@ -9,9 +10,12 @@ use archmonitor_core::{
 };
 use check::{check_options, run_baseline, CheckArgs};
 use clap::{Parser, Subcommand, ValueEnum};
+use output::write_out;
+use rayon::ThreadPoolBuilder;
 use std::env;
 use std::path::PathBuf;
 use std::process::ExitCode;
+use std::thread::{self, JoinHandle};
 
 #[cfg(target_env = "musl")]
 #[global_allocator]
@@ -86,8 +90,24 @@ impl From<InitFormat> for ConfigFormat {
     }
 }
 
+/// The frontends walk syntax trees by recursion, and generated code nests
+/// thousands of levels deep. The main thread has 8 MB on Linux and 1 MB on
+/// Windows. Memory that is reserved here but not touched costs nothing.
+const STACK_SIZE: usize = 256 << 20;
+
+/// Stack of each thread that parses and scores files, which would get 2 MB.
+const WORKER_STACK_SIZE: usize = 64 << 20;
+
 fn main() -> ExitCode {
-    match run() {
+    let worker = thread::Builder::new().stack_size(STACK_SIZE).spawn(run);
+    let result = match worker.map(JoinHandle::join) {
+        Ok(Ok(result)) => result,
+        // The panic message is already on standard error.
+        Ok(Err(_)) => return ExitCode::from(2),
+        // The system may refuse such a thread. Most projects need far less.
+        Err(_) => run(),
+    };
+    match result {
         Ok(code) => ExitCode::from(code),
         Err(err) => {
             eprintln!("archmonitor: {err:#}");
@@ -98,7 +118,11 @@ fn main() -> ExitCode {
 
 fn run() -> Result<u8> {
     let cli = Cli::parse();
-    match cli.command {
+    with_workers(|| run_command(cli.command))
+}
+
+fn run_command(command: Commands) -> Result<u8> {
+    match command {
         Commands::Init { no_hooks, format } => run_init(!no_hooks, format.into()),
         Commands::Check(args) => args.run(),
         Commands::Baseline { config } => run_baseline(config),
@@ -108,14 +132,28 @@ fn run() -> Result<u8> {
             Ok(0)
         }
         Commands::Rules => {
-            run_rules();
+            run_rules()?;
             Ok(0)
         }
         Commands::Languages => {
-            run_languages();
+            run_languages()?;
             Ok(0)
         }
     }
+}
+
+/// Run on worker threads, or on this thread alone in a container that limits
+/// threads or memory.
+fn with_workers(work: impl FnOnce() -> Result<u8> + Send) -> Result<u8> {
+    let workers = ThreadPoolBuilder::new().stack_size(WORKER_STACK_SIZE);
+    if let Ok(pool) = workers.build() {
+        return pool.install(work);
+    }
+    let this_thread = ThreadPoolBuilder::new().num_threads(1).use_current_thread();
+    this_thread
+        .build_global()
+        .context("failed to start worker threads")?;
+    work()
 }
 
 fn run_init(add_hooks: bool, format: ConfigFormat) -> Result<u8> {
@@ -181,23 +219,23 @@ fn run_graph(format: GraphFormat, config: Option<PathBuf>) -> Result<u8> {
         GraphFormat::Json => facade.graph_json(&options)?,
         GraphFormat::Dot => facade.graph_dot(&options)?,
     };
-    println!("{rendered}");
+    write_out(&format!("{rendered}\n"))?;
     Ok(0)
 }
 
-fn run_rules() {
-    for rule_id in BUILTIN_RULE_IDS {
-        println!("{rule_id}\t{}", rule_summary(rule_id));
-    }
+fn run_rules() -> Result<()> {
+    let line = |rule_id: &&str| format!("{rule_id}\t{}\n", rule_summary(rule_id));
+    write_out(&BUILTIN_RULE_IDS.iter().map(line).collect::<String>())
 }
 
-fn run_languages() {
+fn run_languages() -> Result<()> {
+    let mut lines = String::new();
     for language in registry::registered_languages() {
-        println!(
-            "{}\t{}\t{}",
-            language.id,
-            language.extensions.join(","),
-            language.origin
-        );
+        let extensions = language.extensions.join(",");
+        lines.push_str(&format!(
+            "{}\t{extensions}\t{}\n",
+            language.id, language.origin
+        ));
     }
+    write_out(&lines)
 }

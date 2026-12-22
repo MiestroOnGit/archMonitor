@@ -72,7 +72,8 @@ main() {
   mkdir -p "${work}/bin" "${dir}"
   case "${archive}" in
     *.zip) extract_zip "${work}/${archive}" "${work}/bin" ;;
-    *) tar -xzf "${work}/${archive}" -C "${work}/bin" ;;
+    # As root, tar would keep the owner that the files had on the build machine.
+    *) tar -xzo -f "${work}/${archive}" -C "${work}/bin" ;;
   esac
   for binary in "${work}/bin"/*; do
     # Replace a running binary instead of writing into it.

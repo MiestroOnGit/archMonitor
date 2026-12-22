@@ -7,8 +7,7 @@ use super::Rule;
 use crate::graph::{ArchGraph, GraphPackage, ResolvedEdge};
 use crate::policy::{PolicyIndex, ResolvedPolicy};
 use crate::report::Finding;
-use archmonitor_plugin_api::LanguageId;
-use std::path::PathBuf;
+use archmonitor_plugin_api::{slash_path, LanguageId};
 
 const GO_INTERNAL: &str = "internal";
 
@@ -22,7 +21,7 @@ impl Rule for NoInternalImports {
     fn evaluate(&self, graph: &ArchGraph, policies: &PolicyIndex) -> Vec<Finding> {
         let mut findings = Vec::new();
         for edge in &graph.edges {
-            if edge.from_package == edge.to_package {
+            if graph.is_same_package(&edge.from_package, &edge.to_package) {
                 continue;
             }
             if !edge_is_resolved(graph, &edge.to_package) {
@@ -41,7 +40,7 @@ impl Rule for NoInternalImports {
                 continue;
             }
             let target_policy = package_policy(policies, target);
-            if import_targets_internal(from, target, edge, &target_policy) {
+            if import_targets_internal(graph, from, target, edge, &target_policy) {
                 findings.push(finding(
                     self.id(),
                     rule.severity,
@@ -61,13 +60,18 @@ impl Rule for NoInternalImports {
 }
 
 fn import_targets_internal(
+    graph: &ArchGraph,
     from: &GraphPackage,
     target: &GraphPackage,
     edge: &ResolvedEdge,
     policy: &ResolvedPolicy,
 ) -> bool {
+    // `package store_test` lies in the directory of `store` and tests it.
+    if target.language == LanguageId::go() && from.path == target.path {
+        return false;
+    }
     let mut internal_names = internal_names_for(policy);
-    if shares_go_internal_parent(from, target) {
+    if shares_go_internal_parent(graph, from, target) {
         internal_names.retain(|name| name != GO_INTERNAL);
     }
     if name_matches_internal(&target.name, &internal_names)
@@ -91,16 +95,27 @@ fn import_targets_internal(
     }
 }
 
-/// Go opens `x/internal/…` to everything below `x`, and only to that.
-fn shares_go_internal_parent(from: &GraphPackage, target: &GraphPackage) -> bool {
+/// Go opens `x/internal/…` to everything below `x`, and only to that. It compares
+/// import paths, which differ from directories when a project has several modules.
+fn shares_go_internal_parent(
+    graph: &ArchGraph,
+    from: &GraphPackage,
+    target: &GraphPackage,
+) -> bool {
     if target.language != LanguageId::go() {
         return false;
     }
-    let path: Vec<_> = target.path.iter().collect();
-    let internal = path.iter().rposition(|part| *part == GO_INTERNAL);
+    let path = |package: &GraphPackage| match graph.import_paths.get(&package.id) {
+        Some(path) => path.clone(),
+        None => slash_path(&package.path),
+    };
+    let (from, target) = (path(from), path(target));
+    let target: Vec<&str> = target.split('/').collect();
+    let internal = target.iter().rposition(|part| *part == GO_INTERNAL);
     internal.is_some_and(|index| {
-        from.path
-            .starts_with(path[..index].iter().collect::<PathBuf>())
+        from.split('/')
+            .take(index)
+            .eq(target[..index].iter().copied())
     })
 }
 

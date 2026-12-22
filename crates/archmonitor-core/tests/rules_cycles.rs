@@ -64,3 +64,14 @@ fn larger_tangle_reports_its_shortest_cycle() {
         "package cycle: a -> b -> a (shortest of the cycles that tangle 3 packages)"
     );
 }
+
+#[test]
+fn the_shortest_cycle_may_leave_out_the_first_package() {
+    let findings = cycles(&[("a", "b", 1), ("b", "c", 2), ("c", "a", 3), ("c", "b", 4)]);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(
+        findings[0].message,
+        "package cycle: b -> c -> b (shortest of the cycles that tangle 3 packages)"
+    );
+    assert_eq!(findings[0].package.as_deref(), Some("b"));
+}

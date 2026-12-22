@@ -16,11 +16,15 @@ impl Packages {
     /// Go allows `package store_test` beside `package store`. It is a package of
     /// its own that may import packages which import `store`, so counting it as
     /// `store` would report cycles that do not exist.
-    pub(crate) fn add_file(&mut self, file: &Path, clause: &str) -> String {
+    ///
+    /// The same goes for a generator that says `package main` in the directory of
+    /// `store`. `dir_clause` is the package that the directory holds.
+    pub(crate) fn add_file(&mut self, file: &Path, clause: &str, dir_clause: &str) -> String {
         let dir = file.parent().unwrap_or(Path::new("")).to_path_buf();
         let is_external_test = clause.ends_with("_test") && is_test_file(file);
-        let name = if is_external_test {
-            let name = format!("{}_test", directory_name(&dir));
+        let name = if is_external_test || clause != dir_clause {
+            let suffix = if is_external_test { "test" } else { clause };
+            let name = format!("{}_{suffix}", directory_name(&dir));
             self.by_name
                 .entry(name.clone())
                 .or_insert_with(|| package(&name, &dir, None));

@@ -285,27 +285,27 @@ fn sibling_mod_file(
     name: &str,
     file_map: &BTreeMap<PathBuf, &SourceFile>,
 ) -> Option<PathBuf> {
-    let child_dir = mod_child_dir(current_file, dir);
-    let as_file = normalize_rel(&child_dir.join(format!("{name}.rs")));
-    if file_map.contains_key(&as_file) {
-        return Some(as_file);
-    }
-    let as_mod = normalize_rel(&child_dir.join(name).join("mod.rs"));
-    if file_map.contains_key(&as_mod) {
-        return Some(as_mod);
-    }
-    None
+    mod_child_dirs(current_file, dir)
+        .iter()
+        .flat_map(|dir| [format!("{name}.rs"), format!("{name}/mod.rs")].map(|file| dir.join(file)))
+        .map(|candidate| normalize_rel(&candidate))
+        .find(|candidate| file_map.contains_key(candidate))
 }
 
-fn mod_child_dir(current_file: &Path, dir: &Path) -> PathBuf {
+/// Directories that may hold the modules of a file, most likely first.
+fn mod_child_dirs(current_file: &Path, dir: &Path) -> Vec<PathBuf> {
     let stem = current_file
         .file_stem()
         .and_then(|stem| stem.to_str())
         .unwrap_or("");
-    if matches!(stem, "lib" | "main" | "mod") || is_target_root(dir) {
-        dir.to_path_buf()
+    let own_dir = dir.join(stem);
+    if matches!(stem, "lib" | "main" | "mod") {
+        vec![dir.to_path_buf()]
+    } else if is_target_root(dir) {
+        // `tests/common.rs` is a crate of its own, or a module of `tests/a.rs`.
+        vec![dir.to_path_buf(), own_dir]
     } else {
-        dir.join(stem)
+        vec![own_dir]
     }
 }
 

@@ -4,8 +4,8 @@ use archmonitor_plugin_api::{
     TypeId, TypeKind, UnresolvedDependency,
 };
 use rayon::prelude::*;
-use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug, Default)]
 pub struct ArchGraph {
@@ -18,6 +18,10 @@ pub struct ArchGraph {
     pub diagnostics: Vec<ParseDiagnostic>,
     pub files: Vec<GraphFile>,
     pub functions: Vec<GraphFunction>,
+    /// The path that code imports a package by, if its language has rules about it.
+    pub(crate) import_paths: BTreeMap<PackageId, String>,
+    /// Imports that a comment accepts as part of a cycle, as file and line.
+    pub(crate) accepted_cycle_imports: BTreeSet<(PathBuf, u32)>,
 }
 
 #[derive(Clone, Debug)]
@@ -78,6 +82,55 @@ pub struct ResolvedEdge {
     pub raw_target: String,
 }
 
+/// Languages that share their packages. A directory with `a.ts` and `b.js` is one
+/// package to its readers, and so is a Java package that also holds Kotlin,
+/// although each frontend reports its own.
+const SHARED_PACKAGES: &[&[&str]] = &[
+    &["javascript", "typescript"],
+    &["c", "cpp"],
+    &["java", "kotlin"],
+];
+
+impl ArchGraph {
+    pub(crate) fn accept_cycle_imports(&mut self, accepts: impl Fn(&Path, u32) -> bool) {
+        let edges = self.edges.iter();
+        self.accepted_cycle_imports = edges
+            .filter(|edge| accepts(&edge.from_file, edge.line))
+            .map(|edge| (edge.from_file.clone(), edge.line))
+            .collect();
+    }
+
+    /// The packages that `id` stands for, in a fixed order: itself, and the package
+    /// of the same name as reported by a related language.
+    pub(crate) fn shared_packages(&self, id: &PackageId) -> Vec<&GraphPackage> {
+        let parts = id.as_str().split_once(':');
+        let shared = parts.and_then(|(language, name)| {
+            let family = SHARED_PACKAGES.iter().find(|all| all.contains(&language))?;
+            Some((family, name))
+        });
+        match shared {
+            Some((family, name)) => family
+                .iter()
+                .filter_map(|language| {
+                    let id = PackageId::new(&LanguageId::new(*language), name);
+                    self.packages.get(&id)
+                })
+                .collect(),
+            None => self.packages.get(id).into_iter().collect(),
+        }
+    }
+
+    /// The one id that stands for all of `shared_packages`.
+    pub(crate) fn shared_id(&self, id: &PackageId) -> PackageId {
+        let first = self.shared_packages(id).first().map(|item| item.id.clone());
+        first.unwrap_or_else(|| id.clone())
+    }
+
+    pub(crate) fn is_same_package(&self, left: &PackageId, right: &PackageId) -> bool {
+        left == right || self.shared_id(left) == self.shared_id(right)
+    }
+}
+
 /// Merge resolved frontend facts into one language-neutral graph.
 pub fn merge_graph(facts: &[LanguageFacts]) -> ArchGraph {
     let mut graph = ArchGraph::default();
@@ -94,6 +147,7 @@ fn absorb_language_facts(graph: &mut ArchGraph, item: &LanguageFacts) {
     graph.unresolved.extend(item.unresolved.clone());
     graph.implementations.extend(item.implementations.clone());
     graph.injections.extend(item.injections.clone());
+    graph.import_paths.extend(item.import_paths.clone());
     graph.functions.extend(
         item.functions
             .iter()

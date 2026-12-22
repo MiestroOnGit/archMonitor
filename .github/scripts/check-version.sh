@@ -30,5 +30,8 @@ expect integrations/maven/src/main/resources/META-INF/maven/plugin.xml "<version
 expect docs/integrations/maven.md "<version>${version}</version>"
 expect docs-site/content/integrations/maven.html "&lt;version&gt;${version}&lt;/version&gt;"
 expect CHANGELOG.md "## ${version}"
+for file in README.md docs-site/content/ci.html docs-site/content/integrations/github-actions.html docs/integrations/github-actions.md; do
+  expect "${file}" "archMonitor@v${version}"
+done
 
 exit "${status}"
