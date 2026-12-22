@@ -75,7 +75,7 @@ impl ReferenceScan<'_> {
     }
 
     fn edge(&self, node: Node<'_>, namespace: &str) -> Option<EdgeFact> {
-        let name = dotted_name(node, self.source);
+        let name = dotted_name(node, self.source)?;
         let ty = match name.strip_prefix("global::") {
             Some(global) => self.index.longest_qualified_prefix(global)?,
             None => self.lookup(&name, namespace)?,
