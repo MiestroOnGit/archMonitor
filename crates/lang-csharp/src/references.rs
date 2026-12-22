@@ -125,6 +125,7 @@ impl ReferenceScan<'_> {
             to_file: Some(ty.file.clone()),
             line: line_of(node),
             raw_target: ty.qualified_name.clone(),
+            in_test: false,
         })
     }
 

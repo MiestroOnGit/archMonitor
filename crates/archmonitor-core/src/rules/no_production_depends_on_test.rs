@@ -16,7 +16,7 @@ impl Rule for NoProductionDependsOnTest {
     fn evaluate(&self, graph: &ArchGraph, policies: &PolicyIndex) -> Vec<Finding> {
         let mut findings = Vec::new();
         for edge in &graph.edges {
-            if !edge_is_resolved(graph, &edge.to_package) {
+            if edge.in_test || !edge_is_resolved(graph, &edge.to_package) {
                 continue;
             }
             let Some(from) = graph.packages.get(&edge.from_package) else {

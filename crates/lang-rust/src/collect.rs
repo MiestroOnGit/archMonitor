@@ -6,7 +6,7 @@ use self::macros::{call_parts, takes_trait};
 use crate::index::ModuleIndex;
 use crate::inject::collect_impl_injections;
 use crate::paths::normalize_rel;
-use crate::paths::{children, collect_use_items, line_of, type_path_segments, UseItem};
+use crate::paths::{collect_use_items, gated_children, line_of, type_path_segments, UseItem};
 use crate::pending::{Collected, MacroCall, PendingExtern, PendingUse};
 use crate::scope::Scope;
 use crate::types::record_type;
@@ -32,7 +32,7 @@ pub fn collect_file(
     let mut aliases = Vec::new();
     walker.walk_items(
         tree.root_node(),
-        &Scope::file_root(file_module.module.clone()),
+        &Scope::file_root(file_module.module.clone(), index.is_test_file(&relative)),
         &mut aliases,
         false,
     );
@@ -52,8 +52,8 @@ impl ItemWalker<'_> {
         aliases: &mut Vec<UseItem>,
         nested_scope: bool,
     ) {
-        for child in children(node) {
-            self.walk_child(child, scope, aliases, nested_scope);
+        for (child, gated) in gated_children(node, self.source) {
+            self.walk_child(child, &scope.for_child(gated), aliases, nested_scope);
         }
     }
 
@@ -112,8 +112,8 @@ impl ItemWalker<'_> {
     }
 
     fn walk_nested_children(&mut self, node: Node<'_>, scope: &Scope, aliases: &mut Vec<UseItem>) {
-        for child in children(node) {
-            self.walk_nested(child, scope, aliases);
+        for (child, gated) in gated_children(node, self.source) {
+            self.walk_nested(child, &scope.for_child(gated), aliases);
         }
     }
 
@@ -127,6 +127,7 @@ impl ItemWalker<'_> {
                 from_file: self.file.to_path_buf(),
                 line: line_of(node),
                 item,
+                in_test: scope.in_test,
             });
         }
     }
@@ -140,6 +141,7 @@ impl ItemWalker<'_> {
             from_file: self.file.to_path_buf(),
             line: line_of(child),
             name: node_text(name, self.source).to_string(),
+            in_test: scope.in_test,
         });
     }
 

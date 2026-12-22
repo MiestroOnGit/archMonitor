@@ -1,4 +1,5 @@
 use super::support::{edge_is_resolved, finding, package_rule, subject_matches_glob};
+use super::test_paths::InTestCode;
 use super::Rule;
 use crate::graph::{ArchGraph, GraphPackage};
 use crate::policy::{PolicyIndex, ResolvedRule};
@@ -44,7 +45,7 @@ fn forbidden_edge_finding(
     let from = graph.packages.get(&edge.from_package)?;
     let to = graph.packages.get(&edge.to_package)?;
     let rule = package_rule(policies, from, rule_id)?;
-    if rule.params.forbidden.value.is_empty() {
+    if rule.params.forbidden.value.is_empty() || edge.is_in_test_code(graph, policies) {
         return None;
     }
     matching_forbidden_finding(rule_id, &rule, from, to, edge)
@@ -105,6 +106,9 @@ fn forbidden_library_finding(
             && subject_matches_glob(&pair.from, &from_names);
         matches.then_some(library)
     })?;
+    if item.is_in_test_code(graph, policies) {
+        return None;
+    }
     Some(finding(
         rule_id,
         rule.severity,

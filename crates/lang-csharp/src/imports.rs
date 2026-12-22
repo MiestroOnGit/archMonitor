@@ -166,6 +166,7 @@ fn push_unresolved(
         line: item.line,
         target: item.target.clone(),
         external: false,
+        in_test: false,
     });
 }
 
@@ -211,6 +212,7 @@ fn push_resolved_import(
             to_file: file,
             line: item.line,
             raw_target: item.target,
+            in_test: false,
         });
     }
 }

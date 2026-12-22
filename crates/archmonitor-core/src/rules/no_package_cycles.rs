@@ -1,6 +1,7 @@
 mod path;
 
 use super::support::{edge_is_resolved, package_finding, shared_package_rule};
+use super::test_paths::InTestCode;
 use super::Rule;
 use crate::graph::{ArchGraph, ResolvedEdge};
 use crate::policy::{PolicyIndex, ResolvedRule};
@@ -20,7 +21,7 @@ impl Rule for NoPackageCycles {
     }
 
     fn evaluate(&self, graph: &ArchGraph, policies: &PolicyIndex) -> Vec<Finding> {
-        let mut adjacency = package_adjacency(graph);
+        let mut adjacency = package_adjacency(graph, policies);
         let accepted = accept_imports(graph, policies, self.id(), &mut adjacency);
         let cycles = strongly_connected_cycles(&adjacency)
             .into_iter()
@@ -110,14 +111,14 @@ fn package_name<'a>(graph: &'a ArchGraph, id: &'a PackageId) -> &'a str {
         .map_or(id.as_str(), |package| package.name.as_str())
 }
 
-fn package_adjacency(graph: &ArchGraph) -> Adjacency<'_> {
-    let mut adjacency: Adjacency<'_> = graph
+fn package_adjacency<'a>(graph: &'a ArchGraph, policies: &PolicyIndex) -> Adjacency<'a> {
+    let mut adjacency: Adjacency<'a> = graph
         .packages
         .keys()
         .map(|id| (graph.shared_id(id), BTreeMap::new()))
         .collect();
     for edge in &graph.edges {
-        if let Some((from, to)) = cycle_dependency(graph, edge) {
+        if let Some((from, to)) = cycle_dependency(graph, policies, edge) {
             let targets = adjacency.entry(from).or_default();
             targets.entry(to).or_insert(edge);
         }
@@ -126,13 +127,18 @@ fn package_adjacency(graph: &ArchGraph) -> Adjacency<'_> {
 }
 
 /// The packages that an edge connects, when it can be part of a cycle.
-fn cycle_dependency(graph: &ArchGraph, edge: &ResolvedEdge) -> Option<(PackageId, PackageId)> {
+fn cycle_dependency(
+    graph: &ArchGraph,
+    policies: &PolicyIndex,
+    edge: &ResolvedEdge,
+) -> Option<(PackageId, PackageId)> {
     let from = graph.shared_id(&edge.from_package);
     let to = graph.shared_id(&edge.to_package);
     let counts = from != to
         && edge_is_resolved(graph, &edge.from_package)
         && edge_is_resolved(graph, &edge.to_package)
-        && !rust_module_tree_edge(graph, edge);
+        && !rust_module_tree_edge(graph, edge)
+        && !edge.is_in_test_code(graph, policies);
     counts.then_some((from, to))
 }
 
@@ -159,7 +165,7 @@ fn accept_imports(
         if !graph.accepted_cycle_imports.contains(&place) {
             continue;
         }
-        let Some((from, to)) = cycle_dependency(graph, edge) else {
+        let Some((from, to)) = cycle_dependency(graph, policies, edge) else {
             continue;
         };
         let rule = shared_package_rule(graph, policies, &from, rule_id);

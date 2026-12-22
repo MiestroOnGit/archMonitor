@@ -9,6 +9,8 @@ pub struct PendingUse {
     pub from_file: PathBuf,
     pub line: u32,
     pub item: UseItem,
+    /// Only a test build compiles this code.
+    pub in_test: bool,
 }
 
 /// The type in `impl Trait for Type`.
@@ -41,6 +43,7 @@ pub struct PendingExtern {
     pub from_file: PathBuf,
     pub line: u32,
     pub name: String,
+    pub in_test: bool,
 }
 
 #[derive(Clone, Debug)]

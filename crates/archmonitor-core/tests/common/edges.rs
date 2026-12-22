@@ -17,5 +17,6 @@ pub fn edge(
         to_file: to_file.map(PathBuf::from),
         line,
         raw_target: to.into(),
+        in_test: false,
     }
 }

@@ -100,22 +100,28 @@ fn record_mod_edge(
                 to_file: Some(child_file.clone()),
                 line: edge.line,
                 raw_target: edge.raw_target.clone(),
+                in_test: is_test_mod(index, edge),
             },
         );
         return;
     }
     if index.modules.contains_key(&edge.child_module) {
-        unresolved.push(missing_mod_dep(edge));
+        unresolved.push(missing_mod_dep(index, edge));
     }
 }
 
-fn missing_mod_dep(edge: &crate::index::ModEdge) -> UnresolvedDependency {
+fn is_test_mod(index: &ModuleIndex, edge: &crate::index::ModEdge) -> bool {
+    edge.gated || index.is_test_file(&edge.from_file)
+}
+
+fn missing_mod_dep(index: &ModuleIndex, edge: &crate::index::ModEdge) -> UnresolvedDependency {
     UnresolvedDependency {
         from_package: Some(PackageId::new(&LanguageId::rust(), &edge.from_module)),
         from_file: edge.from_file.clone(),
         line: edge.line,
         target: edge.raw_target.clone(),
         external: false,
+        in_test: is_test_mod(index, edge),
     }
 }
 
@@ -167,6 +173,7 @@ fn push_use_package_edge(
             to_file: file,
             line: pending.line,
             raw_target: raw_use_target(&pending.item),
+            in_test: pending.in_test,
         },
     );
 }
@@ -178,6 +185,7 @@ fn use_dep(pending: &crate::pending::PendingUse, external: bool) -> UnresolvedDe
         line: pending.line,
         target: raw_use_target(&pending.item),
         external,
+        in_test: pending.in_test,
     }
 }
 
@@ -229,6 +237,7 @@ fn push_known_extern_edge(
             to_file: crate_root_file(index, &root),
             line: pending.line,
             raw_target: format!("extern crate {}", pending.name),
+            in_test: pending.in_test,
         },
     );
 }
@@ -247,6 +256,7 @@ fn extern_dep(pending: &crate::pending::PendingExtern) -> UnresolvedDependency {
         line: pending.line,
         target: format!("extern crate {}", pending.name),
         external: true,
+        in_test: pending.in_test,
     }
 }
 
@@ -266,6 +276,7 @@ struct EdgeDraft<'a> {
     to_file: Option<PathBuf>,
     line: u32,
     raw_target: String,
+    in_test: bool,
 }
 
 fn push_edge(
@@ -289,5 +300,6 @@ fn push_edge(
         to_file: draft.to_file,
         line: draft.line,
         raw_target: draft.raw_target,
+        in_test: draft.in_test,
     });
 }

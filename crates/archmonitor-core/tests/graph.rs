@@ -57,6 +57,7 @@ fn fill_java_facts(java_facts: &mut LanguageFacts, java: &LanguageId) {
         to_file: Some(PathBuf::from("B.java")),
         line: 3,
         raw_target: "com.example.internal.B".into(),
+        in_test: false,
     }];
     java_facts.implementations = vec![ImplementationFact {
         implementor: TypeId::new(java, "A.java", "A", 1),
@@ -78,6 +79,7 @@ fn fill_java_facts(java_facts: &mut LanguageFacts, java: &LanguageId) {
         line: 2,
         target: "java.util.List".into(),
         external: true,
+        in_test: false,
     }];
     java_facts.diagnostics = vec![ParseDiagnostic {
         file: PathBuf::from("A.java"),

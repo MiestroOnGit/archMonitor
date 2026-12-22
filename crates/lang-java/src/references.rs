@@ -84,6 +84,7 @@ impl ReferenceScan<'_> {
             to_file,
             line: line_of(node),
             raw_target,
+            in_test: false,
         })
     }
 }

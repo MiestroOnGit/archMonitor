@@ -1,5 +1,5 @@
 use crate::index::{ModEdge, ModuleIndex};
-use crate::paths::{children, line_of, normalize_rel, path_attr};
+use crate::paths::{gated_children, line_of, normalize_rel, path_attr};
 use archmonitor_plugin_api::{slash_path, SourceFile};
 use extract_common::{node_text, parse_source, Node};
 use std::collections::{BTreeMap, BTreeSet};
@@ -12,6 +12,15 @@ struct ModItem {
     inline: bool,
     path_attr: Option<String>,
     line: u32,
+    gated: bool,
+}
+
+/// The module and gate that items of a file inherit.
+#[derive(Clone, Copy)]
+struct ModScope<'a> {
+    source: &'a str,
+    module: &'a str,
+    gated: bool,
 }
 
 pub(crate) fn discover_mods_in_file(
@@ -25,7 +34,7 @@ pub(crate) fn discover_mods_in_file(
     if !visited.insert(relative.clone()) {
         return;
     }
-    let Some(pending) = pending_mod_items(file, module, &relative) else {
+    let Some(pending) = pending_mod_items(file, module) else {
         return;
     };
     for item in pending {
@@ -33,17 +42,16 @@ pub(crate) fn discover_mods_in_file(
     }
 }
 
-fn pending_mod_items(file: &SourceFile, module: &str, relative: &Path) -> Option<Vec<ModItem>> {
+fn pending_mod_items(file: &SourceFile, module: &str) -> Option<Vec<ModItem>> {
     let language: extract_common::Language = tree_sitter_rust::LANGUAGE.into();
     let tree = parse_source(language, &file.contents).ok()?;
     let mut pending = Vec::new();
-    collect_mod_items(
-        tree.root_node(),
-        &file.contents,
+    let scope = ModScope {
+        source: &file.contents,
         module,
-        relative,
-        &mut pending,
-    );
+        gated: false,
+    };
+    collect_mod_items(tree.root_node(), scope, &mut pending);
     Some(pending)
 }
 
@@ -76,6 +84,7 @@ fn record_inline_mod(index: &mut ModuleIndex, relative: &Path, item: ModItem) {
         child_file: Some(relative.to_path_buf()),
         line: item.line,
         raw_target: format!("mod {}", item.name),
+        gated: item.gated,
     });
 }
 
@@ -104,6 +113,7 @@ fn record_file_mod(
         child_file,
         line: item.line,
         raw_target: format!("mod {}", item.name),
+        gated: item.gated,
     });
 }
 
@@ -155,92 +165,68 @@ fn attach_child_file(
     }
 }
 
-fn collect_mod_items(
-    node: Node<'_>,
-    source: &str,
-    module: &str,
-    file: &Path,
-    out: &mut Vec<ModItem>,
-) {
+fn collect_mod_items(node: Node<'_>, scope: ModScope<'_>, out: &mut Vec<ModItem>) {
     let mut path_override = None;
-    for child in children(node) {
-        path_override = visit_mod_child(child, source, module, file, out, path_override);
+    for (child, gated) in gated_children(node, scope.source) {
+        let gated = scope.gated || gated;
+        path_override = visit_mod_child(child, ModScope { gated, ..scope }, out, path_override);
     }
 }
 
 fn visit_mod_child(
     child: Node<'_>,
-    source: &str,
-    module: &str,
-    file: &Path,
+    scope: ModScope<'_>,
     out: &mut Vec<ModItem>,
     path_override: Option<String>,
 ) -> Option<String> {
     match child.kind() {
-        "attribute_item" => path_attr(child, source).or(path_override),
+        "attribute_item" => path_attr(child, scope.source).or(path_override),
         "mod_item" => {
-            record_collected_mod(child, source, module, file, out, path_override);
+            record_collected_mod(child, scope, out, path_override);
             None
         }
         "ERROR" => {
-            collect_mod_items(child, source, module, file, out);
+            collect_mod_items(child, scope, out);
             None
         }
-        _ => visit_other_mod_child(child, source, module, file, out, path_override),
+        _ => visit_other_mod_child(child, scope, out, path_override),
     }
 }
 
 fn record_collected_mod(
     child: Node<'_>,
-    source: &str,
-    module: &str,
-    file: &Path,
+    scope: ModScope<'_>,
     out: &mut Vec<ModItem>,
     path_override: Option<String>,
 ) {
     let Some(name_node) = child.child_by_field_name("name") else {
         return;
     };
-    let name = node_text(name_node, source).to_string();
-    let inline = child.child_by_field_name("body").is_some();
+    let name = node_text(name_node, scope.source).to_string();
+    let body = child.child_by_field_name("body");
+    let inner = format!("{}::{name}", scope.module);
     out.push(ModItem {
-        name: name.clone(),
-        parent_module: module.to_string(),
-        inline,
+        name,
+        parent_module: scope.module.to_string(),
+        inline: body.is_some(),
         path_attr: path_override,
         line: line_of(child),
+        gated: scope.gated,
     });
-    collect_inline_mod_body(child, source, module, file, out, &name, inline);
-}
-
-fn collect_inline_mod_body(
-    child: Node<'_>,
-    source: &str,
-    module: &str,
-    file: &Path,
-    out: &mut Vec<ModItem>,
-    name: &str,
-    inline: bool,
-) {
-    if !inline {
-        return;
+    if let Some(body) = body {
+        let module = inner.as_str();
+        collect_mod_items(body, ModScope { module, ..scope }, out);
     }
-    let Some(body) = child.child_by_field_name("body") else {
-        return;
-    };
-    collect_mod_items(body, source, &format!("{module}::{name}"), file, out);
 }
 
 fn visit_other_mod_child(
     child: Node<'_>,
-    source: &str,
-    module: &str,
-    file: &Path,
+    scope: ModScope<'_>,
     out: &mut Vec<ModItem>,
     path_override: Option<String>,
 ) -> Option<String> {
     if child.is_error() || (child.has_error() && child.kind() != "mod_item") {
-        collect_mod_items(child, source, module, file, out);
+        collect_mod_items(child, scope, out);
     }
     if is_comment(child) {
         path_override
