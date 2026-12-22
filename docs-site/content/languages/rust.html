@@ -25,4 +25,4 @@
 
 <h2>Injection</h2>
 <p>Ordinary struct fields are outside the injection count. Only constructor-style functions named <code>new</code> or starting with <code>from_</code> count.</p>
-<p>Plain values such as <code>u32</code>, <code>&amp;str</code>, <code>Duration</code>, <code>Option&lt;String&gt;</code>, and <code>impl Into&lt;String&gt;</code> are not counted.</p>
+<p>Plain values such as <code>u32</code>, <code>&amp;str</code>, <code>Duration</code>, <code>Option&lt;String&gt;</code>, and <code>impl Into&lt;String&gt;</code> are not counted. Neither are enums of the project, unless a variant holds something else, as in <code>Memory(Store)</code>.</p>

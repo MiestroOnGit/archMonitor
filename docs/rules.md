@@ -55,17 +55,33 @@ Counted sites:
 - Java constructors, and `@Inject`, `@Autowired`, or `@Resource` fields, setters, and other methods. The constructors of Lombok's `@RequiredArgsConstructor` and `@AllArgsConstructor` count, too.
 - C# constructors, primary constructors, and `[Inject]` fields, properties, and methods
 - Go `New…` functions. Slices, maps, functions, and variadic options are not counted.
-- Kotlin constructors, and `@Inject`, `@Autowired`, or `@Resource` properties and functions. Value-like classes such as `data class` and parameters that are functions are not counted.
+- Kotlin constructors, and `@Inject`, `@Autowired`, or `@Resource` properties and functions. Parameters that are functions are not counted.
 - TypeScript constructors, `@Inject()` properties, and fields such as `store = inject(Store)`
 - JavaScript constructors
 - Python `__init__`, also when `@dataclass` generates it
 - C++ constructors
 - Rust `new` / `from_*` constructors
 
-Plain values are not collaborators in any language:
+Only a dependency on something that can act as a service counts. In every language, these are not counted:
 
 - strings, numbers, booleans, and times such as `Duration`
-- arrays, collections, and optionals of them. `List<String>` is not counted, and `List<Handler>` counts as one.
+- types of the project that carry data: enums, records, data classes, and the like
+- arrays, collections, and optionals of these. `List<String>` and `List<Order>` with a record `Order` are not counted, and `List<Handler>` counts as one.
+
+A record, a data class, or a Java enum is no service itself, so its constructor is not counted.
+
+What carries data depends on the language:
+
+- Java: records, enums, and classes with Lombok's `@Data` or `@Value`
+- C#: records and enums
+- Kotlin: `data`, `value`, `enum`, and `annotation` classes
+- TypeScript: enums, and interfaces and type aliases that hold nothing but data
+- Python: subclasses of `Enum`, `NamedTuple`, and `TypedDict`, and a `@dataclass` that holds nothing but data and has no methods of its own
+- C++: enums
+- Rust: enums whose variants hold nothing but data
+- Go: types such as `type Level int`
+
+Other classes and structs count, because their declaration does not tell. So does a type that shares its simple name with one that is not data. A type of another language, such as a Java record in Kotlin code, counts, too.
 
 A JavaScript or Python parameter without a type may be anything, so it counts. It does not when its default value is a string, a number, or a boolean, as in `retries=3`.
 

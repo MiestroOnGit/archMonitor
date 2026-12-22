@@ -16,7 +16,7 @@
 <p>The directories may leave out the common prefix of the packages, as the Kotlin conventions allow.</p>
 
 <h2>Injection count</h2>
-<p>Plain values such as <code>Int</code>, <code>String</code>, <code>Duration</code>, and <code>List&lt;String&gt;</code> are not counted, and neither are parameters that are functions. Constructors of <code>data</code>, <code>value</code>, <code>enum</code>, and <code>annotation</code> classes list the parts of a value, so they are not counted either.</p>
+<p>Plain values such as <code>Int</code>, <code>String</code>, <code>Duration</code>, and <code>List&lt;String&gt;</code> are not counted, and neither are parameters that are functions. The same goes for <code>data</code>, <code>value</code>, <code>enum</code>, and <code>annotation</code> classes of the project. Constructors of such classes list the parts of a value, so they are not counted either.</p>
 
 <h2>Nested types</h2>
 <p>A companion object is not a type of its own. A nested class counts as static unless it is <code>inner</code>, local, or anonymous.</p>

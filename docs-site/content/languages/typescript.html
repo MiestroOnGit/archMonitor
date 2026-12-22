@@ -13,7 +13,7 @@
 </ul>
 
 <h2>Injection count</h2>
-<p>Plain values such as <code>string</code>, <code>number</code>, <code>Date</code>, <code>string[]</code>, and <code>'on' | 'off'</code> are not counted. Without a type, the default value tells it, as in <code>retries = 3</code>. A parameter of type <code>any</code> counts.</p>
+<p>Plain values such as <code>string</code>, <code>number</code>, <code>Date</code>, <code>string[]</code>, and <code>'on' | 'off'</code> are not counted, and neither are enums. The same goes for an interface or type alias that holds nothing but such types. One with a method or a function may be a service, so it counts. Without a type, the default value tells it, as in <code>retries = 3</code>. A parameter of type <code>any</code> counts.</p>
 <p>Each <code>inject()</code> call in the value of a field adds one collaborator, also inside another call. A call in a function of its own is not counted.</p>
 
 <h2>Resolution</h2>

@@ -11,12 +11,27 @@
 </div>
 
 <h2>What counts as a collaborator</h2>
-<p>Every parameter or injected field counts, except plain values. These are the same in every language:</p>
+<p>Only a dependency on something that can act as a service counts. In every language, these are not counted:</p>
 <ul>
 	<li>Strings, numbers, booleans, and times such as <code>Duration</code></li>
-	<li>Arrays, collections, and optionals of them. <code>List&lt;String&gt;</code> is not counted, and <code>List&lt;Handler&gt;</code> counts as one.</li>
+	<li>Types of the project that carry data: enums, records, data classes, and the like</li>
+	<li>Arrays, collections, and optionals of these. <code>List&lt;String&gt;</code> and <code>List&lt;Order&gt;</code> with a record <code>Order</code> are not counted, and <code>List&lt;Handler&gt;</code> counts as one.</li>
 </ul>
+<p>A record, a data class, or a Java enum is no service itself, so its constructor is not counted.</p>
 <p>A JavaScript or Python parameter without a type may be anything, so it counts. It does not when its default value is a string, a number, or a boolean, as in <code>retries=3</code>.</p>
+
+<h2>Types that carry data</h2>
+<ul>
+	<li>Java: records, enums, and classes with Lombok’s <code>@Data</code> or <code>@Value</code></li>
+	<li>C#: records and enums</li>
+	<li>Kotlin: <code>data</code>, <code>value</code>, <code>enum</code>, and <code>annotation</code> classes</li>
+	<li>TypeScript: enums, and interfaces and type aliases that hold nothing but data</li>
+	<li>Python: subclasses of <code>Enum</code>, <code>NamedTuple</code>, and <code>TypedDict</code>, and a <code>@dataclass</code> that holds nothing but data and has no methods of its own</li>
+	<li>C++: enums</li>
+	<li>Rust: enums whose variants hold nothing but data</li>
+	<li>Go: types such as <code>type Level int</code></li>
+</ul>
+<p>Other classes and structs count, because their declaration does not tell. So does a type that shares its simple name with one that is not data. A type of another language, such as a Java record in Kotlin code, counts, too.</p>
 
 <h2>Configuration</h2>
 <pre><code>rules:
@@ -28,7 +43,7 @@
 	<li>Java: constructors, and <code>@Inject</code>, <code>@Autowired</code>, or <code>@Resource</code> fields, setters, and other methods. The constructors of Lombok’s <code>@RequiredArgsConstructor</code> and <code>@AllArgsConstructor</code> count, too.</li>
 	<li>C#: constructors, primary constructors, and <code>[Inject]</code> fields, properties, and methods</li>
 	<li>Go: parameters of <code>New…</code> functions. Slices, maps, functions, and variadic options are not counted.</li>
-	<li>Kotlin: constructors, and <code>@Inject</code>, <code>@Autowired</code>, or <code>@Resource</code> properties and functions. Value-like classes such as <code>data class</code> and parameters that are functions are not counted.</li>
+	<li>Kotlin: constructors, and <code>@Inject</code>, <code>@Autowired</code>, or <code>@Resource</code> properties and functions. Parameters that are functions are not counted.</li>
 	<li>TypeScript: constructors, <code>@Inject()</code> properties, and fields such as <code>store = inject(Store)</code></li>
 	<li>JavaScript: constructors</li>
 	<li>Python: <code>__init__</code>, also when <code>@dataclass</code> generates it</li>

@@ -22,7 +22,8 @@
 
 <h2>Injection count</h2>
 <p>Plain values such as <code>str</code>, <code>int</code>, <code>datetime</code>, <code>list[str]</code>, and <code>bool | None</code> are not counted. A parameter without an annotation counts, unless its default value is a string, a number, or a boolean, as in <code>retries=3</code>.</p>
-<p>The fields of a <code>@dataclass</code> are the parameters of the <code>__init__</code> that it generates. A dataclass that holds only plain values has no collaborators. A field of another class counts, because its type does not tell whether it is data. <code>ClassVar</code> and <code>field(init=False)</code> are no parameters.</p>
+<p>Subclasses of <code>Enum</code>, <code>NamedTuple</code>, and <code>TypedDict</code> carry data, so a parameter of such a type is not counted. Neither is a <code>@dataclass</code> that holds nothing but data. When it has a method of its own, it may be a service. Properties, class methods, static methods, and methods such as <code>__post_init__</code> do not make it one.</p>
+<p>The fields of a <code>@dataclass</code> are the parameters of the <code>__init__</code> that it generates. A dataclass that holds only data has no collaborators. <code>ClassVar</code> and <code>field(init=False)</code> are no parameters.</p>
 
 <h2>Encapsulation</h2>
 <p>The default public entry is <code>__init__.py</code>.</p>

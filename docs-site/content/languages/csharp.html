@@ -17,7 +17,7 @@
 <p>Unresolved usings whose names start with <code>System</code>, <code>Microsoft</code>, or <code>Windows</code> stay external. Other unresolved usings stay unresolved. The frontend does not guess edges.</p>
 
 <h2>Injection count</h2>
-<p>Plain values such as <code>int</code>, <code>string</code>, <code>TimeSpan</code>, and <code>List&lt;string&gt;</code> are not counted. Each <code>[Inject]</code> field or property adds one collaborator, and so does each parameter of an <code>[Inject]</code> method.</p>
+<p>Plain values such as <code>int</code>, <code>string</code>, <code>TimeSpan</code>, and <code>List&lt;string&gt;</code> are not counted, and neither are records and enums of the project. The constructor of a record lists the parts of a value, so it is not counted either. Each <code>[Inject]</code> field or property adds one collaborator, and so does each parameter of an <code>[Inject]</code> method.</p>
 
 <h2>Encapsulation</h2>
 <p>A C# type is public when it lives directly in the package root. A type in a nested directory is internal.</p>

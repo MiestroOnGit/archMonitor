@@ -13,6 +13,7 @@
   - Kotlin functions and property setters with `@Inject`, `@Autowired`, or `@Resource`
   - TypeScript `@Inject()` properties, and Angular fields such as `store = inject(Store)`
   - Python `@dataclass` fields
+- `max_injected_dependencies` no longer counts the constructors of Java and C# records and of Java enums. They list the parts of a value.
 - `Option` and `Option<T>` are two types in C#, so `max_types_per_file` counts both.
 - `package_dependency_direction` and `forbidden_dependencies` skip imports in test code. Set `skip_tests: false` to check them, too.
 - In the `archmonitor-plugin-api` crate, `LanguageFacts` has a new field, `supertypes`, `EdgeFact` has `in_test` and `type_only`, and `UnresolvedDependency` has `in_test`. In the `archmonitor-core` crate, `RuleParams`, `RuleTable`, and `ResolvedEdge` have new fields.
@@ -29,7 +30,7 @@
 - `no_production_depends_on_test` no longer takes Rust code under `#[cfg(test)]` for production code.
 - `no_package_cycles` and `max_package_fan_out` no longer blame a package for the imports of its tests.
 - A C# `using` directive inside an `#if` counts as a dependency.
-- `max_injected_dependencies` leaves out plain values in every language: strings, numbers, booleans, times, and collections of them. TypeScript, JavaScript, Python, Rust, and C++ used to count them, and Java, C#, and Kotlin counted some, such as `Integer` and `List<String>`.
+- `max_injected_dependencies` leaves out plain values in every language: strings, numbers, booleans, times, and collections of them. TypeScript, JavaScript, Python, Rust, and C++ used to count them, and Java, C#, and Kotlin counted some, such as `Integer` and `List<String>`. Types of the project that carry data, such as records, data classes, and enums, are left out, too.
 - `min_interface_implementations` no longer reports types that no class is meant to implement:
   - Java annotation types and functional interfaces
   - C# `[ComImport]` interfaces
