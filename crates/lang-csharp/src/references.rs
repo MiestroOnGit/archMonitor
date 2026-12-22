@@ -2,6 +2,7 @@
 
 use crate::index::{package_of_type, TypeIndex};
 use crate::syntax::{dotted_name, line_of, named_children, namespace_name};
+use crate::values::ValueNames;
 use archmonitor_plugin_api::{EdgeFact, LanguageFacts, LanguageId, PackageId};
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -11,6 +12,7 @@ pub(crate) struct ReferenceScan<'a> {
     pub(crate) source: &'a str,
     pub(crate) file: &'a Path,
     pub(crate) index: &'a TypeIndex,
+    pub(crate) values: &'a ValueNames<'a>,
 }
 
 type Seen = BTreeSet<(u32, String)>;
@@ -99,7 +101,7 @@ impl ReferenceScan<'_> {
             None => self.lookup(&name, namespace)?,
         };
         let to_package = package_of_type(ty);
-        if to_package == namespace {
+        if to_package == namespace || self.starts_with_a_value(node, &name) {
             return None;
         }
         let language = LanguageId::csharp();
@@ -111,6 +113,11 @@ impl ReferenceScan<'_> {
             line: line_of(node),
             raw_target: ty.qualified_name.clone(),
         })
+    }
+
+    fn starts_with_a_value(&self, node: Node<'_>, name: &str) -> bool {
+        let first = name.split('.').next().unwrap_or(name);
+        node.kind() == "member_access_expression" && self.values.is_value(node, first, self.source)
     }
 
     /// C# searches each enclosing namespace, innermost first, then the global one.

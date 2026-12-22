@@ -56,3 +56,64 @@ fn names_inside_arguments_are_read() {
         ]
     );
 }
+
+/// `Customer` is a sibling namespace with a type `Address`, and also a value.
+fn targets_beside_a_customer_namespace(files: &[&str]) -> Vec<String> {
+    let mut sources = vec![source(
+        "src/Address.cs",
+        "namespace Shop.Customer;\npublic class Address { public static string Home; }\n",
+    )];
+    for (index, code) in files.iter().enumerate() {
+        sources.push(source(&format!("src/Order{index}.cs"), code));
+    }
+    let facts = extract(sources);
+    facts
+        .edges
+        .iter()
+        .map(|edge| edge.raw_target.clone())
+        .collect()
+}
+
+#[test]
+fn members_and_variables_win_over_namespaces() {
+    for body in [
+        "Buyer Customer; string F() => Customer.Address;",
+        "Buyer Customer { get; set; } string F() { return Customer.Address; }",
+        "string F(Buyer Customer) => Customer.Address;",
+        "string F() { var Customer = Find(); return Customer.Address; }",
+        "string F() { foreach (var Customer in all) { Use(Customer.Address); } }",
+        "string F() => all.Select(Customer => Customer.Address);",
+        "string F(object o) => o is Buyer Customer ? Customer.Address : null;",
+    ] {
+        let code = format!("namespace Shop.Orders;\nclass Order {{ {body} }}\n");
+        let found = targets_beside_a_customer_namespace(&[&code]);
+        assert!(found.is_empty(), "{body}: {found:?}");
+    }
+}
+
+#[test]
+fn inherited_and_partial_members_win_over_namespaces() {
+    let uses =
+        "namespace Shop.Orders;\npartial class Order : Base { string F() => Customer.Address; }\n";
+    for declares in [
+        "namespace Shop.Orders;\nclass Base { protected Buyer Customer; }\n",
+        "namespace Shop.Orders;\nclass Base : Root {}\nclass Root { protected Buyer Customer; }\n",
+        "namespace Shop.Orders;\npartial class Order { Buyer Customer { get; } }\n",
+    ] {
+        let found = targets_beside_a_customer_namespace(&[uses, declares]);
+        assert!(found.is_empty(), "{declares}: {found:?}");
+    }
+    assert_eq!(
+        targets_beside_a_customer_namespace(&[uses]),
+        ["Shop.Customer.Address"]
+    );
+}
+
+#[test]
+fn a_type_position_is_never_a_value() {
+    let code = "namespace Shop.Orders;\nclass Order { Buyer Customer; Customer.Address home; }\n";
+    assert_eq!(
+        targets_beside_a_customer_namespace(&[code]),
+        ["Shop.Customer.Address"]
+    );
+}
