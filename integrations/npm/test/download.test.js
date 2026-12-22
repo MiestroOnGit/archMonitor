@@ -15,12 +15,13 @@ describe("binary download", { skip: process.platform === "win32" }, () => {
   let server;
   let releases;
   let sums;
+  let archive;
 
   before(async () => {
     tmp = fs.mkdtempSync(path.join(os.tmpdir(), "archmonitor-download-"));
     fs.writeFileSync(path.join(tmp, "archmonitor"), "#!/bin/sh\necho hi\n", { mode: 0o755 });
     spawnSync("tar", ["-czf", "release.tar.gz", "archmonitor"], { cwd: tmp });
-    const archive = fs.readFileSync(path.join(tmp, "release.tar.gz"));
+    archive = fs.readFileSync(path.join(tmp, "release.tar.gz"));
     const sum = crypto.createHash("sha256").update(archive).digest("hex");
     sums = `${sum}  ${archiveName()}\n`;
     server = http.createServer((request, response) => {
@@ -47,6 +48,20 @@ describe("binary download", { skip: process.platform === "win32" }, () => {
     await downloadBinary({ version: "1.2.3", releases, target });
     assert.equal(spawnSync(target, { encoding: "utf8" }).stdout, "hi\n");
     assert.deepEqual(fs.readdirSync(path.dirname(target)), ["archmonitor"]);
+  });
+
+  it("gives the binary to the user who installs", { skip: process.getuid?.() !== 0 }, async () => {
+    const flags = ["--owner=1001", "--group=1001"];
+    spawnSync("tar", [...flags, "-czf", "owned.tar.gz", "archmonitor"], { cwd: tmp });
+    archive = fs.readFileSync(path.join(tmp, "owned.tar.gz"));
+    const good = sums;
+    const sum = crypto.createHash("sha256").update(archive).digest("hex");
+    sums = `${sum}  ${archiveName()}\n`;
+    const target = path.join(tmp, "owned", "archmonitor");
+    await downloadBinary({ version: "1.2.3", releases, target });
+    sums = good;
+    archive = fs.readFileSync(path.join(tmp, "release.tar.gz"));
+    assert.equal(fs.statSync(target).uid, 0);
   });
 
   it("rejects a wrong checksum and a missing release", async () => {

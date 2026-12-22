@@ -60,7 +60,9 @@ async function downloadBinary({ version, releases = RELEASES, target = nativeBin
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, archive);
   fs.writeFileSync(file, bytes);
-  const result = spawnSync(tarCommand(), ["-xf", archive], { cwd: dir, encoding: "utf8" });
+  // As root, tar would keep the owner that the files had on the build machine.
+  const flags = process.platform === "win32" ? ["-x"] : ["-x", "-o"];
+  const result = spawnSync(tarCommand(), [...flags, "-f", archive], { cwd: dir, encoding: "utf8" });
   fs.rmSync(file);
   if (result.error || result.status !== 0) {
     throw new Error(`could not unpack ${archive}: ${result.error || result.stderr}`);
