@@ -35,7 +35,7 @@
 	<li>Ship an in-tree Rust crate that implements <code>LanguageFrontend</code>, registered by the CLI.</li>
 	<li>Or ship an external executable named <code>archmonitor-plugin-&lt;lang&gt;</code> that speaks the JSON protocol.</li>
 </ol>
-<p>External plugins read a request on stdin and write a response on stdout. The teaching binary is <code>fixtures/stub/archmonitor-plugin-stub</code>.</p>
+<p>External plugins read a request on stdin and write a response on stdout. At startup the CLI sends each plugin a request with no files. The answer sets the language id and <code>file_extensions</code>. A plugin that fails this request is skipped with a warning, and <code>archmonitor languages</code> lists it as broken. The teaching binary is <code>fixtures/stub/archmonitor-plugin-stub</code>.</p>
 
 <h2>Add the language</h2>
 <ol>

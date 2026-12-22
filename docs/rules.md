@@ -80,6 +80,8 @@ package_dependency_direction:
 
 Package dependency cycles fail the rule. `init` enables this rule.
 
+The finding follows real dependencies from one package back to itself and lists the import behind each step. When more packages are tangled together, it reports the shortest cycle and says how many packages are involved.
+
 Unresolved and external targets are skipped and reported as unresolved.
 
 ### `max_package_fan_out`
@@ -181,3 +183,5 @@ If a frontend cannot resolve an import, include, or `use` to a project unit, it 
 ## Reports
 
 Findings include rule id, message, file/line, and the offending package or type. Use `--format text`, `--format json`, or `--format sarif`.
+
+The text report counts imports that did not resolve. `--verbose` lists them together with external imports. The JSON report always contains both. The SARIF report carries unresolved imports as run notifications, so code scanning does not open an alert for them, and leaves external imports out.

@@ -1,10 +1,16 @@
+mod path;
+
 use super::support::{edge_is_resolved, package_finding, shared_package_rule};
 use super::Rule;
-use crate::graph::ArchGraph;
-use crate::policy::PolicyIndex;
-use crate::report::Finding;
+use crate::graph::{ArchGraph, ResolvedEdge};
+use crate::policy::{PolicyIndex, ResolvedRule};
+use crate::report::{Finding, RelatedLocation};
 use archmonitor_plugin_api::PackageId;
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use path::shortest_cycle;
+use std::collections::{BTreeMap, HashMap, HashSet};
+
+/// Package dependencies, each with the first edge that creates it.
+type Adjacency<'a> = BTreeMap<PackageId, BTreeMap<PackageId, &'a ResolvedEdge>>;
 
 pub struct NoPackageCycles;
 
@@ -15,64 +21,97 @@ impl Rule for NoPackageCycles {
 
     fn evaluate(&self, graph: &ArchGraph, policies: &PolicyIndex) -> Vec<Finding> {
         let adjacency = package_adjacency(graph);
-        let cycles = strongly_connected_cycles(&adjacency);
-        let mut findings = Vec::new();
-        let mut reported = HashSet::new();
-
-        for cycle in cycles {
-            let mut members: Vec<&crate::graph::GraphPackage> = cycle
-                .iter()
-                .filter_map(|id| graph.packages.get(id))
-                .collect();
-            members.sort_by(|a, b| a.name.cmp(&b.name));
-            let Some((subject, rule)) = members
-                .iter()
-                .find_map(|package| shared_package_rule(graph, policies, &package.id, self.id()))
-            else {
-                continue;
-            };
-            let names: Vec<String> = members.iter().map(|package| package.name.clone()).collect();
-            let key = names.join(" -> ");
-            if !reported.insert(key.clone()) {
-                continue;
-            }
-            findings.push(package_finding(
-                &rule,
-                subject,
-                format!("package cycle: {key}"),
-            ));
-        }
-        findings
+        strongly_connected_cycles(&adjacency)
+            .into_iter()
+            .filter_map(|mut group| {
+                group.sort_by(|a, b| {
+                    let names = (package_name(graph, a), package_name(graph, b));
+                    names.0.cmp(names.1).then_with(|| a.cmp(b))
+                });
+                let rule = group
+                    .iter()
+                    .find_map(|id| shared_package_rule(graph, policies, id, self.id()));
+                cycle_finding(graph, &adjacency, &group, &rule?.1)
+            })
+            .collect()
     }
 }
 
-fn package_adjacency(graph: &ArchGraph) -> BTreeMap<PackageId, BTreeSet<PackageId>> {
-    let mut adjacency: BTreeMap<PackageId, BTreeSet<PackageId>> = graph
+/// `group` is sorted by package name.
+fn cycle_finding(
+    graph: &ArchGraph,
+    adjacency: &Adjacency<'_>,
+    group: &[PackageId],
+    rule: &ResolvedRule,
+) -> Option<Finding> {
+    let mut stops = shortest_cycle(adjacency, group);
+    let start = graph.packages.get(stops.first()?)?;
+    stops.push(start.id.clone());
+    let names: Vec<&str> = stops.iter().map(|id| package_name(graph, id)).collect();
+    let mut message = format!("package cycle: {}", names.join(" -> "));
+    let on_path = stops.len() - 1;
+    if group.len() > on_path {
+        message.push_str(&format!(
+            " (shortest of the cycles that tangle {} packages)",
+            group.len()
+        ));
+    }
+
+    let edges = stops
+        .windows(2)
+        .filter_map(|pair| adjacency.get(&pair[0])?.get(&pair[1]).copied());
+    let mut finding = package_finding(rule, start, message);
+    finding.related = edges.map(|edge| related_edge(graph, edge)).collect();
+    if let Some(first) = finding.related.first() {
+        finding.file = Some(first.file.clone());
+        finding.line = first.line;
+    }
+    Some(finding)
+}
+
+fn related_edge(graph: &ArchGraph, edge: &ResolvedEdge) -> RelatedLocation {
+    RelatedLocation {
+        file: edge.from_file.clone(),
+        line: Some(edge.line),
+        message: format!(
+            "{} depends on {} ({})",
+            package_name(graph, &edge.from_package),
+            package_name(graph, &edge.to_package),
+            edge.raw_target
+        ),
+    }
+}
+
+fn package_name<'a>(graph: &'a ArchGraph, id: &'a PackageId) -> &'a str {
+    graph
+        .packages
+        .get(id)
+        .map_or(id.as_str(), |package| package.name.as_str())
+}
+
+fn package_adjacency(graph: &ArchGraph) -> Adjacency<'_> {
+    let mut adjacency: Adjacency<'_> = graph
         .packages
         .keys()
-        .map(|id| (graph.shared_id(id), BTreeSet::new()))
+        .map(|id| (graph.shared_id(id), BTreeMap::new()))
         .collect();
     for edge in &graph.edges {
         let from = graph.shared_id(&edge.from_package);
         let to = graph.shared_id(&edge.to_package);
-        if from == to {
-            continue;
-        }
-        if !edge_is_resolved(graph, &edge.from_package)
+        if from == to
+            || !edge_is_resolved(graph, &edge.from_package)
             || !edge_is_resolved(graph, &edge.to_package)
+            || rust_module_tree_edge(graph, edge)
         {
             continue;
         }
-        if rust_module_tree_edge(graph, edge) {
-            continue;
-        }
-        adjacency.entry(from).or_default().insert(to);
+        adjacency.entry(from).or_default().entry(to).or_insert(edge);
     }
     adjacency
 }
 
 /// Rust `mod` edges and parent/child module uses are the module tree, not a package cycle.
-fn rust_module_tree_edge(graph: &ArchGraph, edge: &crate::graph::ResolvedEdge) -> bool {
+fn rust_module_tree_edge(graph: &ArchGraph, edge: &ResolvedEdge) -> bool {
     if edge.raw_target.starts_with("mod ") {
         return true;
     }
@@ -115,9 +154,7 @@ struct TarjanState {
     cycles: Vec<Vec<PackageId>>,
 }
 
-fn strongly_connected_cycles(
-    adjacency: &BTreeMap<PackageId, BTreeSet<PackageId>>,
-) -> Vec<Vec<PackageId>> {
+fn strongly_connected_cycles(adjacency: &Adjacency<'_>) -> Vec<Vec<PackageId>> {
     let mut state = TarjanState {
         index: 0,
         stack: Vec::new(),
@@ -135,11 +172,7 @@ fn strongly_connected_cycles(
     state.cycles
 }
 
-fn tarjan(
-    node: &PackageId,
-    adjacency: &BTreeMap<PackageId, BTreeSet<PackageId>>,
-    state: &mut TarjanState,
-) {
+fn tarjan(node: &PackageId, adjacency: &Adjacency<'_>, state: &mut TarjanState) {
     state.indices.insert(node.clone(), state.index);
     state.lowlink.insert(node.clone(), state.index);
     state.index += 1;
@@ -147,7 +180,7 @@ fn tarjan(
     state.on_stack.insert(node.clone());
 
     if let Some(neighbors) = adjacency.get(node) {
-        for neighbor in neighbors {
+        for neighbor in neighbors.keys() {
             if !state.indices.contains_key(neighbor) {
                 tarjan(neighbor, adjacency, state);
                 let neighbor_low = *state.lowlink.get(neighbor).unwrap_or(&0);

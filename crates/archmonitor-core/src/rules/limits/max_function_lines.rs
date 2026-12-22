@@ -1,8 +1,8 @@
-use super::support::{finding, language_path_rule, resolved_max, skip_function_language};
-use super::Rule;
 use crate::graph::{ArchGraph, GraphFunction};
 use crate::policy::PolicyIndex;
 use crate::report::Finding;
+use crate::rules::support::{finding, language_path_rule, resolved_max, skip_function_language};
+use crate::rules::Rule;
 
 pub struct MaxFunctionLines;
 

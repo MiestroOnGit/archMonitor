@@ -1,6 +1,6 @@
-use super::{location_label, severity_label, subject_label, CheckReport};
+use super::{location_label, severity_label, subject_label, CheckReport, TextDetail};
 
-pub(crate) fn render_text(report: &CheckReport) -> String {
+pub(crate) fn render_text(report: &CheckReport, detail: TextDetail) -> String {
     let mut out = String::new();
 
     for note in &report.notes {
@@ -27,6 +27,10 @@ pub(crate) fn render_text(report: &CheckReport) -> String {
                 finding.message
             )),
         }
+        for related in &finding.related {
+            let location = location_label(Some(related.file.as_path()), related.line);
+            out.push_str(&format!("  at {location} {}\n", related.message));
+        }
     }
 
     for diagnostic in &report.diagnostics {
@@ -37,6 +41,21 @@ pub(crate) fn render_text(report: &CheckReport) -> String {
         ));
     }
 
+    match detail {
+        TextDetail::Verbose => push_unresolved(&mut out, report),
+        TextDetail::Findings => push_unresolved_count(&mut out, report),
+    }
+
+    out.push_str(&format!(
+        "{} error(s), {} warning(s) in {} file(s)\n",
+        report.error_count(),
+        report.warn_count(),
+        report.files_checked
+    ));
+    out
+}
+
+fn push_unresolved(out: &mut String, report: &CheckReport) {
     for unresolved in &report.unresolved {
         let location = location_label(Some(unresolved.from_file.as_path()), Some(unresolved.line));
         let kind = if unresolved.external {
@@ -54,11 +73,19 @@ pub(crate) fn render_text(report: &CheckReport) -> String {
             unresolved.target
         ));
     }
+}
 
-    out.push_str(&format!(
-        "{} error(s), {} warning(s)\n",
-        report.error_count(),
-        report.warn_count()
-    ));
-    out
+/// An import that should resolve but does not is a dependency no rule can see,
+/// so the count stays visible. External libraries are expected.
+fn push_unresolved_count(out: &mut String, report: &CheckReport) {
+    let count = report
+        .unresolved
+        .iter()
+        .filter(|item| !item.external)
+        .count();
+    if count > 0 {
+        out.push_str(&format!(
+            "note {count} import(s) did not resolve and were not checked; list them with --verbose\n"
+        ));
+    }
 }

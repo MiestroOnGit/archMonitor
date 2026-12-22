@@ -4,11 +4,8 @@ use crate::policy::PolicyIndex;
 use crate::report::Finding;
 
 mod forbidden_dependencies;
-mod max_cyclomatic_complexity;
-mod max_function_lines;
+mod limits;
 mod max_injected_dependencies;
-mod max_lines_per_file;
-mod max_nesting_depth;
 mod max_package_depth;
 mod max_package_fan_out;
 mod max_package_width;
@@ -20,9 +17,11 @@ mod no_nested_types;
 mod no_package_cycles;
 mod no_production_depends_on_test;
 mod package_dependency_direction;
+mod summaries;
 mod support;
 mod test_paths;
 
+pub use summaries::rule_summary;
 pub(crate) use support::{
     name_or_path_matches_layer as package_is_in_layer, path_excluded,
     subject_matches_glob as package_matches_glob,
@@ -73,9 +72,9 @@ pub fn builtin_rules() -> Vec<Box<dyn Rule>> {
         Box::new(forbidden_dependencies::ForbiddenDependencies),
         Box::new(max_types_per_package::MaxTypesPerPackage),
         Box::new(max_types_per_file::MaxTypesPerFile),
-        Box::new(max_lines_per_file::MaxLinesPerFile),
-        Box::new(max_function_lines::MaxFunctionLines),
-        Box::new(max_nesting_depth::MaxNestingDepth),
-        Box::new(max_cyclomatic_complexity::MaxCyclomaticComplexity),
+        Box::new(limits::MaxLinesPerFile),
+        Box::new(limits::MaxFunctionLines),
+        Box::new(limits::MaxNestingDepth),
+        Box::new(limits::MaxCyclomaticComplexity),
     ]
 }

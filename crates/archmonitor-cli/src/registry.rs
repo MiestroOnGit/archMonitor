@@ -28,7 +28,11 @@ pub fn frontends() -> Vec<Box<dyn LanguageFrontend>> {
         .iter()
         .map(|frontend| frontend.id().as_str().to_string())
         .collect();
-    for plugin in discover_external_plugins(&builtin_ids) {
+    let plugins = discover_external_plugins(&builtin_ids);
+    for broken in &plugins.broken {
+        eprintln!("archmonitor: skipping external plugin: {}", broken.error);
+    }
+    for plugin in plugins.loaded {
         frontends.push(Box::new(plugin));
     }
     frontends
@@ -53,12 +57,20 @@ pub fn registered_languages() -> Vec<RegisteredFrontend> {
         })
         .collect();
 
-    for plugin in discover_external_plugins(&builtin_ids) {
-        languages.push(RegisteredFrontend {
-            id: plugin.id().to_string(),
-            extensions: plugin.extensions().to_vec(),
-            origin: format!("plugin {}", plugin.path().display()),
-        });
-    }
+    let plugins = discover_external_plugins(&builtin_ids);
+    languages.extend(plugins.loaded.iter().map(|plugin| RegisteredFrontend {
+        id: plugin.id().to_string(),
+        extensions: plugin.extensions().to_vec(),
+        origin: format!("plugin {}", plugin.path().display()),
+    }));
+    languages.extend(plugins.broken.iter().map(|plugin| RegisteredFrontend {
+        id: plugin.language.clone(),
+        extensions: Vec::new(),
+        origin: format!(
+            "broken plugin {}: {}",
+            plugin.path.display(),
+            plugin.error.to_string().trim_end()
+        ),
+    }));
     languages
 }
