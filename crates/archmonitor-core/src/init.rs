@@ -1,4 +1,4 @@
-use crate::config::SCHEMA_URL;
+use crate::config::{config_in, SCHEMA_URL};
 use crate::init_hooks::write_build_hooks;
 use std::collections::BTreeSet;
 use std::fs;
@@ -50,7 +50,7 @@ pub struct InitResult {
 
 pub fn init_project(options: &InitOptions) -> Result<InitResult, InitError> {
     let root = &options.project_root;
-    if let Some(existing) = existing_config(root) {
+    if let Some((existing, _)) = config_in(root) {
         return Err(InitError::AlreadyInitialized(existing));
     }
 
@@ -230,16 +230,6 @@ fn record_source_extension(scan: &mut ProjectScan, path: &Path) {
 fn is_dotnet_project_file(name: &str) -> bool {
     let lower = name.to_ascii_lowercase();
     lower.ends_with(".csproj") || lower.ends_with(".sln") || lower.ends_with(".slnx")
-}
-
-fn existing_config(root: &Path) -> Option<PathBuf> {
-    for name in ["archmonitor.yaml", "archmonitor.yml", "archmonitor.toml"] {
-        let path = root.join(name);
-        if path.exists() {
-            return Some(path);
-        }
-    }
-    None
 }
 
 fn write_file(path: &Path, contents: &str) -> Result<(), InitError> {
