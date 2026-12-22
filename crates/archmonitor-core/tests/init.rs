@@ -1,4 +1,7 @@
-use archmonitor_core::{detect_languages, init_project, load_config, InitError, InitOptions};
+use archmonitor_core::{
+    detect_languages, init_project, load_config, ConfigFormat, InitError, InitOptions, RawConfig,
+    BUILTIN_RULE_IDS, CONFIG_FILES, SCHEMA_URL,
+};
 use std::fs;
 use std::path::Path;
 use tempfile::TempDir;
@@ -14,6 +17,7 @@ fn init_in(dir: &TempDir) -> archmonitor_core::InitResult {
     init_project(&InitOptions {
         project_root: dir.path().to_path_buf(),
         add_hooks: false,
+        format: ConfigFormat::Yaml,
     })
     .expect("init")
 }
@@ -185,6 +189,40 @@ fn init_polyglot_adds_commented_override_examples() {
     assert!(yaml.contains("severity: warn"));
 }
 
+/// Uncomment every rule and override that `init` offers, and load the result.
+fn fully_enabled_config(format: ConfigFormat) -> RawConfig {
+    let dir = TempDir::new().unwrap();
+    write(&dir.path().join("src/App.java"), "class App {}");
+    write(&dir.path().join("src/app.py"), "x = 1");
+    init_project(&InitOptions {
+        project_root: dir.path().to_path_buf(),
+        add_hooks: false,
+        format,
+    })
+    .unwrap();
+    let path = dir.path().join(format.file_name());
+    let text = fs::read_to_string(&path).unwrap();
+    let (header, settings) = text.split_once("version").unwrap();
+    assert!(header.contains(SCHEMA_URL), "{header}");
+    let enabled: Vec<String> = settings
+        .lines()
+        .filter(|line| !(line.contains("# ") && line.ends_with('.')))
+        .map(|line| line.replacen("# ", "", 1))
+        .collect();
+    write(&path, &format!("version{}", enabled.join("\n")));
+    load_config(dir.path(), None).unwrap().raw
+}
+
+#[test]
+fn init_offers_the_same_settings_in_every_format() {
+    let expected = fully_enabled_config(ConfigFormat::Yaml);
+    assert_eq!(expected.rules.len(), BUILTIN_RULE_IDS.len());
+    assert_eq!(expected.overrides.len(), 2);
+    for (_, format) in CONFIG_FILES {
+        assert_eq!(fully_enabled_config(*format), expected, "{format:?}");
+    }
+}
+
 #[test]
 fn init_refuses_to_overwrite_existing_config() {
     let dir = TempDir::new().unwrap();
@@ -192,6 +230,7 @@ fn init_refuses_to_overwrite_existing_config() {
     let err = init_project(&InitOptions {
         project_root: dir.path().to_path_buf(),
         add_hooks: false,
+        format: ConfigFormat::Yaml,
     })
     .unwrap_err();
     assert!(matches!(err, InitError::AlreadyInitialized(_)));
@@ -210,6 +249,7 @@ fn init_writes_cargo_gradle_and_cmake_hooks() {
     let result = init_project(&InitOptions {
         project_root: dir.path().to_path_buf(),
         add_hooks: true,
+        format: ConfigFormat::Yaml,
     })
     .expect("init");
 
@@ -249,6 +289,7 @@ fn init_skips_gradle_hook_when_plugin_already_applied() {
     init_project(&InitOptions {
         project_root: dir.path().to_path_buf(),
         add_hooks: true,
+        format: ConfigFormat::Yaml,
     })
     .expect("init");
 

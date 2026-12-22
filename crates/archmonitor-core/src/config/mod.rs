@@ -3,15 +3,19 @@ mod normalize;
 mod overrides;
 mod raw;
 mod rule;
+mod schema;
+mod unique_keys;
 mod validate;
 
 use std::fs;
 use std::path::{Path, PathBuf};
 
-pub use error::{ConfigError, ConfigFormat};
+pub(crate) use error::config_in;
+pub use error::{ConfigError, ConfigFormat, CONFIG_FILES};
 pub use overrides::OverrideConfig;
 pub use raw::{LoadedConfig, RawConfig};
 pub use rule::{EncapsulationConfig, ForbiddenDependency, RuleTable, RuleValue, Severity};
+pub use schema::{config_schema, SCHEMA_URL};
 
 pub fn default_exclude_patterns() -> Vec<String> {
     vec![
@@ -62,14 +66,11 @@ pub fn load_config(
     })
 }
 
-const CONFIG_NAMES: &[&str] = &["archmonitor.yaml", "archmonitor.yml", "archmonitor.toml"];
-
 /// Find the nearest directory at or above `start` that holds a config, and that
 /// config. The search stops at the root of the Git repository.
 pub fn find_project_root(start: &Path) -> Result<(PathBuf, PathBuf), ConfigError> {
     for dir in start.ancestors() {
-        let config = CONFIG_NAMES.iter().map(|name| dir.join(name));
-        if let Some(config) = config.into_iter().find(|path| path.is_file()) {
+        if let Some((config, _)) = config_in(dir) {
             return Ok((dir.to_path_buf(), config));
         }
         if dir.join(".git").exists() {
@@ -90,15 +91,9 @@ fn resolve_config_path(
         return resolve_explicit_config(project_root, explicit, toml_path, toml_exists);
     }
 
-    for name in ["archmonitor.yaml", "archmonitor.yml"] {
-        let path = project_root.join(name);
-        if path.is_file() {
-            let ignored_toml = if toml_exists { Some(toml_path) } else { None };
-            return Ok((path, ConfigFormat::Yaml, ignored_toml));
-        }
-    }
-    if toml_exists {
-        return Ok((toml_path, ConfigFormat::Toml, None));
+    if let Some((path, format)) = config_in(project_root) {
+        let ignored_toml = (format == ConfigFormat::Yaml && toml_exists).then_some(toml_path);
+        return Ok((path, format, ignored_toml));
     }
     Err(ConfigError::NotFound(project_root.to_path_buf()))
 }
@@ -139,15 +134,58 @@ fn format_from_path(path: &Path) -> ConfigFormat {
 }
 
 fn parse_raw(path: &Path, format: ConfigFormat, text: &str) -> Result<RawConfig, ConfigError> {
-    match format {
-        ConfigFormat::Yaml => serde_yaml_ng::from_str(text).map_err(|err| ConfigError::Parse {
-            path: path.to_path_buf(),
-            message: err.to_string(),
-        }),
-        ConfigFormat::Toml => toml::from_str(text).map_err(|err| ConfigError::Parse {
-            path: path.to_path_buf(),
-            message: err.to_string(),
-        }),
+    let parsed = match format {
+        ConfigFormat::Yaml => parse_yaml(text),
+        ConfigFormat::Toml => parse_toml(text),
+    };
+    parsed.map_err(|message| ConfigError::Parse {
+        path: path.to_path_buf(),
+        message,
+    })
+}
+
+fn parse_yaml(text: &str) -> Result<RawConfig, String> {
+    let raw = serde_yaml_ng::from_str(text).map_err(|err| err.to_string())?;
+    let value = serde_yaml_ng::from_str(text).map_err(|err| err.to_string())?;
+    check_shapes(value)?;
+    Ok(raw)
+}
+
+fn parse_toml(text: &str) -> Result<RawConfig, String> {
+    let raw = toml::from_str(text).map_err(|err| err.to_string())?;
+    let value: toml::Value = toml::from_str(text).map_err(|err| err.to_string())?;
+    check_shapes(serde_yaml_ng::to_value(value).map_err(|err| err.to_string())?)?;
+    Ok(raw)
+}
+
+/// Each parser is lenient in its own way: YAML reads `roots: [7]` as a string, and
+/// TOML fills a table from `["a", "b"]`. Reading the plain data once more, without
+/// the parser, makes both formats accept the same configs.
+fn check_shapes(mut value: serde_yaml_ng::Value) -> Result<(), String> {
+    if value.is_null() {
+        return Ok(());
+    }
+    drop_empty_settings(&mut value);
+    let checked = serde_yaml_ng::from_value::<RawConfig>(value);
+    checked.map(|_| ()).map_err(|err| {
+        let mut message = err.to_string();
+        if message.ends_with("expected a string") {
+            message.push_str("; put it in quotes");
+        }
+        message
+    })
+}
+
+/// A YAML key whose entries are all commented out counts as not set, wherever the
+/// first reading allowed it.
+fn drop_empty_settings(value: &mut serde_yaml_ng::Value) {
+    match value {
+        serde_yaml_ng::Value::Mapping(settings) => {
+            settings.retain(|_, item| !item.is_null());
+            settings.values_mut().for_each(drop_empty_settings);
+        }
+        serde_yaml_ng::Value::Sequence(items) => items.iter_mut().for_each(drop_empty_settings),
+        _ => {}
     }
 }
 

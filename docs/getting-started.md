@@ -64,6 +64,7 @@ archmonitor baseline
 archmonitor graph --format json
 archmonitor graph --format dot
 archmonitor rules
+archmonitor schema
 archmonitor languages
 ```
 

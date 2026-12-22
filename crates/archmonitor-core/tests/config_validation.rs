@@ -110,6 +110,32 @@ fn test_paths_need_a_rule_that_reads_them_and_a_glob() {
 }
 
 #[test]
+fn repeated_keys_are_rejected() {
+    assert_error(
+        "rules:\n  max_package_width: 1\n  max_package_width: 9\n",
+        "duplicate key `max_package_width`",
+    );
+    assert_error(
+        "overrides:\n  - rules:\n      no_package_cycles: true\n      no_package_cycles: false\n",
+        "duplicate key `no_package_cycles`",
+    );
+    assert_error(
+        "rules:\n  package_dependency_direction:\n    may_depend_on: {api: [db], api: [ui]}\n",
+        "duplicate key `api`",
+    );
+    assert_error(
+        "encapsulation:\n  public_entries: {rust: [lib.rs], rust: [api.rs]}\n",
+        "duplicate key `rust`",
+    );
+}
+
+#[test]
+fn a_section_without_entries_is_empty() {
+    let dir = project("archmonitor.yaml", "rules:\n  # no_package_cycles: true\n");
+    assert!(load_config(dir.path(), None).unwrap().raw.rules.is_empty());
+}
+
+#[test]
 fn toml_gets_the_same_checks() {
     let dir = project(
         "archmonitor.toml",

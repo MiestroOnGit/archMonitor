@@ -181,6 +181,16 @@ Files that `.gitignore` names are skipped too. Like Git, archMonitor reads each 
 
 A finding in an excluded file is omitted. Package metrics ignore excluded files.
 
+## Editor completion
+
+The config has a JSON Schema. `init` writes this comment, which the YAML language server reads:
+
+```yaml
+# yaml-language-server: $schema=https://miestroongit.github.io/archMonitor/assets/archmonitor.schema.json
+```
+
+`archmonitor schema` prints the schema of the installed version.
+
 ## Accept existing findings
 
 `archmonitor baseline` writes the current findings to `archmonitor.baseline.json` beside the config. Another config has its own baseline: `strict.yaml` uses `strict.baseline.json`. Commit the file. Later checks leave those findings out of the report and the exit code, and count them in the summary line.
