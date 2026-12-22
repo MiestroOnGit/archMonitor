@@ -36,3 +36,23 @@ fn type_arguments_do_not_hide_a_generic_type() {
         [(3, repo.clone()), (4, format!("{repo}.Row")), (5, repo)]
     );
 }
+
+#[test]
+fn names_inside_arguments_are_read() {
+    let found = edges(
+        "namespace App;\nclass A {\n  object F() => Shop.Billing.Builder.Create(\n    Shop.Stock.Item.Default).Build();\n  Shop.Stock.Repo<\n    Shop.Billing.Builder> g;\n}\n",
+    );
+    let found: Vec<_> = found
+        .iter()
+        .map(|(line, target)| (*line, target.as_str()))
+        .collect();
+    assert_eq!(
+        found,
+        [
+            (3, "Shop.Billing.Builder"),
+            (4, "Shop.Stock.Item"),
+            (5, "Shop.Stock.Repo"),
+            (6, "Shop.Billing.Builder"),
+        ]
+    );
+}

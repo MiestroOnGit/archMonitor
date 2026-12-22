@@ -62,16 +62,34 @@ impl ReferenceScan<'_> {
     }
 
     fn visit(&self, node: Node<'_>, namespace: &str, seen: &mut Seen, facts: &mut LanguageFacts) {
-        let edge = may_be_qualified_name(node.kind())
-            .then(|| self.edge(node, namespace))
-            .flatten();
-        if let Some(edge) = edge {
+        if !may_be_qualified_name(node.kind()) {
+            self.visit_children(node, namespace, seen, facts);
+            return;
+        }
+        if let Some(edge) = self.edge(node, namespace) {
             if seen.insert((edge.line, edge.raw_target.clone())) {
                 facts.edges.push(edge);
             }
-            return;
         }
-        self.visit_children(node, namespace, seen, facts);
+        self.visit_name_parts(node, namespace, seen, facts);
+    }
+
+    /// Visit what a dotted name holds besides its own parts: type arguments, and
+    /// the call or other expression that it starts with.
+    fn visit_name_parts(
+        &self,
+        node: Node<'_>,
+        namespace: &str,
+        seen: &mut Seen,
+        facts: &mut LanguageFacts,
+    ) {
+        for child in named_children(node) {
+            if may_be_qualified_name(child.kind()) && dotted_name(node, self.source).is_some() {
+                self.visit_name_parts(child, namespace, seen, facts);
+            } else {
+                self.visit(child, namespace, seen, facts);
+            }
+        }
     }
 
     fn edge(&self, node: Node<'_>, namespace: &str) -> Option<EdgeFact> {
