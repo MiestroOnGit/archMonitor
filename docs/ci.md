@@ -6,12 +6,13 @@ GitHub Actions covers pull requests, merge releases, and manually triggered full
 
 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs on every pull request. The Linux x86_64 job:
 
+- checks that every manifest names the version in `Cargo.toml`
 - checks formatting with `cargo fmt --all -- --check`
 - runs `cargo clippy --workspace --all-targets --locked -- -D warnings`
 - runs `cargo test --workspace --locked`, including the language-by-rule matrix in `crates/archmonitor-cli/tests/language_checks.rs`
 - builds the release binaries
 - runs the repository self-check
-- installs Temurin 21 and verifies adapter wrappers plus the Gradle and CMake fixtures
+- installs Temurin 21 and verifies adapter wrappers and the Gradle and CMake fixtures
 - runs the Gradle fixture through the committed wrapper in `integrations/gradle`
 
 The same workflow also tests, builds, self-checks, and packages these platforms:
@@ -22,17 +23,19 @@ The same workflow also tests, builds, self-checks, and packages these platforms:
 - Windows x86_64 (`windows-x86_64`)
 - Windows ARM64 (`windows-aarch64`)
 
+Another job builds with the oldest supported Rust version, `rust-version` in `Cargo.toml`.
+
 Clippy uses [`clippy.toml`](../clippy.toml) for function-length and nesting limits. File, type, and cyclomatic limits are enforced by `archmonitor check`.
 
 ## Documentation site
 
 [`.github/workflows/pages.yml`](../.github/workflows/pages.yml) builds the HTML site when a pull request changes `docs-site/`. A push to `main` that changes `docs-site/` builds the site and publishes `docs-site/dist/` to `gh-pages`. See [`docs-site/README.md`](../docs-site/README.md).
 
-## Merge releases
+## Nightly release
 
-[`.github/workflows/release.yml`](../.github/workflows/release.yml) runs when a change lands on `main` or `master`. It checks formatting, runs Clippy, tests, builds each release platform, and publishes a prerelease tagged `dev-<full-commit-sha>`. The release body is a one-line changelog: the merged pull request title when GitHub can resolve it, otherwise the commit subject.
+[`.github/workflows/release.yml`](../.github/workflows/release.yml) runs when a change lands on `main` or `master`, unless it only touches documentation. It checks formatting, runs Clippy, tests, builds each release platform, and replaces the `nightly` prerelease. The release body names the commit and the merged pull request title, or the commit subject when there is no pull request.
 
-Merge releases attach these archives and `SHA256SUMS`:
+Every release attaches these archives and `SHA256SUMS`:
 
 - `archmonitor-linux-x86_64.tar.gz`
 - `archmonitor-linux-aarch64.tar.gz`
@@ -41,10 +44,12 @@ Merge releases attach these archives and `SHA256SUMS`:
 - `archmonitor-windows-x86_64.zip`
 - `archmonitor-windows-aarch64.zip`
 
-Each archive contains `archmonitor` and `cargo-archmonitor` (`.exe` on Windows). Merge releases are marked as prereleases and are not set as latest.
+Each archive contains `archmonitor` and `cargo-archmonitor` (`.exe` on Windows). The Linux binaries are linked statically with musl.
 
 ## Full releases
 
-Full releases are manual. In GitHub, open **Actions → Release → Run workflow** and enter a version such as `0.1.0`. The workflow tests and builds again, then publishes `v0.1.0` with GitHub's generated release notes and the same platform archives. Full releases are marked latest.
+1. Set the version in `Cargo.toml` and in the files that `.github/scripts/check-version.sh` lists, run `cargo update --workspace`, and add a section to `CHANGELOG.md`.
+2. Merge that change.
+3. In GitHub, open **Actions → Release → Run workflow** and enter the version, such as `0.3.0`.
 
-The workflow fails if the version is malformed or the tag already exists.
+The workflow stops before building if the version is malformed, differs from `Cargo.toml`, or already has a tag. It then tests and builds again, and publishes `v0.3.0` with GitHub's generated release notes and the same archives. Full releases are marked latest. A version with a suffix, such as `0.4.0-rc.1`, becomes a prerelease instead, so the install script and the action do not pick it up.

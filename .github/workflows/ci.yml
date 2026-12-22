@@ -37,6 +37,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y cmake gcc g++
 
+      - name: Check that every manifest names the same version
+        run: bash .github/scripts/check-version.sh
+
       - name: Check formatting
         run: cargo fmt --all -- --check
 
@@ -82,6 +85,7 @@ jobs:
         include:
           - runner: ubuntu-24.04-arm
             target: linux-aarch64
+            musl: aarch64-unknown-linux-musl
           - runner: macos-latest
             target: macos-aarch64
           - runner: macos-15-intel
@@ -106,6 +110,18 @@ jobs:
       - name: Build release binaries
         run: cargo build --workspace --locked --release
 
+      # A static binary runs on every distribution, whatever its glibc version.
+      - name: Build static Linux binaries
+        if: matrix.musl
+        env:
+          MUSL_TARGET: ${{ matrix.musl }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y musl-tools
+          rustup target add "${MUSL_TARGET}"
+          cargo build -p archmonitor-cli --locked --release --target "${MUSL_TARGET}"
+          cp "target/${MUSL_TARGET}/release/archmonitor" "target/${MUSL_TARGET}/release/cargo-archmonitor" target/release/
+
       - name: Self-check
         run: |
           export PATH="$PWD/target/release:$PATH"
@@ -113,3 +129,22 @@ jobs:
 
       - name: Package release artifacts
         run: bash .github/scripts/package-release.sh dist "${{ matrix.target }}"
+
+  rust-version:
+    name: Build with the oldest supported Rust
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Install the Rust version from Cargo.toml
+        run: |
+          version="$(sed -n 's/^rust-version = "\(.*\)"$/\1/p' Cargo.toml)"
+          rustup toolchain install "${version}" --profile minimal
+          rustup override set "${version}"
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Check
+        run: cargo check --workspace --locked

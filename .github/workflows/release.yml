@@ -3,12 +3,23 @@ name: Release
 on:
   push:
     branches: [main, master]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "docs-site/**"
+      - "LICENSE"
+      - ".github/dependabot.yml"
   workflow_dispatch:
     inputs:
       version:
-        description: Full release version, for example 0.1.0
+        description: Full release version, for example 0.3.0. Cargo.toml must name the same version.
         required: true
         type: string
+
+# A newer merge replaces a nightly build that is still running.
+concurrency:
+  group: release-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 permissions:
   contents: write
@@ -18,9 +29,30 @@ jobs:
   check:
     name: Check formatting, Clippy, and tests
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
     steps:
       - name: Check out
         uses: actions/checkout@v7
+
+      - name: Resolve version
+        id: version
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          version="${INPUT_VERSION#v}"
+          if [[ ! "${version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "version must look like 0.3.0 or v0.3.0" >&2
+            exit 1
+          fi
+          bash .github/scripts/check-version.sh "${version}"
+          tag="v${version}"
+          if git ls-remote --exit-code --tags origin "refs/tags/${tag}" >/dev/null; then
+            echo "tag ${tag} already exists" >&2
+            exit 1
+          fi
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
@@ -52,8 +84,10 @@ jobs:
         include:
           - runner: ubuntu-latest
             target: linux-x86_64
+            musl: x86_64-unknown-linux-musl
           - runner: ubuntu-24.04-arm
             target: linux-aarch64
+            musl: aarch64-unknown-linux-musl
           - runner: macos-latest
             target: macos-aarch64
           - runner: macos-15-intel
@@ -78,6 +112,18 @@ jobs:
       - name: Build release binaries
         run: cargo build --workspace --locked --release
 
+      # A static binary runs on every distribution, whatever its glibc version.
+      - name: Build static Linux binaries
+        if: matrix.musl
+        env:
+          MUSL_TARGET: ${{ matrix.musl }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y musl-tools
+          rustup target add "${MUSL_TARGET}"
+          cargo build -p archmonitor-cli --locked --release --target "${MUSL_TARGET}"
+          cp "target/${MUSL_TARGET}/release/archmonitor" "target/${MUSL_TARGET}/release/cargo-archmonitor" target/release/
+
       - name: Self-check
         run: |
           export PATH="$PWD/target/release:$PATH"
@@ -93,8 +139,8 @@ jobs:
           path: dist/
           if-no-files-found: error
 
-  merge-release:
-    name: Create merge release
+  nightly:
+    name: Update the nightly release
     if: github.event_name == 'push'
     needs: package
     runs-on: ubuntu-latest
@@ -126,12 +172,22 @@ jobs:
             echo "CHANGELOG_EOF"
           } >> "$GITHUB_OUTPUT"
 
-      - name: Create prerelease
+      - name: Remove the previous nightly release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view nightly >/dev/null 2>&1; then
+            gh release delete nightly --cleanup-tag --yes
+          fi
+
+      - name: Create nightly release
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: dev-${{ github.sha }}
-          name: dev-${{ github.sha }}
-          body: ${{ steps.changelog.outputs.summary }}
+          tag_name: nightly
+          target_commitish: ${{ github.sha }}
+          name: Nightly
+          body: |
+            Built from ${{ github.sha }}: ${{ steps.changelog.outputs.summary }}
           prerelease: true
           make_latest: false
           files: |
@@ -146,7 +202,7 @@ jobs:
   full-release:
     name: Create full release
     if: github.event_name == 'workflow_dispatch'
-    needs: package
+    needs: [check, package]
     runs-on: ubuntu-latest
     steps:
       - name: Check out
@@ -164,31 +220,17 @@ jobs:
       - name: Write checksums
         run: bash .github/scripts/write-checksums.sh dist
 
-      - name: Resolve version
-        id: version
-        env:
-          INPUT_VERSION: ${{ inputs.version }}
-        run: |
-          version="${INPUT_VERSION#v}"
-          if [[ ! "${version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
-            echo "version must look like 0.1.0 or v0.1.0" >&2
-            exit 1
-          fi
-          tag="v${version}"
-          if git rev-parse -q --verify "refs/tags/${tag}" >/dev/null; then
-            echo "tag ${tag} already exists" >&2
-            exit 1
-          fi
-          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
-
       - name: Create full release
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: ${{ steps.version.outputs.tag }}
-          name: ${{ steps.version.outputs.tag }}
+          tag_name: ${{ needs.check.outputs.tag }}
+          # Without this, the tag lands on whatever is on main by now.
+          target_commitish: ${{ github.sha }}
+          name: ${{ needs.check.outputs.tag }}
           generate_release_notes: true
-          prerelease: false
-          make_latest: true
+          # The install script and the action download the latest release.
+          prerelease: ${{ contains(needs.check.outputs.tag, '-') }}
+          make_latest: ${{ !contains(needs.check.outputs.tag, '-') }}
           files: |
             dist/archmonitor-linux-x86_64.tar.gz
             dist/archmonitor-linux-aarch64.tar.gz

@@ -14,7 +14,7 @@ v1 does not publish this plugin to Maven Central.
 <plugin>
   <groupId>dev.archmonitor</groupId>
   <artifactId>archmonitor-maven-plugin</artifactId>
-  <version>0.1.0</version>
+  <version>0.3.0</version>
   <executions>
     <execution>
       <goals>

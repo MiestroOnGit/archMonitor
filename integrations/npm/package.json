@@ -1,6 +1,6 @@
 {
   "name": "archmonitor",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "description": "Thin npm/bun wrapper that execs the native archmonitor CLI",
   "license": "MIT",
   "private": true,
