@@ -18,6 +18,7 @@
 	<li>C# analysis is source-level. Roslyn, MSBuild, <code>#if</code> evaluation, source generators, implicit SDK usings, <code>.csproj</code> project references, Razor, <code>.csx</code>, F#, and VB are outside this slice. Both sides of an <code>#if</code> branch may contribute facts when the grammar keeps them.</li>
 	<li>A C# type used by its simple name from a parent namespace, without a <code>using</code>, does not become an edge.</li>
 	<li>Go build tags are not evaluated, so files for every platform contribute facts.</li>
+	<li>Kotlin <code>.kts</code> scripts are not read.</li>
 	<li>C# delegates and top-level statements as a synthetic type are outside this slice.</li>
 	<li>Python <code>ABC</code> and <code>Protocol</code> detection is structural and can miss dynamic bases.</li>
 	<li>Bytecode-only couplings are outside this source model.</li>

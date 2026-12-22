@@ -26,6 +26,7 @@ lang-csharp = { workspace = true }
 lang-go = { workspace = true }
 lang-java = { workspace = true }
 lang-javascript = { workspace = true }
+lang-kotlin = { workspace = true }
 lang-python = { workspace = true }
 lang-rust = { workspace = true }
 lang-stub = { workspace = true }

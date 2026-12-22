@@ -6,7 +6,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-import go_examples
+import go_kotlin_examples
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs-site" / "examples"
@@ -21,6 +21,7 @@ LANGUAGES = [
 	("cpp", "C++"),
 	("rust", "Rust"),
 	("go", "Go"),
+	("kotlin", "Kotlin"),
 	("stub", "Stub"),
 ]
 
@@ -34,6 +35,7 @@ FENCE = {
 	"cpp": "cpp",
 	"rust": "rust",
 	"go": "go",
+	"kotlin": "kotlin",
 	"stub": "text",
 	"yaml": "yaml",
 	"text": "text",
@@ -1119,8 +1121,8 @@ def build_rule(rule: str) -> dict:
 
 
 def pair_for(rule: str, lang: str) -> dict:
-	if lang in go_examples.LANGUAGES:
-		return go_examples.pair(rule, lang, config, example)
+	if lang in go_kotlin_examples.LANGUAGES:
+		return go_kotlin_examples.pair(rule, lang, config, example)
 	note = "This example lowers the limit so the files stay short."
 	if rule == "max_package_width":
 		pass_note = (

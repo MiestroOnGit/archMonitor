@@ -36,6 +36,7 @@ fn language_pass_fixtures_succeed() {
         "fixtures/rust/pass",
         "fixtures/csharp/pass",
         "fixtures/go/pass",
+        "fixtures/kotlin/pass",
         "fixtures/stub/pass",
     ] {
         let (code, output) = check(path);
@@ -59,6 +60,7 @@ fn language_fail_fixtures_report_violations() {
         "fixtures/rust/fail",
         "fixtures/csharp/fail",
         "fixtures/go/fail",
+        "fixtures/kotlin/fail",
         "fixtures/stub/fail",
     ] {
         let (code, output) = check(path);

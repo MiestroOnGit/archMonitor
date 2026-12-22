@@ -7,16 +7,26 @@ use crate::syntax::{
 };
 use crate::walker::ImplWalker;
 use archmonitor_plugin_api::{ImplementationFact, LanguageFacts, SourceFile, TypeFact};
-use extract_common::{language_from_fn, parse_source};
+use extract_common::{language_from_fn, parse_source, JvmPeers};
 use tree_sitter::Node;
 
-pub(crate) fn resolve_implementations(files: &[SourceFile], facts: &mut LanguageFacts) {
+pub(crate) fn resolve_implementations(
+    files: &[SourceFile],
+    kotlin: &JvmPeers,
+    facts: &mut LanguageFacts,
+) {
     let language: tree_sitter::Language = tree_sitter_java::LANGUAGE.into();
     let language = language_from_fn(language);
     let index_types = facts.types.clone();
     let index = TypeIndex::new(facts);
     for file in files {
-        resolve_file_implementations(file, language.clone(), &index_types, &index, facts);
+        resolve_file_implementations(
+            file,
+            language.clone(),
+            &index_types,
+            (&index, kotlin),
+            facts,
+        );
     }
 }
 
@@ -24,7 +34,7 @@ fn resolve_file_implementations(
     file: &SourceFile,
     language: tree_sitter::Language,
     index_types: &[TypeFact],
-    index: &TypeIndex,
+    (index, kotlin): (&TypeIndex, &JvmPeers),
     facts: &mut LanguageFacts,
 ) {
     let Ok(tree) = parse_source(language, &file.contents) else {
@@ -38,6 +48,7 @@ fn resolve_file_implementations(
         file: &file.relative_path,
         package: &package,
         index,
+        kotlin,
     }
     .collect(tree.root_node(), facts);
     let mut walker = ImplWalker {

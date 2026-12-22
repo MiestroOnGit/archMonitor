@@ -1,0 +1,99 @@
+//! Kotlin language frontend for archMonitor.
+//!
+//! Packages come from `package` headers. Imports resolve against the Kotlin
+//! files of the project first and against its Java files second.
+
+mod collect;
+mod functions;
+mod index;
+mod injections;
+mod newer_syntax;
+mod packages;
+mod references;
+mod resolve;
+mod syntax;
+mod types;
+
+use crate::collect::{collect_file, PendingFile};
+use crate::newer_syntax::readable;
+use archmonitor_plugin_api::{
+    ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
+    SourceComment, SourceFile,
+};
+use extract_common::{
+    comments_in, metrics_for_parsed_file, run_frontend_pipeline, FrontendHooks, FunctionSyntax,
+};
+use std::cell::RefCell;
+use tree_sitter::{Language, Tree};
+
+pub struct KotlinFrontend;
+
+impl LanguageFrontend for KotlinFrontend {
+    fn id(&self) -> LanguageId {
+        LanguageId::kotlin()
+    }
+
+    fn file_extensions(&self) -> &[&str] {
+        &["kt"]
+    }
+
+    fn extract(
+        &self,
+        cx: &ExtractContext,
+        files: &[SourceFile],
+    ) -> Result<LanguageFacts, FrontendError> {
+        run_frontend_pipeline(&KotlinHooks::default(), cx, &readable(files))
+    }
+
+    fn file_metrics(&self, file: &SourceFile) -> FileMetrics {
+        metrics_for_parsed_file(tree_sitter_kotlin_ng::LANGUAGE.into(), &file.contents)
+    }
+
+    fn comments(&self, file: &SourceFile) -> Option<Vec<SourceComment>> {
+        Some(comments_in(
+            tree_sitter_kotlin_ng::LANGUAGE.into(),
+            &file.contents,
+        ))
+    }
+}
+
+#[derive(Default)]
+struct KotlinHooks {
+    pending: RefCell<Vec<PendingFile>>,
+}
+
+impl FrontendHooks for KotlinHooks {
+    fn language_id(&self) -> LanguageId {
+        LanguageId::kotlin()
+    }
+
+    fn language_for_file(&self, _file: &SourceFile) -> Language {
+        tree_sitter_kotlin_ng::LANGUAGE.into()
+    }
+
+    fn collect_file(
+        &self,
+        _cx: &ExtractContext,
+        file: &SourceFile,
+        tree: &Tree,
+        facts: &mut LanguageFacts,
+    ) -> Result<(), FrontendError> {
+        let pending = collect_file(file, tree, facts);
+        self.pending.borrow_mut().push(pending);
+        Ok(())
+    }
+
+    fn resolve(
+        &self,
+        cx: &ExtractContext,
+        _files: &[SourceFile],
+        facts: &mut LanguageFacts,
+    ) -> Result<(), FrontendError> {
+        resolve::resolve(cx, self.pending.take(), facts);
+        Ok(())
+    }
+
+    fn function_syntax(&self) -> Option<&'static FunctionSyntax> {
+        Some(&functions::FUNCTION_SYNTAX)
+    }
+}

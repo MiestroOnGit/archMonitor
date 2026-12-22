@@ -195,6 +195,26 @@
       "expect_pass": true,
       "expect_fail": true
     },
+    "kotlin": {
+      "pass": {
+        "markdown": "Layers are ordered `api`, then `domain`. `api` may depend on `domain`.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.kt\nsrc/domain/Domain.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  package_dependency_direction:\n    layers: [api, domain]\n```\n\n`src/api/Api.kt`\n\n```kotlin\npackage api\n\nimport domain.Domain\n\nclass Api {\n    val domain = Domain()\n}\n```\n\n`src/domain/Domain.kt`\n\n```kotlin\npackage domain\n\nclass Domain\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  package_dependency_direction:\n    layers: [api, domain]\n",
+          "src/api/Api.kt": "package api\n\nimport domain.Domain\n\nclass Api {\n    val domain = Domain()\n}\n",
+          "src/domain/Domain.kt": "package domain\n\nclass Domain\n"
+        }
+      },
+      "fail": {
+        "markdown": "Layers are ordered `api`, then `domain`. `domain` may not depend on `api`.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.kt\nsrc/domain/Domain.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  package_dependency_direction:\n    layers: [api, domain]\n```\n\n`src/api/Api.kt`\n\n```kotlin\npackage api\n\nclass Api\n```\n\n`src/domain/Domain.kt`\n\n```kotlin\npackage domain\n\nimport api.Api\n\nclass Domain {\n    val api = Api()\n}\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  package_dependency_direction:\n    layers: [api, domain]\n",
+          "src/api/Api.kt": "package api\n\nclass Api\n",
+          "src/domain/Domain.kt": "package domain\n\nimport api.Api\n\nclass Domain {\n    val api = Api()\n}\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
     "stub": {
       "pass": {
         "markdown": "Stub emits no dependency edges.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.stub\nsrc/domain/domain.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  package_dependency_direction:\n    layers: [api, domain]\n```\n\n`src/api/api.stub`\n\n```text\napi\n```\n\n`src/domain/domain.stub`\n\n```text\ndomain\n```\n\n**Result:** the check reports no finding.\n",

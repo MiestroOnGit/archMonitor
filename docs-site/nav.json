@@ -100,6 +100,11 @@
 					"content": "languages/go.html"
 				},
 				{
+					"title": "Kotlin",
+					"path": "languages/kotlin.html",
+					"content": "languages/kotlin.html"
+				},
+				{
 					"title": "Stub",
 					"path": "languages/stub.html",
 					"content": "languages/stub.html"

@@ -14,6 +14,7 @@ use output::write_out;
 use std::env;
 use std::path::PathBuf;
 use std::process::ExitCode;
+use std::thread::{self, JoinHandle};
 
 #[derive(Parser, Debug)]
 #[command(
@@ -84,8 +85,21 @@ impl From<InitFormat> for ConfigFormat {
     }
 }
 
+/// The frontends walk syntax trees by recursion, and generated code nests
+/// thousands of levels deep. The main thread has 8 MB on Linux and 1 MB on
+/// Windows. Memory that is reserved here but not touched costs nothing.
+const STACK_SIZE: usize = 256 << 20;
+
 fn main() -> ExitCode {
-    match run() {
+    let worker = thread::Builder::new().stack_size(STACK_SIZE).spawn(run);
+    let result = match worker.map(JoinHandle::join) {
+        Ok(Ok(result)) => result,
+        // The panic message is already on standard error.
+        Ok(Err(_)) => return ExitCode::from(2),
+        // The system may refuse such a thread. Most projects need far less.
+        Err(_) => run(),
+    };
+    match result {
         Ok(code) => ExitCode::from(code),
         Err(err) => {
             eprintln!("archmonitor: {err:#}");

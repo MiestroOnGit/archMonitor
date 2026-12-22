@@ -56,6 +56,7 @@ pub fn known_encapsulation_languages() -> &'static [&'static str] {
         "cpp",
         "rust",
         "go",
+        "kotlin",
         "stub",
     ]
 }

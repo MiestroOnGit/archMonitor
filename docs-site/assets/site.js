@@ -320,6 +320,7 @@
 		["cpp", "C++"],
 		["rust", "Rust"],
 		["go", "Go"],
+		["kotlin", "Kotlin"],
 		["stub", "Stub"]
 	];
 	var exampleData = null;

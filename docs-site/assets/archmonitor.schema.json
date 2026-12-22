@@ -80,6 +80,15 @@
                 "null"
               ]
             },
+            "kotlin": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
             "python": {
               "items": {
                 "type": "string"

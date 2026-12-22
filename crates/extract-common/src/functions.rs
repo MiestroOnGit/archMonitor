@@ -6,6 +6,9 @@ use tree_sitter::{Node, Tree};
 #[derive(Clone, Copy, Debug)]
 pub struct FunctionSyntax {
     pub function_kinds: &'static [&'static str],
+    /// Kinds that count as functions only outside any other function, such as a
+    /// Kotlin lambda that initializes a property.
+    pub outermost_kinds: &'static [&'static str],
     pub nest_kinds: &'static [&'static str],
     pub decision_kinds: &'static [&'static str],
     pub branch_kinds: &'static [&'static str],
@@ -23,7 +26,7 @@ pub fn extract_functions(
     syntax: &FunctionSyntax,
 ) -> Vec<FunctionFact> {
     let mut functions = Vec::new();
-    collect_functions(tree.root_node(), file, syntax, &mut functions);
+    collect_functions(tree.root_node(), file, syntax, false, &mut functions);
     functions
 }
 
@@ -31,26 +34,41 @@ fn collect_functions(
     node: Node<'_>,
     file: &SourceFile,
     syntax: &FunctionSyntax,
+    inside: bool,
     out: &mut Vec<FunctionFact>,
 ) {
-    if is_scored_function(node, syntax) {
+    let is_outermost = !inside && kind_in(node.kind(), syntax.outermost_kinds);
+    let is_function = is_outermost || is_scored_function(node, syntax);
+    if is_function {
         out.push(score_function(node, file, syntax));
     }
     let mut cursor = node.walk();
     for child in node.children(&mut cursor) {
-        collect_functions(child, file, syntax, out);
+        collect_functions(child, file, syntax, inside || is_function, out);
     }
 }
 
 fn is_scored_function(node: Node<'_>, syntax: &FunctionSyntax) -> bool {
-    kind_in(node.kind(), syntax.function_kinds) && node.child_by_field_name("body").is_some()
+    kind_in(node.kind(), syntax.function_kinds) && function_body(node).is_some()
+}
+
+/// The body, by field name, or by node kind for the Kotlin grammar, which does
+/// not name the field.
+fn function_body(node: Node<'_>) -> Option<Node<'_>> {
+    node.child_by_field_name("body").or_else(|| {
+        let mut cursor = node.walk();
+        let body = node
+            .named_children(&mut cursor)
+            .find(|child| matches!(child.kind(), "function_body" | "block"));
+        body
+    })
 }
 
 fn score_function(node: Node<'_>, file: &SourceFile, syntax: &FunctionSyntax) -> FunctionFact {
     let mut metrics = FunctionMetrics::new();
-    if let Some(body) = node.child_by_field_name("body") {
-        score_node(body, 0, file.contents.as_str(), syntax, &mut metrics);
-    }
+    // An outermost lambda is its own body.
+    let body = function_body(node).unwrap_or(node);
+    score_node(body, 0, file.contents.as_str(), syntax, &mut metrics);
     FunctionFact {
         name: function_name(node, file.contents.as_str()),
         file: file.relative_path.clone(),
@@ -180,7 +198,15 @@ fn function_name(node: Node<'_>, source: &str) -> String {
             return name;
         }
     }
-    "<anonymous>".to_string()
+    // Kotlin nodes without a name field.
+    let name = match node.kind() {
+        "secondary_constructor" => "constructor",
+        "anonymous_initializer" => "init",
+        "getter" => "get",
+        "setter" => "set",
+        _ => "<anonymous>",
+    };
+    name.to_string()
 }
 
 fn declarator_name(node: Node<'_>, source: &str) -> Option<String> {

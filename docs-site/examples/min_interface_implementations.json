@@ -173,6 +173,25 @@
       "expect_pass": true,
       "expect_fail": true
     },
+    "kotlin": {
+      "pass": {
+        "markdown": "The contract has one concrete implementation.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/MemoryStore.kt\nsrc/api/Store.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n```\n\n`src/api/Store.kt`\n\n```kotlin\npackage api\n\ninterface Store {\n    fun get(id: String): String\n}\n```\n\n`src/api/MemoryStore.kt`\n\n```kotlin\npackage api\n\nclass MemoryStore : Store {\n    override fun get(id: String) = id\n}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n",
+          "src/api/Store.kt": "package api\n\ninterface Store {\n    fun get(id: String): String\n}\n",
+          "src/api/MemoryStore.kt": "package api\n\nclass MemoryStore : Store {\n    override fun get(id: String) = id\n}\n"
+        }
+      },
+      "fail": {
+        "markdown": "The contract has no concrete implementation.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Store.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n```\n\n`src/api/Store.kt`\n\n```kotlin\npackage api\n\ninterface Store {\n    fun get(id: String): String\n}\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n",
+          "src/api/Store.kt": "package api\n\ninterface Store {\n    fun get(id: String): String\n}\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
     "stub": {
       "pass": {
         "markdown": "Stub emits no types, so this check has no contract to score.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  min_interface_implementations:\n    min: 1\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",

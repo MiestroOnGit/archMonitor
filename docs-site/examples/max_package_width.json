@@ -194,6 +194,27 @@
       "expect_pass": true,
       "expect_fail": true
     },
+    "kotlin": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/One.kt\nsrc/api/Two.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_width: 2\n```\n\n`src/api/One.kt`\n\n```kotlin\npackage api\n\nclass One\n```\n\n`src/api/Two.kt`\n\n```kotlin\npackage api\n\nclass Two\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_width: 2\n",
+          "src/api/One.kt": "package api\n\nclass One\n",
+          "src/api/Two.kt": "package api\n\nclass Two\n"
+        }
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/One.kt\nsrc/api/Three.kt\nsrc/api/Two.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_width: 2\n```\n\n`src/api/One.kt`\n\n```kotlin\npackage api\n\nclass One\n```\n\n`src/api/Two.kt`\n\n```kotlin\npackage api\n\nclass Two\n```\n\n`src/api/Three.kt`\n\n```kotlin\npackage api\n\nclass Three\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_width: 2\n",
+          "src/api/One.kt": "package api\n\nclass One\n",
+          "src/api/Two.kt": "package api\n\nclass Two\n",
+          "src/api/Three.kt": "package api\n\nclass Three\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
     "stub": {
       "pass": {
         "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\nsrc/api/two.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_width: 2\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n\n`src/api/two.stub`\n\n```text\ntwo\n```\n\n**Result:** the check reports no finding.\n",

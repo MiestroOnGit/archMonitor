@@ -234,6 +234,19 @@ def check_go(root: Path) -> list[str]:
 	return []
 
 
+def check_kotlin(root: Path) -> list[str]:
+	sources = [str(path.relative_to(root)) for path in root.rglob("*.kt")]
+	if not sources:
+		return []
+	kotlinc = os.environ.get("KOTLINC") or shutil.which("kotlinc")
+	if kotlinc is None:
+		return ["kotlinc is required to check Kotlin examples"]
+	proc = run([kotlinc, "-d", str(root / "out"), *sources], root)
+	if proc.returncode != 0:
+		return ["kotlinc failed:\n" + (proc.stdout + proc.stderr).strip()]
+	return []
+
+
 def check_case(lang: str, files: dict[str, str]) -> list[str]:
 	with tempfile.TemporaryDirectory() as tmp:
 		root = Path(tmp)
@@ -254,6 +267,8 @@ def check_case(lang: str, files: dict[str, str]) -> list[str]:
 			return check_rust(root)
 		if lang == "go":
 			return check_go(root)
+		if lang == "kotlin":
+			return check_kotlin(root)
 		return []
 
 

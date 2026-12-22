@@ -145,7 +145,7 @@ Defaults:
 - Java public entries: types in the package root
 - C# public entries: types in the package root
 - Go: `x/internal` is open to packages below `x`, as in Go itself
-- Go packages are otherwise public unless an internal name marks them
+- Go and Kotlin packages are otherwise public unless an internal name marks them
 - C/C++ public entries: headers in `include/` or the package root
 - Rust public entries: `lib.rs`, `mod.rs`, and `main.rs`
 - Internal directory/file names: `internal`, `impl`

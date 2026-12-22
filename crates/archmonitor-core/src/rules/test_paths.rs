@@ -22,7 +22,17 @@ pub(crate) fn is_test_path(path: &Path, globs: &[String]) -> bool {
 fn path_is_named_like_a_test(path: &Path) -> bool {
     let slash = slash_path(path);
     let mut segments = slash.split('/').filter(|part| !part.is_empty());
-    segments.any(directory_is_named_for_tests) || file_is_named_like_a_test(path)
+    segments.any(directory_is_named_for_tests)
+        || is_gradle_test_source_set(&slash)
+        || file_is_named_like_a_test(path)
+}
+
+/// `src/integrationTest`, `src/androidTest`, `src/commonTest`.
+fn is_gradle_test_source_set(slash: &str) -> bool {
+    let parts: Vec<&str> = slash.split('/').collect();
+    parts
+        .windows(2)
+        .any(|pair| pair[0] == "src" && pair[1].ends_with("Test"))
 }
 
 fn directory_is_named_for_tests(segment: &str) -> bool {
@@ -94,6 +104,7 @@ mod tests {
             "Shop.Tests/Fixtures.cs",
             "store/store_test.go",
             "native/test_store.c",
+            "app/src/androidTest/kotlin/Fixtures.kt",
         ] {
             assert!(
                 path_is_named_like_a_test(Path::new(path)),

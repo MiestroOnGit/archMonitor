@@ -101,6 +101,7 @@ pub fn detect_languages(project_root: &Path) -> Vec<String> {
     insert_language(&mut languages, "rust", scan.has_rust());
     insert_language(&mut languages, "csharp", scan.has_csharp());
     insert_language(&mut languages, "go", scan.has_go());
+    insert_language(&mut languages, "kotlin", scan.saw_kotlin_source);
     insert_language(&mut languages, "stub", scan.saw_stub_source);
     languages.into_iter().collect()
 }
@@ -129,6 +130,7 @@ struct ProjectScan {
     saw_csharp_source: bool,
     saw_dotnet_project: bool,
     saw_go_source: bool,
+    saw_kotlin_source: bool,
     saw_stub_source: bool,
     saw_tsconfig: bool,
 }
@@ -137,8 +139,9 @@ impl ProjectScan {
     fn has_java(&self) -> bool {
         self.saw_java_source
             || self.build_files.contains("pom.xml")
-            || self.build_files.contains("build.gradle")
-            || self.build_files.contains("build.gradle.kts")
+            || (!self.saw_kotlin_source
+                && (self.build_files.contains("build.gradle")
+                    || self.build_files.contains("build.gradle.kts")))
     }
 
     fn has_typescript(&self) -> bool {
@@ -237,6 +240,7 @@ fn record_source_extension(scan: &mut ProjectScan, path: &Path) {
         "rs" => scan.saw_rust_source = true,
         "cs" => scan.saw_csharp_source = true,
         "go" => scan.saw_go_source = true,
+        "kt" => scan.saw_kotlin_source = true,
         "stub" => scan.saw_stub_source = true,
         _ => {}
     }

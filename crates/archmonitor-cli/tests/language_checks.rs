@@ -73,6 +73,11 @@ fn go_checks_match_source() {
 }
 
 #[test]
+fn kotlin_checks_match_source() {
+    run_cases(&examples::cases("kotlin"));
+}
+
+#[test]
 fn stub_checks_match_source() {
     run_cases(&stub::cases());
 }

@@ -2,12 +2,14 @@
 
 mod comments;
 mod functions;
+mod jvm;
 mod metrics;
 mod pipeline;
 mod ts;
 
 pub use comments::comments_in;
 pub use functions::{extract_functions, FunctionSyntax};
+pub use jvm::JvmPeers;
 pub use metrics::{metrics_for_parsed_file, metrics_from_tree};
 pub use pipeline::{run_frontend_pipeline, FrontendHooks};
 pub use ts::{

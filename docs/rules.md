@@ -17,6 +17,7 @@ Counted contracts:
 - Java interfaces and abstract classes
 - C# interfaces and abstract classes
 - Go interfaces with methods
+- Kotlin interfaces, abstract classes, and sealed classes, but not `fun interface`, which lambdas implement
 - TypeScript interfaces and abstract classes
 - Python `ABC` / `Protocol`
 - C++ abstract classes
@@ -47,6 +48,7 @@ Counted sites:
 - Java constructors and `@Inject` / `@Autowired` fields
 - C# constructors, primary constructors, and `[Inject]` fields and properties
 - Go `New…` functions
+- Kotlin constructors and `@Inject` or `@Autowired` properties. Value-like classes such as `data class` are not counted.
 - TypeScript and JavaScript constructor parameters
 - Python `__init__` parameters
 - C++ constructors
@@ -105,6 +107,7 @@ What counts as nested:
 - Java: member, inner, local, and anonymous classes; nested interfaces and enums
 - C#: nested classes, interfaces, structs, records, and enums
 - Go: types inside a function
+- Kotlin: nested, inner, local, and anonymous types. A companion object is not a type of its own.
 - TypeScript/JavaScript: classes or interfaces declared inside another class, namespace, or function
 - Python: classes declared inside another class or function
 - C: nested structs and unions
@@ -141,7 +144,7 @@ forbidden_dependencies:
 
 A plain name such as `domain` covers every package with that name and the packages inside it: `com.example.domain`, `com.example.domain.order`, `src/domain`, and `app::domain`. A glob covers exactly what it matches, so write `**/domain{,/**}` to include the packages inside.
 
-`external` covers the library and everything inside it. Either spelling works for Rust crates (`async-trait` or `async_trait`) and Node built-ins (`fs` or `node:fs`). Globs work too, such as `@angular/*`. In Java and C#, only `import` and `using` lines count as library use.
+`external` covers the library and everything inside it. Either spelling works for Rust crates (`async-trait` or `async_trait`) and Node built-ins (`fs` or `node:fs`). Globs work too, such as `@angular/*`. In Java, C#, and Kotlin, only `import` and `using` lines count as library use.
 
 ### `max_types_per_package`
 
