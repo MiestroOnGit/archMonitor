@@ -5,6 +5,8 @@
 mod csharp;
 #[path = "interface_contracts/java.rs"]
 mod java;
+#[path = "interface_contracts/kotlin.rs"]
+mod kotlin;
 
 use archmonitor_core::{CheckFacade, CheckOptions, OutputFormat};
 use archmonitor_plugin_api::LanguageFrontend;
@@ -74,5 +76,13 @@ fn csharp() {
     check(
         || vec![Box::new(lang_csharp::CSharpFrontend)],
         csharp::CASES,
+    );
+}
+
+#[test]
+fn kotlin() {
+    check(
+        || vec![Box::new(lang_kotlin::KotlinFrontend)],
+        kotlin::CASES,
     );
 }

@@ -19,11 +19,26 @@ pub(crate) struct Supertype {
     pub(crate) line: u32,
 }
 
+/// Which half of a multiplatform type a declaration is.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Half {
+    Expect,
+    Actual,
+}
+
+/// A type declaration marked `expect` or `actual`.
+pub(crate) struct PlatformType {
+    pub(crate) half: Half,
+    pub(crate) id: TypeId,
+    pub(crate) qualified_name: String,
+}
+
 pub(crate) struct TypeWalk<'a> {
     pub(crate) source: &'a str,
     pub(crate) file: &'a Path,
     package: &'a str,
     pub(crate) supertypes: Vec<Supertype>,
+    pub(crate) platform_types: Vec<PlatformType>,
     outer: Vec<(TypeId, String)>,
     in_function: bool,
 }
@@ -35,6 +50,7 @@ impl<'a> TypeWalk<'a> {
             file,
             package,
             supertypes: Vec::new(),
+            platform_types: Vec::new(),
             outer: Vec::new(),
             in_function: false,
         }
@@ -52,7 +68,8 @@ pub(crate) fn collect_types(node: Node<'_>, walk: &mut TypeWalk<'_>, facts: &mut
     match declared_name(node, walk.source) {
         Some(name) => {
             let fact = type_fact(node, name, walk);
-            record_supertypes(node, &fact, walk);
+            record_supertypes(node, (&fact.id, &fact.qualified_name), walk);
+            record_platform_half(node, &fact, walk);
             let text = FileText {
                 source: walk.source,
                 file: walk.file,
@@ -66,6 +83,9 @@ pub(crate) fn collect_types(node: Node<'_>, walk: &mut TypeWalk<'_>, facts: &mut
             walk.outer.pop();
         }
         None => {
+            if node.kind() == "companion_object" {
+                record_companion(node, walk);
+            }
             walk.in_function |= is_function(node.kind());
             visit_children(node, walk, facts);
         }
@@ -104,9 +124,11 @@ fn type_fact(node: Node<'_>, name: String, walk: &TypeWalk<'_>) -> TypeFact {
     let line = line_of(node);
     let qualified_name = qualify(walk.scope(), &name);
     let kind = type_kind(node, walk.source);
-    // A `fun interface` exists for lambdas, which are no types of their own.
-    let is_contract =
-        matches!(kind, TypeKind::Interface | TypeKind::AbstractClass) && !has_keyword(node, "fun");
+    // A `fun interface` exists for lambdas, which are no types of their own. An
+    // `external` type describes JavaScript code.
+    let is_contract = matches!(kind, TypeKind::Interface | TypeKind::AbstractClass)
+        && !has_keyword(node, "fun")
+        && !has_modifier(node, "external", walk.source);
     let anonymous = node.kind() == "object_literal";
     let is_nested = !walk.outer.is_empty() || walk.in_function || anonymous;
     TypeFact {
@@ -141,7 +163,33 @@ fn type_kind(node: Node<'_>, source: &str) -> TypeKind {
     }
 }
 
-fn record_supertypes(node: Node<'_>, fact: &TypeFact, walk: &mut TypeWalk<'_>) {
+fn record_platform_half(node: Node<'_>, fact: &TypeFact, walk: &mut TypeWalk<'_>) {
+    let half = if has_modifier(node, "expect", walk.source) {
+        Half::Expect
+    } else if has_modifier(node, "actual", walk.source) {
+        Half::Actual
+    } else {
+        return;
+    };
+    walk.platform_types.push(PlatformType {
+        half,
+        id: fact.id.clone(),
+        qualified_name: fact.qualified_name.clone(),
+    });
+}
+
+/// `companion object : Factory` implements `Factory` without being a type fact.
+fn record_companion(node: Node<'_>, walk: &mut TypeWalk<'_>) {
+    let name = node
+        .child_by_field_name("name")
+        .map_or("Companion", |name| node_text(name, walk.source));
+    let qualified_name = qualify(walk.scope(), name);
+    let file = slash_path(walk.file);
+    let id = TypeId::new(&LanguageId::kotlin(), &file, &qualified_name, line_of(node));
+    record_supertypes(node, (&id, &qualified_name), walk);
+}
+
+fn record_supertypes(node: Node<'_>, (id, scope): (&TypeId, &str), walk: &mut TypeWalk<'_>) {
     let Some(list) = child_of_kind(node, "delegation_specifiers") else {
         return;
     };
@@ -150,10 +198,10 @@ fn record_supertypes(node: Node<'_>, fact: &TypeFact, walk: &mut TypeWalk<'_>) {
         .filter_map(|item| supertype_name(item, walk.source));
     let found: Vec<Supertype> = names
         .map(|name| Supertype {
-            implementor: fact.id.clone(),
-            scope: fact.qualified_name.clone(),
+            implementor: id.clone(),
+            scope: scope.to_string(),
             name,
-            line: fact.line,
+            line: line_of(node),
         })
         .collect();
     walk.supertypes.extend(found);

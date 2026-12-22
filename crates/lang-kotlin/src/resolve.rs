@@ -2,6 +2,7 @@
 
 use crate::collect::{Import, PendingFile};
 use crate::index::TypeIndex;
+use crate::multiplatform::join_halves;
 use crate::syntax::qualify;
 use crate::types::Supertype;
 use archmonitor_plugin_api::{
@@ -12,8 +13,9 @@ use extract_common::JvmPeers;
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-pub(crate) fn resolve(cx: &ExtractContext, files: Vec<PendingFile>, facts: &mut LanguageFacts) {
-    let index = TypeIndex::new(facts, &files);
+pub(crate) fn resolve(cx: &ExtractContext, mut files: Vec<PendingFile>, facts: &mut LanguageFacts) {
+    let joined = join_halves(&mut files, facts);
+    let index = TypeIndex::new(facts, &files, &joined);
     let java = JvmPeers::new(&cx.files, LanguageId::java());
     let aliases: Aliases<'_> = files
         .iter()

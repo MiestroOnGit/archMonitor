@@ -7,6 +7,7 @@ mod collect;
 mod functions;
 mod index;
 mod injections;
+mod multiplatform;
 mod newer_syntax;
 mod packages;
 mod references;

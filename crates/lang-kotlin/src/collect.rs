@@ -3,7 +3,7 @@
 use crate::packages::{add_file, package_id};
 use crate::references::{collect_references, Reference};
 use crate::syntax::{child_of_kind, joined_identifiers, line_of, named_children, type_name};
-use crate::types::{collect_types, Supertype, TypeWalk};
+use crate::types::{collect_types, PlatformType, Supertype, TypeWalk};
 use archmonitor_plugin_api::{LanguageFacts, PackageId, SourceFile};
 use extract_common::node_text;
 use std::path::PathBuf;
@@ -14,6 +14,7 @@ pub(crate) struct PendingFile {
     pub(crate) package: String,
     pub(crate) imports: Vec<Import>,
     pub(crate) supertypes: Vec<Supertype>,
+    pub(crate) platform_types: Vec<PlatformType>,
     pub(crate) references: Vec<Reference>,
     /// Names of top-level functions and properties.
     pub(crate) top_level: Vec<String>,
@@ -75,6 +76,7 @@ pub(crate) fn collect_file(
     PendingFile {
         path: file.relative_path.clone(),
         supertypes: walk.supertypes,
+        platform_types: walk.platform_types,
         references: collect_references(root, source),
         top_level: named_children(root)
             .into_iter()
