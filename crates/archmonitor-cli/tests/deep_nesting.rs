@@ -1,0 +1,33 @@
+//! Generated code nests deeper than people write.
+
+use assert_cmd::cargo::cargo_bin_cmd;
+use predicates::str::contains;
+use std::fs;
+use tempfile::TempDir;
+
+const DEPTH: usize = 6000;
+
+/// Check a project of `files`, each of which nests `DEPTH` levels deep.
+fn check(files: &[(&str, String)]) -> assert_cmd::assert::Assert {
+    let dir = TempDir::new().unwrap();
+    fs::write(
+        dir.path().join("archmonitor.yaml"),
+        "rules: {max_function_lines: 80}\n",
+    )
+    .unwrap();
+    for (name, contents) in files {
+        fs::write(dir.path().join(name), contents).unwrap();
+    }
+    cargo_bin_cmd!("archmonitor")
+        .current_dir(dir.path())
+        .arg("check")
+        .assert()
+}
+
+#[test]
+fn a_long_call_chain_is_read() {
+    let chain = format!("package a\nfun f(x: X) = x{}\n", ".b(1)".repeat(DEPTH));
+    check(&[("a.kt", chain)])
+        .success()
+        .stdout(contains("in 1 file(s)"));
+}
