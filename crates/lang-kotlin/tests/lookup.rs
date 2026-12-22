@@ -109,3 +109,36 @@ interface Clock { fun now(): Long }
     assert_eq!(names, [("enter", 4), ("leave", 9)]);
     assert_eq!(facts.injections[0].collaborator_count, 2);
 }
+
+#[test]
+fn every_kind_of_body_is_scored() {
+    let facts = extract(&[(
+        "app/A.kt",
+        r#"package app
+class A(x: Int) {
+    init { if (x > 1) { a() } }
+    constructor(z: Long) : this(1) { if (z > 1) { b() } }
+    val q: Int get() { if (a) { return 1 }; return 2 }
+    var w = 1
+        set(v) { if (v > 1) { field = v } }
+    val l = { y: Int -> list.map { if (y > it) 1 else 2 } }
+    fun f() = list.map { if (it) 1 else 2 }
+}
+"#,
+    )]);
+    let functions = facts.functions.iter();
+    let found: Vec<_> = functions
+        .map(|it| (it.name.as_str(), it.line, it.cyclomatic_complexity))
+        .collect();
+    assert_eq!(
+        found,
+        [
+            ("init", 3, 2),
+            ("constructor", 4, 2),
+            ("get", 5, 2),
+            ("set", 7, 2),
+            ("<anonymous>", 8, 2),
+            ("f", 9, 2),
+        ]
+    );
+}
