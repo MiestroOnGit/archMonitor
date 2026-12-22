@@ -13,6 +13,8 @@ pub enum ConfigError {
     },
     #[error("invalid config {path}: {message}")]
     Parse { path: PathBuf, message: String },
+    #[error("source root '{root}' in {path} does not exist")]
+    MissingRoot { path: PathBuf, root: String },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

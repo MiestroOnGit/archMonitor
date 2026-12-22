@@ -1,9 +1,10 @@
 mod error;
+mod normalize;
 mod overrides;
 mod raw;
 mod rule;
+mod validate;
 
-use globset::Glob;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -43,11 +44,13 @@ pub fn load_config(
     if raw.severity.is_none() {
         raw.severity = Some(Severity::Warn);
     }
-    let exclude_patterns = collect_exclude_patterns(project_root, &path, &raw)?;
-    validate_globs(&path, &exclude_patterns)?;
-    for override_cfg in &raw.overrides {
-        validate_globs(&path, &override_cfg.paths)?;
-    }
+    let mut exclude_patterns = collect_exclude_patterns(project_root, &path, &raw)?;
+    normalize::normalize_patterns(&mut exclude_patterns);
+    normalize::normalize(&mut raw);
+    validate::validate(&raw, &exclude_patterns).map_err(|message| ConfigError::Parse {
+        path: path.clone(),
+        message,
+    })?;
     Ok(LoadedConfig {
         path,
         format,
@@ -179,16 +182,6 @@ fn resolve_relative(project_root: &Path, config_path: &Path, value: &str) -> Pat
         return beside_config;
     }
     project_root.join(candidate)
-}
-
-fn validate_globs(config_path: &Path, patterns: &[String]) -> Result<(), ConfigError> {
-    for pattern in patterns {
-        Glob::new(pattern).map_err(|err| ConfigError::Parse {
-            path: config_path.to_path_buf(),
-            message: format!("invalid glob '{pattern}': {err}"),
-        })?;
-    }
-    Ok(())
 }
 
 pub const BUILTIN_RULE_IDS: &[&str] = &[

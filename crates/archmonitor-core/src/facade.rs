@@ -1,4 +1,5 @@
 use crate::config::{load_config, LoadedConfig};
+use crate::coverage::unmatched_setting_notes;
 use crate::discovery::discover_files;
 use crate::encapsulation::classify_visibility;
 use crate::graph::{attach_file_metrics, merge_graph, ArchGraph};
@@ -92,6 +93,7 @@ impl CheckFacade {
             .map(|frontend| frontend.as_ref())
             .collect();
         let discovery = discover_files(&options.project_root, &config, &frontend_refs)?;
+        notes.extend(coverage_notes(&config, &frontend_refs, &discovery.files));
 
         let roots = extract_roots(&options.project_root, &config);
         let extract_cx = ExtractContext {
@@ -123,6 +125,9 @@ impl CheckFacade {
 
         let mut graph = merge_graph(&facts);
         attach_file_metrics(&mut graph, &discovery.files, &frontend_refs);
+        if !discovery.files.is_empty() {
+            notes.extend(unmatched_setting_notes(&config, &graph));
+        }
         Ok(Pipeline {
             config,
             graph,
@@ -142,6 +147,26 @@ struct Pipeline {
     config: LoadedConfig,
     graph: ArchGraph,
     notes: Vec<String>,
+}
+
+/// Point out configs that load but leave nothing for the rules to look at.
+fn coverage_notes(
+    config: &LoadedConfig,
+    frontends: &[&dyn LanguageFrontend],
+    files: &[SourceFile],
+) -> Vec<String> {
+    let mut notes = Vec::new();
+    if files.is_empty() {
+        notes.push("no source files matched the configured roots; nothing was checked".into());
+    }
+    for language in config.raw.overrides.iter().flat_map(|item| &item.languages) {
+        if !frontends.iter().any(|item| item.id().as_str() == language) {
+            notes.push(format!(
+                "override names language '{language}', which no built-in frontend or plugin provides"
+            ));
+        }
+    }
+    notes
 }
 
 fn resolved_config_path(options: &CheckOptions) -> Option<PathBuf> {

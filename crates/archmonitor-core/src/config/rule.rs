@@ -1,5 +1,8 @@
-use serde::{Deserialize, Serialize};
+use serde::de::value::MapAccessDeserializer;
+use serde::de::{Error as DeError, MapAccess, Visitor};
+use serde::{Deserialize, Deserializer, Serialize};
 use std::collections::BTreeMap;
+use std::fmt;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -11,7 +14,7 @@ pub enum Severity {
 }
 
 /// A rule entry may be a bare bool/number or a table with severity and params.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum RuleValue {
     Bool(bool),
@@ -19,7 +22,44 @@ pub enum RuleValue {
     Table(RuleTable),
 }
 
+impl<'de> Deserialize<'de> for RuleValue {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        deserializer.deserialize_any(RuleValueVisitor)
+    }
+}
+
+/// Hand-written so a misspelled field is reported by name. A derived untagged
+/// enum only says that no variant matched.
+pub(super) struct RuleValueVisitor;
+
+impl<'de> Visitor<'de> for RuleValueVisitor {
+    type Value = RuleValue;
+
+    fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("a boolean, a non-negative integer, or a table of rule settings")
+    }
+
+    fn visit_bool<E: DeError>(self, value: bool) -> Result<RuleValue, E> {
+        Ok(RuleValue::Bool(value))
+    }
+
+    fn visit_u64<E: DeError>(self, value: u64) -> Result<RuleValue, E> {
+        Ok(RuleValue::Number(value))
+    }
+
+    fn visit_i64<E: DeError>(self, value: i64) -> Result<RuleValue, E> {
+        u64::try_from(value)
+            .map(RuleValue::Number)
+            .map_err(|_| E::custom(format!("rule limit {value} must not be negative")))
+    }
+
+    fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<RuleValue, A::Error> {
+        RuleTable::deserialize(MapAccessDeserializer::new(map)).map(RuleValue::Table)
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct RuleTable {
     #[serde(default)]
     pub enabled: Option<bool>,
@@ -44,12 +84,14 @@ pub struct RuleTable {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ForbiddenDependency {
     pub from: String,
     pub to: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct EncapsulationConfig {
     #[serde(default)]
     pub internal_names: Option<Vec<String>>,

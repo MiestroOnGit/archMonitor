@@ -18,15 +18,12 @@ pub fn discover_files(
     frontends: &[&dyn LanguageFrontend],
 ) -> Result<DiscoveryResult, ConfigError> {
     let globs = compile_globs(config)?;
-    let roots = discovery_roots(project_root, config);
+    let roots = discovery_roots(project_root, config)?;
 
     let mut candidates: Vec<(PathBuf, PathBuf, String)> = Vec::new();
     let mut skipped = Vec::new();
 
     for root in &roots {
-        if !root.exists() {
-            continue;
-        }
         let walker = WalkDir::new(root).into_iter().filter_entry(|entry| {
             if entry.depth() == 0 {
                 return true;
@@ -111,23 +108,37 @@ pub fn language_for_extension<'a>(
     None
 }
 
-fn discovery_roots(project_root: &Path, config: &LoadedConfig) -> Vec<PathBuf> {
+/// Resolve configured roots. A root that is missing would leave its files
+/// unchecked, so it is an error rather than an empty walk.
+fn discovery_roots(
+    project_root: &Path,
+    config: &LoadedConfig,
+) -> Result<Vec<PathBuf>, ConfigError> {
     if config.raw.roots.is_empty() {
-        vec![project_root.to_path_buf()]
+        return Ok(vec![project_root.to_path_buf()]);
+    }
+    config
+        .raw
+        .roots
+        .iter()
+        .map(|root| existing_root(project_root, config, root))
+        .collect()
+}
+
+fn existing_root(
+    project_root: &Path,
+    config: &LoadedConfig,
+    root: &str,
+) -> Result<PathBuf, ConfigError> {
+    // `join` keeps an absolute root as it is.
+    let path = project_root.join(root);
+    if path.exists() {
+        Ok(path)
     } else {
-        config
-            .raw
-            .roots
-            .iter()
-            .map(|root| {
-                let path = PathBuf::from(root);
-                if path.is_absolute() {
-                    path
-                } else {
-                    project_root.join(path)
-                }
-            })
-            .collect()
+        Err(ConfigError::MissingRoot {
+            path: config.path.clone(),
+            root: root.to_string(),
+        })
     }
 }
 
