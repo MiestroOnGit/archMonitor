@@ -42,7 +42,7 @@ jobs:
           INPUT_VERSION: ${{ inputs.version }}
         run: |
           version="${INPUT_VERSION#v}"
-          if [[ ! "${version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+          if [[ ! "${version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
             echo "version must look like 0.3.0 or v0.3.0" >&2
             exit 1
           fi
@@ -228,8 +228,9 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: ${{ needs.check.outputs.tag }}
           generate_release_notes: true
-          prerelease: false
-          make_latest: true
+          # The install script and the action download the latest release.
+          prerelease: ${{ contains(needs.check.outputs.tag, '-') }}
+          make_latest: ${{ !contains(needs.check.outputs.tag, '-') }}
           files: |
             dist/archmonitor-linux-x86_64.tar.gz
             dist/archmonitor-linux-aarch64.tar.gz
