@@ -51,3 +51,32 @@ fn worker_threads_read_deeply_nested_files() {
     .success()
     .stdout(contains("in 6 file(s)"));
 }
+
+/// `ulimit -v` leaves room for the check but not for 64 more threads.
+#[cfg(target_os = "linux")]
+#[test]
+fn the_check_runs_when_threads_cannot_be_created() {
+    let dir = TempDir::new().unwrap();
+    fs::write(
+        dir.path().join("archmonitor.yaml"),
+        "rules: {max_lines_per_file: 9}\n",
+    )
+    .unwrap();
+    for name in ["a.py", "b.py", "c.py"] {
+        fs::write(dir.path().join(name), "x = 1\n").unwrap();
+    }
+    let output = std::process::Command::new("sh")
+        .args(["-c", "ulimit -v 1000000; exec \"$0\" check"])
+        .arg(assert_cmd::cargo::cargo_bin!("archmonitor"))
+        .env("RAYON_NUM_THREADS", "64")
+        .current_dir(dir.path())
+        .output()
+        .unwrap();
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    assert!(
+        output.status.success(),
+        "{output:?}",
+        output = output.status
+    );
+    assert!(stdout.contains("in 3 file(s)"), "{stdout}");
+}
