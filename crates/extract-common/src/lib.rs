@@ -1,5 +1,6 @@
 //! Shared tree-sitter helpers and the frontend template-method pipeline.
 
+mod comments;
 mod functions;
 mod jvm;
 mod lookup;
@@ -7,6 +8,7 @@ mod metrics;
 mod pipeline;
 mod ts;
 
+pub use comments::comments_in;
 pub use functions::{extract_functions, FunctionSyntax};
 pub use jvm::JvmPeers;
 pub use lookup::TypeLookup;

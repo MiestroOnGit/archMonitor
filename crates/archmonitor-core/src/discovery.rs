@@ -99,22 +99,37 @@ pub fn language_for_extension<'a>(
 /// Walk one root. Only `.gitignore` files take part, not a user's global ignore
 /// file, so every machine checks the same files.
 fn walk_root(project_root: &Path, root: &Path, globs: &GlobSet, gitignore: bool) -> Walk {
-    let project_root = project_root.to_path_buf();
     let globs = globs.clone();
-    WalkBuilder::new(root)
+    // Like Git, look above the project only up to the root of the repository.
+    // Without one, start at the project root to see its own `.gitignore`.
+    let in_repository = is_in_repository(root);
+    let start = if in_repository || !root.starts_with(project_root) {
+        root
+    } else {
+        project_root
+    };
+    let (project_root, root) = (project_root.to_path_buf(), root.to_path_buf());
+    WalkBuilder::new(start)
         .standard_filters(false)
         .git_ignore(gitignore)
-        .parents(gitignore)
-        .require_git(false)
+        .parents(gitignore && in_repository)
+        .require_git(in_repository)
         .filter_entry(move |entry| {
-            if entry.depth() == 0 {
+            let path = entry.path();
+            if root.starts_with(path) {
                 return true;
             }
             let is_dir = entry.file_type().is_some_and(|kind| kind.is_dir());
-            !(is_git_dir(entry.path())
-                || is_dir && path_excluded(&relative_to(&project_root, entry.path()), &globs))
+            path.starts_with(&root)
+                && !(is_git_dir(path)
+                    || is_dir && path_excluded(&relative_to(&project_root, path), &globs))
         })
         .build()
+}
+
+fn is_in_repository(path: &Path) -> bool {
+    let path = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
+    path.ancestors().any(|dir| dir.join(".git").exists())
 }
 
 /// Resolve configured roots. A root that is missing would leave its files

@@ -39,6 +39,21 @@ impl Modules {
         Self { modules }
     }
 
+    /// The import path of a directory, from the closest module around it.
+    pub(crate) fn import_path(&self, dir: &Path) -> Option<String> {
+        let around = self
+            .modules
+            .iter()
+            .filter(|(_, root)| dir.starts_with(root));
+        let (module, root) = around.max_by_key(|(_, root)| root.components().count())?;
+        let below = slash_path(dir.strip_prefix(root).ok()?);
+        Some(
+            format!("{module}/{below}")
+                .trim_end_matches('/')
+                .to_string(),
+        )
+    }
+
     pub(crate) fn resolve(&self, import: &str) -> ImportTarget {
         for (module, dir) in &self.modules {
             let Some(rest) = import.strip_prefix(module.as_str()) else {

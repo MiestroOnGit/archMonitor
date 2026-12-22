@@ -6,7 +6,6 @@ mod schema_example;
 use archmonitor_core::{load_config, ConfigFormat, LoadedConfig, CONFIG_FILES};
 use schema_example::{example_config, EXCLUDE_FILE, VARIANTS};
 use serde_json::{json, Value};
-use std::collections::BTreeSet;
 use std::fs;
 use tempfile::TempDir;
 
@@ -51,34 +50,14 @@ fn every_format_loads_every_setting_alike() {
     }
 }
 
-/// The examples come from the schema, so a setting that it lacks would go
-/// untested.
-#[test]
-fn schema_has_every_setting_the_loader_knows() {
-    let config = example_config(VARIANTS - 1);
-    let (name, format) = CONFIG_FILES[0];
-    let loaded = load_as(name, format, &config).unwrap();
-    let known = keys(&serde_json::to_value(&loaded.raw).unwrap());
-    assert_eq!(known, keys(&config));
-}
-
-fn keys(value: &Value) -> BTreeSet<String> {
-    match value {
-        Value::Object(object) => object
-            .iter()
-            .flat_map(|(key, value)| keys(value).into_iter().chain([key.clone()]))
-            .collect(),
-        Value::Array(items) => items.iter().flat_map(keys).collect(),
-        _ => BTreeSet::new(),
-    }
-}
-
 #[test]
 fn every_format_rejects_the_same_mistakes_alike() {
     let mistakes = [
         json!({ "version": 2 }),
         json!({ "root": ["src"] }),
         json!({ "roots": "src" }),
+        json!({ "roots": [7] }),
+        json!({ "exclude": [true] }),
         json!({ "severity": "loud" }),
         json!({ "respect_gitignore": "no" }),
         json!({ "exclude": ["src/{a"] }),
@@ -97,6 +76,10 @@ fn every_format_rejects_the_same_mistakes_alike() {
         json!({ "overrides": [{ "paths": ["["] }] }),
         json!({ "overrides": [{ "rules": { "max_package_width": "error" } }] }),
         json!({ "encapsulation": { "internal": ["impl"] } }),
+        json!({ "encapsulation": [["impl"]] }),
+        json!({ "overrides": [[["java"], ["src"]]] }),
+        json!({ "severity": { "error": {} } }),
+        json!({ "rules": { "forbidden_dependencies": { "forbidden": [["a", "b"]] } } }),
     ];
     for config in mistakes {
         let errors: Vec<String> = CONFIG_FILES
@@ -108,8 +91,13 @@ fn every_format_rejects_the_same_mistakes_alike() {
             })
             .collect();
         for error in &errors {
-            // YAML also names the setting in front of the reason.
-            assert!(errors[0].ends_with(error.as_str()), "{errors:#?}");
+            // YAML also names the setting in front of the reason, and says that
+            // text such as `7` or `yes` needs quotes.
+            let yaml = errors[0].trim_end_matches("; put it in quotes");
+            assert!(
+                yaml.ends_with(error.trim_end_matches("; put it in quotes")),
+                "{errors:#?}"
+            );
         }
     }
 }

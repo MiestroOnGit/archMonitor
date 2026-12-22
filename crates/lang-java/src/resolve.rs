@@ -6,8 +6,9 @@ use extract_common::JvmPeers;
 
 pub fn resolve(cx: &ExtractContext, files: &[SourceFile], facts: &mut LanguageFacts) {
     finalize_packages(facts);
-    resolve_imports(&JvmPeers::new(&cx.files, LanguageId::kotlin()), facts);
-    resolve_implementations(files, facts);
+    let kotlin = JvmPeers::new(&cx.files, LanguageId::kotlin());
+    resolve_imports(&kotlin, facts);
+    resolve_implementations(files, &kotlin, facts);
     sort_facts(facts);
 }
 

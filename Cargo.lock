@@ -89,6 +89,7 @@ dependencies = [
  "lang-typescript",
  "mimalloc",
  "predicates",
+ "rayon",
  "serde_json",
  "tempfile",
 ]

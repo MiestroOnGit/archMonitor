@@ -5,13 +5,40 @@ use serde::{Deserialize, Deserializer, Serialize};
 use std::collections::BTreeMap;
 use std::fmt;
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Severity {
     Error,
     #[default]
     Warn,
     Off,
+}
+
+/// Hand-written because a derived enum also reads tables such as `{error = {}}`,
+/// and each format words that error in its own way.
+impl<'de> Deserialize<'de> for Severity {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        deserializer.deserialize_str(SeverityVisitor)
+    }
+}
+
+struct SeverityVisitor;
+
+impl Visitor<'_> for SeverityVisitor {
+    type Value = Severity;
+
+    fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("`error`, `warn`, or `off`")
+    }
+
+    fn visit_str<E: DeError>(self, value: &str) -> Result<Severity, E> {
+        match value {
+            "error" => Ok(Severity::Error),
+            "warn" => Ok(Severity::Warn),
+            "off" => Ok(Severity::Off),
+            _ => Err(E::unknown_variant(value, &["error", "warn", "off"])),
+        }
+    }
 }
 
 /// A rule entry may be a bare bool/number or a table with severity and params.

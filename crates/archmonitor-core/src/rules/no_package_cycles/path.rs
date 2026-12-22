@@ -4,21 +4,31 @@ use super::Adjacency;
 use archmonitor_plugin_api::PackageId;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
-/// The shortest way from `start` back to itself without leaving `group`, as the
-/// packages in order. `start` is listed once, at the front.
-pub(super) fn shortest_cycle(
+/// The shortest cycle inside `group`, as the packages in order. Of two cycles
+/// of one length, the one through the earlier member wins.
+pub(super) fn shortest_cycle(adjacency: &Adjacency, group: &[PackageId]) -> Vec<PackageId> {
+    let members: BTreeSet<&PackageId> = group.iter().collect();
+    group
+        .iter()
+        .filter_map(|start| cycle_through(adjacency, &members, start))
+        .min_by_key(Vec::len)
+        .unwrap_or_default()
+}
+
+/// The shortest way from `start` back to itself without leaving `members`.
+/// `start` is listed once, at the front.
+fn cycle_through(
     adjacency: &Adjacency,
-    group: &[PackageId],
+    members: &BTreeSet<&PackageId>,
     start: &PackageId,
-) -> Vec<PackageId> {
-    let group: BTreeSet<&PackageId> = group.iter().collect();
+) -> Option<Vec<PackageId>> {
     let mut previous: BTreeMap<&PackageId, &PackageId> = BTreeMap::new();
     let mut queue = VecDeque::from([start]);
     while let Some(current) = queue.pop_front() {
         let targets = adjacency.get(current).into_iter().flat_map(BTreeMap::keys);
-        for next in targets.filter(|next| group.contains(next)) {
+        for next in targets.filter(|next| members.contains(next)) {
             if next == start {
-                return walk_back(&previous, start, current);
+                return Some(walk_back(&previous, start, current));
             }
             if !previous.contains_key(next) {
                 previous.insert(next, current);
@@ -26,7 +36,7 @@ pub(super) fn shortest_cycle(
             }
         }
     }
-    vec![start.clone()]
+    None
 }
 
 fn walk_back(

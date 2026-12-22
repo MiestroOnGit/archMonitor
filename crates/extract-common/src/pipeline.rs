@@ -7,8 +7,10 @@ use archmonitor_plugin_api::{
 use rayon::prelude::*;
 use tree_sitter::{Language, Tree};
 
-/// Trees held in memory at a time.
-const PARSE_BATCH: usize = 256;
+/// Files whose trees are in memory at a time. A tree takes some fifty times the
+/// memory of its source, so large files make smaller batches.
+const BATCH_FILES: usize = 256;
+const BATCH_BYTES: usize = 4 << 20;
 
 /// Language hooks filled in by each frontend. The pipeline sequence stays one path:
 /// parse file, collect declarations, resolve dependencies, emit facts, attach diagnostics.
@@ -117,6 +119,22 @@ impl ParsedFile {
     }
 }
 
+fn batches(files: &[SourceFile]) -> impl Iterator<Item = &[SourceFile]> {
+    let mut rest = files;
+    std::iter::from_fn(move || {
+        let mut bytes = 0;
+        let fits = |file: &&SourceFile| {
+            bytes += file.contents.len();
+            bytes <= BATCH_BYTES
+        };
+        // A file that is too large on its own still needs a batch.
+        let count = rest.iter().take(BATCH_FILES).take_while(fits).count();
+        let (batch, after) = rest.split_at(count.max(1).min(rest.len()));
+        rest = after;
+        (!batch.is_empty()).then_some(batch)
+    })
+}
+
 /// Parse and `read` files on all cores, then `collect` them in file order, so
 /// the result is the same on every run.
 fn in_batches<T: Send>(
@@ -125,7 +143,7 @@ fn in_batches<T: Send>(
     read: impl Fn(&SourceFile, Result<Tree, ParseFailure>) -> T + Sync,
     mut collect: impl FnMut(&SourceFile, T) -> Result<(), FrontendError>,
 ) -> Result<(), FrontendError> {
-    for batch in files.chunks(PARSE_BATCH) {
+    for batch in batches(files) {
         let languages: Vec<Language> = batch.iter().map(&language).collect();
         let parsed: Vec<T> = batch
             .par_iter()
@@ -137,4 +155,31 @@ fn in_batches<T: Send>(
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{batches, BATCH_BYTES, BATCH_FILES};
+    use archmonitor_plugin_api::{LanguageId, SourceFile};
+
+    fn sizes(files: &[usize]) -> Vec<usize> {
+        let files: Vec<SourceFile> = files
+            .iter()
+            .map(|bytes| SourceFile {
+                path: "a".into(),
+                relative_path: "a".into(),
+                language: LanguageId::java(),
+                contents: " ".repeat(*bytes),
+            })
+            .collect();
+        batches(&files).map(<[SourceFile]>::len).collect()
+    }
+
+    #[test]
+    fn batches_are_limited_by_files_and_by_bytes() {
+        assert_eq!(sizes(&[]), [0; 0]);
+        assert_eq!(sizes(&vec![1; BATCH_FILES + 1]), [BATCH_FILES, 1]);
+        let half = BATCH_BYTES / 2;
+        assert_eq!(sizes(&[half, half, 1, BATCH_BYTES + 1, 1]), [2, 1, 1, 1]);
+    }
 }
