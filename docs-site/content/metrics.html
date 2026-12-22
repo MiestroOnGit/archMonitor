@@ -40,7 +40,7 @@
 <p>Language node lists live in each <code>crates/lang-*/src/functions.rs</code>. The shared scorer lives in <code>crates/extract-common/src/functions.rs</code>.</p>
 
 <h2>Injected dependencies</h2>
-<p><code>max_injected_dependencies</code> adds field injections on a type to each constructor or initializer site. The finding reports the worst site.</p>
+<p><code>max_injected_dependencies</code> adds the injected fields and methods of a type to each constructor or initializer site. The finding reports the worst site. Plain values such as strings, numbers, booleans, and lists of them are not counted.</p>
 
 <h2>Concrete implementations</h2>
 <p><code>min_interface_implementations</code> walks the implementation graph from the contract and counts concrete descendants. Abstract intermediates are not counted. An implementer that the project does not declare, such as <code>u8</code> in Rust, counts as concrete.</p>

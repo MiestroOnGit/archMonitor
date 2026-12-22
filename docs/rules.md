@@ -52,16 +52,24 @@ Constructor or initializer injection sites may take at most N collaborators.
 
 Counted sites:
 
-- Java constructors and `@Inject` / `@Autowired` fields
-- C# constructors, primary constructors, and `[Inject]` fields and properties
-- Go `New…` functions
-- Kotlin constructors and `@Inject` or `@Autowired` properties. Value-like classes such as `data class` are not counted.
-- TypeScript and JavaScript constructor parameters
-- Python `__init__` parameters
+- Java constructors, and `@Inject`, `@Autowired`, or `@Resource` fields, setters, and other methods. The constructors of Lombok's `@RequiredArgsConstructor` and `@AllArgsConstructor` count, too.
+- C# constructors, primary constructors, and `[Inject]` fields, properties, and methods
+- Go `New…` functions. Slices, maps, functions, and variadic options are not counted.
+- Kotlin constructors, and `@Inject`, `@Autowired`, or `@Resource` properties and functions. Value-like classes such as `data class` and parameters that are functions are not counted.
+- TypeScript constructors, `@Inject()` properties, and fields such as `store = inject(Store)`
+- JavaScript constructors
+- Python `__init__`, also when `@dataclass` generates it
 - C++ constructors
-- Rust `new` / `from_*` constructor parameters
+- Rust `new` / `from_*` constructors
 
-Ordinary Rust struct fields are outside this count. Field injection counts toward the same budget as constructor parameters.
+Plain values are not collaborators in any language:
+
+- strings, numbers, booleans, and times such as `Duration`
+- arrays, collections, and optionals of them. `List<String>` is not counted, and `List<Handler>` counts as one.
+
+A JavaScript or Python parameter without a type may be anything, so it counts. It does not when its default value is a string, a number, or a boolean, as in `retries=3`.
+
+Ordinary Rust struct fields are outside this count. Injected fields and methods count toward the same budget as constructor parameters.
 
 `init` default: `8`.
 

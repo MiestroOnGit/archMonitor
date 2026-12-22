@@ -7,6 +7,12 @@
 - In C#, only the first branch of an `#if` is read. Types and dependencies in `#elif` and `#else` are no longer checked.
 - More C# files are read without syntax errors, so an existing project can get new findings. Use a baseline to accept them.
 - `min_interface_implementations` reports some types for the first time: C# abstract records, a generic C# interface beside one of the same name, and C++ and Python classes that leave an abstract method undefined. Use a baseline to accept them.
+- `max_injected_dependencies` counts more ways to inject, so an existing project can get new findings. Use a baseline to accept them. New are:
+  - Java setters and other methods with `@Inject`, `@Autowired`, or `@Resource`, fields with `@Resource`, and the constructors of Lombok's `@RequiredArgsConstructor` and `@AllArgsConstructor`
+  - C# `[Inject]` methods
+  - Kotlin functions and property setters with `@Inject`, `@Autowired`, or `@Resource`
+  - TypeScript `@Inject()` properties, and Angular fields such as `store = inject(Store)`
+  - Python `@dataclass` fields
 - `Option` and `Option<T>` are two types in C#, so `max_types_per_file` counts both.
 - `package_dependency_direction` and `forbidden_dependencies` skip imports in test code. Set `skip_tests: false` to check them, too.
 - In the `archmonitor-plugin-api` crate, `LanguageFacts` has a new field, `supertypes`, `EdgeFact` has `in_test` and `type_only`, and `UnresolvedDependency` has `in_test`. In the `archmonitor-core` crate, `RuleParams`, `RuleTable`, and `ResolvedEdge` have new fields.
@@ -23,6 +29,7 @@
 - `no_production_depends_on_test` no longer takes Rust code under `#[cfg(test)]` for production code.
 - `no_package_cycles` and `max_package_fan_out` no longer blame a package for the imports of its tests.
 - A C# `using` directive inside an `#if` counts as a dependency.
+- `max_injected_dependencies` leaves out plain values in every language: strings, numbers, booleans, times, and collections of them. TypeScript, JavaScript, Python, Rust, and C++ used to count them, and Java, C#, and Kotlin counted some, such as `Integer` and `List<String>`.
 - `min_interface_implementations` no longer reports types that no class is meant to implement:
   - Java annotation types and functional interfaces
   - C# `[ComImport]` interfaces

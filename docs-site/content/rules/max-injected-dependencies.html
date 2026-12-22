@@ -4,11 +4,19 @@
 <p>The rule reads injection facts grouped by type.</p>
 
 <h2>How the value is calculated</h2>
-<p>Field injections on the type add to each constructor or initializer site. The finding reports the worst site. If a type has only field injections, those fields form one budget. See <a href="../metrics.html">how metrics are calculated</a>.</p>
+<p>Injected fields and methods on the type add to each constructor or initializer site. The finding reports the worst site. If a type has no constructor, its injected fields and methods form one budget. See <a href="../metrics.html">how metrics are calculated</a>.</p>
 <div class="dimension">
 	<div class="dimension-line"><span class="dimension-value">collaborators at one budget, maximum 8</span></div>
 	<p class="dimension-subject">one type</p>
 </div>
+
+<h2>What counts as a collaborator</h2>
+<p>Every parameter or injected field counts, except plain values. These are the same in every language:</p>
+<ul>
+	<li>Strings, numbers, booleans, and times such as <code>Duration</code></li>
+	<li>Arrays, collections, and optionals of them. <code>List&lt;String&gt;</code> is not counted, and <code>List&lt;Handler&gt;</code> counts as one.</li>
+</ul>
+<p>A JavaScript or Python parameter without a type may be anything, so it counts. It does not when its default value is a string, a number, or a boolean, as in <code>retries=3</code>.</p>
 
 <h2>Configuration</h2>
 <pre><code>rules:
@@ -17,12 +25,13 @@
 
 <h2>Language notes</h2>
 <ul>
-	<li>Java: constructors and <code>@Inject</code> or <code>@Autowired</code> fields. Primitive and string constructor parameters are not counted.</li>
-	<li>C#: constructors, primary constructors, and <code>[Inject]</code> fields and properties. Primitive and string constructor parameters are not counted.</li>
-	<li>Go: parameters of <code>New…</code> functions</li>
-	<li>Kotlin: constructors, and <code>@Inject</code> or <code>@Autowired</code> properties. Value-like classes such as <code>data class</code> are not counted.</li>
-	<li>TypeScript and JavaScript: constructor parameters</li>
-	<li>Python: <code>__init__</code> parameters</li>
+	<li>Java: constructors, and <code>@Inject</code>, <code>@Autowired</code>, or <code>@Resource</code> fields, setters, and other methods. The constructors of Lombok’s <code>@RequiredArgsConstructor</code> and <code>@AllArgsConstructor</code> count, too.</li>
+	<li>C#: constructors, primary constructors, and <code>[Inject]</code> fields, properties, and methods</li>
+	<li>Go: parameters of <code>New…</code> functions. Slices, maps, functions, and variadic options are not counted.</li>
+	<li>Kotlin: constructors, and <code>@Inject</code>, <code>@Autowired</code>, or <code>@Resource</code> properties and functions. Value-like classes such as <code>data class</code> and parameters that are functions are not counted.</li>
+	<li>TypeScript: constructors, <code>@Inject()</code> properties, and fields such as <code>store = inject(Store)</code></li>
+	<li>JavaScript: constructors</li>
+	<li>Python: <code>__init__</code>, also when <code>@dataclass</code> generates it</li>
 	<li>C++: constructors</li>
 	<li>Rust: <code>new</code> and <code>from_*</code> constructor parameters. Ordinary struct fields are outside this count.</li>
 	<li>C: no injection facts</li>
