@@ -63,5 +63,20 @@ A full release also publishes to each registry whose secret exists in the reposi
 | Registry | Secret | Before the first release |
 | --- | --- | --- |
 | crates.io | `CARGO_REGISTRY_TOKEN` | crates.io limits how many new crates one account can publish at once. The workspace has 15, so ask crates.io for a higher limit, or repeat the job until all are out. |
-| npm | `NPM_TOKEN` | The package name is `archmonitor`. |
 | Homebrew | `HOMEBREW_TAP_TOKEN` | Create the repository `homebrew-tap` under the same owner. The token needs write access to its contents. |
+
+### npm
+
+npm needs no secret. It trusts the release workflow of this repository, which it recognizes by the identity that GitHub gives the job. The package has to exist first, so publish the first version by hand:
+
+1. Run the release workflow. The npm job skips itself while the package does not exist.
+2. Check out the new tag and publish from your computer. npm asks for your second factor.
+
+   ```bash
+   git fetch --tags && git checkout v0.3.0
+   cd integrations/npm && npm login && npm publish --access public
+   ```
+
+3. Shortly before the next release, open the settings of the package on npmjs.com and add a trusted publisher for GitHub Actions: user `MiestroOnGit`, repository `archMonitor`, workflow `release.yml`, no environment. Allow it to run `npm publish`.
+
+npm drops a trusted publisher that has not published within two days. If that happens, delete it and add it again.
