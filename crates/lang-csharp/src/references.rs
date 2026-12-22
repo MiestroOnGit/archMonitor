@@ -96,10 +96,14 @@ impl ReferenceScan<'_> {
 
     fn edge(&self, node: Node<'_>, namespace: &str) -> Option<EdgeFact> {
         let name = dotted_name(node, self.source)?;
-        let ty = match name.strip_prefix("global::") {
-            Some(global) => self.index.longest_qualified_prefix(global)?,
-            None => self.lookup(&name, namespace)?,
-        };
+        // `[A.Required]` is short for `A.RequiredAttribute`.
+        let is_attribute = node
+            .parent()
+            .is_some_and(|parent| parent.kind() == "attribute");
+        let attribute = is_attribute.then(|| format!("{name}Attribute"));
+        let ty = attribute
+            .and_then(|name| self.find(&name, namespace))
+            .or_else(|| self.find(&name, namespace))?;
         let to_package = package_of_type(ty);
         if to_package == namespace || self.starts_with_a_value(node, &name) {
             return None;
@@ -118,6 +122,13 @@ impl ReferenceScan<'_> {
     fn starts_with_a_value(&self, node: Node<'_>, name: &str) -> bool {
         let first = name.split('.').next().unwrap_or(name);
         node.kind() == "member_access_expression" && self.values.is_value(node, first, self.source)
+    }
+
+    fn find(&self, name: &str, namespace: &str) -> Option<&archmonitor_plugin_api::TypeFact> {
+        match name.strip_prefix("global::") {
+            Some(global) => self.index.longest_qualified_prefix(global),
+            None => self.lookup(name, namespace),
+        }
     }
 
     /// C# searches each enclosing namespace, innermost first, then the global one.

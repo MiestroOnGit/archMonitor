@@ -10,7 +10,7 @@ fn edges(code: &str) -> Vec<(u32, String)> {
     let facts = extract(vec![
         source(
             "src/Stock.cs",
-            "namespace Shop.Stock;\npublic class Repo<T> { public class Row {} }\npublic class Item { public static Item Default; }\n",
+            "namespace Shop.Stock;\npublic class Repo<T> { public class Row {} }\npublic class Item { public static Item Default; }\npublic class RequiredAttribute {}\n",
         ),
         source(
             "src/Billing.cs",
@@ -116,4 +116,13 @@ fn a_type_position_is_never_a_value() {
         targets_beside_a_customer_namespace(&[code]),
         ["Shop.Customer.Address"]
     );
+}
+
+#[test]
+fn attributes_may_leave_out_their_suffix() {
+    let found = edges(
+        "namespace App;\nclass A {\n  [Shop.Stock.Required] int a;\n  [Shop.Stock.RequiredAttribute] int b;\n}\n",
+    );
+    let target = "Shop.Stock.RequiredAttribute".to_string();
+    assert_eq!(found, [(3, target.clone()), (4, target)]);
 }
