@@ -4,4 +4,4 @@ Report a vulnerability privately through [GitHub security advisories](https://gi
 
 Say which version you use and how to reproduce the problem. Fixes go into the next release. Older releases do not get fixes.
 
-archMonitor parses source and does not run it. External language plugins are different: `archmonitor check` runs an `archmonitor-plugin-<language>` executable that it finds for a configured language. Only check projects with plugins you trust.
+archMonitor parses source and does not run it. External language plugins are different: `check`, `graph`, `baseline`, and `languages` run every executable named `archmonitor-plugin-*` that they find on `PATH` for a language that is not built in. It does not matter whether the config or the project uses that language. Only keep plugins you trust on `PATH`, and leave directories that others can write to out of it.
