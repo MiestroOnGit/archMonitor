@@ -1,0 +1,156 @@
+//! Qualified names used in code without a `using` directive.
+
+use crate::index::{package_of_type, TypeIndex};
+use crate::syntax::{dotted_name, line_of, named_children, namespace_name};
+use crate::values::ValueNames;
+use archmonitor_plugin_api::{EdgeFact, LanguageFacts, LanguageId, PackageId};
+use std::collections::BTreeSet;
+use std::path::Path;
+use tree_sitter::Node;
+
+pub(crate) struct ReferenceScan<'a> {
+    pub(crate) source: &'a str,
+    pub(crate) file: &'a Path,
+    pub(crate) index: &'a TypeIndex,
+    pub(crate) values: &'a ValueNames<'a>,
+}
+
+type Seen = BTreeSet<(u32, String)>;
+
+impl ReferenceScan<'_> {
+    /// Add one edge per line and target. A dotted name that is not a project
+    /// type is usually a member chain, so it is dropped instead of reported.
+    pub(crate) fn collect(&self, root: Node<'_>, facts: &mut LanguageFacts) {
+        self.visit_children(root, "", &mut BTreeSet::new(), facts);
+    }
+
+    fn visit_children(
+        &self,
+        node: Node<'_>,
+        namespace: &str,
+        seen: &mut Seen,
+        facts: &mut LanguageFacts,
+    ) {
+        // A file-scoped namespace covers the siblings that follow it.
+        let mut namespace = namespace.to_string();
+        for child in named_children(node) {
+            match child.kind() {
+                "using_directive" => {}
+                "file_scoped_namespace_declaration" => {
+                    namespace = namespace_name(child, self.source);
+                    self.visit_body(child, &namespace, seen, facts);
+                }
+                "namespace_declaration" => {
+                    let name = namespace_name(child, self.source);
+                    let nested = crate::syntax::qualify(&namespace, &name);
+                    self.visit_body(child, &nested, seen, facts);
+                }
+                _ => self.visit(child, &namespace, seen, facts),
+            }
+        }
+    }
+
+    /// Visit a namespace without reading its own name as a reference.
+    fn visit_body(
+        &self,
+        node: Node<'_>,
+        namespace: &str,
+        seen: &mut Seen,
+        facts: &mut LanguageFacts,
+    ) {
+        if let Some(body) = node.child_by_field_name("body") {
+            self.visit_children(body, namespace, seen, facts);
+        }
+    }
+
+    fn visit(&self, node: Node<'_>, namespace: &str, seen: &mut Seen, facts: &mut LanguageFacts) {
+        if !may_be_qualified_name(node.kind()) {
+            self.visit_children(node, namespace, seen, facts);
+            return;
+        }
+        if let Some(edge) = self.edge(node, namespace) {
+            if seen.insert((edge.line, edge.raw_target.clone())) {
+                facts.edges.push(edge);
+            }
+        }
+        self.visit_name_parts(node, namespace, seen, facts);
+    }
+
+    /// Visit what a dotted name holds besides its own parts: type arguments, and
+    /// the call or other expression that it starts with.
+    fn visit_name_parts(
+        &self,
+        node: Node<'_>,
+        namespace: &str,
+        seen: &mut Seen,
+        facts: &mut LanguageFacts,
+    ) {
+        for child in named_children(node) {
+            if may_be_qualified_name(child.kind()) && dotted_name(node, self.source).is_some() {
+                self.visit_name_parts(child, namespace, seen, facts);
+            } else {
+                self.visit(child, namespace, seen, facts);
+            }
+        }
+    }
+
+    fn edge(&self, node: Node<'_>, namespace: &str) -> Option<EdgeFact> {
+        let name = dotted_name(node, self.source)?;
+        // `[A.Required]` is short for `A.RequiredAttribute`.
+        let is_attribute = node
+            .parent()
+            .is_some_and(|parent| parent.kind() == "attribute");
+        let attribute = is_attribute.then(|| format!("{name}Attribute"));
+        let ty = attribute
+            .and_then(|name| self.find(&name, namespace))
+            .or_else(|| self.find(&name, namespace))?;
+        let to_package = package_of_type(ty);
+        if to_package == namespace || self.starts_with_a_value(node, &name) {
+            return None;
+        }
+        let language = LanguageId::csharp();
+        Some(EdgeFact {
+            from_package: PackageId::new(&language, namespace),
+            from_file: self.file.to_path_buf(),
+            to_package: PackageId::new(&language, to_package),
+            to_file: Some(ty.file.clone()),
+            line: line_of(node),
+            raw_target: ty.qualified_name.clone(),
+        })
+    }
+
+    fn starts_with_a_value(&self, node: Node<'_>, name: &str) -> bool {
+        let first = name.split('.').next().unwrap_or(name);
+        node.kind() == "member_access_expression" && self.values.is_value(node, first, self.source)
+    }
+
+    fn find(&self, name: &str, namespace: &str) -> Option<&archmonitor_plugin_api::TypeFact> {
+        match name.strip_prefix("global::") {
+            Some(global) => self.index.longest_qualified_prefix(global),
+            None => self.lookup(name, namespace),
+        }
+    }
+
+    /// C# searches each enclosing namespace, innermost first, then the global one.
+    fn lookup(&self, name: &str, namespace: &str) -> Option<&archmonitor_plugin_api::TypeFact> {
+        let mut scope = Some(namespace.to_string()).filter(|scope| !scope.is_empty());
+        while let Some(current) = scope {
+            // Require at least one segment past the scope, so the scope's own
+            // name never matches.
+            let candidate = format!("{current}.{name}");
+            let found = self.index.longest_qualified_prefix(&candidate);
+            if let Some(ty) = found.filter(|ty| ty.qualified_name.len() > current.len()) {
+                return Some(ty);
+            }
+            scope = crate::syntax::parent_package_name(&current);
+        }
+        self.index.longest_qualified_prefix(name)
+    }
+}
+
+fn may_be_qualified_name(kind: &str) -> bool {
+    matches!(
+        kind,
+        "qualified_name" | "alias_qualified_name" | "member_access_expression"
+    )
+}

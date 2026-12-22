@@ -50,7 +50,11 @@ fn assign_unindexed_files(
     file_map: &BTreeMap<PathBuf, &SourceFile>,
     visited: &mut BTreeSet<PathBuf>,
 ) {
-    for file in files {
+    // Shallow files first: `tests/api.rs` owns the `mod common;` that names
+    // `tests/common/mod.rs`, so it must be read before that file is guessed at.
+    let mut by_depth: Vec<&SourceFile> = files.iter().collect();
+    by_depth.sort_by_key(|file| file.relative_path.components().count());
+    for file in by_depth {
         assign_unindexed_file(index, crates, file, file_map, visited);
     }
 }

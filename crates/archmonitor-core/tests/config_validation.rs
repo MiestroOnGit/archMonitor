@@ -94,6 +94,22 @@ fn globs_inside_rules_must_compile() {
 }
 
 #[test]
+fn test_paths_need_a_rule_that_reads_them_and_a_glob() {
+    assert_error(
+        "rules:\n  no_package_cycles:\n    test_paths: [\"qa/**\"]\n",
+        "rules.no_package_cycles does not use 'test_paths'",
+    );
+    assert_error(
+        "rules:\n  no_production_depends_on_test:\n    test_paths: []\n",
+        "rules.no_production_depends_on_test.test_paths needs at least one glob",
+    );
+    assert_error(
+        "rules:\n  no_production_depends_on_test:\n    test_paths: [\"qa/{a\"]\n",
+        "invalid glob 'qa/{a' in rules.no_production_depends_on_test.test_paths",
+    );
+}
+
+#[test]
 fn toml_gets_the_same_checks() {
     let dir = project(
         "archmonitor.toml",

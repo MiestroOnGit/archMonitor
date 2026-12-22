@@ -1,6 +1,6 @@
 use crate::index::{ModEdge, ModuleIndex};
 use crate::paths::{children, line_of, normalize_rel, path_attr};
-use archmonitor_plugin_api::SourceFile;
+use archmonitor_plugin_api::{slash_path, SourceFile};
 use extract_common::{node_text, parse_source, Node};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -285,30 +285,38 @@ fn sibling_mod_file(
     name: &str,
     file_map: &BTreeMap<PathBuf, &SourceFile>,
 ) -> Option<PathBuf> {
-    let child_dir = mod_child_dir(current_file, dir);
-    let as_file = normalize_rel(&child_dir.join(format!("{name}.rs")));
-    if file_map.contains_key(&as_file) {
-        return Some(as_file);
-    }
-    let as_mod = normalize_rel(&child_dir.join(name).join("mod.rs"));
-    if file_map.contains_key(&as_mod) {
-        return Some(as_mod);
-    }
-    None
+    mod_child_dirs(current_file, dir)
+        .iter()
+        .flat_map(|dir| [format!("{name}.rs"), format!("{name}/mod.rs")].map(|file| dir.join(file)))
+        .map(|candidate| normalize_rel(&candidate))
+        .find(|candidate| file_map.contains_key(candidate))
 }
 
-fn mod_child_dir(current_file: &Path, dir: &Path) -> PathBuf {
+/// Directories that may hold the modules of a file, most likely first.
+fn mod_child_dirs(current_file: &Path, dir: &Path) -> Vec<PathBuf> {
     let stem = current_file
         .file_stem()
         .and_then(|stem| stem.to_str())
         .unwrap_or("");
-    let file_name = current_file
-        .file_name()
-        .and_then(|name| name.to_str())
-        .unwrap_or("");
-    if matches!(file_name, "lib.rs" | "main.rs" | "mod.rs") {
-        dir.to_path_buf()
+    let own_dir = dir.join(stem);
+    if matches!(stem, "lib" | "main" | "mod") {
+        vec![dir.to_path_buf()]
+    } else if is_target_root(dir) {
+        // `tests/common.rs` is a crate of its own, or a module of `tests/a.rs`.
+        vec![dir.to_path_buf(), own_dir]
     } else {
-        dir.join(stem)
+        vec![own_dir]
     }
+}
+
+/// Cargo compiles each file directly in these directories as its own crate, so
+/// `mod common;` in `tests/a.rs` names `tests/common/mod.rs`.
+fn is_target_root(dir: &Path) -> bool {
+    let slash = slash_path(dir);
+    if slash == "src/bin" || slash.ends_with("/src/bin") {
+        return true;
+    }
+    let mut parts = slash.rsplit('/');
+    let is_target_dir = matches!(parts.next(), Some("tests" | "benches" | "examples"));
+    is_target_dir && !parts.any(|part| part == "src")
 }

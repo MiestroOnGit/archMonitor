@@ -119,6 +119,8 @@ no_nested_types:
 
 Production packages may not depend on test packages.
 
+A path is a test path when a directory is `test`, `tests`, `__tests__`, or `__mocks__`, when a .NET project directory ends with `.Tests`, or when the file name follows the habit of its language: `*.test.ts` and `*.spec.ts`, `test_*.py`, `*Test.java`, `*Tests.cs`, or `*_test`.
+
 ### `forbidden_dependencies`
 
 Configured `{from, to}` package pairs are rejected.

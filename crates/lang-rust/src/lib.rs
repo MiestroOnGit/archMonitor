@@ -31,6 +31,7 @@ use crate::modules::build_module_index;
 use crate::paths::normalize_rel;
 use crate::pending::Collected;
 use crate::resolve::resolve_facts;
+use crate::uses::inline::collect_inline_paths;
 use archmonitor_plugin_api::{
     ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
     SourceFile,
@@ -109,7 +110,9 @@ impl FrontendHooks for RustHooks {
         _facts: &mut LanguageFacts,
     ) -> Result<(), FrontendError> {
         let mut collected = self.collected.borrow_mut();
-        collect_file(&self.index.borrow(), file, tree, &mut collected);
+        let index = self.index.borrow();
+        collect_file(&index, file, tree, &mut collected);
+        collect_inline_paths(&index, file, &file.relative_path, tree, &mut collected);
         Ok(())
     }
 

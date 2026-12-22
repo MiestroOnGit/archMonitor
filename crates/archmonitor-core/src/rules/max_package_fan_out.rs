@@ -1,4 +1,4 @@
-use super::support::{edge_is_resolved, package_finding, package_rule, resolved_max};
+use super::support::{edge_is_resolved, package_finding, resolved_max, shared_package_rule};
 use super::Rule;
 use crate::graph::ArchGraph;
 use crate::policy::PolicyIndex;
@@ -16,28 +16,20 @@ impl Rule for MaxPackageFanOut {
     fn evaluate(&self, graph: &ArchGraph, policies: &PolicyIndex) -> Vec<Finding> {
         let mut fan_out: BTreeMap<PackageId, BTreeSet<PackageId>> = BTreeMap::new();
         for edge in &graph.edges {
-            if edge.from_package == edge.to_package {
-                continue;
+            let from = graph.shared_id(&edge.from_package);
+            let to = graph.shared_id(&edge.to_package);
+            if from != to && edge_is_resolved(graph, &to) {
+                fan_out.entry(from).or_default().insert(to);
             }
-            if !edge_is_resolved(graph, &edge.to_package) {
-                continue;
-            }
-            fan_out
-                .entry(edge.from_package.clone())
-                .or_default()
-                .insert(edge.to_package.clone());
         }
 
         let mut findings = Vec::new();
-        for package in graph.packages.values() {
-            let Some(rule) = package_rule(policies, package, self.id()) else {
+        for (id, targets) in &fan_out {
+            let Some((package, rule)) = shared_package_rule(graph, policies, id, self.id()) else {
                 continue;
             };
             let max = resolved_max(&rule.params, 12);
-            let count = fan_out
-                .get(&package.id)
-                .map(|targets| targets.len() as u64)
-                .unwrap_or(0);
+            let count = targets.len() as u64;
             if count > max {
                 findings.push(package_finding(
                     &rule,

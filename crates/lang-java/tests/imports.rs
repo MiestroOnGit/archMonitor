@@ -72,3 +72,46 @@ public class App {
         .expect("external library import");
     assert!(logger.external);
 }
+
+#[test]
+fn fully_qualified_names_become_edges() {
+    let facts = extract(vec![
+        source(
+            "src/app/store/Store.java",
+            "package app.store;\npublic class Store { public static class Row {} public static void open() {} }\n",
+        ),
+        source(
+            "src/app/domain/Order.java",
+            r#"package app.domain;
+
+class Order {
+    app.store.Store store;
+    java.util.List<app.store.Store.Row> rows;
+    void save() { app.store.Store.open(); this.store.toString(); }
+    app.domain.Order self;
+}
+"#,
+        ),
+    ]);
+
+    let found: Vec<_> = facts
+        .edges
+        .iter()
+        .map(|edge| {
+            (
+                edge.line,
+                edge.to_package.as_str(),
+                edge.raw_target.as_str(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        found,
+        [
+            (4, "java:app.store", "app.store.Store"),
+            (5, "java:app.store", "app.store.Store.Row"),
+            (6, "java:app.store", "app.store.Store"),
+        ]
+    );
+    assert!(facts.unresolved.is_empty(), "{:?}", facts.unresolved);
+}

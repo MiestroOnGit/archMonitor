@@ -23,13 +23,16 @@ pub fn resolve_pending(
     facts.types = pending.types;
     facts.injections = pending.injections;
 
-    let index = FileIndex::new(cx.files.iter().map(|file| file.relative_path.clone()));
+    let index = FileIndex::new(&cx.files);
     for import in pending.imports {
         match resolve_specifier(cx, &index, &import) {
             ResolveResult::Project(target) => facts.edges.push(EdgeFact {
                 from_package: import.from_package,
                 from_file: import.from_file,
-                to_package: PackageId::new(language, &package_name(&parent_dir(&target))),
+                to_package: PackageId::new(
+                    index.language_of(&target).unwrap_or(language),
+                    &package_name(&parent_dir(&target)),
+                ),
                 to_file: Some(target),
                 line: import.line,
                 raw_target: import.specifier,

@@ -38,6 +38,22 @@ impl TypeIndex {
         }
     }
 
+    /// The project type named by the longest leading part of a dotted name.
+    /// At least one dot must remain, because a bare name says nothing about
+    /// its package.
+    pub(crate) fn longest_qualified_prefix(&self, name: &str) -> Option<&TypeFact> {
+        let mut candidate = name;
+        while candidate.contains('.') {
+            // Two source trees may declare the same type. Either one gives the
+            // package, which is all that a dependency needs.
+            if let Some(first) = self.by_qualified.get(candidate).and_then(|all| all.first()) {
+                return Some(&self.types[*first]);
+            }
+            candidate = candidate.rsplit_once('.')?.0;
+        }
+        None
+    }
+
     pub(crate) fn types_in_package(&self, package: &str, simple: &str) -> Vec<&TypeFact> {
         self.types
             .iter()
