@@ -14,3 +14,15 @@ pub struct ImplementationFact {
     pub file: PathBuf,
     pub line: u32,
 }
+
+/// A supertype that another language of the project may declare, such as a Java
+/// interface of a Kotlin class.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SupertypeFact {
+    pub implementor: TypeId,
+    /// The qualified names that the supertype can stand for. The first one that
+    /// the project declares is meant.
+    pub names: Vec<String>,
+    pub file: PathBuf,
+    pub line: u32,
+}

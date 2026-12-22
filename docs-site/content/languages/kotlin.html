@@ -12,7 +12,7 @@
 </ul>
 
 <h2>Resolution</h2>
-<p>An import may name a type, a member of a type, or a top-level function or property. In a project that mixes Kotlin and Java, imports resolve in both directions. A package that holds both is one package to the dependency rules, such as <code>no_package_cycles</code>.</p>
+<p>An import may name a type, a member of a type, or a top-level function or property. In a project that mixes Kotlin and Java, imports resolve in both directions, and a class of one language can implement an interface of the other. A package that holds both is one package to the dependency rules, such as <code>no_package_cycles</code>.</p>
 <p>The directories may leave out the common prefix of the packages, as the Kotlin conventions allow.</p>
 
 <h2>Injection count</h2>
@@ -28,4 +28,4 @@
 <p>Package names such as <code>internal</code> and <code>impl</code> are internal. The <code>internal</code> modifier is not read.</p>
 
 <h2>Limits</h2>
-<p>A Kotlin class that implements a Java interface of the same project is not linked to it, and neither is the reverse. Set <code>min_interface_implementations</code> aside for such interfaces. The grammar does not know some rare syntax. The report then has a <code>parse_diagnostic</code> for the file, and the class around that code may be missing from the check, so treat it as unchecked. Use <code>--fail-on warn</code> to make that fail. See <a href="../limits.html">source-level limits</a>.</p>
+<p>The grammar does not know some rare syntax. The report then has a <code>parse_diagnostic</code> for the file, and the class around that code may be missing from the check, so treat it as unchecked. Use <code>--fail-on warn</code> to make that fail. See <a href="../limits.html">source-level limits</a>.</p>

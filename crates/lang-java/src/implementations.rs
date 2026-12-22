@@ -1,12 +1,12 @@
 use crate::index::TypeIndex;
-use crate::names::resolve_type_name;
+use crate::names::{names_in_scope, resolve_type_name};
 use crate::references::ReferenceScan;
 use crate::syntax::{
     child_of_kind, declaration_name, is_type_declaration, line_of, named_children, package_name,
     type_node_name,
 };
 use crate::walker::ImplWalker;
-use archmonitor_plugin_api::{ImplementationFact, LanguageFacts, SourceFile, TypeFact};
+use archmonitor_plugin_api::{LanguageFacts, SourceFile, SupertypeFact, TypeFact};
 use extract_common::{for_each_parsed, JvmPeers, TypeLookup};
 use tree_sitter::{Node, Tree};
 
@@ -48,6 +48,7 @@ fn resolve_file_implementations(
         package: &package,
         imports: &imports,
         types: index_types,
+        kotlin,
         stack: Vec::new(),
         facts,
     };
@@ -205,17 +206,19 @@ fn push_resolved_contract(
     line: u32,
     walker: &mut ImplWalker<'_>,
 ) {
-    if let Some(contract) = resolve_type_name(raw, implementor, walker) {
-        if contract.id == implementor.id {
-            return;
-        }
-        walker.facts.implementations.push(ImplementationFact {
-            implementor: implementor.id.clone(),
-            contract: contract.id,
-            file: walker.file.to_path_buf(),
-            line,
-        });
+    let own = resolve_type_name(raw, implementor, walker);
+    if own.as_ref().is_some_and(|own| own.id == implementor.id) {
+        return;
     }
+    let fact = SupertypeFact {
+        implementor: implementor.id.clone(),
+        names: names_in_scope(raw, implementor, walker),
+        file: walker.file.to_path_buf(),
+        line,
+    };
+    walker
+        .kotlin
+        .record_supertype(fact, own.as_ref(), walker.facts);
 }
 
 fn first_type_name(node: Node<'_>, source: &str) -> Option<String> {

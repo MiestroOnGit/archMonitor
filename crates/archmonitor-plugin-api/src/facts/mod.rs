@@ -11,7 +11,7 @@ mod types;
 pub use dependencies::{EdgeFact, UnresolvedDependency};
 pub use diagnostics::ParseDiagnostic;
 pub use functions::FunctionFact;
-pub use implementations::ImplementationFact;
+pub use implementations::{ImplementationFact, SupertypeFact};
 pub use injections::{InjectionFact, InjectionSite};
 pub use packages::PackageFact;
 pub use types::{TypeFact, TypeKind};
@@ -38,6 +38,10 @@ pub struct LanguageFacts {
     /// it. Only Go does.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub import_paths: BTreeMap<PackageId, String>,
+    /// Supertypes that a related language may declare. Only Java and Kotlin report
+    /// them, in a project that holds both.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub supertypes: Vec<SupertypeFact>,
 }
 
 impl LanguageFacts {

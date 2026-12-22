@@ -1,3 +1,6 @@
+mod supertypes;
+
+use self::supertypes::link_supertypes;
 use archmonitor_plugin_api::{
     EdgeFact, FileMetrics, FunctionFact, ImplementationFact, InjectionFact, LanguageFacts,
     LanguageFrontend, LanguageId, PackageFact, PackageId, ParseDiagnostic, SourceFile, TypeFact,
@@ -137,6 +140,7 @@ pub fn merge_graph(facts: &[LanguageFacts]) -> ArchGraph {
     for item in facts {
         absorb_language_facts(&mut graph, item);
     }
+    link_supertypes(&mut graph, facts);
     fill_package_children(&mut graph);
     sort_package_members(&mut graph);
     graph

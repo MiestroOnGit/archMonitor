@@ -9,6 +9,10 @@ mod csharp;
 mod go;
 #[path = "interface_contracts/java.rs"]
 mod java;
+#[path = "interface_contracts/jvm.rs"]
+mod jvm;
+#[path = "interface_contracts/jvm_names.rs"]
+mod jvm_names;
 #[path = "interface_contracts/kotlin.rs"]
 mod kotlin;
 #[path = "interface_contracts/python.rs"]
@@ -126,4 +130,18 @@ fn rust() {
 #[test]
 fn go() {
     check(|| vec![Box::new(lang_go::GoFrontend)], go::CASES);
+}
+
+#[test]
+fn java_and_kotlin_together() {
+    let frontends: fn() -> Frontends = || {
+        vec![
+            Box::new(lang_java::JavaFrontend),
+            Box::new(lang_kotlin::KotlinFrontend),
+        ]
+    };
+    check(frontends, jvm::CASES);
+    check(frontends, jvm_names::CASES);
+    check(frontends, java::CASES);
+    check(frontends, kotlin::CASES);
 }

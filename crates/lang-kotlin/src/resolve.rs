@@ -6,7 +6,7 @@ use crate::multiplatform::join_halves;
 use crate::syntax::qualify;
 use crate::types::Supertype;
 use archmonitor_plugin_api::{
-    EdgeFact, ExtractContext, ImplementationFact, LanguageFacts, LanguageId, PackageId, TypeFact,
+    EdgeFact, ExtractContext, LanguageFacts, LanguageId, PackageId, SupertypeFact, TypeFact,
     UnresolvedDependency,
 };
 use extract_common::JvmPeers;
@@ -35,14 +35,14 @@ pub(crate) fn resolve(cx: &ExtractContext, mut files: Vec<PendingFile>, facts: &
             }
         }
         for supertype in &file.supertypes {
-            if let Some(contract) = resolve_supertype(file, supertype, &index, &aliases) {
-                facts.implementations.push(ImplementationFact {
-                    implementor: supertype.implementor.clone(),
-                    contract: contract.id.clone(),
-                    file: file.path.clone(),
-                    line: supertype.line,
-                });
-            }
+            let (names, own) = resolve_supertype(file, supertype, &index, &aliases);
+            let fact = SupertypeFact {
+                implementor: supertype.implementor.clone(),
+                names,
+                file: file.path.clone(),
+                line: supertype.line,
+            };
+            java.record_supertype(fact, own, facts);
         }
     }
 }
@@ -149,39 +149,42 @@ fn push_edge(
     });
 }
 
-/// Look a supertype up, through any type aliases.
+/// Look a supertype up, through any type aliases. The names are all that it can
+/// stand for, up to the Kotlin type that was found.
 fn resolve_supertype<'a>(
     file: &PendingFile,
     supertype: &Supertype,
     index: &'a TypeIndex,
     aliases: &Aliases<'_>,
-) -> Option<&'a TypeFact> {
+) -> (Vec<String>, Option<&'a TypeFact>) {
     let (mut file, mut scope) = (file, supertype.scope.as_str());
     let mut name = supertype.name.as_str();
+    let mut names = Vec::new();
     // Aliases that name each other in a circle do not compile.
     for _ in 0..=aliases.len() {
-        let found = names_in_scope(file, scope, name);
-        for candidate in &found {
-            if let Some(ty) = index.get(candidate) {
-                return Some(ty);
+        let mut alias = None;
+        for candidate in names_in_scope(file, scope, name) {
+            if let Some(ty) = index.get(&candidate) {
+                names.push(candidate);
+                return (names, Some(ty));
             }
-            if let Some((declaring, target)) = aliases.get(candidate) {
-                (file, scope, name) = (declaring, declaring.package.as_str(), target);
+            alias = aliases.get(&candidate);
+            if alias.is_some() {
                 break;
             }
+            names.push(candidate);
         }
-        if !found
-            .iter()
-            .any(|candidate| aliases.contains_key(candidate))
-        {
-            return None;
-        }
+        let Some((declaring, target)) = alias else {
+            break;
+        };
+        (file, scope, name) = (declaring, declaring.package.as_str(), target);
     }
-    None
+    (names, None)
 }
 
 /// The qualified names that `name` can stand for, in the order Kotlin tries them:
-/// enclosing types, explicit imports, the package, then wildcard imports.
+/// enclosing types, explicit imports, the package, then wildcard imports. An
+/// explicit import hides what comes after it, also when it names a library.
 fn names_in_scope(file: &PendingFile, scope: &str, name: &str) -> Vec<String> {
     let mut names = Vec::new();
     let mut enclosing = scope;
@@ -191,12 +194,15 @@ fn names_in_scope(file: &PendingFile, scope: &str, name: &str) -> Vec<String> {
     }
     let (head, tail) = name.split_once('.').unwrap_or((name, ""));
     let explicit = file.imports.iter().filter(|import| !import.wildcard);
-    names.extend(
-        explicit
-            .filter(|import| import.local_name() == head)
-            .map(|import| qualify(&import.path, tail))
-            .map(|name| name.trim_end_matches('.').to_string()),
-    );
+    let imported: Vec<String> = explicit
+        .filter(|import| import.local_name() == head)
+        .map(|import| qualify(&import.path, tail))
+        .map(|name| name.trim_end_matches('.').to_string())
+        .collect();
+    if !imported.is_empty() {
+        names.extend(imported);
+        return names;
+    }
     names.push(qualify(&file.package, name));
     let wildcards = file.imports.iter().filter(|import| import.wildcard);
     names.extend(wildcards.map(|import| qualify(&import.path, name)));
