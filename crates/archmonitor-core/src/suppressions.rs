@@ -96,9 +96,7 @@ fn unused_notes(
     by_file: &HashMap<PathBuf, Vec<Suppression>>,
     config: &LoadedConfig,
 ) -> BTreeSet<String> {
-    let overrides = config.raw.overrides.iter().map(|item| &item.rules);
-    let rules: Vec<_> = overrides.chain([&config.raw.rules]).collect();
-    let is_configured = |id: &String| rules.iter().any(|rules| rules.contains_key(id));
+    let is_configured = |id: &String| config.rule_maps().any(|rules| rules.contains_key(id));
     let all = by_file
         .iter()
         .flat_map(|(file, items)| items.iter().map(move |item| (file, item)));

@@ -31,6 +31,7 @@ pub fn loaded_config(rules: BTreeMap<String, RuleValue>) -> LoadedConfig {
         ignored_toml: None,
         raw,
         exclude_patterns: Vec::new(),
+        nested: Vec::new(),
     }
 }
 

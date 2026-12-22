@@ -22,6 +22,7 @@ fn evaluate(graph: &ArchGraph, rules: &[(&str, RuleValue)]) -> Vec<archmonitor_c
         ignored_toml: None,
         raw,
         exclude_patterns: Vec::new(),
+        nested: Vec::new(),
     });
     RuleEngine::new(builtin_rules()).evaluate(graph, &policies)
 }

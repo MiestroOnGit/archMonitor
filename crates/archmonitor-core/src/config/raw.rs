@@ -1,6 +1,7 @@
 use super::overrides::OverrideConfig;
 use super::rule::{EncapsulationConfig, RuleValue, Severity};
 use super::{default_exclude_patterns, unique_keys, ConfigFormat};
+use archmonitor_plugin_api::slash_path;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -60,4 +61,33 @@ pub struct LoadedConfig {
     pub ignored_toml: Option<PathBuf>,
     pub raw: RawConfig,
     pub exclude_patterns: Vec<String>,
+    /// Configs below the project root, parents first. Discovery finds them.
+    pub nested: Vec<NestedConfig>,
+}
+
+/// A config below the project root. It applies to its own directory.
+#[derive(Clone, Debug)]
+pub struct NestedConfig {
+    /// Relative to the project root.
+    pub directory: PathBuf,
+    pub config: LoadedConfig,
+}
+
+impl NestedConfig {
+    /// The path of the config file, relative to the project root.
+    pub(crate) fn relative_path(&self) -> String {
+        let name = self.config.path.file_name().unwrap_or_default();
+        slash_path(&self.directory.join(name))
+    }
+}
+
+impl LoadedConfig {
+    /// Every rule map of the project: top-level ones, and those of overrides.
+    pub(crate) fn rule_maps(&self) -> impl Iterator<Item = &BTreeMap<String, RuleValue>> {
+        let nested = self.nested.iter().map(|nested| &nested.config.raw);
+        [&self.raw].into_iter().chain(nested).flat_map(|raw| {
+            let overrides = raw.overrides.iter().map(|item| &item.rules);
+            [&raw.rules].into_iter().chain(overrides)
+        })
+    }
 }

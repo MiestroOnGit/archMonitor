@@ -3,6 +3,7 @@ use super::Rule;
 use crate::graph::{ArchGraph, GraphPackage};
 use crate::policy::{PolicyIndex, ResolvedRule};
 use crate::report::Finding;
+use crate::scope::PackageNames;
 use archmonitor_plugin_api::{LanguageId, UnresolvedDependency};
 use globset::{Glob, GlobMatcher};
 use std::collections::HashMap;
@@ -43,7 +44,7 @@ fn forbidden_edge_finding(
     let from = graph.packages.get(&edge.from_package)?;
     let to = graph.packages.get(&edge.to_package)?;
     let rule = package_rule(policies, from, rule_id)?;
-    if rule.params.forbidden.is_empty() {
+    if rule.params.forbidden.value.is_empty() {
         return None;
     }
     matching_forbidden_finding(rule_id, &rule, from, to, edge)
@@ -56,11 +57,15 @@ fn matching_forbidden_finding(
     to: &GraphPackage,
     edge: &crate::graph::ResolvedEdge,
 ) -> Option<Finding> {
-    for pair in &rule.params.forbidden {
+    let forbidden = &rule.params.forbidden;
+    let from_names = PackageNames::new(&forbidden.directory, from);
+    let to_names = PackageNames::new(&forbidden.directory, to);
+    for pair in &forbidden.value {
         let (from_glob, Some(to_glob)) = (&pair.from, &pair.to) else {
             continue;
         };
-        if subject_matches_glob(from_glob, from) && subject_matches_glob(to_glob, to) {
+        if subject_matches_glob(from_glob, &from_names) && subject_matches_glob(to_glob, &to_names)
+        {
             return Some(finding(
                 rule_id,
                 rule.severity,
@@ -91,11 +96,13 @@ fn forbidden_library_finding(
         .target
         .strip_prefix("extern crate ")
         .unwrap_or(&item.target);
-    let library = rule.params.forbidden.iter().find_map(|pair| {
+    let forbidden = &rule.params.forbidden;
+    let from_names = PackageNames::new(&forbidden.directory, from);
+    let library = forbidden.value.iter().find_map(|pair| {
         let library = pair.external.as_ref()?;
         let glob = globs.get(library, &from.language)?;
-        let matches =
-            names_library(glob, target, &from.language) && subject_matches_glob(&pair.from, from);
+        let matches = names_library(glob, target, &from.language)
+            && subject_matches_glob(&pair.from, &from_names);
         matches.then_some(library)
     })?;
     Some(finding(

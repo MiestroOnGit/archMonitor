@@ -1,42 +1,64 @@
 //! Notes about settings that load but match nothing. A typo in a layer or a
 //! glob would otherwise pass as a clean check.
 
-use crate::config::{LoadedConfig, RuleTable, RuleValue, Severity};
+use crate::config::{LoadedConfig, RawConfig, RuleTable, RuleValue, Severity};
 use crate::graph::ArchGraph;
 use crate::policy_paths::any_path_matches;
 use crate::rules::{package_is_in_layer, package_matches_glob, path_excluded};
+use crate::scope::{PackageNames, Scoped};
 use std::collections::BTreeMap;
 use std::path::Path;
 
 pub(crate) fn unmatched_setting_notes(config: &LoadedConfig, graph: &ArchGraph) -> Vec<String> {
-    let raw = &config.raw;
-    let mut notes = Vec::new();
-    let mut rule_maps = vec![("rules".to_string(), &raw.rules)];
-    for (index, override_cfg) in raw.overrides.iter().enumerate() {
-        let scope = format!("overrides[{index}]");
-        for pattern in &override_cfg.paths {
-            if !any_path_matches(pattern, subjects(graph)) {
-                notes.push(format!("'{pattern}' in {scope}.paths matches no file"));
-            }
-        }
-        rule_maps.push((format!("{scope}.rules"), &override_cfg.rules));
-    }
-    if !rule_maps.iter().any(|(_, rules)| enables_a_rule(rules)) {
+    let mut notes = unmatched_paths(Path::new(""), &config.raw, graph);
+    if !config.rule_maps().any(enables_a_rule) {
         notes.push("the config enables no rule; nothing was checked".into());
     }
-    let forbidden: Vec<&RuleValue> = rule_maps
-        .iter()
-        .filter_map(|(_, rules)| rules.get("forbidden_dependencies"))
+    let forbidden: Vec<&RuleValue> = config
+        .rule_maps()
+        .filter_map(|rules| rules.get("forbidden_dependencies"))
         .collect();
     if !forbidden.is_empty() && !forbidden.iter().any(|value| names_a_pair(value)) {
         notes.push("forbidden_dependencies names no pair; it checks nothing".into());
+    }
+    notes.extend(unmatched_rule_settings(Path::new(""), &config.raw, graph));
+    for nested in &config.nested {
+        let (directory, raw) = (&nested.directory, &nested.config.raw);
+        let found = unmatched_paths(directory, raw, graph)
+            .into_iter()
+            .chain(unmatched_rule_settings(directory, raw, graph));
+        notes.extend(found.map(|note| format!("{}: {note}", nested.relative_path())));
+    }
+    notes
+}
+
+/// Paths of overrides that match no file. `directory` is the one of the config.
+fn unmatched_paths(directory: &Path, raw: &RawConfig, graph: &ArchGraph) -> Vec<String> {
+    let mut notes = Vec::new();
+    for (index, override_cfg) in raw.overrides.iter().enumerate() {
+        for pattern in &override_cfg.paths {
+            if !any_path_matches(directory, pattern, subjects(graph)) {
+                notes.push(format!(
+                    "'{pattern}' in overrides[{index}].paths matches no file"
+                ));
+            }
+        }
+    }
+    notes
+}
+
+fn unmatched_rule_settings(directory: &Path, raw: &RawConfig, graph: &ArchGraph) -> Vec<String> {
+    let mut notes = Vec::new();
+    let mut rule_maps = vec![("rules".to_string(), &raw.rules)];
+    for (index, override_cfg) in raw.overrides.iter().enumerate() {
+        rule_maps.push((format!("overrides[{index}].rules"), &override_cfg.rules));
     }
     for (scope, rules) in rule_maps {
         for (id, value) in rules {
             if let RuleValue::Table(table) = value {
                 let scope = format!("{scope}.{id}");
-                table_notes(&scope, table, graph, &mut notes);
-                test_path_notes(&scope, table, graph, &mut notes);
+                table_notes(&scope, directory, table, graph, &mut notes);
+                test_path_notes(&scope, directory, table, graph, &mut notes);
             }
         }
     }
@@ -66,19 +88,35 @@ fn names_a_pair(value: &RuleValue) -> bool {
 
 /// Test globs replace the built-in names, so globs that match no file leave
 /// `no_production_depends_on_test` with nothing to find.
-fn test_path_notes(scope: &str, table: &RuleTable, graph: &ArchGraph, notes: &mut Vec<String>) {
+fn test_path_notes(
+    scope: &str,
+    directory: &Path,
+    table: &RuleTable,
+    graph: &ArchGraph,
+    notes: &mut Vec<String>,
+) {
     let Some(globs) = &table.test_paths else {
         return;
     };
-    if !subjects(graph).any(|path| path_excluded(path, globs)) {
+    let globs = Scoped::new(directory, globs.clone());
+    if !subjects(graph).any(|path| path_excluded(path, &globs)) {
         notes.push(format!("{scope}.test_paths matches no file"));
     }
 }
 
-fn table_notes(scope: &str, table: &RuleTable, graph: &ArchGraph, notes: &mut Vec<String>) {
-    let packages = || graph.packages.values();
+fn table_notes(
+    scope: &str,
+    directory: &Path,
+    table: &RuleTable,
+    graph: &ArchGraph,
+    notes: &mut Vec<String>,
+) {
+    let packages = || {
+        let packages = graph.packages.values();
+        packages.map(|package| PackageNames::new(directory, package))
+    };
     for layer in table.layers.iter().chain(table.may_depend_on.keys()) {
-        if !packages().any(|package| package_is_in_layer(package, layer)) {
+        if !packages().any(|package| package_is_in_layer(&package, layer)) {
             notes.push(format!("'{layer}' in {scope} matches no package"));
         }
     }
@@ -88,7 +126,7 @@ fn table_notes(scope: &str, table: &RuleTable, graph: &ArchGraph, notes: &mut Ve
         .flat_map(|pair| [Some(&pair.from), pair.to.as_ref()])
         .flatten();
     for glob in globs {
-        if !packages().any(|package| package_matches_glob(glob, package)) {
+        if !packages().any(|package| package_matches_glob(glob, &package)) {
             notes.push(format!("'{glob}' in {scope} matches no package"));
         }
     }

@@ -1,4 +1,4 @@
-<p>archMonitor reads one declarative config file per repository. Write it in YAML or TOML. Both formats have the same settings. The examples on this site use YAML, and <a href="#toml">TOML</a> shows how the same settings look there.</p>
+<p>archMonitor reads a declarative config file at the root of a project. <a href="nested.html">Nested configs</a> adjust it for single modules. Write it in YAML or TOML. Both formats have the same settings. The examples on this site use YAML, and <a href="#toml">TOML</a> shows how the same settings look there.</p>
 
 <h2>Discovery</h2>
 <p><code>archmonitor check</code> looks in the project root unless <code>--config</code> is set:</p>
@@ -38,7 +38,7 @@
 </table>
 
 <h2>Paths and globs</h2>
-<p>Paths and globs are relative to the project root. A leading <code>./</code> or <code>/</code> and a trailing <code>/</code> make no difference: <code>src/api</code>, <code>./src/api</code>, and <code>src/api/</code> mean the same.</p>
+<p>Paths and globs are relative to the project root, and in a <a href="nested.html">nested config</a> to its directory. A leading <code>./</code> or <code>/</code> and a trailing <code>/</code> make no difference: <code>src/api</code>, <code>./src/api</code>, and <code>src/api/</code> mean the same.</p>
 
 <h2>Validation</h2>
 <p>The config is checked before anything runs. These are config errors with exit code <code>2</code>:</p>
@@ -95,7 +95,7 @@
 </ul>
 
 <h2>Overrides</h2>
-<p>See <a href="overrides.html">set language and path overrides</a> and <a href="policy.html">policy resolution</a>.</p>
+<p>See <a href="overrides.html">set language and path overrides</a>, <a href="nested.html">nested configs</a>, and <a href="policy.html">policy resolution</a>.</p>
 
 <h2>Encapsulation</h2>
 <p>Frontends emit paths and module names. Core classifies a unit as public or internal from <code>encapsulation</code>.</p>

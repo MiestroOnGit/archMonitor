@@ -1,4 +1,4 @@
-use crate::config::{load_config, LoadedConfig};
+use crate::config::{load_config, LoadedConfig, RawConfig};
 use crate::coverage::unmatched_setting_notes;
 use crate::discovery::discover_files;
 use crate::encapsulation::classify_visibility;
@@ -88,21 +88,15 @@ impl CheckFacade {
 
     fn run_pipeline(&self, options: &CheckOptions) -> Result<Pipeline, FacadeError> {
         let config_path = resolved_config_path(options);
-        let config = load_config(&options.project_root, config_path.as_deref())?;
-        let mut notes = Vec::new();
-        if let Some(ignored) = &config.ignored_toml {
-            notes.push(format!(
-                "ignored TOML config {} because YAML is present",
-                ignored.display()
-            ));
-        }
-
+        let mut config = load_config(&options.project_root, config_path.as_deref())?;
         let frontend_refs: Vec<&dyn LanguageFrontend> = self
             .frontends
             .iter()
             .map(|frontend| frontend.as_ref())
             .collect();
         let discovery = discover_files(&options.project_root, &config, &frontend_refs)?;
+        config.nested = discovery.nested;
+        let mut notes = ignored_config_notes(&config);
         notes.extend(coverage_notes(&config, &frontend_refs, &discovery.files));
 
         let roots = extract_roots(&options.project_root, &config);
@@ -161,6 +155,43 @@ struct Pipeline {
     files: Vec<SourceFile>,
 }
 
+/// Name the configs and settings that a nested or a YAML config leaves without effect.
+fn ignored_config_notes(config: &LoadedConfig) -> Vec<String> {
+    let nested = config.nested.iter().map(|nested| &nested.config);
+    let mut notes: Vec<String> = [config]
+        .into_iter()
+        .chain(nested)
+        .filter_map(|config| config.ignored_toml.as_ref())
+        .map(|ignored| {
+            format!(
+                "ignored TOML config {} because YAML is present",
+                ignored.display()
+            )
+        })
+        .collect();
+    for nested in &config.nested {
+        let raw = &nested.config.raw;
+        let settings = [
+            (
+                "roots",
+                raw.roots.iter().any(|root| !is_whole_directory(root)),
+            ),
+            ("respect_gitignore", !raw.respect_gitignore),
+        ];
+        for (setting, _) in settings.iter().filter(|(_, is_set)| *is_set) {
+            notes.push(format!(
+                "{}: '{setting}' applies to the whole project, so only the config of the project root can set it",
+                nested.relative_path()
+            ));
+        }
+    }
+    notes
+}
+
+fn is_whole_directory(root: &str) -> bool {
+    matches!(root, "." | "./")
+}
+
 /// Point out configs that load but leave nothing for the rules to look at.
 fn coverage_notes(
     config: &LoadedConfig,
@@ -171,14 +202,28 @@ fn coverage_notes(
     if files.is_empty() {
         notes.push("no source files matched the configured roots; nothing was checked".into());
     }
-    for language in config.raw.overrides.iter().flat_map(|item| &item.languages) {
-        if !frontends.iter().any(|item| item.id().as_str() == language) {
-            notes.push(format!(
-                "override names language '{language}', which no built-in frontend or plugin provides"
-            ));
-        }
+    notes.extend(unknown_language_notes(&config.raw, frontends));
+    for nested in &config.nested {
+        let found = unknown_language_notes(&nested.config.raw, frontends);
+        notes.extend(found.map(|note| format!("{}: {note}", nested.relative_path())));
     }
     notes
+}
+
+fn unknown_language_notes<'a>(
+    raw: &'a RawConfig,
+    frontends: &'a [&dyn LanguageFrontend],
+) -> impl Iterator<Item = String> + 'a {
+    let languages = raw.overrides.iter().flat_map(|item| &item.languages);
+    languages
+        .filter(|language| {
+            !frontends.iter().any(|item| item.id().as_str() == language.as_str())
+        })
+        .map(|language| {
+            format!(
+                "override names language '{language}', which no built-in frontend or plugin provides"
+            )
+        })
 }
 
 fn resolved_config_path(options: &CheckOptions) -> Option<PathBuf> {

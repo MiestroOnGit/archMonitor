@@ -2,7 +2,7 @@
 
 Architecture fitness checker. It reads source, builds a language-neutral graph of packages, types, implementations, injections, and dependencies, then reports configured architecture rules.
 
-One repository uses one config file. Build tools only invoke `archmonitor check`.
+A repository has one config file, and a module can [adjust it](docs/configuration.md#nested-configs) with its own. Build tools only invoke `archmonitor check`.
 
 ## Install
 

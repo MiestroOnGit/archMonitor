@@ -1,13 +1,13 @@
 use crate::config::{
-    ForbiddenDependency, LoadedConfig, OverrideConfig, RuleTable, RuleValue, Severity,
-    BUILTIN_RULE_IDS,
+    ForbiddenDependency, LoadedConfig, RuleTable, RuleValue, Severity, BUILTIN_RULE_IDS,
 };
 use crate::encapsulation::{
     default_internal_names, default_public_entries, known_encapsulation_languages,
     ResolvedEncapsulation,
 };
 use crate::graph::{GraphPackage, GraphType};
-use crate::policy_paths::{override_specificity, OverrideScopes};
+use crate::policy_paths::Overrides;
+use crate::scope::Scoped;
 use archmonitor_plugin_api::LanguageId;
 use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
@@ -20,11 +20,11 @@ pub struct RuleParams {
     pub allow_static_nested: bool,
     pub skip_comments: bool,
     /// Globs of test files. Empty means the naming habits of each language.
-    pub test_paths: Vec<String>,
-    pub layers: Vec<String>,
-    pub may_depend_on: BTreeMap<String, Vec<String>>,
-    pub forbidden: Vec<ForbiddenDependency>,
-    pub exclude: Vec<String>,
+    pub test_paths: Scoped<Vec<String>>,
+    pub layers: Scoped<Vec<String>>,
+    pub may_depend_on: Scoped<BTreeMap<String, Vec<String>>>,
+    pub forbidden: Scoped<Vec<ForbiddenDependency>>,
+    pub exclude: Scoped<Vec<String>>,
 }
 
 impl Default for RuleParams {
@@ -34,11 +34,11 @@ impl Default for RuleParams {
             max: None,
             allow_static_nested: false,
             skip_comments: true,
-            test_paths: Vec::new(),
-            layers: Vec::new(),
-            may_depend_on: BTreeMap::new(),
-            forbidden: Vec::new(),
-            exclude: Vec::new(),
+            test_paths: Scoped::default(),
+            layers: Scoped::default(),
+            may_depend_on: Scoped::default(),
+            forbidden: Scoped::default(),
+            exclude: Scoped::default(),
         }
     }
 }
@@ -66,37 +66,48 @@ impl ResolvedPolicy {
 /// Resolve rule and encapsulation policy for a package.
 ///
 /// Order: top-level rules, then language overrides, then path overrides, then
-/// language+path overrides. Later overrides of the same specificity win.
+/// language+path overrides. Later overrides of the same specificity win. Each
+/// nested config above `path` then does the same, parents first.
 pub fn resolve_policy(config: &LoadedConfig, language: &LanguageId, path: &Path) -> ResolvedPolicy {
-    let scopes = OverrideScopes::new(&config.raw.overrides);
-    resolve_with_overrides(config, &scopes.matching(language, path))
+    let overrides = Overrides::new(config);
+    let matching = overrides.matching(language, path);
+    resolve_with_overrides(config, &overrides, &matching)
 }
 
 /// Resolve the policy of every subject that the given overrides match.
-fn resolve_with_overrides(config: &LoadedConfig, matching: &[usize]) -> ResolvedPolicy {
-    let top_severity = config.raw.severity.unwrap_or(Severity::Warn);
+fn resolve_with_overrides(
+    config: &LoadedConfig,
+    overrides: &Overrides,
+    matching: &[usize],
+) -> ResolvedPolicy {
+    let mut top_severity = config.raw.severity.unwrap_or(Severity::Warn);
     let mut policy = ResolvedPolicy {
         rules: initial_rules(top_severity),
         encapsulation: initial_encapsulation(config),
     };
 
-    apply_rule_map(&mut policy, &config.raw.rules, top_severity);
+    let root = Path::new("");
+    apply_rule_map(&mut policy, root, &config.raw.rules, top_severity);
     apply_encapsulation_config(&mut policy.encapsulation, &config.raw.encapsulation);
 
-    let mut ordered: Vec<&OverrideConfig> = matching
-        .iter()
-        .map(|index| &config.raw.overrides[*index])
-        .collect();
-    ordered.sort_by_key(|override_cfg| override_specificity(override_cfg));
-
-    for override_cfg in ordered {
+    for index in matching {
+        let item = overrides.get(*index);
+        let override_cfg = &item.settings;
         let override_severity = override_cfg.severity.unwrap_or(top_severity);
         if let Some(severity) = override_cfg.severity {
             for rule in policy.rules.values_mut() {
                 rule.severity = severity;
             }
         }
-        apply_rule_map(&mut policy, &override_cfg.rules, override_severity);
+        if item.is_nested_config {
+            top_severity = override_severity;
+        }
+        apply_rule_map(
+            &mut policy,
+            &item.directory,
+            &override_cfg.rules,
+            override_severity,
+        );
         if let Some(encapsulation) = &override_cfg.encapsulation {
             apply_encapsulation_config(&mut policy.encapsulation, encapsulation);
         }
@@ -114,14 +125,14 @@ fn resolve_with_overrides(config: &LoadedConfig, matching: &[usize]) -> Resolved
 #[derive(Debug)]
 pub struct PolicyIndex {
     config: LoadedConfig,
-    scopes: OverrideScopes,
+    overrides: Overrides,
     resolved: Mutex<HashMap<Vec<usize>, Arc<ResolvedPolicy>>>,
 }
 
 impl PolicyIndex {
     pub fn new(config: LoadedConfig) -> Self {
         Self {
-            scopes: OverrideScopes::new(&config.raw.overrides),
+            overrides: Overrides::new(&config),
             config,
             resolved: Mutex::default(),
         }
@@ -140,13 +151,17 @@ impl PolicyIndex {
     }
 
     pub fn for_language_path(&self, language: &LanguageId, path: &Path) -> Arc<ResolvedPolicy> {
-        let matching = self.scopes.matching(language, path);
+        let matching = self.overrides.matching(language, path);
         let mut resolved = self
             .resolved
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         let policy = resolved.entry(matching).or_insert_with_key(|matching| {
-            Arc::new(resolve_with_overrides(&self.config, matching))
+            Arc::new(resolve_with_overrides(
+                &self.config,
+                &self.overrides,
+                matching,
+            ))
         });
         Arc::clone(policy)
     }
@@ -204,6 +219,7 @@ fn apply_encapsulation_config(
 
 fn apply_rule_map(
     policy: &mut ResolvedPolicy,
+    directory: &Path,
     rules: &BTreeMap<String, RuleValue>,
     inherited_severity: Severity,
 ) {
@@ -217,12 +233,13 @@ fn apply_rule_map(
                 severity: inherited_severity,
                 params: RuleParams::default(),
             });
-        apply_rule_value(rule, id, value, inherited_severity);
+        apply_rule_value(rule, directory, id, value, inherited_severity);
     }
 }
 
 fn apply_rule_value(
     rule: &mut ResolvedRule,
+    directory: &Path,
     id: &str,
     value: &RuleValue,
     inherited_severity: Severity,
@@ -245,12 +262,17 @@ fn apply_rule_value(
             }
         }
         RuleValue::Table(table) => {
-            apply_table(rule, id, table, inherited_severity);
+            apply_table(rule, directory, table, inherited_severity);
         }
     }
 }
 
-fn apply_table(rule: &mut ResolvedRule, id: &str, table: &RuleTable, inherited_severity: Severity) {
+fn apply_table(
+    rule: &mut ResolvedRule,
+    directory: &Path,
+    table: &RuleTable,
+    inherited_severity: Severity,
+) {
     if let Some(enabled) = table.enabled {
         rule.enabled = enabled;
     } else if !rule.enabled {
@@ -276,20 +298,21 @@ fn apply_table(rule: &mut ResolvedRule, id: &str, table: &RuleTable, inherited_s
     let params = &mut rule.params;
     overwrite_if_configured(&mut params.allow_static_nested, &table.allow_static_nested);
     overwrite_if_configured(&mut params.skip_comments, &table.skip_comments);
-    overwrite_if_configured(&mut params.test_paths, &table.test_paths);
+    if let Some(test_paths) = &table.test_paths {
+        params.test_paths = Scoped::new(directory, test_paths.clone());
+    }
     if !table.layers.is_empty() {
-        rule.params.layers = table.layers.clone();
+        params.layers = Scoped::new(directory, table.layers.clone());
     }
     if !table.may_depend_on.is_empty() {
-        rule.params.may_depend_on = table.may_depend_on.clone();
+        params.may_depend_on = Scoped::new(directory, table.may_depend_on.clone());
     }
     if !table.forbidden.is_empty() {
-        rule.params.forbidden = table.forbidden.clone();
+        params.forbidden = Scoped::new(directory, table.forbidden.clone());
     }
     if !table.exclude.is_empty() {
-        rule.params.exclude = table.exclude.clone();
+        params.exclude = Scoped::new(directory, table.exclude.clone());
     }
-    let _ = id;
 }
 
 fn apply_number(rule: &mut ResolvedRule, id: &str, number: u64) {
