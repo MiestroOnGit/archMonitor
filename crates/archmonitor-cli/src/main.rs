@@ -1,4 +1,5 @@
 mod check;
+mod output;
 mod plugin;
 mod registry;
 
@@ -8,6 +9,7 @@ use archmonitor_core::{
 };
 use check::{check_options, run_baseline, CheckArgs};
 use clap::{Parser, Subcommand, ValueEnum};
+use output::write_out;
 use std::env;
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -79,11 +81,11 @@ fn run() -> Result<u8> {
         Commands::Baseline { config } => run_baseline(config),
         Commands::Graph { format, config } => run_graph(format, config),
         Commands::Rules => {
-            run_rules();
+            run_rules()?;
             Ok(0)
         }
         Commands::Languages => {
-            run_languages();
+            run_languages()?;
             Ok(0)
         }
     }
@@ -151,23 +153,23 @@ fn run_graph(format: GraphFormat, config: Option<PathBuf>) -> Result<u8> {
         GraphFormat::Json => facade.graph_json(&options)?,
         GraphFormat::Dot => facade.graph_dot(&options)?,
     };
-    println!("{rendered}");
+    write_out(&format!("{rendered}\n"))?;
     Ok(0)
 }
 
-fn run_rules() {
-    for rule_id in BUILTIN_RULE_IDS {
-        println!("{rule_id}\t{}", rule_summary(rule_id));
-    }
+fn run_rules() -> Result<()> {
+    let line = |rule_id: &&str| format!("{rule_id}\t{}\n", rule_summary(rule_id));
+    write_out(&BUILTIN_RULE_IDS.iter().map(line).collect::<String>())
 }
 
-fn run_languages() {
+fn run_languages() -> Result<()> {
+    let mut lines = String::new();
     for language in registry::registered_languages() {
-        println!(
-            "{}\t{}\t{}",
-            language.id,
-            language.extensions.join(","),
-            language.origin
-        );
+        let extensions = language.extensions.join(",");
+        lines.push_str(&format!(
+            "{}\t{extensions}\t{}\n",
+            language.id, language.origin
+        ));
     }
+    write_out(&lines)
 }

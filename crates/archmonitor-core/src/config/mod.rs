@@ -1,4 +1,5 @@
 mod error;
+mod normalize;
 mod overrides;
 mod raw;
 mod rule;
@@ -45,7 +46,9 @@ pub fn load_config(
     if raw.severity.is_none() {
         raw.severity = Some(Severity::Warn);
     }
-    let exclude_patterns = collect_exclude_patterns(project_root, &path, &raw)?;
+    let mut exclude_patterns = collect_exclude_patterns(project_root, &path, &raw)?;
+    normalize::normalize_patterns(&mut exclude_patterns);
+    normalize::normalize(&mut raw);
     validate::validate(&raw, &exclude_patterns).map_err(|message| ConfigError::Parse {
         path: path.clone(),
         message,

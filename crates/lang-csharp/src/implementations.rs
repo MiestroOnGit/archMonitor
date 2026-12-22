@@ -6,6 +6,7 @@ use crate::references::ReferenceScan;
 use crate::syntax::{
     declaration_name, is_skipped_base, is_type_declaration, line_of, named_children, type_node_name,
 };
+use crate::values::ValueNames;
 use crate::walker::ImplWalker;
 use archmonitor_plugin_api::{ImplementationFact, LanguageFacts, SourceFile, TypeFact};
 use extract_common::{language_from_fn, parse_source};
@@ -21,12 +22,13 @@ pub(crate) fn resolve_implementations(
     let language = language_from_fn(language);
     let index_types = facts.types.clone();
     let index = TypeIndex::new(facts);
+    let values = ValueNames::new(files, originals);
     for file in files {
         resolve_file_implementations(
             file,
             language.clone(),
             &index_types,
-            &index,
+            (&index, &values),
             originals,
             global_usings,
             facts,
@@ -38,7 +40,7 @@ fn resolve_file_implementations(
     file: &SourceFile,
     language: tree_sitter::Language,
     index_types: &[TypeFact],
-    index: &TypeIndex,
+    (index, values): (&TypeIndex, &ValueNames<'_>),
     originals: &[TypeFact],
     global_usings: &[UsingDirective],
     facts: &mut LanguageFacts,
@@ -60,6 +62,7 @@ fn resolve_file_implementations(
         source,
         file: &file.relative_path,
         index,
+        values,
     }
     .collect(tree.root_node(), facts);
     let mut walker = ImplWalker {

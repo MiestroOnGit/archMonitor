@@ -16,6 +16,20 @@ pub(crate) fn package_rule(
     active_rule(&policy, rule_id, &package.path)
 }
 
+/// The rule for a package that several languages may share: the first of them
+/// that has it enabled.
+pub(crate) fn shared_package_rule<'a>(
+    graph: &'a ArchGraph,
+    policies: &PolicyIndex,
+    id: &PackageId,
+    rule_id: &str,
+) -> Option<(&'a GraphPackage, ResolvedRule)> {
+    let packages = graph.shared_packages(id).into_iter();
+    packages
+        .filter_map(|package| Some((package, package_rule(policies, package, rule_id)?)))
+        .next()
+}
+
 pub(crate) fn type_rule(
     policies: &PolicyIndex,
     ty: &GraphType,
@@ -129,6 +143,7 @@ pub(crate) fn finding(
         package,
         type_name,
         related: Vec::new(),
+        dependencies: Vec::new(),
     }
 }
 

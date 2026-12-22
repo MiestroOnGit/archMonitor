@@ -20,6 +20,24 @@ pub trait LanguageFrontend: Send + Sync {
     fn file_metrics(&self, file: &SourceFile) -> FileMetrics {
         FileMetrics::physical(&file.contents)
     }
+
+    /// The comments of a file, which may hold `archmonitor:ignore`.
+    ///
+    /// `None` means that the frontend cannot tell comments from strings. The core
+    /// then looks for common comment markers in the text.
+    fn comments(&self, _file: &SourceFile) -> Option<Vec<SourceComment>> {
+        None
+    }
+}
+
+/// One comment, with its markers.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SourceComment {
+    pub text: String,
+    /// First line, counted from 1.
+    pub line: u32,
+    /// Whether code shares a line with the comment.
+    pub beside_code: bool,
 }
 
 #[derive(Debug, Error)]
