@@ -16,7 +16,7 @@ pub struct OverrideConfig {
 }
 
 /// Accept `severity` either beside `rules` or nested inside the `rules` map, matching
-/// the PLAN override example.
+/// the documented override examples.
 impl<'de> Deserialize<'de> for OverrideConfig {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let helper = OverrideHelper::deserialize(deserializer)?;

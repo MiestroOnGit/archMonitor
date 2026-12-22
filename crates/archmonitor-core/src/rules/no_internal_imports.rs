@@ -143,7 +143,7 @@ fn named_entry_target_is_internal(
         return false;
     }
     if !package_has_entry_file(target, &entries) {
-        // PLAN: a package with no declared or default entry point is fully public.
+        // A package with no declared or default entry point is fully public.
         return false;
     }
     match &edge.to_file {
