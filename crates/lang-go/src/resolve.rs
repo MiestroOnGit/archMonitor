@@ -16,6 +16,7 @@ pub(crate) fn resolve(cx: &ExtractContext, pending: Pending, facts: &mut Languag
         packages,
         clauses,
         mut files,
+        ..
     } = pending;
     let resolver = ImportResolver {
         modules: &modules,

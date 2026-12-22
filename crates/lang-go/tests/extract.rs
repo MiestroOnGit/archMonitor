@@ -289,3 +289,27 @@ var (
     assert!(is_contract(&facts, "Closer"));
     assert_eq!(implementations(&facts), [("app.DB", "app.Querier")]);
 }
+
+#[test]
+fn a_generator_beside_a_package_is_not_part_of_it() {
+    let facts = extract(&[
+        ("go.mod", MODULE),
+        (
+            "store/doc_gen.go",
+            "//go:build ignore\n\npackage main\nimport \"example.com/shop/app\"\nfunc main() {}\n",
+        ),
+        (
+            "store/store.go",
+            "package store\ntype Base struct{}\nfunc (Base) Ping() error { return nil }\n",
+        ),
+        (
+            "app/app.go",
+            "package app\nimport \"example.com/shop/store\"\ntype Pinger interface { Ping() error; Name() string }\ntype Svc struct{ store.Base }\nfunc (Svc) Name() string { return \"\" }\n",
+        ),
+    ]);
+    assert_eq!(implementations(&facts), [("app.Svc", "app.Pinger")]);
+    assert_eq!(
+        edges(&facts),
+        [pair("store_main", "app"), pair("app", "store")]
+    );
+}

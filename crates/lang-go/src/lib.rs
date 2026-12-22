@@ -3,6 +3,7 @@
 //! Packages are directories. `go.mod` maps import paths to them. Go has no
 //! `implements`, so a type implements an interface when its methods match.
 
+mod clauses;
 mod collect;
 mod functions;
 mod methods;
@@ -11,6 +12,7 @@ mod packages;
 mod resolve;
 mod syntax;
 
+use crate::clauses::directory_clauses;
 use crate::collect::{collect_file, Pending};
 use archmonitor_plugin_api::{
     ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
@@ -38,7 +40,13 @@ impl LanguageFrontend for GoFrontend {
         cx: &ExtractContext,
         files: &[SourceFile],
     ) -> Result<LanguageFacts, FrontendError> {
-        run_frontend_pipeline(&GoHooks::default(), cx, files)
+        let hooks = GoHooks {
+            pending: RefCell::new(Pending {
+                dir_clauses: directory_clauses(files),
+                ..Pending::default()
+            }),
+        };
+        run_frontend_pipeline(&hooks, cx, files)
     }
 
     fn file_metrics(&self, file: &SourceFile) -> FileMetrics {
@@ -50,7 +58,6 @@ impl LanguageFrontend for GoFrontend {
     }
 }
 
-#[derive(Default)]
 struct GoHooks {
     pending: RefCell<Pending>,
 }

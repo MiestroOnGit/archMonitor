@@ -13,7 +13,7 @@
 
 <h2>Resolution</h2>
 <p>An import path belongs to the project when it starts with the module path of a <code>go.mod</code> file. Every module in the project counts, so workspaces resolve. When the project is a subdirectory of a module, the <code>go.mod</code> above it is used.</p>
-<p>A <code>package store_test</code> beside <code>package store</code> is a package of its own, as it is for the Go compiler. Its imports do not make <code>store</code> part of a cycle.</p>
+<p>A <code>package store_test</code> beside <code>package store</code> is a package of its own, as it is for the Go compiler. Its imports do not make <code>store</code> part of a cycle. The same goes for a file with another package clause, such as a generator with <code>//go:build ignore</code> and <code>package main</code>.</p>
 
 <h2>Implementations</h2>
 <p>Go has no <code>implements</code>. A type implements an interface when it has all its methods, by name, number of parameters, and number of results. Methods of embedded project types count. Parameter types are not compared.</p>

@@ -11,7 +11,7 @@ use archmonitor_plugin_api::{
 };
 use extract_common::node_text;
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use tree_sitter::{Node, Tree};
 
 /// Values that carry data or control, not collaborators.
@@ -45,6 +45,8 @@ const PLAIN_TYPES: &[&str] = &[
 
 #[derive(Default)]
 pub(crate) struct Pending {
+    /// The package that each directory holds.
+    pub(crate) dir_clauses: HashMap<PathBuf, String>,
     pub(crate) packages: Packages,
     /// The name in each package clause, which may differ from the directory.
     pub(crate) clauses: HashMap<String, String>,
@@ -111,7 +113,11 @@ pub(crate) fn collect_file(file: &SourceFile, tree: &Tree, pending: &mut Pending
         .and_then(|child| child.named_child(0))
         .map(|name| node_text(name, source))
         .unwrap_or_default();
-    let package = pending.packages.add_file(&file.relative_path, clause);
+    let dir = file.relative_path.parent().unwrap_or(Path::new(""));
+    let dir_clause = pending.dir_clauses.get(dir).map_or(clause, String::as_str);
+    let package = pending
+        .packages
+        .add_file(&file.relative_path, clause, dir_clause);
     pending
         .clauses
         .entry(package.clone())
