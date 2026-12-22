@@ -1,6 +1,8 @@
 //! Which interfaces `min_interface_implementations` reports for language features
 //! that have no class behind them, or hide it.
 
+#[path = "interface_contracts/csharp.rs"]
+mod csharp;
 #[path = "interface_contracts/java.rs"]
 mod java;
 
@@ -65,4 +67,12 @@ fn check(frontends: fn() -> Frontends, cases: &[Case]) {
 #[test]
 fn java() {
     check(|| vec![Box::new(lang_java::JavaFrontend)], java::CASES);
+}
+
+#[test]
+fn csharp() {
+    check(
+        || vec![Box::new(lang_csharp::CSharpFrontend)],
+        csharp::CASES,
+    );
 }

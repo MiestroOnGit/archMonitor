@@ -29,13 +29,11 @@ impl TypeIndex {
         }
     }
 
-    pub(crate) fn unique_qualified(&self, name: &str) -> Option<&TypeFact> {
-        let matches = self.by_qualified.get(name)?;
-        if matches.len() == 1 {
-            Some(&self.types[matches[0]])
-        } else {
-            None
-        }
+    /// The type with this name. `Option` and `Option<T>` share theirs, and either
+    /// one gives the package, which is all that a dependency needs.
+    pub(crate) fn qualified(&self, name: &str) -> Option<&TypeFact> {
+        let first = self.by_qualified.get(name)?.first()?;
+        Some(&self.types[*first])
     }
 
     /// The project type named by the longest leading part of a dotted name.

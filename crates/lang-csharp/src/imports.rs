@@ -216,7 +216,7 @@ fn push_resolved_import(
 }
 
 fn resolve_import_target(target: &str, index: &TypeIndex) -> ImportResolution {
-    if let Some(ty) = index.unique_qualified(target) {
+    if let Some(ty) = index.qualified(target) {
         return ImportResolution::Package {
             package: package_of_type(ty).to_string(),
             file: Some(ty.file.clone()),
@@ -241,7 +241,7 @@ fn resolve_import_target(target: &str, index: &TypeIndex) -> ImportResolution {
 
 fn resolve_member_import(path: &str, index: &TypeIndex) -> Option<ImportResolution> {
     let (parent, _) = path.rsplit_once('.')?;
-    if let Some(ty) = index.unique_qualified(parent) {
+    if let Some(ty) = index.qualified(parent) {
         return Some(ImportResolution::Package {
             package: package_of_type(ty).to_string(),
             file: Some(ty.file.clone()),

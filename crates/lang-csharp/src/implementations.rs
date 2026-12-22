@@ -1,9 +1,11 @@
+use crate::arity::{argument_count, metadata_name, WantedType};
 use crate::imports::{file_usings, UsingDirective};
 use crate::index::TypeIndex;
 use crate::names::resolve_type_name;
 use crate::references::ReferenceScan;
 use crate::syntax::{
-    declaration_name, is_skipped_base, is_type_declaration, line_of, named_children, type_node_name,
+    declaration_name, dotted_name, is_skipped_base, is_type_declaration, line_of, named_children,
+    type_node_name,
 };
 use crate::values::ValueNames;
 use crate::walker::ImplWalker;
@@ -145,8 +147,10 @@ fn find_type_fact(walker: &ImplWalker<'_>, node: Node<'_>) -> Option<TypeFact> {
         .find(|ty| ty.file == walker.file && ty.line == line)?;
     walker
         .types
-        .first_qualified(&original.qualified_name)
-        .cloned()
+        .qualified(&original.qualified_name)
+        .iter()
+        .find(|ty| metadata_name(ty) == metadata_name(original))
+        .map(|ty| (*ty).clone())
 }
 
 fn emit_contracts(node: Node<'_>, implementor: &TypeFact, walker: &mut ImplWalker<'_>) {
@@ -157,43 +161,44 @@ fn emit_contracts(node: Node<'_>, implementor: &TypeFact, walker: &mut ImplWalke
     record_resolved_contracts(implementor, contracts, walker);
 }
 
-fn collect_base_names(node: Node<'_>, source: &str, out: &mut Vec<(String, u32)>) {
+/// A name in a base list, with its number of type arguments.
+struct BaseName {
+    name: String,
+    arity: usize,
+    line: u32,
+}
+
+fn collect_base_names(node: Node<'_>, source: &str, out: &mut Vec<BaseName>) {
     for child in named_children(node) {
-        if child.kind() == "primary_constructor_base_type" {
-            if let Some(name) = named_children(child)
-                .into_iter()
-                .find_map(|item| type_node_name(item, source))
-            {
-                out.push((name, line_of(child)));
-            }
-            continue;
-        }
-        if let Some(name) = type_node_name(child, source) {
-            out.push((name, line_of(child)));
-        }
+        // `Base(id)` hands its arguments to the constructor of the base.
+        let ty = child.child_by_field_name("type").unwrap_or(child);
+        let name = dotted_name(ty, source).or_else(|| type_node_name(ty, source));
+        out.extend(name.map(|name| BaseName {
+            name: name.trim_start_matches("global::").to_string(),
+            arity: argument_count(ty),
+            line: line_of(child),
+        }));
     }
 }
 
 fn record_resolved_contracts(
     implementor: &TypeFact,
-    contracts: Vec<(String, u32)>,
+    contracts: Vec<BaseName>,
     walker: &mut ImplWalker<'_>,
 ) {
-    for (raw, line) in contracts {
-        if is_skipped_base(&raw) || raw == implementor.qualified_name {
-            continue;
+    for base in contracts {
+        if !is_skipped_base(&base.name) {
+            push_resolved_contract(implementor, &base, walker);
         }
-        push_resolved_contract(implementor, &raw, line, walker);
     }
 }
 
-fn push_resolved_contract(
-    implementor: &TypeFact,
-    raw: &str,
-    line: u32,
-    walker: &mut ImplWalker<'_>,
-) {
-    if let Some(contract) = resolve_type_name(raw, implementor, walker) {
+fn push_resolved_contract(implementor: &TypeFact, base: &BaseName, walker: &mut ImplWalker<'_>) {
+    let wanted = WantedType {
+        name: &base.name,
+        arity: Some(base.arity),
+    };
+    if let Some(contract) = resolve_type_name(wanted, implementor, walker) {
         if contract.id == implementor.id {
             return;
         }
@@ -201,7 +206,7 @@ fn push_resolved_contract(
             implementor: implementor.id.clone(),
             contract: contract.id,
             file: walker.file.to_path_buf(),
-            line,
+            line: base.line,
         });
     }
 }

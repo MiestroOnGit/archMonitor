@@ -1,4 +1,5 @@
-use archmonitor_plugin_api::{LanguageFacts, TypeFact, TypeId};
+use crate::arity::metadata_name;
+use archmonitor_plugin_api::{LanguageFacts, TypeFact, TypeId, TypeKind};
 use std::collections::BTreeMap;
 
 pub(crate) fn merge_partial_types(facts: &mut LanguageFacts) {
@@ -10,19 +11,31 @@ pub(crate) fn merge_partial_types(facts: &mut LanguageFacts) {
     rewrite_injections(facts, &id_map);
 }
 
+/// One entry per type. `Option` and `Option<T>` are two types.
 fn canonical_by_name(types: &[TypeFact]) -> BTreeMap<String, TypeFact> {
     let mut canonical: BTreeMap<String, TypeFact> = BTreeMap::new();
     for ty in types {
         canonical
-            .entry(ty.qualified_name.clone())
-            .and_modify(|existing| {
-                if is_earlier(ty, existing) {
-                    *existing = ty.clone();
-                }
-            })
+            .entry(metadata_name(ty).to_string())
+            .and_modify(|existing| merge_part(existing, ty))
             .or_insert_with(|| ty.clone());
     }
     canonical
+}
+
+/// Keep the first declaration. One `abstract` part makes the whole type abstract.
+fn merge_part(existing: &mut TypeFact, part: &TypeFact) {
+    let is_abstract = [&*existing, part]
+        .iter()
+        .any(|ty| ty.kind == TypeKind::AbstractClass);
+    if is_earlier(part, existing) {
+        *existing = part.clone();
+    }
+    if is_abstract {
+        existing.kind = TypeKind::AbstractClass;
+        existing.is_contract = true;
+        existing.is_concrete = false;
+    }
 }
 
 fn is_earlier(candidate: &TypeFact, current: &TypeFact) -> bool {
@@ -33,7 +46,7 @@ fn is_earlier(candidate: &TypeFact, current: &TypeFact) -> bool {
 fn id_map(types: &[TypeFact], canonical: &BTreeMap<String, TypeFact>) -> BTreeMap<String, TypeId> {
     let mut map = BTreeMap::new();
     for ty in types {
-        if let Some(target) = canonical.get(&ty.qualified_name) {
+        if let Some(target) = canonical.get(metadata_name(ty)) {
             map.insert(ty.id.as_str().to_string(), target.id.clone());
         }
     }
