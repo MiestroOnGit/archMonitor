@@ -72,3 +72,42 @@ fn fan_out_counts_a_shared_directory_once() {
     assert_eq!(fan_out.len(), 1, "{found:#?}");
     assert!(fan_out[0].contains("depends on 1 other"), "{found:#?}");
 }
+
+#[test]
+fn java_and_kotlin_share_their_packages() {
+    let found = findings(&[
+        (
+            "a/A.java",
+            "package com.a;\nimport com.b.B;\npublic class A { B b; }\n",
+        ),
+        ("a/K.kt", "package com.a\nclass K\n"),
+        (
+            "b/B.kt",
+            "package com.b\nimport com.a.K\nclass B(val k: K)\n",
+        ),
+    ]);
+    let cycles: Vec<_> = found
+        .iter()
+        .filter(|item| item.contains("package cycle"))
+        .collect();
+    assert_eq!(cycles.len(), 1, "{found:#?}");
+    assert!(cycles[0].contains("com.a -> com.b -> com.a"), "{cycles:?}");
+}
+
+#[test]
+fn a_package_with_java_and_kotlin_counts_once_as_a_target() {
+    let found = findings(&[
+        (
+            "a/A.java",
+            "package com.a;\nimport com.b.J;\nimport com.b.K;\npublic class A { J j; K k; }\n",
+        ),
+        ("b/J.java", "package com.b;\npublic class J {}\n"),
+        ("b/K.kt", "package com.b\nclass K\n"),
+    ]);
+    assert!(
+        found
+            .iter()
+            .any(|item| item.contains("com.a depends on 1 other")),
+        "{found:#?}"
+    );
+}

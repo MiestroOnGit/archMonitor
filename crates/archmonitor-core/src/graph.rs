@@ -82,8 +82,13 @@ pub struct ResolvedEdge {
 }
 
 /// Languages that share their packages. A directory with `a.ts` and `b.js` is one
-/// package to its readers, although each frontend reports its own.
-const SHARED_PACKAGES: &[&[&str]] = &[&["javascript", "typescript"], &["c", "cpp"]];
+/// package to its readers, and so is a Java package that also holds Kotlin,
+/// although each frontend reports its own.
+const SHARED_PACKAGES: &[&[&str]] = &[
+    &["javascript", "typescript"],
+    &["c", "cpp"],
+    &["java", "kotlin"],
+];
 
 impl ArchGraph {
     pub(crate) fn accept_cycle_imports(&mut self, accepts: impl Fn(&Path, u32) -> bool) {
@@ -94,8 +99,8 @@ impl ArchGraph {
             .collect();
     }
 
-    /// The packages that `id` stands for, in a fixed order: itself, and the same
-    /// directory as reported by a related language.
+    /// The packages that `id` stands for, in a fixed order: itself, and the package
+    /// of the same name as reported by a related language.
     pub(crate) fn shared_packages(&self, id: &PackageId) -> Vec<&GraphPackage> {
         let parts = id.as_str().split_once(':');
         let shared = parts.and_then(|(language, name)| {

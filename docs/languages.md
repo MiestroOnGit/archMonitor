@@ -17,7 +17,7 @@ archMonitor analyzes source. Each language frontend owns parsing and resolution 
 | Go | Directory, with import paths from `go.mod` |
 | Kotlin | Named package from `package` headers |
 
-Two related languages in one directory share its package: TypeScript with JavaScript, and C with C++. The dependency rules (`no_package_cycles`, `max_package_fan_out`, `package_dependency_direction`, and `no_internal_imports`) treat them as one. Size limits still count the files of each language on their own.
+Two related languages in one directory share its package: TypeScript with JavaScript, and C with C++. Java and Kotlin share a package of the same name. The dependency rules (`no_package_cycles`, `max_package_fan_out`, `package_dependency_direction`, and `no_internal_imports`) treat them as one. Size limits still count the files of each language on their own.
 
 ## Capability matrix
 
