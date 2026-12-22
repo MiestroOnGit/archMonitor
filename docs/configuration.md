@@ -202,7 +202,7 @@ A comment accepts a finding and says why:
 // archmonitor:ignore-file max_lines_per_file -- generated table
 ```
 
-`archmonitor:ignore` covers its own line, or the item below it when the comment stands alone. Decorators, attributes, and other comments may stand in between. `archmonitor:ignore-file` covers the whole file. Separate several rules with commas. The reason after `--` is required: a comment without one, or with an unknown rule, suppresses nothing and is reported. A comment that matches no finding is named in a note.
+`archmonitor:ignore` covers its own line, or the item below it when the comment stands alone. Decorators, attributes, and other comments may stand in between. `archmonitor:ignore-file` covers the whole file. For `no_package_cycles`, a comment on an import accepts that dependency between the two packages, and cycles that do not need it are still reported. Separate several rules with commas. The reason after `--` is required: a comment without one, or with an unknown rule, suppresses nothing and is reported. A comment that matches no finding is named in a note.
 
 Findings about a whole package have no line. Use `archmonitor:ignore-file` in any file of the package, or an override.
 

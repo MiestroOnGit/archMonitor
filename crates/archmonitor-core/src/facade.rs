@@ -6,7 +6,7 @@ use crate::graph::{attach_file_metrics, merge_graph, ArchGraph};
 use crate::policy::PolicyIndex;
 use crate::report::{CheckReport, OutputFormat};
 use crate::rules::{builtin_rules, RuleEngine};
-use crate::suppressions;
+use crate::suppressions::Suppressions;
 use archmonitor_plugin_api::{
     ExtractContext, FrontendError, LanguageFacts, LanguageFrontend, SourceFile,
 };
@@ -54,6 +54,10 @@ impl CheckFacade {
         let mut graph = pipeline.graph;
         let policies = PolicyIndex::new(pipeline.config);
         self.classify_packages(&graph, &policies);
+        let suppressions =
+            Suppressions::read(&pipeline.files, &self.frontends, &mut graph.diagnostics);
+        graph
+            .accept_cycle_imports(|file, line| suppressions.cover("no_package_cycles", file, line));
 
         let engine = RuleEngine::new(builtin_rules());
         let findings = engine.evaluate(&graph, &policies);
@@ -66,13 +70,7 @@ impl CheckFacade {
             notes: pipeline.notes,
             ..CheckReport::default()
         };
-        suppressions::apply(
-            &mut report,
-            &pipeline.files,
-            &self.frontends,
-            policies.config(),
-            &graph,
-        );
+        suppressions.apply(&mut report, policies.config(), &graph);
         Ok(report)
     }
 

@@ -33,36 +33,50 @@ struct Suppression {
     lines: Option<RangeInclusive<u32>>,
 }
 
-/// Drop the findings that a comment accepts, and report comments that are not
-/// valid. An invalid comment suppresses nothing.
-pub(crate) fn apply(
-    report: &mut CheckReport,
-    files: &[SourceFile],
-    frontends: &[Box<dyn LanguageFrontend>],
-    config: &LoadedConfig,
-    graph: &ArchGraph,
-) {
-    let mut by_file: HashMap<&Path, Vec<Suppression>> = HashMap::new();
-    for file in files.iter().filter(|file| file.contents.contains(MARKER)) {
-        let frontend = frontends.iter().find(|item| item.id() == file.language);
-        let comments = frontend
-            .and_then(|frontend| frontend.comments(file))
-            .unwrap_or_else(|| comments_in_text(&file.contents));
-        let found = read_file(file, &comments, &mut report.diagnostics);
-        by_file.insert(&file.relative_path, found);
+/// The suppression comments of all files.
+pub(crate) struct Suppressions(HashMap<PathBuf, Vec<Suppression>>);
+
+impl Suppressions {
+    /// Read the comments, and report the ones that are not valid. An invalid
+    /// comment suppresses nothing.
+    pub(crate) fn read(
+        files: &[SourceFile],
+        frontends: &[Box<dyn LanguageFrontend>],
+        diagnostics: &mut Vec<ParseDiagnostic>,
+    ) -> Self {
+        let mut by_file = HashMap::new();
+        for file in files.iter().filter(|file| file.contents.contains(MARKER)) {
+            let frontend = frontends.iter().find(|item| item.id() == file.language);
+            let comments = frontend
+                .and_then(|frontend| frontend.comments(file))
+                .unwrap_or_else(|| comments_in_text(&file.contents));
+            let found = read_file(file, &comments, diagnostics);
+            by_file.insert(file.relative_path.clone(), found);
+        }
+        Self(by_file)
     }
-    let before = report.findings.len();
-    report.findings.retain(|finding| {
-        let files: Vec<&Path> = if finding.is_about_package() {
-            files_of_package(graph, finding)
-        } else {
-            finding.file.as_deref().into_iter().collect()
-        };
-        let mut suppressions = files.into_iter().filter_map(|file| by_file.get(file));
-        !suppressions.any(|items| items.iter().any(|item| item.accepts(finding)))
-    });
-    report.suppressed = before - report.findings.len();
-    report.notes.extend(unused_notes(&by_file, config));
+
+    /// Whether a comment accepts findings of `rule` at this place.
+    pub(crate) fn cover(&self, rule: &str, file: &Path, line: u32) -> bool {
+        let mut items = self.0.get(file).into_iter().flatten();
+        items.any(|item| item.covers(rule, Some(line)))
+    }
+
+    /// Drop the findings that a comment accepts.
+    pub(crate) fn apply(&self, report: &mut CheckReport, config: &LoadedConfig, graph: &ArchGraph) {
+        let before = report.findings.len();
+        report.findings.retain(|finding| {
+            let files: Vec<&Path> = if finding.is_about_package() {
+                files_of_package(graph, finding)
+            } else {
+                finding.file.as_deref().into_iter().collect()
+            };
+            let mut suppressions = files.into_iter().filter_map(|file| self.0.get(file));
+            !suppressions.any(|items| items.iter().any(|item| item.accepts(finding)))
+        });
+        report.suppressed = before - report.findings.len();
+        report.notes.extend(unused_notes(&self.0, config));
+    }
 }
 
 /// A finding about a package names one of its files. A comment in any of them
@@ -79,7 +93,7 @@ fn files_of_package<'a>(graph: &'a ArchGraph, finding: &Finding) -> Vec<&'a Path
 /// Name the comments that suppress nothing. The finding is gone, or the comment
 /// is in the wrong place. A rule that is off has no findings to compare with.
 fn unused_notes(
-    by_file: &HashMap<&Path, Vec<Suppression>>,
+    by_file: &HashMap<PathBuf, Vec<Suppression>>,
     config: &LoadedConfig,
 ) -> BTreeSet<String> {
     let overrides = config.raw.overrides.iter().map(|item| &item.rules);
@@ -101,18 +115,18 @@ fn unused_notes(
 
 impl Suppression {
     fn accepts(&self, finding: &Finding) -> bool {
-        let covers = self.covers(finding);
+        let covers = self.covers(&finding.rule_id, finding.line);
         self.used.set(self.used.get() || covers);
         covers
     }
 
-    fn covers(&self, finding: &Finding) -> bool {
-        let line_matches = match (&self.lines, finding.line) {
+    fn covers(&self, rule: &str, line: Option<u32>) -> bool {
+        let line_matches = match (&self.lines, line) {
             (None, _) => true,
             (Some(lines), Some(line)) => lines.contains(&line),
             (Some(_), None) => false,
         };
-        line_matches && self.rules.contains(&finding.rule_id)
+        line_matches && self.rules.iter().any(|item| item == rule)
     }
 }
 

@@ -3,8 +3,8 @@ use archmonitor_plugin_api::{
     LanguageFrontend, LanguageId, PackageFact, PackageId, ParseDiagnostic, SourceFile, TypeFact,
     TypeId, TypeKind, UnresolvedDependency,
 };
-use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug, Default)]
 pub struct ArchGraph {
@@ -17,6 +17,8 @@ pub struct ArchGraph {
     pub diagnostics: Vec<ParseDiagnostic>,
     pub files: Vec<GraphFile>,
     pub functions: Vec<GraphFunction>,
+    /// Imports that a comment accepts as part of a cycle, as file and line.
+    pub(crate) accepted_cycle_imports: BTreeSet<(PathBuf, u32)>,
 }
 
 #[derive(Clone, Debug)]
@@ -82,6 +84,14 @@ pub struct ResolvedEdge {
 const SHARED_PACKAGES: &[&[&str]] = &[&["javascript", "typescript"], &["c", "cpp"]];
 
 impl ArchGraph {
+    pub(crate) fn accept_cycle_imports(&mut self, accepts: impl Fn(&Path, u32) -> bool) {
+        let edges = self.edges.iter();
+        self.accepted_cycle_imports = edges
+            .filter(|edge| accepts(&edge.from_file, edge.line))
+            .map(|edge| (edge.from_file.clone(), edge.line))
+            .collect();
+    }
+
     /// The packages that `id` stands for, in a fixed order: itself, and the same
     /// directory as reported by a related language.
     pub(crate) fn shared_packages(&self, id: &PackageId) -> Vec<&GraphPackage> {

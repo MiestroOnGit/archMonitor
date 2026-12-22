@@ -226,3 +226,38 @@ fn a_cycle_that_shrinks_stays_accepted() {
         .success()
         .stdout(contains("2 accepted dependencies are on no cycle any more"));
 }
+
+#[test]
+fn a_comment_on_an_import_accepts_only_cycles_through_it() {
+    let project = tangled();
+    let comment = "# archmonitor:ignore no_package_cycles -- known";
+    project.write("a/m.py", &format!("{comment}\nimport b.m\n"));
+    project
+        .run(&["check"])
+        .code(1)
+        .stdout(contains("package cycle: b -> c -> b"))
+        .stdout(contains("1 error(s)"))
+        .stdout(contains("1 suppressed"));
+
+    project.write("c/m.py", &format!("import b.m  {comment}\n"));
+    project
+        .run(&["check"])
+        .success()
+        .stdout(contains("2 suppressed"));
+}
+
+#[test]
+fn a_comment_on_an_import_without_a_cycle_is_noted() {
+    let project = Project::new(&[
+        ("archmonitor.yaml", "rules: {no_package_cycles: true}\n"),
+        (
+            "a/m.py",
+            "import b.m  # archmonitor:ignore no_package_cycles -- old\n",
+        ),
+        ("b/m.py", ""),
+    ]);
+    project
+        .run(&["check"])
+        .success()
+        .stdout(contains("a/m.py:1 matches no finding"));
+}
