@@ -113,6 +113,10 @@ pub(crate) fn parse_using(node: Node<'_>, source: &str) -> Option<UsingDirective
     if target.is_empty() {
         return None;
     }
+    // `global::` only says that the name starts at the top.
+    let target = target
+        .strip_prefix("global::")
+        .map_or(target.clone(), str::to_string);
     Some(UsingDirective {
         target,
         alias: alias_node
