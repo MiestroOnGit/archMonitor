@@ -4,7 +4,8 @@ use crate::graph::{ArchGraph, GraphPackage};
 use crate::policy::{PolicyIndex, ResolvedRule};
 use crate::report::Finding;
 use archmonitor_plugin_api::{LanguageId, UnresolvedDependency};
-use globset::Glob;
+use globset::{Glob, GlobMatcher};
+use std::collections::HashMap;
 
 pub struct ForbiddenDependencies;
 
@@ -22,12 +23,10 @@ impl Rule for ForbiddenDependencies {
         }
         // A frontend may take `com.fasterxml` for a missing part of a `com.example`
         // project, so every unresolved name counts, not only the external ones.
-        findings.extend(
-            graph
-                .unresolved
-                .iter()
-                .filter_map(|item| forbidden_library_finding(self.id(), graph, policies, item)),
-        );
+        let mut globs = LibraryGlobs::default();
+        findings.extend(graph.unresolved.iter().filter_map(|item| {
+            forbidden_library_finding(self.id(), graph, policies, item, &mut globs)
+        }));
         findings
     }
 }
@@ -84,6 +83,7 @@ fn forbidden_library_finding(
     graph: &ArchGraph,
     policies: &PolicyIndex,
     item: &UnresolvedDependency,
+    globs: &mut LibraryGlobs,
 ) -> Option<Finding> {
     let from = graph.packages.get(item.from_package.as_ref()?)?;
     let rule = package_rule(policies, from, rule_id)?;
@@ -93,8 +93,9 @@ fn forbidden_library_finding(
         .unwrap_or(&item.target);
     let library = rule.params.forbidden.iter().find_map(|pair| {
         let library = pair.external.as_ref()?;
-        let matches = subject_matches_glob(&pair.from, from)
-            && names_library(library, target, &from.language);
+        let glob = globs.get(library, &from.language)?;
+        let matches =
+            names_library(glob, target, &from.language) && subject_matches_glob(&pair.from, from);
         matches.then_some(library)
     })?;
     Some(finding(
@@ -111,15 +112,26 @@ fn forbidden_library_finding(
     ))
 }
 
-/// Whether `pattern` names `target` or something that contains it, so
+/// The `external` patterns, each compiled once. A project has far more imports
+/// than patterns, and compiling a glob costs far more than matching it.
+#[derive(Default)]
+struct LibraryGlobs(HashMap<(String, LanguageId), Option<GlobMatcher>>);
+
+impl LibraryGlobs {
+    fn get(&mut self, pattern: &str, language: &LanguageId) -> Option<&GlobMatcher> {
+        let key = (pattern.to_string(), language.clone());
+        let compile = || {
+            let glob = Glob::new(&library_name(pattern, language)).ok()?;
+            Some(glob.compile_matcher())
+        };
+        self.0.entry(key).or_insert_with(compile).as_ref()
+    }
+}
+
+/// Whether `glob` names `target` or something that contains it, so
 /// `org.springframework` covers `org.springframework.web.Controller`.
-fn names_library(pattern: &str, target: &str, language: &LanguageId) -> bool {
-    let pattern = library_name(pattern, language);
+fn names_library(glob: &GlobMatcher, target: &str, language: &LanguageId) -> bool {
     let target = library_name(target, language);
-    let Ok(glob) = Glob::new(&pattern) else {
-        return false;
-    };
-    let glob = glob.compile_matcher();
     // `lodash.merge` is an npm package of its own, not a part of `lodash`.
     let separators: &[char] = match language.as_str() {
         "typescript" | "javascript" => &['/'],
@@ -143,8 +155,13 @@ fn library_name(name: &str, language: &LanguageId) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::names_library;
+    use super::LibraryGlobs;
     use archmonitor_plugin_api::LanguageId;
+
+    fn names_library(pattern: &str, target: &str, language: &LanguageId) -> bool {
+        let mut globs = LibraryGlobs::default();
+        super::names_library(globs.get(pattern, language).unwrap(), target, language)
+    }
 
     #[test]
     fn library_patterns_stop_at_name_boundaries() {
