@@ -142,3 +142,16 @@ class A(x: Int) {
         ]
     );
 }
+
+#[test]
+fn a_fun_interface_is_not_a_contract() {
+    let facts = extract(&[(
+        "app/A.kt",
+        "package app\nfun interface Port {\n    fun go()\n}\ninterface Other\n",
+    )]);
+    let types = facts.types.iter();
+    let found: Vec<_> = types
+        .map(|ty| (ty.name.as_str(), ty.is_contract, ty.is_concrete))
+        .collect();
+    assert_eq!(found, [("Port", false, false), ("Other", true, false)]);
+}

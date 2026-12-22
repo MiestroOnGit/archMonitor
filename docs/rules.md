@@ -17,7 +17,7 @@ Counted contracts:
 - Java interfaces and abstract classes
 - C# interfaces and abstract classes
 - Go interfaces with methods
-- Kotlin interfaces, abstract classes, and sealed classes
+- Kotlin interfaces, abstract classes, and sealed classes, but not `fun interface`, which lambdas implement
 - TypeScript interfaces and abstract classes
 - Python `ABC` / `Protocol`
 - C++ abstract classes
