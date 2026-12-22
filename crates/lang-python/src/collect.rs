@@ -1,3 +1,4 @@
+mod injections;
 mod registrations;
 mod type_checking;
 
@@ -6,11 +7,10 @@ use crate::pending::{ClassMeta, Pending, PendingBase, PendingImport};
 use crate::syntax::{
     attribute_names, collect_bases, decorator_names, definition_node, function_name,
     import_name_and_alias, is_contract_base, is_property_decorator, is_protocol_base, line_of,
-    parameter_name, parse_from_module,
+    parse_from_module,
 };
 use archmonitor_plugin_api::{
-    slash_path, InjectionFact, InjectionSite, LanguageFacts, LanguageId, PackageId, SourceFile,
-    TypeFact, TypeId, TypeKind,
+    slash_path, LanguageFacts, LanguageId, PackageId, SourceFile, TypeFact, TypeId, TypeKind,
 };
 use extract_common::{node_text, walk_named};
 use std::collections::HashMap;
@@ -168,6 +168,7 @@ impl FileCollector<'_> {
         self.push_class_type(&identity, &flags);
         self.record_class_bases(&identity, &flags.bases);
         self.record_registering_decorators(node, &identity);
+        self.emit_dataclass_injection(node, &identity);
         self.type_stack.push(TypeFrame {
             id: identity.id.clone(),
             qualified_name: identity.qualified_name.clone(),
@@ -319,21 +320,6 @@ impl FileCollector<'_> {
         self.function_depth -= 1;
     }
 
-    fn emit_init_injection(&mut self, function: Node<'_>, type_id: TypeId) {
-        let Some(params) = function.child_by_field_name("parameters") else {
-            return;
-        };
-        let collaborators = init_collaborators(params, self.source);
-        self.facts.injections.push(InjectionFact {
-            type_id,
-            site: InjectionSite::Initializer,
-            collaborator_count: collaborators.len() as u32,
-            collaborators,
-            file: self.file.relative_path.clone(),
-            line: line_of(function),
-        });
-    }
-
     fn walk_children(&mut self, node: Node<'_>) {
         let mut cursor = node.walk();
         for child in node.children(&mut cursor) {
@@ -374,18 +360,4 @@ fn has_wildcard_import(node: Node<'_>) -> bool {
         .children(&mut cursor)
         .any(|child| child.kind() == "wildcard_import");
     found
-}
-
-fn init_collaborators(params: Node<'_>, source: &str) -> Vec<String> {
-    let mut collaborators = Vec::new();
-    let mut cursor = params.walk();
-    for child in params.named_children(&mut cursor) {
-        let Some(name) = parameter_name(child, source) else {
-            continue;
-        };
-        if name != "self" && name != "cls" {
-            collaborators.push(name);
-        }
-    }
-    collaborators
 }

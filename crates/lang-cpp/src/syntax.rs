@@ -1,3 +1,4 @@
+use crate::plain::is_plain_parameter;
 use archmonitor_plugin_api::TypeKind;
 use extract_common::node_text;
 use tree_sitter::Node;
@@ -103,7 +104,7 @@ fn parameter_names(list: Node<'_>, source: &str) -> Vec<String> {
 }
 
 fn parameter_collaborator(child: Node<'_>, source: &str) -> Option<String> {
-    if !is_parameter_declaration(child) {
+    if !is_parameter_declaration(child) || is_plain_parameter(child, source) {
         return None;
     }
     let type_text = child

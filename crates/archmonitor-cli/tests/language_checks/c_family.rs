@@ -96,7 +96,7 @@ fn contract_cases(family: &Family) -> Vec<Case> {
                 "  max_injected_dependencies: 2\n",
                 vec![file(
                     "src/app/service.hpp",
-                    "class Service { public: Service(int a, int b, int c) {} };\n",
+                    "class Service { public: Service(Repo* a, Clock* b, Log* c) {} };\n",
                 )],
             ),
             pass(
@@ -106,7 +106,7 @@ fn contract_cases(family: &Family) -> Vec<Case> {
                 "  max_injected_dependencies: 2\n",
                 vec![file(
                     "src/app/service.hpp",
-                    "class Service { public: Service(int a, int b) {} };\n",
+                    "class Service { public: Service(Repo* a, Clock* b, int c) {} };\n",
                 )],
             ),
         ]

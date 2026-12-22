@@ -1,9 +1,10 @@
 //! Tree-sitter extraction of TypeScript packages, types, imports, and injection.
 
-use crate::heritage::{collect_heritage, maybe_constructor};
+use crate::heritage::collect_heritage;
 use crate::imports::{
     collect_call_import, collect_export_source, collect_import_require, collect_import_statement,
 };
+use crate::injections::collect_injections;
 use crate::literals::collect_typed_literal;
 use crate::paths::{is_declaration_file, package_name, parent_dir};
 use crate::pending::{InterfaceShape, PendingFacts, WalkCtx};
@@ -129,9 +130,6 @@ fn visit_function(
     ctx: &WalkCtx,
     pending: &mut PendingFacts,
 ) {
-    if node.kind() == "method_definition" {
-        maybe_constructor(node, source, ctx, pending);
-    }
     let mut next = ctx.clone();
     next.in_function = true;
     if let Some(name) = node.child_by_field_name("name") {
@@ -161,6 +159,7 @@ fn emit_class(
         abstract_class,
     ));
     collect_heritage(node, source, &id, ctx, pending);
+    collect_injections(node, source, &id, ctx, pending);
     visit_class_body(node, source, language, ctx, pending, id, qualified);
 }
 

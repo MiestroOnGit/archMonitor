@@ -212,7 +212,7 @@ void factory() {
 fn header_files_are_accepted() {
     let facts = extract(vec![source(
         "include/app/api.h",
-        "class Api { public: Api(int id); };\n",
+        "class Api { public: Api(Store* store); };\n",
     )]);
     assert!(facts.types.iter().any(|t| t.name == "Api"));
     assert!(facts

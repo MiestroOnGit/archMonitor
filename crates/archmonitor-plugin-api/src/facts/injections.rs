@@ -2,7 +2,7 @@ use crate::ids::TypeId;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
-/// Constructor, initializer, or annotated field injection site.
+/// The collaborators that one constructor, initializer, or injected member takes.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct InjectionFact {
     pub type_id: TypeId,
@@ -18,5 +18,7 @@ pub struct InjectionFact {
 pub enum InjectionSite {
     Constructor,
     Initializer,
+    /// An injected field, property, or method such as a setter. It adds to the
+    /// budget of each constructor.
     Field,
 }

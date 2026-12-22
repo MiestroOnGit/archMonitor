@@ -10,6 +10,7 @@ mod implementations;
 mod imports;
 mod index;
 mod injections;
+mod lombok;
 mod names;
 mod packages;
 mod references;

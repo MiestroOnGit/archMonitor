@@ -4,6 +4,7 @@ use crate::syntax::{
     annotation_names, child_of_kind, has_modifier, line_of, named_children, type_name,
 };
 use archmonitor_plugin_api::{InjectionFact, InjectionSite, LanguageFacts, TypeId};
+use extract_common::{node_text, PlainTypes};
 use std::path::Path;
 use tree_sitter::Node;
 
@@ -13,25 +14,59 @@ pub(crate) struct FileText<'a> {
     pub(crate) file: &'a Path,
 }
 
-const PLAIN_TYPES: &[&str] = &[
-    "Any",
-    "Boolean",
-    "Byte",
-    "Char",
-    "CharSequence",
-    "Double",
-    "Float",
-    "Int",
-    "Long",
-    "Nothing",
-    "Short",
-    "String",
-    "UByte",
-    "UInt",
-    "ULong",
-    "UShort",
-    "Unit",
-];
+static PLAIN_TYPES: PlainTypes = PlainTypes {
+    values: &[
+        "Any",
+        "BigDecimal",
+        "BigInteger",
+        "Boolean",
+        "Byte",
+        "Char",
+        "CharSequence",
+        "Double",
+        "Float",
+        "Int",
+        "Long",
+        "Nothing",
+        "Number",
+        "Short",
+        "String",
+        "UByte",
+        "UInt",
+        "ULong",
+        "UShort",
+        "Unit",
+        "BooleanArray",
+        "ByteArray",
+        "CharArray",
+        "DoubleArray",
+        "FloatArray",
+        "IntArray",
+        "LongArray",
+        "ShortArray",
+        "Date",
+        "Duration",
+        "Instant",
+        "LocalDate",
+        "LocalDateTime",
+        "LocalTime",
+        "OffsetDateTime",
+        "ZonedDateTime",
+    ],
+    wrappers: &[
+        "Array",
+        "Collection",
+        "Iterable",
+        "List",
+        "Map",
+        "MutableList",
+        "MutableMap",
+        "MutableSet",
+        "Set",
+        "in",
+        "out",
+    ],
+};
 
 const INJECT_ANNOTATIONS: &[&str] = &["Inject", "Autowired", "Resource"];
 
@@ -63,6 +98,7 @@ pub(crate) fn collect_injections(
                 }
             }
             "property_declaration" => push_injected_property(member, type_id, text, facts),
+            "function_declaration" => push_injected_function(member, type_id, text, facts),
             _ => {}
         }
     }
@@ -74,12 +110,7 @@ fn push_constructor(
     text: FileText<'_>,
     facts: &mut LanguageFacts,
 ) {
-    let collaborators = named_children(parameters)
-        .into_iter()
-        .filter(|item| matches!(item.kind(), "class_parameter" | "parameter"))
-        .filter_map(|item| declared_type(item, text.source))
-        .filter(|name| !PLAIN_TYPES.contains(&name.as_str()))
-        .collect();
+    let collaborators = parameter_collaborators(parameters, text.source);
     push(
         InjectionSite::Constructor,
         collaborators,
@@ -90,17 +121,25 @@ fn push_constructor(
     );
 }
 
+fn parameter_collaborators(parameters: Node<'_>, source: &str) -> Vec<String> {
+    named_children(parameters)
+        .into_iter()
+        .filter(|item| matches!(item.kind(), "class_parameter" | "parameter"))
+        .filter_map(|item| collaborator_type(item, source))
+        .collect()
+}
+
 fn push_injected_property(
     property: Node<'_>,
     type_id: &TypeId,
     text: FileText<'_>,
     facts: &mut LanguageFacts,
 ) {
-    let injected = annotation_names(property, text.source)
-        .iter()
-        .any(|name| INJECT_ANNOTATIONS.contains(&name.as_str()));
+    let setter = child_of_kind(property, "setter");
+    let injected = is_injected(property, text.source)
+        || setter.is_some_and(|setter| is_injected(setter, text.source));
     let ty = child_of_kind(property, "variable_declaration")
-        .and_then(|variable| declared_type(variable, text.source));
+        .and_then(|variable| collaborator_type(variable, text.source));
     if let Some(name) = ty.filter(|_| injected) {
         push(
             InjectionSite::Field,
@@ -113,10 +152,46 @@ fn push_injected_property(
     }
 }
 
-fn declared_type(node: Node<'_>, source: &str) -> Option<String> {
+/// A function such as `@Inject fun connect(repo: Repo)`. Its parameters add to the
+/// type like injected properties do.
+fn push_injected_function(
+    function: Node<'_>,
+    type_id: &TypeId,
+    text: FileText<'_>,
+    facts: &mut LanguageFacts,
+) {
+    if !is_injected(function, text.source) {
+        return;
+    }
+    let collaborators = child_of_kind(function, "function_value_parameters")
+        .map(|parameters| parameter_collaborators(parameters, text.source))
+        .unwrap_or_default();
+    if !collaborators.is_empty() {
+        push(
+            InjectionSite::Field,
+            collaborators,
+            function,
+            type_id,
+            text,
+            facts,
+        );
+    }
+}
+
+fn is_injected(member: Node<'_>, source: &str) -> bool {
+    annotation_names(member, source)
+        .iter()
+        .any(|name| INJECT_ANNOTATIONS.contains(&name.as_str()))
+}
+
+/// The name of the declared type, unless it carries a value, as `Int` and
+/// `List<String>` do.
+fn collaborator_type(node: Node<'_>, source: &str) -> Option<String> {
     named_children(node)
         .into_iter()
-        .find_map(|child| type_name(child, source))
+        .find_map(|child| Some((child, type_name(child, source)?)))
+        .filter(|(ty, _)| !PLAIN_TYPES.holds(node_text(*ty, source)))
+        .map(|(_, name)| name)
 }
 
 fn push(

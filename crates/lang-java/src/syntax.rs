@@ -1,5 +1,57 @@
-use extract_common::node_text;
+use extract_common::{node_text, PlainTypes};
 use tree_sitter::Node;
+
+static PLAIN_TYPES: PlainTypes = PlainTypes {
+    values: &[
+        "boolean",
+        "byte",
+        "short",
+        "int",
+        "long",
+        "char",
+        "float",
+        "double",
+        "void",
+        "Boolean",
+        "Byte",
+        "Short",
+        "Integer",
+        "Long",
+        "Character",
+        "Float",
+        "Double",
+        "Void",
+        "Number",
+        "BigDecimal",
+        "BigInteger",
+        "String",
+        "CharSequence",
+        "Date",
+        "Duration",
+        "Instant",
+        "LocalDate",
+        "LocalDateTime",
+        "LocalTime",
+        "OffsetDateTime",
+        "Period",
+        "ZonedDateTime",
+        "OptionalDouble",
+        "OptionalInt",
+        "OptionalLong",
+    ],
+    wrappers: &[
+        "Collection",
+        "Iterable",
+        "List",
+        "Map",
+        "Optional",
+        "Set",
+        "SortedMap",
+        "SortedSet",
+        "extends",
+        "super",
+    ],
+};
 
 pub fn line_of(node: Node<'_>) -> u32 {
     node.start_position().row as u32 + 1
@@ -63,8 +115,14 @@ pub fn is_functional_interface(node: Node<'_>, source: &str) -> bool {
         .any(|name| simple_annotation_name(name) == "FunctionalInterface")
 }
 
-pub fn is_inject_annotation(name: &str) -> bool {
-    matches!(simple_annotation_name(name), "Inject" | "Autowired")
+/// Whether a container sets the field or calls the method.
+pub fn is_injected(member: Node<'_>, source: &str) -> bool {
+    annotation_names(member, source).iter().any(|name| {
+        matches!(
+            simple_annotation_name(name),
+            "Inject" | "Autowired" | "Resource"
+        )
+    })
 }
 
 pub fn declaration_name<'a>(node: Node<'a>, source: &'a str) -> Option<&'a str> {
@@ -179,17 +237,12 @@ pub fn type_node_name(node: Node<'_>, source: &str) -> Option<String> {
     }
 }
 
-pub fn strip_type_syntax(raw: &str) -> String {
-    let mut text = raw.trim().to_string();
-    if let Some(idx) = text.find('<') {
-        text.truncate(idx);
+/// The name of a type, unless it carries a value, as `int` and `List<String>` do.
+pub fn collaborator_type(ty: Node<'_>, source: &str) -> Option<String> {
+    if PLAIN_TYPES.holds(node_text(ty, source)) {
+        return None;
     }
-    text = text.replace("[]", "");
-    text = text.replace("...", "");
-    text.split_whitespace()
-        .filter(|part| !part.starts_with('@'))
-        .collect::<Vec<_>>()
-        .join("")
+    type_node_name(ty, source)
 }
 
 pub fn is_type_declaration(kind: &str) -> bool {
@@ -229,23 +282,6 @@ pub fn parent_package_name(package: &str) -> Option<String> {
     package
         .rsplit_once('.')
         .map(|(parent, _)| parent.to_string())
-}
-
-pub fn is_primitive_or_string(type_name: &str) -> bool {
-    matches!(
-        type_name,
-        "boolean"
-            | "byte"
-            | "short"
-            | "int"
-            | "long"
-            | "char"
-            | "float"
-            | "double"
-            | "void"
-            | "String"
-            | "java.lang.String"
-    )
 }
 
 pub fn is_jdk_or_external_prefix(target: &str) -> bool {

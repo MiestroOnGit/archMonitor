@@ -1,5 +1,69 @@
-use extract_common::node_text;
+use extract_common::{node_text, PlainTypes};
 use tree_sitter::Node;
+
+static PLAIN_TYPES: PlainTypes = PlainTypes {
+    values: &[
+        "bool",
+        "byte",
+        "sbyte",
+        "short",
+        "ushort",
+        "int",
+        "uint",
+        "long",
+        "ulong",
+        "char",
+        "float",
+        "double",
+        "decimal",
+        "nint",
+        "nuint",
+        "string",
+        "void",
+        "BigInteger",
+        "Boolean",
+        "Byte",
+        "Char",
+        "Decimal",
+        "Double",
+        "Half",
+        "Int16",
+        "Int32",
+        "Int64",
+        "SByte",
+        "Single",
+        "String",
+        "UInt16",
+        "UInt32",
+        "UInt64",
+        "DateOnly",
+        "DateTime",
+        "DateTimeOffset",
+        "TimeOnly",
+        "TimeSpan",
+    ],
+    wrappers: &[
+        "Dictionary",
+        "HashSet",
+        "ICollection",
+        "IDictionary",
+        "IEnumerable",
+        "IList",
+        "IReadOnlyCollection",
+        "IReadOnlyDictionary",
+        "IReadOnlyList",
+        "IReadOnlySet",
+        "ISet",
+        "ImmutableArray",
+        "ImmutableDictionary",
+        "ImmutableHashSet",
+        "ImmutableList",
+        "List",
+        "Nullable",
+        "ref",
+        "scoped",
+    ],
+};
 
 pub fn line_of(node: Node<'_>) -> u32 {
     node.start_position().row as u32 + 1
@@ -176,28 +240,12 @@ pub fn parent_package_name(package: &str) -> Option<String> {
         .map(|(parent, _)| parent.to_string())
 }
 
-pub fn is_primitive_or_string(type_name: &str) -> bool {
-    matches!(
-        simple_name(type_name),
-        "bool"
-            | "byte"
-            | "sbyte"
-            | "short"
-            | "ushort"
-            | "int"
-            | "uint"
-            | "long"
-            | "ulong"
-            | "char"
-            | "float"
-            | "double"
-            | "decimal"
-            | "nint"
-            | "nuint"
-            | "string"
-            | "String"
-            | "void"
-    )
+/// The name of a type, unless it carries a value, as `int` and `List<string>` do.
+pub fn collaborator_type(ty: Node<'_>, source: &str) -> Option<String> {
+    if PLAIN_TYPES.holds(node_text(ty, source)) {
+        return None;
+    }
+    type_node_name(ty, source)
 }
 
 pub fn is_bcl_or_external_prefix(target: &str) -> bool {

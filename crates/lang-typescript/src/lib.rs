@@ -13,6 +13,7 @@ mod extract;
 mod functions;
 mod heritage;
 mod imports;
+mod injections;
 mod jsonc;
 mod literals;
 mod packages;

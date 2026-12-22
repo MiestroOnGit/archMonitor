@@ -33,10 +33,12 @@ fn pass_fixture_extracts_workspace_crates() {
     assert!(facts.edges.iter().any(|edge| {
         edge.from_package.as_str() == "rust:app" && edge.to_package.as_str() == "rust:greeter"
     }));
-    assert!(facts
+    let english = facts
         .injections
         .iter()
-        .any(|item| item.collaborator_count == 1));
+        .find(|item| item.type_id.as_str().contains("English"))
+        .expect("English::new");
+    assert_eq!(english.collaborator_count, 0, "a String is a plain value");
 }
 
 #[test]
