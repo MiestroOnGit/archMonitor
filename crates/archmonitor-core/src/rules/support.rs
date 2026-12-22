@@ -89,10 +89,23 @@ pub(crate) fn glob_matches_any(patterns: &[String], candidates: &[&str]) -> bool
 
 pub(crate) fn subject_matches_glob(pattern: &str, package: &GraphPackage) -> bool {
     let path = slash_path(&package.path);
+    let name = as_path(&package.name);
+    // `com.example.domain` and `app::domain` cover what is below them, as
+    // `src/domain` does.
+    let patterns = [pattern.to_string(), as_path(pattern)];
     glob_matches_any(
-        &[pattern.to_string()],
-        &[&package.name, path.as_str(), package.id.as_str()],
+        &patterns,
+        &[&package.name, &name, path.as_str(), package.id.as_str()],
     )
+}
+
+/// A dotted or `::` name with slashes. Paths stay as they are.
+fn as_path(name: &str) -> String {
+    if name.contains('/') {
+        name.to_string()
+    } else {
+        name.replace("::", "/").replace('.', "/")
+    }
 }
 
 fn compile_globs(patterns: &[String]) -> Result<GlobSet, globset::Error> {
@@ -105,6 +118,9 @@ fn compile_globs(patterns: &[String]) -> Result<GlobSet, globset::Error> {
         }
         if !normalized.contains('*') && !normalized.contains('?') && !normalized.contains('[') {
             builder.add(Glob::new(&format!("{normalized}/**"))?);
+            if !normalized.contains('/') {
+                builder.add(Glob::new(&format!("**/{normalized}/**"))?);
+            }
         }
     }
     builder.build()
