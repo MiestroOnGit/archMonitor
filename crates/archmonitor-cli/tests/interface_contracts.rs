@@ -3,6 +3,8 @@
 
 #[path = "interface_contracts/csharp.rs"]
 mod csharp;
+#[path = "interface_contracts/go.rs"]
+mod go;
 #[path = "interface_contracts/java.rs"]
 mod java;
 #[path = "interface_contracts/kotlin.rs"]
@@ -85,4 +87,9 @@ fn kotlin() {
         || vec![Box::new(lang_kotlin::KotlinFrontend)],
         kotlin::CASES,
     );
+}
+
+#[test]
+fn go() {
+    check(|| vec![Box::new(lang_go::GoFrontend)], go::CASES);
 }

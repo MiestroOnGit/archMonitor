@@ -272,13 +272,19 @@ fn read_interface(body: Node<'_>, source: &str, shape: &mut TypeShape) {
         match item.kind() {
             "method_elem" => shape.methods.extend(method(item, source)),
             // `Reader` embeds an interface. `~int | string` is a constraint.
-            "type_elem" if item.named_child_count() == 1 => {
+            "type_elem" if is_type_set(item) => shape.has_type_set = true,
+            "type_elem" => {
                 let embedded = item.named_child(0).and_then(|ty| TypeRef::read(ty, source));
                 shape.embedded.extend(embedded.map(EmbeddedType::Written));
             }
             _ => {}
         }
     }
+}
+
+fn is_type_set(element: Node<'_>) -> bool {
+    let terms = named_children(element);
+    terms.len() > 1 || terms.iter().any(|term| term.kind() == "negated_type")
 }
 
 fn read_embedded_fields(body: Node<'_>, source: &str, shape: &mut TypeShape) {
