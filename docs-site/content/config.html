@@ -1,4 +1,4 @@
-<p>archMonitor reads one declarative config file per repository. YAML is the primary format. TOML is also accepted.</p>
+<p>archMonitor reads one declarative config file per repository. Write it in YAML or TOML. Both formats have the same settings. The examples on this site use YAML, and <a href="#toml">TOML</a> shows how the same settings look there.</p>
 
 <h2>Discovery</h2>
 <p><code>archmonitor check</code> looks in the project root unless <code>--config</code> is set:</p>
@@ -10,8 +10,10 @@
 <p>Without a config in the current directory, <code>check</code>, <code>baseline</code>, and <code>graph</code> look in each parent directory up to the root of the Git repository. The directory that holds the config is the project root.</p>
 
 <h2>Editor completion</h2>
-<p>The config has a JSON Schema. <code>init</code> writes this comment, which the YAML language server reads:</p>
+<p>The config has a JSON Schema. It describes the YAML and TOML formats alike. <code>init</code> writes the comment that points your editor at it. The YAML language server reads this one:</p>
 <pre><code># yaml-language-server: $schema=https://miestroongit.github.io/archMonitor/assets/archmonitor.schema.json</code></pre>
+<p>Taplo, which the Even Better TOML extension uses, reads this one at the top of a TOML file:</p>
+<pre><code>#:schema https://miestroongit.github.io/archMonitor/assets/archmonitor.schema.json</code></pre>
 <p><code>archmonitor schema</code> prints the schema of the installed version.</p>
 
 <h2>Version</h2>
@@ -103,6 +105,7 @@
 <p>A name matches a path segment or a file stem. <code>internal_names: [detail]</code> matches <code>detail/</code> and <code>detail.rs</code>. It does not match <code>OrderDetail</code> as a type-name substring. A package with no declared or default entry point is treated as fully public.</p>
 
 <h2>TOML</h2>
+<p>TOML supports every setting that YAML does, under the same names and with the same checks. <code>archmonitor init --format toml</code> writes a TOML config. This one uses each kind of setting:</p>
 <pre><code>version = 1
 roots = ["src"]
 severity = "warn"
@@ -110,4 +113,20 @@ exclude = ["**/target/**"]
 
 [rules]
 max_package_width = 20
-no_package_cycles = true</code></pre>
+no_package_cycles = true
+max_lines_per_file = { max = 400, severity = "error" }
+
+[rules.package_dependency_direction]
+layers = ["ui", "service", "db"]
+
+[[rules.forbidden_dependencies.forbidden]]
+from = "**/api/**"
+to = "**/db/**"
+
+[[overrides]]
+languages = ["python"]
+paths = ["scripts/**"]
+rules = { max_lines_per_file = 800 }
+
+[encapsulation]
+internal_names = ["internal", "impl"]</code></pre>
