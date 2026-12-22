@@ -112,6 +112,7 @@ fn wildcard_candidate(import: &str, name: &str) -> String {
     }
 }
 
+/// `Outer.Inner.Deep`, where only `Outer` is known by its short name.
 fn resolve_nested_or_qualified(
     name: &str,
     current: &TypeFact,
@@ -120,12 +121,5 @@ fn resolve_nested_or_qualified(
     let (head, tail) = name.split_once('.')?;
     let outer = resolve_type_name(head, current, walker)?;
     let nested = format!("{}.{}", outer.qualified_name, tail);
-    if let Some(found) = unique_qualified(walker.types, &nested) {
-        return Some(found);
-    }
-    // Tail may itself be nested: Outer.Inner.Deep
-    if tail.contains('.') {
-        return resolve_nested_or_qualified(&nested, current, walker);
-    }
-    None
+    unique_qualified(walker.types, &nested)
 }

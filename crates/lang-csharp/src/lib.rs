@@ -17,6 +17,7 @@ mod partials;
 mod references;
 mod resolve;
 mod syntax;
+mod values;
 mod walker;
 
 use archmonitor_plugin_api::{

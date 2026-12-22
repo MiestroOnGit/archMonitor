@@ -18,7 +18,7 @@ impl Rule for NoInternalImports {
     fn evaluate(&self, graph: &ArchGraph, policies: &PolicyIndex) -> Vec<Finding> {
         let mut findings = Vec::new();
         for edge in &graph.edges {
-            if edge.from_package == edge.to_package {
+            if graph.is_same_package(&edge.from_package, &edge.to_package) {
                 continue;
             }
             if !edge_is_resolved(graph, &edge.to_package) {

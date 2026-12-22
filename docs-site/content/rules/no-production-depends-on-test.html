@@ -1,10 +1,10 @@
 <p>Production packages may not depend on test packages.</p>
 
 <h2>What it reads</h2>
-<p>The rule reads resolved edges whose source file and source package are not test paths.</p>
+<p>The rule reads resolved edges whose source file is not a test path.</p>
 
 <h2>How the value is calculated</h2>
-<p>A path is a test path when a segment is <code>test</code>, <code>tests</code>, <code>__tests__</code>, or <code>__mocks__</code>, or when a .NET project directory ends with <code>.Tests</code>. It is also a test path when the file name follows the habit of its language: <code>*.test.ts</code> and <code>*.spec.ts</code>, <code>test_*.py</code>, <code>*Test.java</code>, <code>*Tests.cs</code>, or <code>*_test</code>. The target is a test target when its file, package path, or package name is a test path.</p>
+<p>A path is a test path when a segment is <code>test</code>, <code>tests</code>, <code>__tests__</code>, or <code>__mocks__</code>, or when a .NET project directory ends with <code>.Tests</code>. It is also a test path when the file name follows the habit of its language: <code>*.test.ts</code> and <code>*.spec.ts</code>, <code>test_*.py</code>, <code>*Test.java</code>, <code>*Tests.cs</code>, or <code>*_test</code>. The target is a test target when its file is a test path. When the edge names a package and no file, every file of the package must be a test path, or its name must be one.</p>
 
 <h2>Configuration</h2>
 <pre><code>rules:

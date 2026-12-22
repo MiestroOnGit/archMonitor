@@ -5,6 +5,7 @@
 
 mod baseline;
 mod config;
+mod coverage;
 mod discovery;
 mod encapsulation;
 mod facade;
