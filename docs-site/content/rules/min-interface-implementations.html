@@ -18,16 +18,24 @@
 
 <h2>Language notes</h2>
 <ul>
-	<li>Java: interfaces and abstract classes</li>
-	<li>C#: interfaces and abstract classes</li>
-	<li>Go: interfaces with methods, matched by method set</li>
-	<li>Kotlin: interfaces, abstract classes, and sealed classes</li>
-	<li>TypeScript: interfaces and abstract classes</li>
-	<li>Python: <code>ABC</code> and <code>Protocol</code></li>
+	<li>Java: interfaces and abstract classes, but not <code>@interface</code> annotation types, which the compiler supplies, or a <code>@FunctionalInterface</code>, which lambdas implement</li>
+	<li>C#: interfaces, abstract classes, and abstract records, but not a <code>[ComImport]</code> interface, which COM implements</li>
+	<li>Go: interfaces with methods, but not type constraints</li>
+	<li>Kotlin: interfaces, abstract classes, and sealed classes, but not a <code>fun interface</code>, which lambdas implement, or an <code>external</code> type, which describes JavaScript. An <code>expect</code> type and its <code>actual</code> types count as one.</li>
+	<li>TypeScript: abstract classes and interfaces with a method, but not in a <code>.d.ts</code> file or behind <code>declare</code>. An interface with only properties describes data.</li>
+	<li>Python: <code>ABC</code> and <code>Protocol</code>, but not a <code>Protocol</code> without methods or with only <code>__call__</code></li>
 	<li>C++: abstract classes</li>
-	<li>Rust: traits</li>
+	<li>Rust: traits, but not one with a blanket <code>impl&lt;T&gt; Port for T</code> or one that a macro implements, because the number of implementers is open</li>
 </ul>
 <p>Plain JavaScript and C skip this rule with an explicit not-applicable note.</p>
+
+<h2>What counts as an implementation</h2>
+<ul>
+	<li>A Rust <code>impl</code> or Python <code>register</code> for a library type counts, and so does a TypeScript object literal with a declared type, such as <code>const store: Store = { … }</code>.</li>
+	<li>A Python class implements a <code>Protocol</code> when it has all its methods by name, with or without the base.</li>
+	<li>A Rust <code>impl</code> that only forwards, such as <code>impl&lt;T: Port&gt; Port for Box&lt;T&gt;</code>, does not count.</li>
+	<li>An implementer that the source does not show is not counted: a proxy or generated class (Spring Data, Retrofit, MapStruct), or code that uses a library from outside. Put <code>archmonitor:ignore min_interface_implementations -- reason</code> above such an interface, or exclude its path.</li>
+</ul>
 
 <h2>Finding</h2>
 <pre class="finding finding-warn"><code>warn min_interface_implementations src/api/Store.java type Store: contract Store has 0 concrete implementation(s); minimum is 1</code></pre>

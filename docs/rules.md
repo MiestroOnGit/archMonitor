@@ -14,14 +14,21 @@ Each interface or abstract contract must have at least N concrete implementation
 
 Counted contracts:
 
-- Java interfaces and abstract classes
-- C# interfaces and abstract classes
-- Go interfaces with methods
-- Kotlin interfaces, abstract classes, and sealed classes, but not `fun interface`, which lambdas implement
-- TypeScript interfaces and abstract classes
-- Python `ABC` / `Protocol`
-- C++ abstract classes
-- Rust traits
+- Java: interfaces and abstract classes, but not `@interface` annotation types, which the compiler supplies, or a `@FunctionalInterface`, which lambdas implement
+- C#: interfaces, abstract classes, and abstract records, but not a `[ComImport]` interface, which COM implements
+- Go: interfaces with methods, but not type constraints
+- Kotlin: interfaces, abstract classes, and sealed classes, but not a `fun interface`, which lambdas implement, or an `external` type, which describes JavaScript. An `expect` type and its `actual` types count as one.
+- TypeScript: abstract classes and interfaces with a method, but not in a `.d.ts` file or behind `declare`. An interface with only properties describes data.
+- Python: `ABC` and `Protocol`, but not a `Protocol` without methods or with only `__call__`
+- C++: abstract classes
+- Rust: traits, but not one with a blanket `impl<T> Port for T` or one that a macro implements, because the number of implementers is open
+
+What counts as an implementation:
+
+- A Rust `impl` or Python `register` for a library type counts, and so does a TypeScript object literal with a declared type, such as `const store: Store = { … }`.
+- A Python class implements a `Protocol` when it has all its methods by name, with or without the base.
+- A Rust `impl` that only forwards, such as `impl<T: Port> Port for Box<T>`, does not count.
+- An implementer that the source does not show is not counted: a proxy or generated class (Spring Data, Retrofit, MapStruct), or code that uses a library from outside. Put `archmonitor:ignore min_interface_implementations -- reason` above such an interface, or exclude its path.
 
 Plain JavaScript and C skip this rule with an explicit “not applicable” note.
 

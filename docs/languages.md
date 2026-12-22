@@ -24,8 +24,8 @@ Two related languages in one directory share its package: TypeScript with JavaSc
 | Capability | Java | C# | TypeScript | JavaScript | Python | C | C++ | Rust | Go | Kotlin |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Packages | declarations | namespaces | directories | directories | directories | directories | directories | modules | directories | headers |
-| Contracts | interfaces, abstract classes | interfaces, abstract classes | interfaces, abstract classes | not applicable | `ABC` / `Protocol` | not applicable | abstract classes | traits | interfaces with methods | interfaces, abstract and sealed classes |
-| Implementations | `implements` / `extends` | `base_list` | `implements` | not applicable | class bases | not applicable | `base_class_clause` | `impl Trait for Type` | matching method sets | supertypes |
+| Contracts | interfaces, abstract classes | interfaces, abstract classes and records | interfaces with methods, abstract classes | not applicable | `ABC` / `Protocol` | not applicable | abstract classes | traits | interfaces with methods | interfaces, abstract and sealed classes |
+| Implementations | `implements` / `extends` | `base_list` | `implements` / `extends`, typed object literals | not applicable | class bases, `register`, matching `Protocol` methods | not applicable | `base_class_clause` | `impl Trait for Type` | matching method sets | supertypes |
 | Injection | constructors, `@Inject` / `@Autowired` fields | constructors, primary constructors, `[Inject]` fields and properties | constructor params | constructor params | `__init__` params | not applicable | constructors | `new` / `from_*` params | `New…` params | constructors, `@Inject` / `@Autowired` properties |
 | Nested types | member, inner, local, anonymous | nested class, interface, struct, record, enum | class/interface in class, namespace, or function | same as TypeScript | class in class or function | nested struct/union | nested class/struct/union | type in type, function, or impl | type in function | nested, inner, local, anonymous |
 | Functions | methods, constructors | methods, constructors, local functions, lambdas | functions, methods | functions, methods | functions | functions | functions, methods | functions, closures | functions, methods, function literals | functions |
@@ -79,7 +79,8 @@ TypeScript and JavaScript `import()` expressions are dynamic. The frontend recor
 - C# analysis is source-level. Roslyn, MSBuild, `#if` evaluation, source generators, implicit SDK usings, `.csproj` project references, Razor, `.csx`, F#, and VB are outside this slice. Only the first branch of an `#if` is read, so types and dependencies in `#elif` and `#else` are not checked.
 - A C# type used by its simple name from a parent namespace, without a `using`, does not become an edge.
 - Delegates and top-level statements as a synthetic type are outside this slice.
-- Python `ABC` / `Protocol` detection is structural and can miss dynamic bases.
+- Python `ABC` / `Protocol` detection can miss dynamic bases.
+- A Java `interface` without `@FunctionalInterface` needs a class, even when lambdas implement it.
 - Go build tags are not evaluated, so files for every platform contribute facts.
 - Kotlin `.kts` scripts are not read.
 - Bytecode-only couplings are outside this source model.
