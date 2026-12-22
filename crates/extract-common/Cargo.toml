@@ -1,13 +1,17 @@
 [package]
-name = "extract-common"
+name = "archmonitor-extract-common"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
 description = "Shared tree-sitter helpers and frontend pipeline for archMonitor language plugins"
 
 [lints]
 workspace = true
+
+[lib]
+name = "extract_common"
 
 [dependencies]
 archmonitor-plugin-api = { workspace = true }

@@ -3,7 +3,11 @@
   "version": "0.3.0",
   "description": "Architecture fitness checker for many languages",
   "license": "MIT",
-  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MiestroOnGit/archMonitor.git",
+    "directory": "integrations/npm"
+  },
   "bin": {
     "archmonitor": "bin/archmonitor.js"
   },

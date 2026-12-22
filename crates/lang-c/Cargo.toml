@@ -1,12 +1,17 @@
 [package]
-name = "lang-c"
+name = "archmonitor-lang-c"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+description = "C frontend for archMonitor"
 
 [lints]
 workspace = true
+
+[lib]
+name = "lang_c"
 
 [dependencies]
 archmonitor-plugin-api = { workspace = true }

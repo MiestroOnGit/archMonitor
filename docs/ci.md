@@ -52,4 +52,31 @@ Each archive contains `archmonitor` and `cargo-archmonitor` (`.exe` on Windows).
 2. Merge that change.
 3. In GitHub, open **Actions → Release → Run workflow** and enter the version, such as `0.3.0`.
 
-The workflow stops before building if the version is malformed, differs from `Cargo.toml`, or already has a tag. It then tests and builds again, and publishes `v0.3.0` with GitHub's generated release notes and the same archives. Full releases are marked latest. A version with a suffix, such as `0.4.0-rc.1`, becomes a prerelease instead, so the install script and the action do not pick it up.
+The workflow stops before building if the version is malformed, differs from `Cargo.toml`, or already has a tag. It then tests and builds again, and publishes `v0.3.0` with GitHub's generated release notes and the same archives. Full releases are marked latest. A version with a suffix, such as `0.4.0-rc.1`, becomes a prerelease instead, so the install script and the action do not pick it up. npm gets it under the tag `next`, and the Homebrew tap does not get it.
+
+## Package registries
+
+When a registry job stops midway, use **Re-run failed jobs**. It skips what is already published.
+
+A full release also publishes to each registry whose secret exists in the repository settings. Without the secret, that registry is skipped.
+
+| Registry | Secret | Before the first release |
+| --- | --- | --- |
+| crates.io | `CARGO_REGISTRY_TOKEN` | crates.io limits how many new crates one account can publish at once. The workspace has 15, so ask crates.io for a higher limit, or repeat the job until all are out. |
+| Homebrew | `HOMEBREW_TAP_TOKEN` | Create the repository `homebrew-tap` under the same owner. The token needs write access to its contents. |
+
+### npm
+
+npm needs no secret. It trusts the release workflow of this repository, which it recognizes by the identity that GitHub gives the job. The package has to exist first, so publish the first version by hand:
+
+1. Run the release workflow. The npm job skips itself while the package does not exist.
+2. Check out the new tag and publish from your computer. npm asks for your second factor.
+
+   ```bash
+   git fetch --tags && git checkout v0.3.0
+   cd integrations/npm && npm login && npm publish --access public
+   ```
+
+3. Shortly before the next release, open the settings of the package on npmjs.com and add a trusted publisher for GitHub Actions: user `MiestroOnGit`, repository `archMonitor`, workflow `release.yml`, no environment. Allow it to run `npm publish`.
+
+npm drops a trusted publisher that has not published within two days. If that happens, delete it and add it again.

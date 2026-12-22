@@ -1,12 +1,17 @@
 [package]
-name = "lang-kotlin"
+name = "archmonitor-lang-kotlin"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+description = "Kotlin frontend for archMonitor"
 
 [lints]
 workspace = true
+
+[lib]
+name = "lang_kotlin"
 
 [dependencies]
 archmonitor-plugin-api = { workspace = true }

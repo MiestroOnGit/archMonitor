@@ -73,20 +73,20 @@ version = "0.3.0"
 dependencies = [
  "anyhow",
  "archmonitor-core",
+ "archmonitor-lang-c",
+ "archmonitor-lang-cpp",
+ "archmonitor-lang-csharp",
+ "archmonitor-lang-go",
+ "archmonitor-lang-java",
+ "archmonitor-lang-javascript",
+ "archmonitor-lang-kotlin",
+ "archmonitor-lang-python",
+ "archmonitor-lang-rust",
+ "archmonitor-lang-stub",
+ "archmonitor-lang-typescript",
  "archmonitor-plugin-api",
  "assert_cmd",
  "clap",
- "lang-c",
- "lang-cpp",
- "lang-csharp",
- "lang-go",
- "lang-java",
- "lang-javascript",
- "lang-kotlin",
- "lang-python",
- "lang-rust",
- "lang-stub",
- "lang-typescript",
  "mimalloc",
  "predicates",
  "rayon",
@@ -111,6 +111,132 @@ dependencies = [
  "thiserror",
  "toml",
  "walkdir",
+]
+
+[[package]]
+name = "archmonitor-extract-common"
+version = "0.3.0"
+dependencies = [
+ "archmonitor-plugin-api",
+ "rayon",
+ "thiserror",
+ "tree-sitter",
+ "tree-sitter-python",
+ "tree-sitter-rust",
+]
+
+[[package]]
+name = "archmonitor-lang-c"
+version = "0.3.0"
+dependencies = [
+ "archmonitor-extract-common",
+ "archmonitor-plugin-api",
+ "serde_json",
+ "tree-sitter",
+ "tree-sitter-c",
+]
+
+[[package]]
+name = "archmonitor-lang-cpp"
+version = "0.3.0"
+dependencies = [
+ "archmonitor-extract-common",
+ "archmonitor-plugin-api",
+ "serde_json",
+ "tree-sitter",
+ "tree-sitter-cpp",
+]
+
+[[package]]
+name = "archmonitor-lang-csharp"
+version = "0.3.0"
+dependencies = [
+ "archmonitor-extract-common",
+ "archmonitor-plugin-api",
+ "tree-sitter",
+ "tree-sitter-c-sharp",
+]
+
+[[package]]
+name = "archmonitor-lang-go"
+version = "0.3.0"
+dependencies = [
+ "archmonitor-extract-common",
+ "archmonitor-plugin-api",
+ "tempfile",
+ "tree-sitter",
+ "tree-sitter-go",
+]
+
+[[package]]
+name = "archmonitor-lang-java"
+version = "0.3.0"
+dependencies = [
+ "archmonitor-extract-common",
+ "archmonitor-plugin-api",
+ "tree-sitter",
+ "tree-sitter-java",
+]
+
+[[package]]
+name = "archmonitor-lang-javascript"
+version = "0.3.0"
+dependencies = [
+ "archmonitor-extract-common",
+ "archmonitor-plugin-api",
+ "serde_json",
+ "tree-sitter",
+ "tree-sitter-javascript",
+]
+
+[[package]]
+name = "archmonitor-lang-kotlin"
+version = "0.3.0"
+dependencies = [
+ "archmonitor-extract-common",
+ "archmonitor-plugin-api",
+ "tree-sitter",
+ "tree-sitter-kotlin-ng",
+]
+
+[[package]]
+name = "archmonitor-lang-python"
+version = "0.3.0"
+dependencies = [
+ "archmonitor-extract-common",
+ "archmonitor-plugin-api",
+ "tree-sitter",
+ "tree-sitter-python",
+]
+
+[[package]]
+name = "archmonitor-lang-rust"
+version = "0.3.0"
+dependencies = [
+ "archmonitor-extract-common",
+ "archmonitor-plugin-api",
+ "serde",
+ "toml",
+ "tree-sitter",
+ "tree-sitter-rust",
+]
+
+[[package]]
+name = "archmonitor-lang-stub"
+version = "0.3.0"
+dependencies = [
+ "archmonitor-plugin-api",
+]
+
+[[package]]
+name = "archmonitor-lang-typescript"
+version = "0.3.0"
+dependencies = [
+ "archmonitor-extract-common",
+ "archmonitor-plugin-api",
+ "serde_json",
+ "tree-sitter",
+ "tree-sitter-typescript",
 ]
 
 [[package]]
@@ -276,18 +402,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "extract-common"
-version = "0.3.0"
-dependencies = [
- "archmonitor-plugin-api",
- "rayon",
- "thiserror",
- "tree-sitter",
- "tree-sitter-python",
- "tree-sitter-rust",
-]
-
-[[package]]
 name = "fastrand"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -387,120 +501,6 @@ name = "itoa"
 version = "1.0.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
-
-[[package]]
-name = "lang-c"
-version = "0.3.0"
-dependencies = [
- "archmonitor-plugin-api",
- "extract-common",
- "serde_json",
- "tree-sitter",
- "tree-sitter-c",
-]
-
-[[package]]
-name = "lang-cpp"
-version = "0.3.0"
-dependencies = [
- "archmonitor-plugin-api",
- "extract-common",
- "serde_json",
- "tree-sitter",
- "tree-sitter-cpp",
-]
-
-[[package]]
-name = "lang-csharp"
-version = "0.3.0"
-dependencies = [
- "archmonitor-plugin-api",
- "extract-common",
- "tree-sitter",
- "tree-sitter-c-sharp",
-]
-
-[[package]]
-name = "lang-go"
-version = "0.3.0"
-dependencies = [
- "archmonitor-plugin-api",
- "extract-common",
- "tempfile",
- "tree-sitter",
- "tree-sitter-go",
-]
-
-[[package]]
-name = "lang-java"
-version = "0.3.0"
-dependencies = [
- "archmonitor-plugin-api",
- "extract-common",
- "tree-sitter",
- "tree-sitter-java",
-]
-
-[[package]]
-name = "lang-javascript"
-version = "0.3.0"
-dependencies = [
- "archmonitor-plugin-api",
- "extract-common",
- "serde_json",
- "tree-sitter",
- "tree-sitter-javascript",
-]
-
-[[package]]
-name = "lang-kotlin"
-version = "0.3.0"
-dependencies = [
- "archmonitor-plugin-api",
- "extract-common",
- "tree-sitter",
- "tree-sitter-kotlin-ng",
-]
-
-[[package]]
-name = "lang-python"
-version = "0.3.0"
-dependencies = [
- "archmonitor-plugin-api",
- "extract-common",
- "tree-sitter",
- "tree-sitter-python",
-]
-
-[[package]]
-name = "lang-rust"
-version = "0.3.0"
-dependencies = [
- "archmonitor-plugin-api",
- "extract-common",
- "serde",
- "toml",
- "tree-sitter",
- "tree-sitter-rust",
-]
-
-[[package]]
-name = "lang-stub"
-version = "0.3.0"
-dependencies = [
- "archmonitor-plugin-api",
-]
-
-[[package]]
-name = "lang-typescript"
-version = "0.3.0"
-dependencies = [
- "archmonitor-plugin-api",
- "extract-common",
- "serde_json",
- "tree-sitter",
- "tree-sitter-typescript",
-]
 
 [[package]]
 name = "libc"

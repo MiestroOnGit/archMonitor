@@ -30,8 +30,8 @@ pluginManager.withPlugin(\"base\") {
 }
 ";
 
-const CMAKE_MODULE: &str = include_str!("../../../integrations/cmake/ArchMonitor.cmake");
-const CMAKE_RUNNER: &str = include_str!("../../../integrations/cmake/archmonitor_run.cmake");
+const CMAKE_MODULE: &str = include_str!("../templates/ArchMonitor.cmake");
+const CMAKE_RUNNER: &str = include_str!("../templates/archmonitor_run.cmake");
 
 const CMAKE_SNIPPET: &str = "\
 # archMonitor
