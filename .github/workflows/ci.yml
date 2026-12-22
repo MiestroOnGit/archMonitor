@@ -92,6 +92,13 @@ jobs:
           ARCHMONITOR_BIN: ${{ github.workspace }}/target/release/archmonitor
         run: sh ../gradlew check --offline --quiet || sh ../gradlew check --quiet
 
+      - name: Verify Maven fixture
+        env:
+          ARCHMONITOR_BIN: ${{ github.workspace }}/target/release/archmonitor
+        run: |
+          mvn -B -ntp -f integrations/maven/pom.xml install
+          mvn -B -ntp -f integrations/maven/fixture/pom.xml verify
+
       - name: Verify CMake fixture
         env:
           ARCHMONITOR_BIN: ${{ github.workspace }}/target/release/archmonitor

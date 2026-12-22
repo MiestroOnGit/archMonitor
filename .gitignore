@@ -7,6 +7,7 @@
 **/build/
 **/node_modules/
 integrations/gradle/.gradle/
+integrations/maven/**/target/
 integrations/npm/node_modules/
 docs-site/dist/
 integrations/npm/native/
