@@ -8,12 +8,14 @@ mod collect;
 mod functions;
 mod methods;
 mod modules;
+mod newer_syntax;
 mod packages;
 mod resolve;
 mod syntax;
 
 use crate::clauses::directory_clauses;
 use crate::collect::{collect_file, Pending};
+use crate::newer_syntax::readable;
 use archmonitor_plugin_api::{
     ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
     SourceComment, SourceFile,
@@ -40,6 +42,7 @@ impl LanguageFrontend for GoFrontend {
         cx: &ExtractContext,
         files: &[SourceFile],
     ) -> Result<LanguageFacts, FrontendError> {
+        let files = &readable(files);
         let hooks = GoHooks {
             pending: RefCell::new(Pending {
                 dir_clauses: directory_clauses(files),

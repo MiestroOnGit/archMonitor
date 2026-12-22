@@ -313,3 +313,15 @@ fn a_generator_beside_a_package_is_not_part_of_it() {
         [pair("store_main", "app"), pair("app", "store")]
     );
 }
+
+#[test]
+fn syntax_that_is_newer_than_the_grammar_is_read() {
+    let facts = extract(&[(
+        "a.go",
+        "package a\n\ntype R struct{}\n\nfunc (r R) Map[T any](f func(T) T, v T) T {\n\treturn f(v)\n}\n\nfunc F() {\n\ts, n := new(\"hello\"), new(6 * 7)\n\tuse(s, n)\n}\n",
+    )]);
+    assert!(facts.diagnostics.is_empty(), "{:?}", facts.diagnostics);
+    let functions = facts.functions.iter();
+    let found: Vec<_> = functions.map(|it| (it.name.as_str(), it.line)).collect();
+    assert_eq!(found, [("Map", 5), ("F", 9)]);
+}
