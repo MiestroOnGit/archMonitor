@@ -7,10 +7,13 @@
 
 mod item;
 
-use crate::config::BUILTIN_RULE_IDS;
+use crate::config::{LoadedConfig, BUILTIN_RULE_IDS};
 use crate::report::{CheckReport, Finding};
-use archmonitor_plugin_api::{LanguageFrontend, ParseDiagnostic, SourceComment, SourceFile};
+use archmonitor_plugin_api::{
+    slash_path, LanguageFrontend, ParseDiagnostic, SourceComment, SourceFile,
+};
 use item::lines_of_next_item;
+use std::cell::Cell;
 use std::collections::{BTreeSet, HashMap};
 use std::ops::RangeInclusive;
 use std::path::Path;
@@ -22,6 +25,9 @@ const COMMENT_MARKERS: &[char] = &['/', '*', '!', '#', '<', '-', ' ', '\t'];
 
 struct Suppression {
     rules: Vec<String>,
+    /// Line of the comment.
+    line: u32,
+    used: Cell<bool>,
     /// `None` covers the whole file.
     lines: Option<RangeInclusive<u32>>,
 }
@@ -32,6 +38,7 @@ pub(crate) fn apply(
     report: &mut CheckReport,
     files: &[SourceFile],
     frontends: &[Box<dyn LanguageFrontend>],
+    config: &LoadedConfig,
 ) {
     let mut by_file: HashMap<&Path, Vec<Suppression>> = HashMap::new();
     for file in files.iter().filter(|file| file.contents.contains(MARKER)) {
@@ -45,12 +52,42 @@ pub(crate) fn apply(
     let before = report.findings.len();
     report.findings.retain(|finding| {
         let suppressions = finding.file.as_deref().and_then(|file| by_file.get(file));
-        !suppressions.is_some_and(|items| items.iter().any(|item| item.covers(finding)))
+        !suppressions.is_some_and(|items| items.iter().any(|item| item.accepts(finding)))
     });
     report.suppressed = before - report.findings.len();
+    report.notes.extend(unused_notes(&by_file, config));
+}
+
+/// Name the comments that suppress nothing. The finding is gone, or the comment
+/// is in the wrong place. A rule that is off has no findings to compare with.
+fn unused_notes(
+    by_file: &HashMap<&Path, Vec<Suppression>>,
+    config: &LoadedConfig,
+) -> BTreeSet<String> {
+    let overrides = config.raw.overrides.iter().map(|item| &item.rules);
+    let rules: Vec<_> = overrides.chain([&config.raw.rules]).collect();
+    let is_configured = |id: &String| rules.iter().any(|rules| rules.contains_key(id));
+    let all = by_file
+        .iter()
+        .flat_map(|(file, items)| items.iter().map(move |item| (file, item)));
+    all.filter(|(_, item)| !item.used.get() && item.rules.iter().any(is_configured))
+        .map(|(file, item)| {
+            format!(
+                "{MARKER} at {}:{} matches no finding",
+                slash_path(file),
+                item.line
+            )
+        })
+        .collect()
 }
 
 impl Suppression {
+    fn accepts(&self, finding: &Finding) -> bool {
+        let covers = self.covers(finding);
+        self.used.set(self.used.get() || covers);
+        covers
+    }
+
     fn covers(&self, finding: &Finding) -> bool {
         let line_matches = match (&self.lines, finding.line) {
             (None, _) => true,
@@ -76,6 +113,8 @@ fn read_file(
         match parse_comment(marker.text) {
             Ok((rules, whole_file)) => found.push(Suppression {
                 rules,
+                line: marker.line,
+                used: Cell::new(false),
                 lines: (!whole_file).then(|| covered_lines(file, &alone, marker)),
             }),
             Err(message) => diagnostics.push(ParseDiagnostic {

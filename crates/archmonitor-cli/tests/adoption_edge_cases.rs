@@ -138,3 +138,22 @@ fn comments_cover_the_item_below_them() {
         .success()
         .stdout(contains("in 7 file(s), 7 suppressed"));
 }
+
+#[test]
+fn comments_that_match_nothing_are_noted() {
+    let project = Project::new(&[
+        (
+            "archmonitor.yaml",
+            "rules: {max_function_lines: 1, no_nested_types: false}\n",
+        ),
+        (
+            "a.py",
+            "# archmonitor:ignore max_function_lines -- too far away\n\ndef f():\n    x = 1\n    return x\n# archmonitor:ignore max_package_width -- off\n",
+        ),
+    ]);
+    project
+        .run(&["check"])
+        .success()
+        .stdout(contains("a.py:1 matches no finding"))
+        .stdout(contains("a.py:6").not());
+}

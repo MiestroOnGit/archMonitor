@@ -65,7 +65,12 @@ impl CheckFacade {
             notes: pipeline.notes,
             ..CheckReport::default()
         };
-        suppressions::apply(&mut report, &pipeline.files, &self.frontends);
+        suppressions::apply(
+            &mut report,
+            &pipeline.files,
+            &self.frontends,
+            policies.config(),
+        );
         Ok(report)
     }
 
