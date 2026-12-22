@@ -34,4 +34,12 @@ for file in README.md docs-site/content/ci.html docs-site/content/integrations/g
   expect "${file}" "archMonitor@v${version}"
 done
 
+# The crates of the workspace depend on each other by version when published.
+while read -r line; do
+  if [[ "${line}" != *"version = \"${version}\""* ]]; then
+    echo "Cargo.toml needs version ${version} in: ${line}" >&2
+    status=1
+  fi
+done < <(grep -F 'path = "crates/' Cargo.toml)
+
 exit "${status}"
