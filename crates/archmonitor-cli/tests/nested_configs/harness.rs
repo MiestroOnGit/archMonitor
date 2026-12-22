@@ -44,7 +44,7 @@ impl Project {
         Report(report.unwrap_or_else(|_| panic!("{}", String::from_utf8_lossy(&output.stderr))))
     }
 
-    /// The message of a config error.
+    /// The message of a config error, with `/` in its paths on Windows too.
     pub fn error(&self) -> String {
         let output = cargo_bin_cmd!("archmonitor")
             .current_dir(self.0.path())
@@ -53,7 +53,8 @@ impl Project {
             .code(2)
             .get_output()
             .clone();
-        String::from_utf8(output.stderr).unwrap()
+        let message = String::from_utf8(output.stderr).unwrap();
+        message.replace('\\', "/")
     }
 }
 
