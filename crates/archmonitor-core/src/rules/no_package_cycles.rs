@@ -20,8 +20,9 @@ impl Rule for NoPackageCycles {
     }
 
     fn evaluate(&self, graph: &ArchGraph, policies: &PolicyIndex) -> Vec<Finding> {
-        let adjacency = package_adjacency(graph);
-        strongly_connected_cycles(&adjacency)
+        let mut adjacency = package_adjacency(graph);
+        let accepted = accept_imports(graph, policies, self.id(), &mut adjacency);
+        let cycles = strongly_connected_cycles(&adjacency)
             .into_iter()
             .filter_map(|mut group| {
                 group.sort_by(|a, b| {
@@ -32,8 +33,8 @@ impl Rule for NoPackageCycles {
                     .iter()
                     .find_map(|id| shared_package_rule(graph, policies, id, self.id()));
                 cycle_finding(graph, &adjacency, &group, &rule?.1)
-            })
-            .collect()
+            });
+        accepted.into_iter().chain(cycles).collect()
     }
 }
 
@@ -62,11 +63,31 @@ fn cycle_finding(
         .filter_map(|pair| adjacency.get(&pair[0])?.get(&pair[1]).copied());
     let mut finding = package_finding(rule, start, message);
     finding.related = edges.map(|edge| related_edge(graph, edge)).collect();
+    finding.dependencies = dependencies_inside(graph, adjacency, group);
     if let Some(first) = finding.related.first() {
         finding.file = Some(first.file.clone());
         finding.line = first.line;
     }
     Some(finding)
+}
+
+/// The dependencies between members of `group`. Each of them is on some cycle.
+fn dependencies_inside(
+    graph: &ArchGraph,
+    adjacency: &Adjacency<'_>,
+    group: &[PackageId],
+) -> Vec<String> {
+    let members: HashSet<&PackageId> = group.iter().collect();
+    let mut found = Vec::new();
+    for from in group {
+        let targets = adjacency.get(from).into_iter().flat_map(BTreeMap::keys);
+        for to in targets.filter(|to| members.contains(to)) {
+            let (from, to) = (package_name(graph, from), package_name(graph, to));
+            found.push(format!("{from} -> {to}"));
+        }
+    }
+    found.sort();
+    found
 }
 
 fn related_edge(graph: &ArchGraph, edge: &ResolvedEdge) -> RelatedLocation {
@@ -96,18 +117,62 @@ fn package_adjacency(graph: &ArchGraph) -> Adjacency<'_> {
         .map(|id| (graph.shared_id(id), BTreeMap::new()))
         .collect();
     for edge in &graph.edges {
-        let from = graph.shared_id(&edge.from_package);
-        let to = graph.shared_id(&edge.to_package);
-        if from == to
-            || !edge_is_resolved(graph, &edge.from_package)
-            || !edge_is_resolved(graph, &edge.to_package)
-            || rust_module_tree_edge(graph, edge)
-        {
-            continue;
+        if let Some((from, to)) = cycle_dependency(graph, edge) {
+            let targets = adjacency.entry(from).or_default();
+            targets.entry(to).or_insert(edge);
         }
-        adjacency.entry(from).or_default().entry(to).or_insert(edge);
     }
     adjacency
+}
+
+/// The packages that an edge connects, when it can be part of a cycle.
+fn cycle_dependency(graph: &ArchGraph, edge: &ResolvedEdge) -> Option<(PackageId, PackageId)> {
+    let from = graph.shared_id(&edge.from_package);
+    let to = graph.shared_id(&edge.to_package);
+    let counts = from != to
+        && edge_is_resolved(graph, &edge.from_package)
+        && edge_is_resolved(graph, &edge.to_package)
+        && !rust_module_tree_edge(graph, edge);
+    counts.then_some((from, to))
+}
+
+/// Take the dependencies that a comment accepts out of `adjacency`, so other
+/// cycles in the same tangle still count. Each accepted import of a cycle becomes
+/// a finding, which its comment then suppresses.
+fn accept_imports(
+    graph: &ArchGraph,
+    policies: &PolicyIndex,
+    rule_id: &str,
+    adjacency: &mut Adjacency<'_>,
+) -> Vec<Finding> {
+    if graph.accepted_cycle_imports.is_empty() {
+        return Vec::new();
+    }
+    let groups = strongly_connected_cycles(adjacency);
+    let in_one_cycle = |from: &PackageId, to: &PackageId| {
+        let mut groups = groups.iter();
+        groups.any(|group| group.contains(from) && group.contains(to))
+    };
+    let mut findings = Vec::new();
+    for edge in &graph.edges {
+        let place = (edge.from_file.clone(), edge.line);
+        if !graph.accepted_cycle_imports.contains(&place) {
+            continue;
+        }
+        let Some((from, to)) = cycle_dependency(graph, edge) else {
+            continue;
+        };
+        let rule = shared_package_rule(graph, policies, &from, rule_id);
+        if let Some((package, rule)) = rule.filter(|_| in_one_cycle(&from, &to)) {
+            let mut finding = package_finding(&rule, package, "accepted import".into());
+            (finding.file, finding.line) = (Some(place.0), Some(place.1));
+            findings.push(finding);
+        }
+        if let Some(targets) = adjacency.get_mut(&from) {
+            targets.remove(&to);
+        }
+    }
+    findings
 }
 
 /// Rust `mod` edges and parent/child module uses are the module tree, not a package cycle.

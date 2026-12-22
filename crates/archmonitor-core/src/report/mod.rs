@@ -14,7 +14,7 @@ pub enum OutputFormat {
     Sarif,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Finding {
     pub rule_id: String,
     pub severity: Severity,
@@ -26,6 +26,17 @@ pub struct Finding {
     /// Other places that explain the finding, such as each import of a cycle.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub related: Vec<RelatedLocation>,
+    /// Every dependency that takes part in a cycle, as `from -> to`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub dependencies: Vec<String>,
+}
+
+impl Finding {
+    /// Whether the finding is about a package as a whole. Its file is then only
+    /// an example.
+    pub(crate) fn is_about_package(&self) -> bool {
+        self.package.is_some() && self.type_name.is_none() && self.line.is_none()
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -40,6 +51,12 @@ pub struct CheckReport {
     /// Number of source files the rules looked at.
     #[serde(default)]
     pub files_checked: usize,
+    /// Findings accepted by the baseline.
+    #[serde(default)]
+    pub baselined: usize,
+    /// Findings accepted by a comment in the source.
+    #[serde(default)]
+    pub suppressed: usize,
     pub findings: Vec<Finding>,
     pub diagnostics: Vec<ParseDiagnostic>,
     pub unresolved: Vec<UnresolvedDependency>,

@@ -22,10 +22,10 @@ mod walker;
 
 use archmonitor_plugin_api::{
     ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
-    SourceFile,
+    SourceComment, SourceFile,
 };
 use extract_common::{
-    metrics_for_parsed_file, run_frontend_pipeline, FrontendHooks, FunctionSyntax,
+    comments_in, metrics_for_parsed_file, run_frontend_pipeline, FrontendHooks, FunctionSyntax,
 };
 use tree_sitter::{Language, Tree};
 
@@ -50,6 +50,13 @@ impl LanguageFrontend for CSharpFrontend {
 
     fn file_metrics(&self, file: &SourceFile) -> FileMetrics {
         metrics_for_parsed_file(tree_sitter_c_sharp::LANGUAGE.into(), &file.contents)
+    }
+
+    fn comments(&self, file: &SourceFile) -> Option<Vec<SourceComment>> {
+        Some(comments_in(
+            tree_sitter_c_sharp::LANGUAGE.into(),
+            &file.contents,
+        ))
     }
 }
 

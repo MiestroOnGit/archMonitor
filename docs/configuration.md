@@ -12,7 +12,7 @@ Rules are data. Built-in checks do not require rule code.
 2. `archmonitor.yml`
 3. `archmonitor.toml`
 
-Without a config in the current directory, `check` and `graph` look in each parent directory up to the root of the Git repository. The directory that holds the config is the project root.
+Without a config in the current directory, `check`, `baseline`, and `graph` look in each parent directory up to the root of the Git repository. The directory that holds the config is the project root.
 
 ## Top-level fields
 
@@ -180,6 +180,31 @@ Files that `.gitignore` names are skipped too. Like Git, archMonitor reads each 
 `archmonitor.exclude` is a newline-delimited list. Each line is a glob or a concrete path. Blank lines and `#` comments are ignored.
 
 A finding in an excluded file is omitted. Package metrics ignore excluded files.
+
+## Accept existing findings
+
+`archmonitor baseline` writes the current findings to `archmonitor.baseline.json` beside the config. Another config has its own baseline: `strict.yaml` uses `strict.baseline.json`. Commit the file. Later checks leave those findings out of the report and the exit code, and count them in the summary line.
+
+```bash
+archmonitor baseline
+archmonitor check
+archmonitor check --no-baseline
+```
+
+A finding stays accepted when its line number or its measured value changes, so an accepted file may keep growing. One more finding of the same kind in the same place is new. When accepted findings are fixed, the check says so, and running `archmonitor baseline` again drops them.
+
+## Suppress one finding
+
+A comment accepts a finding and says why:
+
+```ts
+// archmonitor:ignore no_nested_types -- mirrors the wire format
+// archmonitor:ignore-file max_lines_per_file -- generated table
+```
+
+`archmonitor:ignore` covers its own line, or the item below it when the comment stands alone. Decorators, attributes, and other comments may stand in between. `archmonitor:ignore-file` covers the whole file. For `no_package_cycles`, a comment on an import accepts that dependency between the two packages, and cycles that do not need it are still reported. Separate several rules with commas. The reason after `--` is required: a comment without one, or with an unknown rule, suppresses nothing and is reported. A comment that matches no finding is named in a note.
+
+Findings about a whole package have no line. Use `archmonitor:ignore-file` in any file of the package, or an override.
 
 ## TOML
 

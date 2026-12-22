@@ -143,6 +143,7 @@ pub(crate) fn finding(
         package,
         type_name,
         related: Vec::new(),
+        dependencies: Vec::new(),
     }
 }
 

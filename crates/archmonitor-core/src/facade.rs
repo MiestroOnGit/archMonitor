@@ -6,6 +6,7 @@ use crate::graph::{attach_file_metrics, merge_graph, ArchGraph};
 use crate::policy::PolicyIndex;
 use crate::report::{CheckReport, OutputFormat};
 use crate::rules::{builtin_rules, RuleEngine};
+use crate::suppressions::Suppressions;
 use archmonitor_plugin_api::{
     ExtractContext, FrontendError, LanguageFacts, LanguageFrontend, SourceFile,
 };
@@ -50,19 +51,27 @@ impl CheckFacade {
 
     pub fn check(&self, options: &CheckOptions) -> Result<CheckReport, FacadeError> {
         let pipeline = self.run_pipeline(options)?;
+        let mut graph = pipeline.graph;
         let policies = PolicyIndex::new(pipeline.config);
-        self.classify_packages(&pipeline.graph, &policies);
+        self.classify_packages(&graph, &policies);
+        let suppressions =
+            Suppressions::read(&pipeline.files, &self.frontends, &mut graph.diagnostics);
+        graph
+            .accept_cycle_imports(|file, line| suppressions.cover("no_package_cycles", file, line));
 
         let engine = RuleEngine::new(builtin_rules());
-        let findings = engine.evaluate(&pipeline.graph, &policies);
+        let findings = engine.evaluate(&graph, &policies);
 
-        Ok(CheckReport {
-            files_checked: pipeline.graph.files.len(),
+        let mut report = CheckReport {
+            files_checked: graph.files.len(),
             findings,
-            diagnostics: pipeline.graph.diagnostics,
-            unresolved: pipeline.graph.unresolved,
+            diagnostics: std::mem::take(&mut graph.diagnostics),
+            unresolved: std::mem::take(&mut graph.unresolved),
             notes: pipeline.notes,
-        })
+            ..CheckReport::default()
+        };
+        suppressions.apply(&mut report, policies.config(), &graph);
+        Ok(report)
     }
 
     pub fn graph_json(&self, options: &CheckOptions) -> Result<String, FacadeError> {
@@ -133,6 +142,7 @@ impl CheckFacade {
             config,
             graph,
             notes,
+            files: discovery.files,
         })
     }
 
@@ -148,6 +158,7 @@ struct Pipeline {
     config: LoadedConfig,
     graph: ArchGraph,
     notes: Vec<String>,
+    files: Vec<SourceFile>,
 }
 
 /// Point out configs that load but leave nothing for the rules to look at.

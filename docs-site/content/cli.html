@@ -9,6 +9,7 @@
 		<tr><td><code>archmonitor init</code></td><td>Detect languages and write <code>archmonitor.yaml</code> plus <code>archmonitor.exclude</code>.</td></tr>
 		<tr><td><code>archmonitor init --no-hooks</code></td><td>Write the config and exclude files without Gradle or CMake hooks.</td></tr>
 		<tr><td><code>archmonitor check</code></td><td>Run enabled rules against the current project.</td></tr>
+		<tr><td><code>archmonitor baseline</code></td><td>Accept the current findings, so later checks report only new ones.</td></tr>
 		<tr><td><code>archmonitor graph</code></td><td>Print the merged architecture graph.</td></tr>
 		<tr><td><code>archmonitor rules</code></td><td>List built-in rule ids and one-line summaries.</td></tr>
 		<tr><td><code>archmonitor languages</code></td><td>List built-in languages and external plugins.</td></tr>
@@ -25,6 +26,7 @@
 		<tr><td><code>--config</code></td><td>Explicit config path. Without this flag, discovery looks in the current directory and its parents.</td></tr>
 		<tr><td><code>--output</code></td><td>Write the report to a file and print the text report as well.</td></tr>
 		<tr><td><code>--fail-on</code></td><td><code>error</code>, <code>warn</code>, or <code>never</code>. Default is <code>error</code>.</td></tr>
+		<tr><td><code>--no-baseline</code></td><td>Report findings that the baseline accepts.</td></tr>
 		<tr><td><code>--verbose</code></td><td>List every unresolved and external import in the text report.</td></tr>
 	</tbody>
 </table>
