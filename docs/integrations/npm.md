@@ -4,6 +4,10 @@ The local package lives in [`integrations/npm`](../../integrations/npm). Its nam
 
 The install step of the package downloads the release binary of the same version and checks it against `SHA256SUMS`. Set `ARCHMONITOR_SKIP_DOWNLOAD=1` to skip the download. If the download fails, the install still succeeds and the wrapper looks for another binary.
 
+bun and pnpm do not run install steps of packages that you have not approved. The wrapper then downloads the binary on its first run. To download it with the install instead, run `bun pm trust archmonitor` or `pnpm approve-builds`.
+
+Behind a proxy, set `HTTPS_PROXY` as usual. The download then goes through `curl`, which has to be installed.
+
 The package is not on the npm registry yet. Install it from a checkout.
 
 ## npx and bunx

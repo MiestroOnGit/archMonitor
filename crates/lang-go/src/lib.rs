@@ -3,21 +3,25 @@
 //! Packages are directories. `go.mod` maps import paths to them. Go has no
 //! `implements`, so a type implements an interface when its methods match.
 
+mod clauses;
 mod collect;
 mod functions;
 mod methods;
 mod modules;
+mod newer_syntax;
 mod packages;
 mod resolve;
 mod syntax;
 
+use crate::clauses::directory_clauses;
 use crate::collect::{collect_file, Pending};
+use crate::newer_syntax::readable;
 use archmonitor_plugin_api::{
     ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
-    SourceFile,
+    SourceComment, SourceFile,
 };
 use extract_common::{
-    metrics_for_parsed_file, run_frontend_pipeline, FrontendHooks, FunctionSyntax,
+    comments_in, metrics_for_parsed_file, run_frontend_pipeline, FrontendHooks, FunctionSyntax,
 };
 use std::cell::RefCell;
 use tree_sitter::{Language, Tree};
@@ -38,15 +42,25 @@ impl LanguageFrontend for GoFrontend {
         cx: &ExtractContext,
         files: &[SourceFile],
     ) -> Result<LanguageFacts, FrontendError> {
-        run_frontend_pipeline(&GoHooks::default(), cx, files)
+        let files = &readable(files);
+        let hooks = GoHooks {
+            pending: RefCell::new(Pending {
+                dir_clauses: directory_clauses(files),
+                ..Pending::default()
+            }),
+        };
+        run_frontend_pipeline(&hooks, cx, files)
     }
 
     fn file_metrics(&self, file: &SourceFile) -> FileMetrics {
         metrics_for_parsed_file(tree_sitter_go::LANGUAGE.into(), &file.contents)
     }
+
+    fn comments(&self, file: &SourceFile) -> Option<Vec<SourceComment>> {
+        Some(comments_in(tree_sitter_go::LANGUAGE.into(), &file.contents))
+    }
 }
 
-#[derive(Default)]
 struct GoHooks {
     pending: RefCell<Pending>,
 }

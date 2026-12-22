@@ -1,9 +1,17 @@
 use extract_common::FunctionSyntax;
 
 /// Lambdas are left out: `items.forEach { … }` is a loop body to its reader, so
-/// it counts toward the function around it.
+/// it counts toward the function around it. Outside one, it stands for itself.
 pub const FUNCTION_SYNTAX: FunctionSyntax = FunctionSyntax {
-    function_kinds: &["function_declaration", "anonymous_function"],
+    function_kinds: &[
+        "function_declaration",
+        "anonymous_function",
+        "secondary_constructor",
+        "anonymous_initializer",
+        "getter",
+        "setter",
+    ],
+    outermost_kinds: &["lambda_literal"],
     nest_kinds: &[
         "if_expression",
         "for_statement",

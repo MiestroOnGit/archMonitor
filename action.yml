@@ -10,7 +10,7 @@ inputs:
     required: false
     default: ""
   args:
-    description: Arguments for archmonitor.
+    description: Arguments for archmonitor, separated by spaces or line breaks. Quotes have no meaning, so a path cannot contain spaces.
     required: false
     default: check
   working-directory:
@@ -43,5 +43,6 @@ runs:
       env:
         INPUT_ARGS: ${{ inputs.args }}
       run: |
-        read -r -a args <<< "${INPUT_ARGS}"
+        # Read every line, so that a block of arguments is not cut off.
+        read -r -d '' -a args <<< "${INPUT_ARGS}" || true
         archmonitor "${args[@]}"

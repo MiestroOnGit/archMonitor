@@ -89,6 +89,7 @@ dependencies = [
  "clap",
  "mimalloc",
  "predicates",
+ "rayon",
  "serde_json",
  "tempfile",
 ]

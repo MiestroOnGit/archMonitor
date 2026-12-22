@@ -67,6 +67,38 @@ describe("npm wrapper", () => {
     assert.deepEqual(argv, ["check"]);
   });
 
+  it("skips scripts on PATH that start the wrapper", { skip: process.platform === "win32" }, () => {
+    // What pnpm writes to node_modules/.bin.
+    const shim = path.join(tmp, "shim");
+    fs.mkdirSync(shim);
+    fs.writeFileSync(
+      path.join(shim, "archmonitor"),
+      `#!/bin/sh\nexec node "$basedir/../archmonitor/bin/archmonitor.js" "$@"\n`,
+      { mode: 0o755 }
+    );
+    const PATH = [shim, tmp, process.env.PATH].join(path.delimiter);
+    const result = spawnSync(process.execPath, [binJs, "rules"], {
+      encoding: "utf8",
+      env: { ...process.env, PATH },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(fs.readFileSync(logFile, "utf8").trim(), "rules");
+  });
+
+  it("does not start itself again", { skip: process.platform === "win32" }, () => {
+    const loop = path.join(tmp, "loop");
+    fs.writeFileSync(loop, `#!/bin/sh\nexec "${process.execPath}" "${binJs}" "$@"\n`, {
+      mode: 0o755,
+    });
+    const result = spawnSync(process.execPath, [binJs], {
+      encoding: "utf8",
+      env: { ...process.env, ARCHMONITOR_BIN: loop },
+      timeout: 20000,
+    });
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /Set ARCHMONITOR_BIN/);
+  });
+
   it("forwards the CLI exit code", () => {
     const result = spawnSync(process.execPath, [binJs, "check"], {
       encoding: "utf8",

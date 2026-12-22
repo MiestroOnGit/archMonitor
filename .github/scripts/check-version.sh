@@ -30,5 +30,16 @@ expect integrations/maven/src/main/resources/META-INF/maven/plugin.xml "<version
 expect docs/integrations/maven.md "<version>${version}</version>"
 expect docs-site/content/integrations/maven.html "&lt;version&gt;${version}&lt;/version&gt;"
 expect CHANGELOG.md "## ${version}"
+for file in README.md docs-site/content/ci.html docs-site/content/integrations/github-actions.html docs/integrations/github-actions.md; do
+  expect "${file}" "archMonitor@v${version}"
+done
+
+# The crates of the workspace depend on each other by version when published.
+while read -r line; do
+  if [[ "${line}" != *"version = \"${version}\""* ]]; then
+    echo "Cargo.toml needs version ${version} in: ${line}" >&2
+    status=1
+  fi
+done < <(grep -F 'path = "crates/' Cargo.toml)
 
 exit "${status}"

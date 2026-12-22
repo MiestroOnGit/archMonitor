@@ -22,6 +22,10 @@ function realPath(filePath) {
   }
 }
 
+/**
+ * Whether a file is this wrapper, or a script that starts it. npm links to the
+ * wrapper itself. pnpm and Windows write a small script that names it.
+ */
 function looksLikeWrapper(filePath) {
   try {
     const resolved = realPath(filePath);
@@ -30,10 +34,10 @@ function looksLikeWrapper(filePath) {
     }
     const fd = fs.openSync(resolved, "r");
     try {
-      const buf = Buffer.alloc(512);
+      const buf = Buffer.alloc(8192);
       const n = fs.readSync(fd, buf, 0, buf.length, 0);
       const head = buf.slice(0, n).toString("utf8");
-      return head.includes(WRAPPER_MARKER);
+      return head.includes(WRAPPER_MARKER) || /bin[\\/]archmonitor\.js/.test(head);
     } finally {
       fs.closeSync(fd);
     }
