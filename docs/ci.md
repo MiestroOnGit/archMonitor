@@ -1,6 +1,6 @@
 # CI and releases
 
-GitHub Actions covers pull requests, merge releases, and manually triggered full releases.
+GitHub Actions checks pull requests and merges, rebuilds the nightly release once a night, and makes full releases when you start them.
 
 ## Pull requests
 
@@ -23,11 +23,15 @@ The same workflow also tests, builds, self-checks, and packages these platforms:
 
 Two more jobs build with the oldest supported Rust version (`rust-version` in `Cargo.toml`) and run the [GitHub Action](integrations/github-actions.md) on Linux and Windows.
 
+## Merges
+
+When a change lands on `main` or `master`, `ci.yml` runs again, and the Linux x86_64 job also builds and packages the static binaries. The macOS checks below run too. Merges that only touch documentation skip both. A merge does not publish a release.
+
 ## macOS
 
 Pull requests do not run on macOS. GitHub gives an account five macOS jobs at once, so several open pull requests would wait on each other.
 
-After a merge, the nightly release tests and builds on Apple Silicon and Intel, and [`.github/workflows/macos.yml`](../.github/workflows/macos.yml) runs the GitHub Action on macOS. Both skip merges that only touch documentation. If the macOS tests fail, the nightly release is not replaced.
+After a merge, [`.github/workflows/macos.yml`](../.github/workflows/macos.yml) tests, builds, self-checks, and packages on Apple Silicon and Intel, and runs the GitHub Action on macOS.
 
 To test a branch on macOS before merging it, open **Actions → macOS → Run workflow** and pick the branch. Do this for changes to file paths, plugins, or `install.sh`. The branch has to contain `macos.yml`.
 
@@ -39,7 +43,7 @@ Clippy uses [`clippy.toml`](../clippy.toml) for function-length and nesting limi
 
 ## Nightly release
 
-[`.github/workflows/release.yml`](../.github/workflows/release.yml) runs when a change lands on `main` or `master`, unless it only touches documentation. It checks formatting, runs Clippy, tests, builds each release platform, and replaces the `nightly` prerelease. The release body names the commit and the merged pull request title, or the commit subject when there is no pull request.
+[`.github/workflows/release.yml`](../.github/workflows/release.yml) runs every night at 02:23 UTC. If `main` has changed since the last nightly, it checks formatting, runs Clippy, tests, builds each release platform, and replaces the `nightly` prerelease. The release body names the commit and the merged pull request title, or the commit subject when there is no pull request.
 
 Every release attaches these archives and `SHA256SUMS`:
 
