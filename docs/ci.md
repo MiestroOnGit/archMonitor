@@ -18,12 +18,18 @@ GitHub Actions covers pull requests, merge releases, and manually triggered full
 The same workflow also tests, builds, self-checks, and packages these platforms:
 
 - Linux ARM64 (`linux-aarch64`)
-- macOS Apple Silicon (`macos-aarch64`)
-- macOS Intel (`macos-x86_64`)
 - Windows x86_64 (`windows-x86_64`)
 - Windows ARM64 (`windows-aarch64`)
 
-Two more jobs build with the oldest supported Rust version (`rust-version` in `Cargo.toml`) and run the [GitHub Action](integrations/github-actions.md).
+Two more jobs build with the oldest supported Rust version (`rust-version` in `Cargo.toml`) and run the [GitHub Action](integrations/github-actions.md) on Linux and Windows.
+
+## macOS
+
+Pull requests do not run on macOS. GitHub gives an account five macOS jobs at once, so several open pull requests would wait on each other.
+
+After a merge, the nightly release tests and builds on Apple Silicon and Intel, and [`.github/workflows/macos.yml`](../.github/workflows/macos.yml) runs the GitHub Action on macOS. Both skip merges that only touch documentation. If the macOS tests fail, the nightly release is not replaced.
+
+To test a branch on macOS before merging it, open **Actions → macOS → Run workflow** and pick the branch. Do this for changes to file paths, plugins, or `install.sh`. The branch has to contain `macos.yml`.
 
 Clippy uses [`clippy.toml`](../clippy.toml) for function-length and nesting limits. File, type, and cyclomatic limits are enforced by `archmonitor check`.
 
