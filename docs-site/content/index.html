@@ -1,12 +1,18 @@
-<pre class="finding finding-warn"><code>warn max_package_width src/api package api: package api has width 9 (subpackages + source modules); maximum is 8</code></pre>
+<p>archMonitor is a command-line tool that checks the architecture of a codebase. You write rules such as "a package may hold at most 20 files" or "packages may not depend on each other in a cycle". It reads the source, compares it with the rules, and lists every place that breaks one.</p>
+<p>It reads Java, C#, TypeScript, JavaScript, Python, C, C++, Rust, Go, and Kotlin. The same rules work for all of them.</p>
 
-<div class="dimension dimension-draw">
-	<div class="dimension-line"><span class="dimension-value">width 9, maximum 8</span></div>
-	<p class="dimension-subject">package api</p>
-</div>
-
-<p>archMonitor reads source, builds a graph of packages, types, implementations, injections, and dependencies, then reports the architecture rules you enabled.</p>
-<p>A repository has one config file, and a module can <a href="nested.html">adjust it</a> with its own. Build tools only invoke <code>archmonitor check</code>.</p>
+<h2>What a check looks like</h2>
+<p>The rules live in <code>archmonitor.yaml</code> at the root of the repository. This one allows two files or subpackages in a package:</p>
+<pre><code>version: 1
+roots: [src]
+severity: error
+rules:
+  max_package_width: 2</code></pre>
+<p>While the package <code>api</code> holds <code>One.java</code> and <code>Two.java</code>, the check passes:</p>
+{{RESULT max_package_width java pass}}
+<p>Someone adds <code>Three.java</code>. The check now fails, and it names the rule, the place, and the measured value:</p>
+{{RESULT max_package_width java fail}}
+<p>The exit code <code>1</code> makes a build or CI job fail. With <code>severity: warn</code>, which is the default, the finding is only printed. Each <a href="rules/index.html">rule page</a> and <a href="languages/index.html">language page</a> shows results like these.</p>
 
 <h2>What you can do next</h2>
 <ul>
@@ -14,9 +20,10 @@
 	<li><a href="rules/index.html">Look up a check</a></li>
 	<li><a href="metrics.html">See how a measured value is calculated</a></li>
 	<li><a href="configure.html">Configure a repository</a></li>
+	<li><a href="nested.html">Adjust the config for one module</a></li>
 	<li><a href="integrations/index.html">Call the CLI from a build tool</a></li>
 </ul>
 
 <h2>What the tool measures</h2>
-<p>Package rules count children, nesting, and dependencies. Type rules count implementations, injections, and nested types. File and function rules count lines, nesting depth, and cyclomatic complexity. The same rule id means the same thing in every language.</p>
+<p>Package rules count children, nesting, and dependencies. Type rules count implementations, injections, and nested types. File and function rules count lines, nesting depth, and cyclomatic complexity.</p>
 <p>Analysis is source-level. A check can run before or without a full compile. Reflection, dynamic imports, and macros stay partly invisible. See <a href="limits.html">source-level limits</a>.</p>

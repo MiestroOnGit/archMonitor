@@ -32,7 +32,7 @@ Two related languages in one directory share its package: TypeScript with JavaSc
 | Dependencies | `import`, qualified names | `using`, `using static`, alias `using`, `global using`, qualified names | ES imports, `tsconfig` paths | ES and CJS imports | `import` / `from` | `#include` | `#include` | `use` / `mod`, inline paths | `import` through `go.mod` | `import`, qualified names |
 | File extensions | `.java` | `.cs` | `.ts`, `.tsx`, `.mts`, `.cts`, `.vue`, `.svelte` | `.js`, `.jsx`, `.mjs`, `.cjs` | `.py` | `.c`, `.h` | `.cc`, `.cpp`, `.cxx`, `.hpp`, `.hh`, `.hxx`, `.h` | `.rs` | `.go` | `.kt` |
 
-Plain JavaScript and C skip `min_interface_implementations` with an explicit “not applicable” note.
+Plain JavaScript and C have no contracts, so `min_interface_implementations` never reports anything for them.
 
 The stub language emits directory packages, including parent directories, so package width and depth still apply. File-limit rules still run on stub files. Function-limit rules skip stub.
 

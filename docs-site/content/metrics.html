@@ -8,7 +8,7 @@
 </div>
 
 <h2>Package depth</h2>
-<p><code>max_package_depth</code> walks parent links from the package to its source root. The source-root package has depth 0. Each parent step adds 1.</p>
+<p><code>max_package_depth</code> compares the depth of each package. Depth is the number of packages above the package. The topmost package has depth 0. That is the first part of the name in Java, C#, and Kotlin, the crate in Rust, and the project directory in the other languages, so there <code>src</code> has depth 1.</p>
 
 <h2>Package fan-out</h2>
 <p><code>max_package_fan_out</code> counts distinct resolved project packages that the package depends on. Self-edges, unresolved targets, external targets, and imports in test code are skipped.</p>

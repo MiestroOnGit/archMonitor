@@ -25,9 +25,9 @@ archmonitor --help</code></pre>
 <h2>Run the check</h2>
 <pre><code>archmonitor check</code></pre>
 <p>A clean run prints a summary such as:</p>
-<pre><code>0 error(s), 0 warning(s)</code></pre>
+<pre><code>0 error(s), 0 warning(s) in 12 file(s)</code></pre>
 <p>A package that exceeds <code>max_package_width</code> prints a line like this:</p>
-<pre class="finding finding-warn"><code>warn max_package_width src/api package api: package api has width 9 (subpackages + source modules); maximum is 8</code></pre>
+<pre class="finding finding-warn"><code>warn max_package_width src/api/One.java package api: package api has width 9 (subpackages + source modules); maximum is 8</code></pre>
 <p>With the default <code>severity: warn</code>, that finding leaves the exit code at <code>0</code>. Set the rule or the top-level severity to <code>error</code> when a finding should fail the build.</p>
 
 <h2>Read the exit code</h2>

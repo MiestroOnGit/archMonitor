@@ -526,10 +526,6 @@ body {
 	white-space: pre-wrap;
 }
 
-.finding-error {
-	border-left-color: var(--stamp);
-}
-
 .finding-warn {
 	border-left-color: var(--caution);
 }
@@ -632,6 +628,63 @@ body {
 .code-file pre {
 	margin: 0;
 	border: 0;
+}
+
+.check-result {
+	margin: 0.75rem 0 1rem;
+	border: 1px solid var(--grid);
+	border-left: 3px solid var(--muted);
+	background: var(--paper);
+}
+
+.check-result-pass {
+	border-left-color: var(--dimension);
+}
+
+.check-result-fail {
+	border-left-color: var(--stamp);
+}
+
+.check-result figcaption {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 0.2rem 1rem;
+	padding: 0.42rem 0.85rem;
+	border-bottom: 1px solid var(--grid);
+	background: var(--header);
+	font-family: "Azeret Mono", monospace;
+	font-size: 0.78rem;
+	line-height: 1.4;
+}
+
+.check-result figcaption code {
+	padding: 0;
+	background: none;
+	font-size: inherit;
+}
+
+.check-result-status {
+	color: var(--muted);
+}
+
+.check-result-pass .check-result-status {
+	color: var(--dimension);
+}
+
+.check-result-fail .check-result-status {
+	color: var(--stamp);
+}
+
+.check-result pre {
+	margin: 0;
+	border: 0;
+}
+
+.check-result pre code {
+	font-variant-ligatures: none;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
 }
 
 .sheet pre code.hljs {
@@ -844,23 +897,5 @@ body {
 	html:has(body.nav-open),
 	body.nav-open {
 		overflow: hidden;
-	}
-}
-
-@media (prefers-reduced-motion: no-preference) {
-	.dimension-draw .dimension-line::before,
-	.dimension-draw .dimension-line::after {
-		animation: draw-tick 0.45s ease-out;
-	}
-}
-
-@keyframes draw-tick {
-	from {
-		transform: scaleX(0.2);
-		opacity: 0.3;
-	}
-	to {
-		transform: scaleX(1);
-		opacity: 1;
 	}
 }

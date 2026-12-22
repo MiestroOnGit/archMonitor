@@ -87,6 +87,12 @@
 		});
 	}
 
+	document.querySelectorAll("a[data-language]").forEach(function (link) {
+		link.addEventListener("click", function () {
+			saveLanguage(link.getAttribute("data-language"));
+		});
+	});
+
 	media.addEventListener("change", function () {
 		var choice = storedChoice();
 		if (choice !== "light" && choice !== "dark") {
@@ -114,8 +120,13 @@
 			closeSearch();
 			return;
 		}
+		function inTitle(entry) {
+			return entry.title.toLowerCase().indexOf(needle) !== -1 ? 1 : 0;
+		}
 		var hits = window.ARCHMONITOR_SEARCH.filter(function (entry) {
 			return entry.text.indexOf(needle) !== -1;
+		}).sort(function (a, b) {
+			return inTitle(b) - inTitle(a);
 		}).slice(0, 8);
 		searchResults.innerHTML = "";
 		if (!hits.length) {
@@ -481,6 +492,30 @@
 		return tree;
 	}
 
+	// Same markup as result_panel in scripts/build-docs-site.py.
+	function resultPanel(pair, outcome) {
+		var applies = pair["expect_" + outcome];
+		var state = !applies ? "skip" : outcome;
+		var label = !applies ? "Does not apply" : outcome === "pass" ? "Passed" : "Failed";
+		var figure = document.createElement("figure");
+		figure.className = "check-result check-result-" + state;
+		figure.innerHTML = "<figcaption><code>archmonitor check</code>" +
+			'<span class="check-result-status">' + label + ", exit code " + pair[outcome].exit_code + "</span></figcaption>" +
+			"<pre><code>" + escapeHtml(pair[outcome].output.trimEnd()) + "</code></pre>";
+		return figure;
+	}
+
+	function showResult(body, pair, outcome) {
+		var result = Array.prototype.find.call(body.querySelectorAll("p"), function (node) {
+			return node.textContent.indexOf("Result:") === 0;
+		});
+		if (result) {
+			result.after(resultPanel(pair, outcome));
+		} else {
+			body.prepend(resultPanel(pair, outcome));
+		}
+	}
+
 	function enhanceExampleBody(body, files) {
 		var layoutLabel = Array.prototype.find.call(body.querySelectorAll("p"), function (node) {
 			return node.textContent.trim() === "Layout:";
@@ -523,6 +558,8 @@
 		enhanceExampleBody(passBody, pair.pass.files);
 		enhanceExampleBody(failBody, pair.fail.files);
 		highlightCode(exampleMount);
+		showResult(passBody, pair, "pass");
+		showResult(failBody, pair, "fail");
 	}
 
 	function showExampleError(message) {

@@ -20,7 +20,7 @@
 	<li>C#: nested classes, interfaces, structs, records, and enums. Nested C# types count as static nested unless they appear inside a function.</li>
 	<li>Go: types inside a function</li>
 	<li>Kotlin: nested, inner, local, and anonymous types. A companion object is not a type of its own.</li>
-	<li>TypeScript and JavaScript: classes or interfaces declared inside another class, namespace, or function. A class declaration currently also emits an anonymous nested type, so a top-level class fails this check.</li>
+	<li>TypeScript and JavaScript: classes or interfaces declared inside another class, namespace, or function.</li>
 	<li>Python: classes declared inside another class or function</li>
 	<li>C: nested structs and unions</li>
 	<li>C++: nested classes, structs, and unions</li>
@@ -28,7 +28,8 @@
 </ul>
 
 <h2>Finding</h2>
-<pre class="finding finding-error"><code>error no_nested_types src/CsvReader.java type CsvReader.ParseState: type CsvReader.ParseState is nested inside another type or function</code></pre>
+<p>The failing Java example on this page prints:</p>
+{{RESULT no_nested_types java fail}}
 
 <h2>Diagram</h2>
 <div class="rule-diagram">
@@ -39,7 +40,7 @@ flowchart TD
 </div>
 
 <h2>Examples</h2>
-<p>Use the language menu in the header. The page then shows a passing tree and a failing tree for that language. These trees lower the limit so the files stay short.</p>
+<p>Use the language menu in the header. The page then shows a passing tree and a failing tree for that language.</p>
 <section class="rule-examples" data-rule="no_nested_types">
 	<h3>Passing example</h3>
 	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>

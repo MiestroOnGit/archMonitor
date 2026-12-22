@@ -20,9 +20,8 @@
 <p>These are <code>import type</code>, <code>import { type X }</code>, and <code>export type</code> in TypeScript, and imports under <code>if TYPE_CHECKING:</code> in Python. An import inside a Python function still runs, so it always counts. The setting of the package that has the import decides.</p>
 
 <h2>Finding</h2>
-<pre class="finding finding-warn"><code>warn no_package_cycles src/api/Api.java:3 package api: package cycle: api -&gt; domain -&gt; api
-  at src/api/Api.java:3 api depends on domain (domain.Order)
-  at src/domain/Order.java:3 domain depends on api (api.Api)</code></pre>
+<p>The failing Java example on this page prints:</p>
+{{RESULT no_package_cycles java fail}}
 
 <h2>Diagram</h2>
 <div class="rule-diagram">
@@ -34,7 +33,7 @@ flowchart LR
 </div>
 
 <h2>Examples</h2>
-<p>Use the language menu in the header. The page then shows a passing tree and a failing tree for that language. These trees lower the limit so the files stay short.</p>
+<p>Use the language menu in the header. The page then shows a passing tree and a failing tree for that language.</p>
 <section class="rule-examples" data-rule="no_package_cycles">
 	<h3>Passing example</h3>
 	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>

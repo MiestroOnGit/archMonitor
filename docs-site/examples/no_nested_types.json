@@ -3,204 +3,248 @@
   "languages": {
     "java": {
       "pass": {
-        "markdown": "Each type is declared at the top level.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Reader.java\nsrc/api/State.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_nested_types: true\n```\n\n`src/api/Reader.java`\n\n```java\npackage api;\n\npublic class Reader {}\n```\n\n`src/api/State.java`\n\n```java\npackage api;\n\npublic class State {}\n```\n\n**Result:** the check reports no finding.\n",
+        "markdown": "Each type is declared at the top level.\n\n**Result:** the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Reader.java\nsrc/api/State.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n```\n\n`src/api/Reader.java`\n\n```java\npackage api;\n\npublic class Reader {}\n```\n\n`src/api/State.java`\n\n```java\npackage api;\n\npublic class State {}\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_nested_types: true\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n",
           "src/api/Reader.java": "package api;\n\npublic class Reader {}\n",
           "src/api/State.java": "package api;\n\npublic class State {}\n"
-        }
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
       },
       "fail": {
-        "markdown": "One type is declared inside another type or function.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Reader.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_nested_types: true\n```\n\n`src/api/Reader.java`\n\n```java\npackage api;\n\npublic class Reader {\n    class State {}\n}\n```\n\n**Result:** the check reports a finding.\n",
+        "markdown": "One type is declared inside another type or function.\n\n**Result:** the check reports a finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Reader.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n```\n\n`src/api/Reader.java`\n\n```java\npackage api;\n\npublic class Reader {\n    class State {}\n}\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_nested_types: true\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n",
           "src/api/Reader.java": "package api;\n\npublic class Reader {\n    class State {}\n}\n"
-        }
+        },
+        "output": "error no_nested_types src/api/Reader.java:4 package api type api.Reader.State: type api.Reader.State is nested inside another type or function\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 1
       },
       "expect_pass": true,
       "expect_fail": true
     },
     "csharp": {
       "pass": {
-        "markdown": "Each type is declared at the top level.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Reader.cs\nsrc/api/State.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_nested_types: true\n```\n\n`src/api/Reader.cs`\n\n```csharp\nnamespace api;\n\npublic class Reader {}\n```\n\n`src/api/State.cs`\n\n```csharp\nnamespace api;\n\npublic class State {}\n```\n\n**Result:** the check reports no finding.\n",
+        "markdown": "Each type is declared at the top level.\n\n**Result:** the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Reader.cs\nsrc/api/State.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n```\n\n`src/api/Reader.cs`\n\n```csharp\nnamespace api;\n\npublic class Reader {}\n```\n\n`src/api/State.cs`\n\n```csharp\nnamespace api;\n\npublic class State {}\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_nested_types: true\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n",
           "src/api/Reader.cs": "namespace api;\n\npublic class Reader {}\n",
           "src/api/State.cs": "namespace api;\n\npublic class State {}\n"
-        }
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
       },
       "fail": {
-        "markdown": "One type is declared inside another type or function.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Reader.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_nested_types: true\n```\n\n`src/api/Reader.cs`\n\n```csharp\nnamespace api;\n\npublic class Reader {\n    class State {}\n}\n```\n\n**Result:** the check reports a finding.\n",
+        "markdown": "One type is declared inside another type or function.\n\n**Result:** the check reports a finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Reader.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n```\n\n`src/api/Reader.cs`\n\n```csharp\nnamespace api;\n\npublic class Reader {\n    class State {}\n}\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_nested_types: true\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n",
           "src/api/Reader.cs": "namespace api;\n\npublic class Reader {\n    class State {}\n}\n"
-        }
+        },
+        "output": "error no_nested_types src/api/Reader.cs:4 package api type api.Reader.State: type api.Reader.State is nested inside another type or function\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 1
       },
       "expect_pass": true,
       "expect_fail": true
     },
     "typescript": {
       "pass": {
-        "markdown": "Each type is declared at the top level. A TypeScript or JavaScript class currently also emits an anonymous nested type, so this passing tree uses interfaces or functions.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/reader.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_nested_types: true\n```\n\n`src/api/reader.ts`\n\n```ts\nexport interface Reader { read(): void }\nexport interface State { value: number }\n```\n\n**Result:** the check reports no finding.\n",
+        "markdown": "Each type is declared at the top level.\n\n**Result:** the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/reader.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n```\n\n`src/api/reader.ts`\n\n```ts\nexport class Reader {}\nexport class State {}\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_nested_types: true\n",
-          "src/api/reader.ts": "export interface Reader { read(): void }\nexport interface State { value: number }\n"
-        }
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n",
+          "src/api/reader.ts": "export class Reader {}\nexport class State {}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
       },
       "fail": {
-        "markdown": "One type is declared inside another type or function.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/reader.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_nested_types: true\n```\n\n`src/api/reader.ts`\n\n```ts\nexport function reader() {\n  class State {}\n  return State;\n}\n```\n\n**Result:** the check reports a finding.\n",
+        "markdown": "One type is declared inside another type or function.\n\n**Result:** the check reports a finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/reader.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n```\n\n`src/api/reader.ts`\n\n```ts\nexport function reader() {\n  class State {}\n  return State;\n}\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_nested_types: true\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n",
           "src/api/reader.ts": "export function reader() {\n  class State {}\n  return State;\n}\n"
-        }
+        },
+        "output": "error no_nested_types src/api/reader.ts:2 package src/api type reader.State: type reader.State is nested inside another type or function\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 1
       },
       "expect_pass": true,
       "expect_fail": true
     },
     "javascript": {
       "pass": {
-        "markdown": "Each type is declared at the top level. A TypeScript or JavaScript class currently also emits an anonymous nested type, so this passing tree uses interfaces or functions.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/reader.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_nested_types: true\n```\n\n`src/api/reader.js`\n\n```js\nexport function reader() { return 1; }\nexport function state() { return 2; }\n```\n\n**Result:** the check reports no finding.\n",
+        "markdown": "Each type is declared at the top level.\n\n**Result:** the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/reader.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n```\n\n`src/api/reader.js`\n\n```js\nexport class Reader {}\nexport class State {}\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_nested_types: true\n",
-          "src/api/reader.js": "export function reader() { return 1; }\nexport function state() { return 2; }\n"
-        }
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n",
+          "src/api/reader.js": "export class Reader {}\nexport class State {}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
       },
       "fail": {
-        "markdown": "One type is declared inside another type or function.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/reader.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_nested_types: true\n```\n\n`src/api/reader.js`\n\n```js\nexport function reader() {\n  class State {}\n  return State;\n}\n```\n\n**Result:** the check reports a finding.\n",
+        "markdown": "One type is declared inside another type or function.\n\n**Result:** the check reports a finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/reader.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n```\n\n`src/api/reader.js`\n\n```js\nexport function reader() {\n  class State {}\n  return State;\n}\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_nested_types: true\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n",
           "src/api/reader.js": "export function reader() {\n  class State {}\n  return State;\n}\n"
-        }
+        },
+        "output": "error no_nested_types src/api/reader.js:2 package src/api type reader.State: type reader.State is nested inside another type or function\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 1
       },
       "expect_pass": true,
       "expect_fail": true
     },
     "python": {
       "pass": {
-        "markdown": "Each type is declared at the top level.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/reader.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_nested_types: true\n```\n\n`src/api/reader.py`\n\n```python\nclass Reader:\n    pass\n\nclass State:\n    pass\n```\n\n**Result:** the check reports no finding.\n",
+        "markdown": "Each type is declared at the top level.\n\n**Result:** the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/reader.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n```\n\n`src/api/reader.py`\n\n```python\nclass Reader:\n    pass\n\nclass State:\n    pass\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_nested_types: true\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n",
           "src/api/reader.py": "class Reader:\n    pass\n\nclass State:\n    pass\n"
-        }
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
       },
       "fail": {
-        "markdown": "One type is declared inside another type or function.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/reader.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_nested_types: true\n```\n\n`src/api/reader.py`\n\n```python\nclass Reader:\n    class State:\n        pass\n```\n\n**Result:** the check reports a finding.\n",
+        "markdown": "One type is declared inside another type or function.\n\n**Result:** the check reports a finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/reader.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n```\n\n`src/api/reader.py`\n\n```python\nclass Reader:\n    class State:\n        pass\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_nested_types: true\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n",
           "src/api/reader.py": "class Reader:\n    class State:\n        pass\n"
-        }
+        },
+        "output": "error no_nested_types src/api/reader.py:2 package src/api type Reader.State: type Reader.State is nested inside another type or function\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 1
       },
       "expect_pass": true,
       "expect_fail": true
     },
     "c": {
       "pass": {
-        "markdown": "Each type is declared at the top level.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/reader.c\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_nested_types: true\n```\n\n`src/api/reader.c`\n\n```c\nstruct Reader { int n; };\nstruct State { int n; };\n```\n\n**Result:** the check reports no finding.\n",
+        "markdown": "Each type is declared at the top level.\n\n**Result:** the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/reader.c\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n```\n\n`src/api/reader.c`\n\n```c\nstruct Reader { int n; };\nstruct State { int n; };\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_nested_types: true\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n",
           "src/api/reader.c": "struct Reader { int n; };\nstruct State { int n; };\n"
-        }
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
       },
       "fail": {
-        "markdown": "One type is declared inside another type or function.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/reader.c\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_nested_types: true\n```\n\n`src/api/reader.c`\n\n```c\nstruct Reader {\n    struct State { int n; } state;\n};\n```\n\n**Result:** the check reports a finding.\n",
+        "markdown": "One type is declared inside another type or function.\n\n**Result:** the check reports a finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/reader.c\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n```\n\n`src/api/reader.c`\n\n```c\nstruct Reader {\n    struct State { int n; } state;\n};\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_nested_types: true\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n",
           "src/api/reader.c": "struct Reader {\n    struct State { int n; } state;\n};\n"
-        }
+        },
+        "output": "error no_nested_types src/api/reader.c:2 package src/api type Reader.State: type Reader.State is nested inside another type or function\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 1
       },
       "expect_pass": true,
       "expect_fail": true
     },
     "cpp": {
       "pass": {
-        "markdown": "Each type is declared at the top level.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/reader.hpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_nested_types: true\n```\n\n`src/api/reader.hpp`\n\n```cpp\nclass Reader {};\nclass State {};\n```\n\n**Result:** the check reports no finding.\n",
+        "markdown": "Each type is declared at the top level.\n\n**Result:** the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/reader.hpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n```\n\n`src/api/reader.hpp`\n\n```cpp\nclass Reader {};\nclass State {};\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_nested_types: true\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n",
           "src/api/reader.hpp": "class Reader {};\nclass State {};\n"
-        }
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
       },
       "fail": {
-        "markdown": "One type is declared inside another type or function.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/reader.hpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_nested_types: true\n```\n\n`src/api/reader.hpp`\n\n```cpp\nclass Reader {\n    class State {};\n};\n```\n\n**Result:** the check reports a finding.\n",
+        "markdown": "One type is declared inside another type or function.\n\n**Result:** the check reports a finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/reader.hpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n```\n\n`src/api/reader.hpp`\n\n```cpp\nclass Reader {\n    class State {};\n};\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_nested_types: true\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n",
           "src/api/reader.hpp": "class Reader {\n    class State {};\n};\n"
-        }
+        },
+        "output": "error no_nested_types src/api/reader.hpp:2 package src/api type Reader::State: type Reader::State is nested inside another type or function\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 1
       },
       "expect_pass": true,
       "expect_fail": true
     },
     "rust": {
       "pass": {
-        "markdown": "Each type is declared at the top level.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/lib.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_nested_types: true\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\npub struct Reader;\npub struct State;\n```\n\n**Result:** the check reports no finding.\n",
+        "markdown": "Each type is declared at the top level.\n\n**Result:** the check reports no finding.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/lib.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\npub struct Reader;\npub struct State;\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_nested_types: true\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n",
           "src/lib.rs": "pub struct Reader;\npub struct State;\n",
           "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
-        }
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
       },
       "fail": {
-        "markdown": "One type is declared inside another type or function.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/lib.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_nested_types: true\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\npub struct Reader;\n\nimpl Reader {\n    pub fn state() {\n        struct State;\n    }\n}\n```\n\n**Result:** the check reports a finding.\n",
+        "markdown": "One type is declared inside another type or function.\n\n**Result:** the check reports a finding.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/lib.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\npub struct Reader;\n\nimpl Reader {\n    pub fn state() {\n        struct State;\n    }\n}\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_nested_types: true\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n",
           "src/lib.rs": "pub struct Reader;\n\nimpl Reader {\n    pub fn state() {\n        struct State;\n    }\n}\n",
           "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
-        }
+        },
+        "output": "error no_nested_types src/lib.rs:5 package demo type demo::Reader::State: type demo::Reader::State is nested inside another type or function\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 1
       },
       "expect_pass": true,
       "expect_fail": true
     },
     "go": {
       "pass": {
-        "markdown": "Each type is declared at the top level.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/api/reader.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_nested_types: true\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/api/reader.go`\n\n```go\npackage api\n\ntype Reader struct{}\n\ntype State struct{}\n```\n\n**Result:** the check reports no finding.\n",
+        "markdown": "Each type is declared at the top level.\n\n**Result:** the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/api/reader.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/api/reader.go`\n\n```go\npackage api\n\ntype Reader struct{}\n\ntype State struct{}\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_nested_types: true\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n",
           "go.mod": "module example.com/demo\n\ngo 1.21\n",
           "src/api/reader.go": "package api\n\ntype Reader struct{}\n\ntype State struct{}\n"
-        }
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
       },
       "fail": {
-        "markdown": "One type is declared inside another type or function.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/api/reader.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_nested_types: true\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/api/reader.go`\n\n```go\npackage api\n\nfunc Read() int {\n\ttype state struct{ value int }\n\treturn state{1}.value\n}\n```\n\n**Result:** the check reports a finding.\n",
+        "markdown": "One type is declared inside another type or function.\n\n**Result:** the check reports a finding.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/api/reader.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/api/reader.go`\n\n```go\npackage api\n\nfunc Read() int {\n\ttype state struct{ value int }\n\treturn state{1}.value\n}\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_nested_types: true\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n",
           "go.mod": "module example.com/demo\n\ngo 1.21\n",
           "src/api/reader.go": "package api\n\nfunc Read() int {\n\ttype state struct{ value int }\n\treturn state{1}.value\n}\n"
-        }
+        },
+        "output": "error no_nested_types src/api/reader.go:4 package src/api type api.state: type api.state is nested inside another type or function\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 1
       },
       "expect_pass": true,
       "expect_fail": true
     },
     "kotlin": {
       "pass": {
-        "markdown": "Each type is declared at the top level.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Reader.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_nested_types: true\n```\n\n`src/api/Reader.kt`\n\n```kotlin\npackage api\n\nclass Reader\n\nclass State\n```\n\n**Result:** the check reports no finding.\n",
+        "markdown": "Each type is declared at the top level.\n\n**Result:** the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Reader.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n```\n\n`src/api/Reader.kt`\n\n```kotlin\npackage api\n\nclass Reader\n\nclass State\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_nested_types: true\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n",
           "src/api/Reader.kt": "package api\n\nclass Reader\n\nclass State\n"
-        }
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
       },
       "fail": {
-        "markdown": "One type is declared inside another type or function.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Reader.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_nested_types: true\n```\n\n`src/api/Reader.kt`\n\n```kotlin\npackage api\n\nclass Reader {\n    class State\n}\n```\n\n**Result:** the check reports a finding.\n",
+        "markdown": "One type is declared inside another type or function.\n\n**Result:** the check reports a finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Reader.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n```\n\n`src/api/Reader.kt`\n\n```kotlin\npackage api\n\nclass Reader {\n    class State\n}\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_nested_types: true\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n",
           "src/api/Reader.kt": "package api\n\nclass Reader {\n    class State\n}\n"
-        }
+        },
+        "output": "error no_nested_types src/api/Reader.kt:4 package api type api.Reader.State: type api.Reader.State is nested inside another type or function\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 1
       },
       "expect_pass": true,
       "expect_fail": true
     },
     "stub": {
       "pass": {
-        "markdown": "Stub emits no types.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_nested_types: true\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "markdown": "Stub emits no types.\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_nested_types: true\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n",
           "src/api/one.stub": "one\n"
-        }
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
       },
       "fail": {
-        "markdown": "Stub emits no types.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_nested_types: true\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "markdown": "Stub emits no types.\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_nested_types: true\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n",
           "src/api/one.stub": "one\n"
-        }
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
       },
       "expect_pass": false,
       "expect_fail": false

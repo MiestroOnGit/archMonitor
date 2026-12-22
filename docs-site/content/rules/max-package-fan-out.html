@@ -16,7 +16,8 @@
 <p><code>init</code> leaves this rule commented with default <code>12</code>. If an enabled entry omits <code>max</code>, the rule default is 12.</p>
 
 <h2>Finding</h2>
-<pre class="finding finding-warn"><code>warn max_package_fan_out src/api package api: package api depends on 13 other package(s); maximum fan-out is 12</code></pre>
+<p>The failing Java example on this page prints:</p>
+{{RESULT max_package_fan_out java fail}}
 
 <h2>Diagram</h2>
 <div class="rule-diagram">

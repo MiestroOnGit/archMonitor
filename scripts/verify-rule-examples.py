@@ -1,49 +1,16 @@
 #!/usr/bin/env python3
-"""Run generated rule examples through archmonitor and report mismatches."""
+"""Run generated rule examples through archmonitor and compare them with the recorded output."""
 
 from __future__ import annotations
 
 import json
-import os
-import subprocess
 import sys
-import tempfile
 from pathlib import Path
+
+from example_output import BIN, run_example
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = ROOT / "docs-site" / "examples"
-
-
-def default_bin() -> Path:
-	env = os.environ.get("ARCHMONITOR_BIN")
-	if env:
-		return Path(env)
-	for candidate in (
-		ROOT / "target" / "release" / "archmonitor",
-		ROOT / "target" / "debug" / "archmonitor",
-	):
-		if candidate.is_file():
-			return candidate
-	return ROOT / "target" / "release" / "archmonitor"
-
-
-BIN = default_bin()
-
-
-def run_case(rule: str, files: dict[str, str]) -> tuple[int, str]:
-	with tempfile.TemporaryDirectory() as tmp:
-		root = Path(tmp)
-		for rel, content in files.items():
-			path = root / rel
-			path.parent.mkdir(parents=True, exist_ok=True)
-			path.write_text(content, encoding="utf-8")
-		proc = subprocess.run(
-			[str(BIN), "check", "--config", str(root / "archmonitor.yaml")],
-			cwd=root,
-			capture_output=True,
-			text=True,
-		)
-		return proc.returncode, (proc.stdout + proc.stderr)
 
 
 def findings_for(rule: str, output: str) -> list[str]:
@@ -62,10 +29,12 @@ def main() -> int:
 		for lang, pair in payload["languages"].items():
 			for outcome in ("pass", "fail"):
 				checked += 1
-				_code, output = run_case(rule, pair[outcome]["files"])
+				code, output = run_example(pair[outcome]["files"])
 				hits = findings_for(rule, output)
 				expect_finding = outcome == "fail" and pair["expect_fail"]
 				ok = bool(hits) if expect_finding else not hits
+				recorded = (pair[outcome]["exit_code"], pair[outcome]["output"])
+				ok = ok and recorded == (code, output)
 				if not ok:
 					mismatches.append(
 						{

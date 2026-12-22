@@ -3,208 +3,252 @@
   "languages": {
     "java": {
       "pass": {
-        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Repo.java\nsrc/api/Service.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n```\n\n`src/api/Repo.java`\n\n```java\npackage api;\n\npublic class Repo {}\n```\n\n`src/api/Service.java`\n\n```java\npackage api;\n\npublic class Service {\n    Repo repo;\n    public Service(Repo repo) {}\n}\n```\n\n**Result:** the check reports no finding.\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\n**Result:** the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Repo.java\nsrc/api/Service.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n```\n\n`src/api/Repo.java`\n\n```java\npackage api;\n\npublic class Repo {}\n```\n\n`src/api/Service.java`\n\n```java\npackage api;\n\npublic class Service {\n    Repo repo;\n    public Service(Repo repo) {}\n}\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n",
           "src/api/Repo.java": "package api;\n\npublic class Repo {}\n",
           "src/api/Service.java": "package api;\n\npublic class Service {\n    Repo repo;\n    public Service(Repo repo) {}\n}\n"
-        }
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
       },
       "fail": {
-        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Clock.java\nsrc/api/Repo.java\nsrc/api/Service.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n```\n\n`src/api/Repo.java`\n\n```java\npackage api;\n\npublic class Repo {}\n```\n\n`src/api/Clock.java`\n\n```java\npackage api;\n\npublic class Clock {}\n```\n\n`src/api/Service.java`\n\n```java\npackage api;\n\npublic class Service {\n    Repo repo;\n    Clock clock;\n    public Service(Repo repo, Clock clock) {}\n}\n```\n\n**Result:** the check reports a finding because one site takes more collaborators than the limit.\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\n**Result:** the check reports a finding because one site takes more collaborators than the limit.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Clock.java\nsrc/api/Repo.java\nsrc/api/Service.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n```\n\n`src/api/Repo.java`\n\n```java\npackage api;\n\npublic class Repo {}\n```\n\n`src/api/Clock.java`\n\n```java\npackage api;\n\npublic class Clock {}\n```\n\n`src/api/Service.java`\n\n```java\npackage api;\n\npublic class Service {\n    Repo repo;\n    Clock clock;\n    public Service(Repo repo, Clock clock) {}\n}\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n",
           "src/api/Repo.java": "package api;\n\npublic class Repo {}\n",
           "src/api/Clock.java": "package api;\n\npublic class Clock {}\n",
           "src/api/Service.java": "package api;\n\npublic class Service {\n    Repo repo;\n    Clock clock;\n    public Service(Repo repo, Clock clock) {}\n}\n"
-        }
+        },
+        "output": "error max_injected_dependencies src/api/Service.java:6 package api type api.Service: type api.Service injects 2 collaborator(s) at one budget; maximum is 1\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 1
       },
       "expect_pass": true,
       "expect_fail": true
     },
     "csharp": {
       "pass": {
-        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Repo.cs\nsrc/api/Service.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n```\n\n`src/api/Repo.cs`\n\n```csharp\nnamespace api;\n\npublic class Repo {}\n```\n\n`src/api/Service.cs`\n\n```csharp\nnamespace api;\n\npublic class Service {\n    Repo repo;\n    public Service(Repo repo) {}\n}\n```\n\n**Result:** the check reports no finding.\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\n**Result:** the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Repo.cs\nsrc/api/Service.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n```\n\n`src/api/Repo.cs`\n\n```csharp\nnamespace api;\n\npublic class Repo {}\n```\n\n`src/api/Service.cs`\n\n```csharp\nnamespace api;\n\npublic class Service {\n    Repo repo;\n    public Service(Repo repo) {}\n}\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n",
           "src/api/Repo.cs": "namespace api;\n\npublic class Repo {}\n",
           "src/api/Service.cs": "namespace api;\n\npublic class Service {\n    Repo repo;\n    public Service(Repo repo) {}\n}\n"
-        }
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
       },
       "fail": {
-        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Clock.cs\nsrc/api/Repo.cs\nsrc/api/Service.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n```\n\n`src/api/Repo.cs`\n\n```csharp\nnamespace api;\n\npublic class Repo {}\n```\n\n`src/api/Clock.cs`\n\n```csharp\nnamespace api;\n\npublic class Clock {}\n```\n\n`src/api/Service.cs`\n\n```csharp\nnamespace api;\n\npublic class Service {\n    Repo repo;\n    Clock clock;\n    public Service(Repo repo, Clock clock) {}\n}\n```\n\n**Result:** the check reports a finding because one site takes more collaborators than the limit.\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\n**Result:** the check reports a finding because one site takes more collaborators than the limit.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Clock.cs\nsrc/api/Repo.cs\nsrc/api/Service.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n```\n\n`src/api/Repo.cs`\n\n```csharp\nnamespace api;\n\npublic class Repo {}\n```\n\n`src/api/Clock.cs`\n\n```csharp\nnamespace api;\n\npublic class Clock {}\n```\n\n`src/api/Service.cs`\n\n```csharp\nnamespace api;\n\npublic class Service {\n    Repo repo;\n    Clock clock;\n    public Service(Repo repo, Clock clock) {}\n}\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n",
           "src/api/Repo.cs": "namespace api;\n\npublic class Repo {}\n",
           "src/api/Clock.cs": "namespace api;\n\npublic class Clock {}\n",
           "src/api/Service.cs": "namespace api;\n\npublic class Service {\n    Repo repo;\n    Clock clock;\n    public Service(Repo repo, Clock clock) {}\n}\n"
-        }
+        },
+        "output": "error max_injected_dependencies src/api/Service.cs:6 package api type api.Service: type api.Service injects 2 collaborator(s) at one budget; maximum is 1\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 1
       },
       "expect_pass": true,
       "expect_fail": true
     },
     "typescript": {
       "pass": {
-        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/service.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n```\n\n`src/api/service.ts`\n\n```ts\nclass Repo {}\n\nexport class Service {\n  constructor(private repo: Repo) {}\n}\n```\n\n**Result:** the check reports no finding.\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\n**Result:** the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/service.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n```\n\n`src/api/service.ts`\n\n```ts\nclass Repo {}\n\nexport class Service {\n  constructor(private repo: Repo) {}\n}\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n",
           "src/api/service.ts": "class Repo {}\n\nexport class Service {\n  constructor(private repo: Repo) {}\n}\n"
-        }
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
       },
       "fail": {
-        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/service.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n```\n\n`src/api/service.ts`\n\n```ts\nclass Repo {}\nclass Clock {}\n\nexport class Service {\n  constructor(private repo: Repo, private clock: Clock) {}\n}\n```\n\n**Result:** the check reports a finding because one site takes more collaborators than the limit.\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\n**Result:** the check reports a finding because one site takes more collaborators than the limit.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/service.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n```\n\n`src/api/service.ts`\n\n```ts\nclass Repo {}\nclass Clock {}\n\nexport class Service {\n  constructor(private repo: Repo, private clock: Clock) {}\n}\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n",
           "src/api/service.ts": "class Repo {}\nclass Clock {}\n\nexport class Service {\n  constructor(private repo: Repo, private clock: Clock) {}\n}\n"
-        }
+        },
+        "output": "error max_injected_dependencies src/api/service.ts:5 package src/api type Service: type Service injects 2 collaborator(s) at one budget; maximum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 1
       },
       "expect_pass": true,
       "expect_fail": true
     },
     "javascript": {
       "pass": {
-        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/service.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n```\n\n`src/api/service.js`\n\n```js\nclass Repo {}\n\nexport class Service {\n  constructor(repo) {}\n}\n```\n\n**Result:** the check reports no finding.\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\n**Result:** the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/service.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n```\n\n`src/api/service.js`\n\n```js\nclass Repo {}\n\nexport class Service {\n  constructor(repo) {}\n}\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n",
           "src/api/service.js": "class Repo {}\n\nexport class Service {\n  constructor(repo) {}\n}\n"
-        }
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
       },
       "fail": {
-        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/service.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n```\n\n`src/api/service.js`\n\n```js\nclass Repo {}\nclass Clock {}\n\nexport class Service {\n  constructor(repo, clock) {}\n}\n```\n\n**Result:** the check reports a finding because one site takes more collaborators than the limit.\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\n**Result:** the check reports a finding because one site takes more collaborators than the limit.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/service.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n```\n\n`src/api/service.js`\n\n```js\nclass Repo {}\nclass Clock {}\n\nexport class Service {\n  constructor(repo, clock) {}\n}\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n",
           "src/api/service.js": "class Repo {}\nclass Clock {}\n\nexport class Service {\n  constructor(repo, clock) {}\n}\n"
-        }
+        },
+        "output": "error max_injected_dependencies src/api/service.js:5 package src/api type Service: type Service injects 2 collaborator(s) at one budget; maximum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 1
       },
       "expect_pass": true,
       "expect_fail": true
     },
     "python": {
       "pass": {
-        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/service.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n```\n\n`src/api/service.py`\n\n```python\nclass Service:\n    def __init__(self, repo):\n        pass\n```\n\n**Result:** the check reports no finding.\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\n**Result:** the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/service.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n```\n\n`src/api/service.py`\n\n```python\nclass Service:\n    def __init__(self, repo):\n        pass\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n",
           "src/api/service.py": "class Service:\n    def __init__(self, repo):\n        pass\n"
-        }
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
       },
       "fail": {
-        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/service.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n```\n\n`src/api/service.py`\n\n```python\nclass Service:\n    def __init__(self, repo, clock):\n        pass\n```\n\n**Result:** the check reports a finding because one site takes more collaborators than the limit.\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\n**Result:** the check reports a finding because one site takes more collaborators than the limit.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/service.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n```\n\n`src/api/service.py`\n\n```python\nclass Service:\n    def __init__(self, repo, clock):\n        pass\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n",
           "src/api/service.py": "class Service:\n    def __init__(self, repo, clock):\n        pass\n"
-        }
+        },
+        "output": "error max_injected_dependencies src/api/service.py:2 package src/api type Service: type Service injects 2 collaborator(s) at one budget; maximum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 1
       },
       "expect_pass": true,
       "expect_fail": true
     },
     "c": {
       "pass": {
-        "markdown": "This language emits no injection facts.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.c\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n```\n\n`src/api/one.c`\n\n```c\nint one(void) { return 1; }\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "markdown": "This language emits no injection facts.\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.c\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n```\n\n`src/api/one.c`\n\n```c\nint one(void) { return 1; }\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n",
           "src/api/one.c": "int one(void) { return 1; }\n"
-        }
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
       },
       "fail": {
-        "markdown": "This language emits no injection facts.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.c\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n```\n\n`src/api/one.c`\n\n```c\nint one(void) { return 1; }\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "markdown": "This language emits no injection facts.\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.c\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n```\n\n`src/api/one.c`\n\n```c\nint one(void) { return 1; }\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n",
           "src/api/one.c": "int one(void) { return 1; }\n"
-        }
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
       },
       "expect_pass": false,
       "expect_fail": false
     },
     "cpp": {
       "pass": {
-        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/service.hpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n```\n\n`src/api/service.hpp`\n\n```cpp\nclass Repo {};\n\nclass Service {\npublic:\n    Service(Repo* repo);\n};\n```\n\n**Result:** the check reports no finding.\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\n**Result:** the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/service.hpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n```\n\n`src/api/service.hpp`\n\n```cpp\nclass Repo {};\n\nclass Service {\npublic:\n    Service(Repo* repo);\n};\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n",
           "src/api/service.hpp": "class Repo {};\n\nclass Service {\npublic:\n    Service(Repo* repo);\n};\n"
-        }
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
       },
       "fail": {
-        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/service.hpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n```\n\n`src/api/service.hpp`\n\n```cpp\nclass Repo {};\nclass Clock {};\n\nclass Service {\npublic:\n    Service(Repo* repo, Clock* clock);\n};\n```\n\n**Result:** the check reports a finding because one site takes more collaborators than the limit.\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\n**Result:** the check reports a finding because one site takes more collaborators than the limit.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/service.hpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n```\n\n`src/api/service.hpp`\n\n```cpp\nclass Repo {};\nclass Clock {};\n\nclass Service {\npublic:\n    Service(Repo* repo, Clock* clock);\n};\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n",
           "src/api/service.hpp": "class Repo {};\nclass Clock {};\n\nclass Service {\npublic:\n    Service(Repo* repo, Clock* clock);\n};\n"
-        }
+        },
+        "output": "error max_injected_dependencies src/api/service.hpp:6 package src/api type Service: type Service injects 2 collaborator(s) at one budget; maximum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 1
       },
       "expect_pass": true,
       "expect_fail": true
     },
     "rust": {
       "pass": {
-        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/lib.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\npub struct Repo;\n\npub struct Service;\n\nimpl Service {\n    pub fn new(repo: Repo) -> Self { Service }\n}\n```\n\n**Result:** the check reports no finding.\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\n**Result:** the check reports no finding.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/lib.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\npub struct Repo;\n\npub struct Service;\n\nimpl Service {\n    pub fn new(repo: Repo) -> Self { Service }\n}\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n",
           "src/lib.rs": "pub struct Repo;\n\npub struct Service;\n\nimpl Service {\n    pub fn new(repo: Repo) -> Self { Service }\n}\n",
           "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
-        }
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
       },
       "fail": {
-        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/lib.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\npub struct Repo;\npub struct Clock;\n\npub struct Service;\n\nimpl Service {\n    pub fn new(repo: Repo, clock: Clock) -> Self { Service }\n}\n```\n\n**Result:** the check reports a finding because one site takes more collaborators than the limit.\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\n**Result:** the check reports a finding because one site takes more collaborators than the limit.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/lib.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\npub struct Repo;\npub struct Clock;\n\npub struct Service;\n\nimpl Service {\n    pub fn new(repo: Repo, clock: Clock) -> Self { Service }\n}\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n",
           "src/lib.rs": "pub struct Repo;\npub struct Clock;\n\npub struct Service;\n\nimpl Service {\n    pub fn new(repo: Repo, clock: Clock) -> Self { Service }\n}\n",
           "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
-        }
+        },
+        "output": "error max_injected_dependencies src/lib.rs:7 package demo type demo::Service: type demo::Service injects 2 collaborator(s) at one budget; maximum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 1
       },
       "expect_pass": true,
       "expect_fail": true
     },
     "go": {
       "pass": {
-        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/api/service.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/api/service.go`\n\n```go\npackage api\n\ntype Repo struct{}\n\ntype Service struct {\n\trepo *Repo\n}\n\nfunc NewService(repo *Repo) *Service {\n\treturn &Service{repo}\n}\n```\n\n**Result:** the check reports no finding.\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\n**Result:** the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/api/service.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/api/service.go`\n\n```go\npackage api\n\ntype Repo struct{}\n\ntype Service struct {\n\trepo *Repo\n}\n\nfunc NewService(repo *Repo) *Service {\n\treturn &Service{repo}\n}\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n",
           "go.mod": "module example.com/demo\n\ngo 1.21\n",
           "src/api/service.go": "package api\n\ntype Repo struct{}\n\ntype Service struct {\n\trepo *Repo\n}\n\nfunc NewService(repo *Repo) *Service {\n\treturn &Service{repo}\n}\n"
-        }
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
       },
       "fail": {
-        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/api/service.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/api/service.go`\n\n```go\npackage api\n\ntype Repo struct{}\n\ntype Clock struct{}\n\ntype Service struct {\n\trepo *Repo\n\tclock *Clock\n}\n\nfunc NewService(repo *Repo, clock *Clock) *Service {\n\treturn &Service{repo, clock}\n}\n```\n\n**Result:** the check reports a finding.\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\n**Result:** the check reports a finding.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/api/service.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/api/service.go`\n\n```go\npackage api\n\ntype Repo struct{}\n\ntype Clock struct{}\n\ntype Service struct {\n\trepo *Repo\n\tclock *Clock\n}\n\nfunc NewService(repo *Repo, clock *Clock) *Service {\n\treturn &Service{repo, clock}\n}\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n",
           "go.mod": "module example.com/demo\n\ngo 1.21\n",
           "src/api/service.go": "package api\n\ntype Repo struct{}\n\ntype Clock struct{}\n\ntype Service struct {\n\trepo *Repo\n\tclock *Clock\n}\n\nfunc NewService(repo *Repo, clock *Clock) *Service {\n\treturn &Service{repo, clock}\n}\n"
-        }
+        },
+        "output": "error max_injected_dependencies src/api/service.go:12 package src/api type api.Service: type api.Service injects 2 collaborator(s) at one budget; maximum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 1
       },
       "expect_pass": true,
       "expect_fail": true
     },
     "kotlin": {
       "pass": {
-        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Service.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n```\n\n`src/api/Service.kt`\n\n```kotlin\npackage api\n\nclass Repo\n\nclass Service(private val repo: Repo)\n```\n\n**Result:** the check reports no finding.\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\n**Result:** the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Service.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n```\n\n`src/api/Service.kt`\n\n```kotlin\npackage api\n\nclass Repo\n\nclass Service(private val repo: Repo)\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n",
           "src/api/Service.kt": "package api\n\nclass Repo\n\nclass Service(private val repo: Repo)\n"
-        }
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
       },
       "fail": {
-        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Service.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n```\n\n`src/api/Service.kt`\n\n```kotlin\npackage api\n\nclass Repo\n\nclass Clock\n\nclass Service(private val repo: Repo, private val clock: Clock)\n```\n\n**Result:** the check reports a finding.\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\n**Result:** the check reports a finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Service.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n```\n\n`src/api/Service.kt`\n\n```kotlin\npackage api\n\nclass Repo\n\nclass Clock\n\nclass Service(private val repo: Repo, private val clock: Clock)\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n",
           "src/api/Service.kt": "package api\n\nclass Repo\n\nclass Clock\n\nclass Service(private val repo: Repo, private val clock: Clock)\n"
-        }
+        },
+        "output": "error max_injected_dependencies src/api/Service.kt:7 package api type api.Service: type api.Service injects 2 collaborator(s) at one budget; maximum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 1
       },
       "expect_pass": true,
       "expect_fail": true
     },
     "stub": {
       "pass": {
-        "markdown": "This language emits no injection facts.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "markdown": "This language emits no injection facts.\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n",
           "src/api/one.stub": "one\n"
-        }
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
       },
       "fail": {
-        "markdown": "This language emits no injection facts.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "markdown": "This language emits no injection facts.\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n",
           "src/api/one.stub": "one\n"
-        }
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
       },
       "expect_pass": false,
       "expect_fail": false

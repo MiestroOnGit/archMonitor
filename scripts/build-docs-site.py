@@ -16,11 +16,13 @@ DIST = SITE / "dist"
 CONTENT = SITE / "content"
 TEMPLATE = SITE / "template.html"
 NAV_PATH = SITE / "nav.json"
+EXAMPLES = SITE / "examples"
 
 HEADING_RE = re.compile(r"<h([23])([^>]*)>(.*?)</h\1>", re.IGNORECASE | re.DOTALL)
 ID_RE = re.compile(r'\bid=["\']([^"\']+)["\']')
 HREF_RE = re.compile(r'''(?:href|src)=["']([^"']+)["']''', re.IGNORECASE)
 TAG_RE = re.compile(r"<[^>]+>")
+RESULT_RE = re.compile(r"\{\{RESULT ([a-z_]+) ([a-z]+) (pass|fail)\}\}")
 
 
 def slugify(text: str) -> str:
@@ -110,11 +112,58 @@ def render_toc(toc: list[tuple[str, str, str]]) -> str:
 	return f"<ul>{''.join(items)}</ul>"
 
 
+def load_examples() -> dict[str, dict]:
+	examples = {}
+	for path in sorted(EXAMPLES.glob("*.json")):
+		payload = json.loads(path.read_text(encoding="utf-8"))
+		examples[payload["rule"]] = payload["languages"]
+	return examples
+
+
+def result_panel(pair: dict, outcome: str) -> str:
+	"""Same markup as resultPanel in site.js."""
+	example = pair[outcome]
+	if not pair[f"expect_{outcome}"]:
+		state, label = "skip", "Does not apply"
+	elif outcome == "pass":
+		state, label = "pass", "Passed"
+	else:
+		state, label = "fail", "Failed"
+	return (
+		f'<figure class="check-result check-result-{state}">'
+		f'<figcaption><code>archmonitor check</code>'
+		f'<span class="check-result-status">{label}, exit code {example["exit_code"]}</span></figcaption>'
+		f'<pre><code>{html.escape(example["output"].rstrip())}</code></pre></figure>'
+	)
+
+
+def language_results(lang: str, title: str, rules: list[str], examples: dict[str, dict]) -> str:
+	parts = [
+		"<h2>Results for each check</h2>",
+		f"<p>This is what <code>archmonitor check</code> prints for a small {html.escape(title)} project that passes each check "
+		"and for one that fails it, where the check applies. The projects set <code>severity: error</code> and use low limits. "
+		"Follow a rule name to see the source files.</p>",
+	]
+	for rule in rules:
+		pair = examples[rule][lang]
+		parts.append(
+			f'<h3 id="{rule}"><a href="../rules/{rule.replace("_", "-")}.html#examples" data-language="{lang}">'
+			f"{heading_html(rule)}</a></h3>"
+		)
+		if pair["expect_fail"]:
+			parts.append(result_panel(pair, "pass"))
+			parts.append(result_panel(pair, "fail"))
+		else:
+			parts.append(f"<p>{html.escape(title)} has nothing for this check to report, so it never fails.</p>")
+			parts.append(result_panel(pair, "pass"))
+	return "\n".join(parts)
+
+
 def example_search_text(page_path: str) -> str:
 	if not page_path.startswith("rules/") or page_path.endswith("index.html"):
 		return ""
 	rule = Path(page_path).stem.replace("-", "_")
-	example_path = SITE / "examples" / f"{rule}.json"
+	example_path = EXAMPLES / f"{rule}.json"
 	if not example_path.is_file():
 		return ""
 	payload = json.loads(example_path.read_text(encoding="utf-8"))
@@ -123,6 +172,7 @@ def example_search_text(page_path: str) -> str:
 		parts.append(lang)
 		parts.append(pair.get("pass", {}).get("markdown", ""))
 		parts.append(pair.get("fail", {}).get("markdown", ""))
+		parts.append(pair.get("fail", {}).get("output", ""))
 	return " ".join(parts)
 
 
@@ -150,14 +200,18 @@ def resolve_link(page_path: str, href: str) -> Path:
 def main() -> int:
 	pages = load_nav()
 	template = TEMPLATE.read_text(encoding="utf-8")
+	examples = load_examples()
+	rules = [
+		Path(page["path"]).stem.replace("-", "_")
+		for page in pages
+		if page["path"].startswith("rules/") and page.get("mono")
+	]
 	if DIST.exists():
 		shutil.rmtree(DIST)
 	DIST.mkdir(parents=True)
 	(DIST / ".nojekyll").write_text("", encoding="utf-8")
 	shutil.copytree(SITE / "assets", DIST / "assets")
-	examples_src = SITE / "examples"
-	if examples_src.is_dir():
-		shutil.copytree(examples_src, DIST / "examples")
+	shutil.copytree(EXAMPLES, DIST / "examples")
 
 	errors: list[str] = []
 	search_index = []
@@ -169,6 +223,13 @@ def main() -> int:
 			errors.append(f"missing content fragment: {page['content']}")
 			continue
 		raw = content_path.read_text(encoding="utf-8")
+		raw = RESULT_RE.sub(
+			lambda match: result_panel(examples[match.group(1)][match.group(2)], match.group(3)), raw
+		)
+		if page["path"].startswith("languages/") and not page["path"].endswith("index.html"):
+			raw += language_results(Path(page["path"]).stem, page["title"], rules, examples)
+		if "{{RESULT" in raw:
+			errors.append(f"{page['content']}: malformed RESULT placeholder")
 		content, toc = add_heading_ids(raw)
 		prefix = root_prefix(page["path"])
 		prev_page = pages[index - 1] if index else None
