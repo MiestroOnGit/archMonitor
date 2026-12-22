@@ -1,6 +1,6 @@
-# Checks pull requests and every merge. Nothing here publishes: releases are
-# started by hand in release.yml. macOS runs in macos.yml. An account gets five
-# macOS jobs at once, so running them here made pull requests wait on each other.
+# Checks pull requests and every merge. Nothing here publishes: release.yml does
+# that. macOS runs in macos.yml. An account gets five macOS jobs at once, so
+# running them here made pull requests wait on each other.
 name: CI
 
 on:

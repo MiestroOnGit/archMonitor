@@ -1,7 +1,11 @@
-# Releases are only made by hand. ci.yml and macos.yml check merges.
+# Merges do not release anything. The nightly is rebuilt once a night, and full
+# releases are started by hand. ci.yml and macos.yml check merges.
 name: Release
 
 on:
+  schedule:
+    # GitHub often delays runs that start on the hour.
+    - cron: "23 2 * * *"
   workflow_dispatch:
     inputs:
       version:
@@ -10,15 +14,39 @@ on:
         type: string
 
 concurrency:
-  group: release
+  group: release-${{ github.event_name }}
   cancel-in-progress: false
 
 permissions:
   contents: write
+  pull-requests: read
 
 jobs:
+  changes:
+    name: Look for changes since the last nightly
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.compare.outputs.build }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Compare with the nightly tag
+        id: compare
+        run: |
+          nightly="$(git ls-remote origin refs/tags/nightly | cut -f 1)"
+          if [[ "${GITHUB_EVENT_NAME}" == schedule && "${nightly}" == "${GITHUB_SHA}" ]]; then
+            echo "::notice::The nightly release is already built from ${GITHUB_SHA}"
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  # When this is skipped, every job below is skipped too.
   check:
     name: Check formatting, Clippy, and tests
+    needs: changes
+    if: needs.changes.outputs.build == 'true'
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.version.outputs.tag }}
@@ -28,6 +56,7 @@ jobs:
 
       - name: Resolve version
         id: version
+        if: github.event_name == 'workflow_dispatch'
         env:
           INPUT_VERSION: ${{ inputs.version }}
         run: |
@@ -129,8 +158,69 @@ jobs:
           path: dist/
           if-no-files-found: error
 
+  nightly:
+    name: Update the nightly release
+    if: github.event_name == 'schedule'
+    needs: package
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Download release artifacts
+        uses: actions/download-artifact@v8
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: dist
+
+      - name: Write checksums
+        run: bash .github/scripts/write-checksums.sh dist
+
+      - name: Write one-line changelog
+        id: changelog
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          summary="$(bash .github/scripts/one-line-changelog.sh)"
+          {
+            echo "summary<<CHANGELOG_EOF"
+            echo "${summary}"
+            echo "CHANGELOG_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Remove the previous nightly release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view nightly >/dev/null 2>&1; then
+            gh release delete nightly --cleanup-tag --yes
+          fi
+
+      - name: Create nightly release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: nightly
+          target_commitish: ${{ github.sha }}
+          name: Nightly
+          body: |
+            Built from ${{ github.sha }}: ${{ steps.changelog.outputs.summary }}
+          prerelease: true
+          make_latest: false
+          files: |
+            dist/archmonitor-linux-x86_64.tar.gz
+            dist/archmonitor-linux-aarch64.tar.gz
+            dist/archmonitor-macos-aarch64.tar.gz
+            dist/archmonitor-macos-x86_64.tar.gz
+            dist/archmonitor-windows-x86_64.zip
+            dist/archmonitor-windows-aarch64.zip
+            dist/SHA256SUMS
+
   full-release:
     name: Create full release
+    if: github.event_name == 'workflow_dispatch'
     needs: [check, package]
     runs-on: ubuntu-latest
     steps:
@@ -185,6 +275,7 @@ jobs:
   # on a machine that never sees a registry token.
   verify-crates:
     name: Verify the crates
+    if: github.event_name == 'workflow_dispatch'
     needs: check
     runs-on: ubuntu-latest
     permissions:
