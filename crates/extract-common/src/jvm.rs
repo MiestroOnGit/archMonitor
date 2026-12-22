@@ -62,11 +62,69 @@ impl JvmPeers {
     }
 }
 
+/// The name in the package header, which only comments and file annotations may
+/// precede. Backticks around a part, as in `` `in`.shop ``, are not part of it.
 fn declared_package(source: &str) -> String {
-    source
-        .lines()
-        .find_map(|line| line.trim().strip_prefix("package "))
-        .map(|name| name.split([';', '/']).next().unwrap_or(name))
-        .map(|name| name.trim().to_string())
-        .unwrap_or_default()
+    let mut rest = source.trim_start_matches('\u{feff}').trim_start();
+    loop {
+        rest = if rest.starts_with("/*") {
+            let end = block_comment_length(rest);
+            &rest[end..]
+        } else if rest.starts_with("//") || rest.starts_with(['@', '#']) {
+            rest.split_once('\n').map_or("", |(_, after)| after)
+        } else {
+            break;
+        };
+        rest = rest.trim_start();
+    }
+    let Some(name) = rest.strip_prefix("package") else {
+        return String::new();
+    };
+    let name = name.split([';', '\n', '/']).next().unwrap_or_default();
+    name.chars()
+        .filter(|ch| !ch.is_whitespace() && *ch != '`')
+        .collect()
+}
+
+/// Kotlin comments nest.
+fn block_comment_length(source: &str) -> usize {
+    let mut depth = 0;
+    let mut at = 0;
+    loop {
+        let rest = &source[at..];
+        let Some(next) = rest.find("*/").into_iter().chain(rest.find("/*")).min() else {
+            return source.len();
+        };
+        depth += if rest[next..].starts_with("/*") {
+            1
+        } else {
+            -1
+        };
+        at += next + 2;
+        if depth == 0 {
+            return at;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::declared_package;
+
+    #[test]
+    fn package_headers_are_found() {
+        for (source, expected) in [
+            ("package com.shop;\nclass A {}", "com.shop"),
+            ("package com.shop // here\n", "com.shop"),
+            ("package `in`.co.shop\n", "in.co.shop"),
+            (
+                "/*\npackage level docs /* nested */\n*/\n@file:JvmName(\"X\")\npackage a.b\n",
+                "a.b",
+            ),
+            ("import a.B;\n// package no\nclass A {}", ""),
+            ("/* open", ""),
+        ] {
+            assert_eq!(declared_package(source), expected, "{source}");
+        }
+    }
 }
