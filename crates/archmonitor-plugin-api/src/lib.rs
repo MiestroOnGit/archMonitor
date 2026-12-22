@@ -14,7 +14,7 @@ pub use facts::{
     EdgeFact, FunctionFact, ImplementationFact, InjectionFact, InjectionSite, LanguageFacts,
     PackageFact, ParseDiagnostic, TypeFact, TypeKind, UnresolvedDependency,
 };
-pub use frontend::{FrontendError, LanguageFrontend};
+pub use frontend::{FrontendError, LanguageFrontend, SourceComment};
 pub use ids::{LanguageId, PackageId, TypeId};
 pub use protocol::{PluginRequest, PluginResponse, PROTOCOL_VERSION};
 

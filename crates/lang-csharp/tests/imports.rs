@@ -204,3 +204,26 @@ fn qualified_names_become_edges() {
     );
     assert_eq!(block_scoped, [edge(3)]);
 }
+
+#[test]
+fn global_prefixed_usings_resolve_like_others() {
+    let facts = extract(vec![
+        source("src/Infra.cs", "namespace App.Infra;\npublic class Repo {}\n"),
+        source(
+            "src/Domain.cs",
+            "using global::App.Infra;\nusing R = global::Org.Lib.Repo;\nusing static global::Org.Lib.St;\nnamespace App.Domain;\nclass A {}\n",
+        ),
+    ]);
+    let edges: Vec<_> = facts
+        .edges
+        .iter()
+        .map(|edge| edge.to_package.as_str())
+        .collect();
+    assert_eq!(edges, ["csharp:App.Infra"]);
+    let libraries: Vec<_> = facts
+        .unresolved
+        .iter()
+        .map(|item| item.target.as_str())
+        .collect();
+    assert_eq!(libraries, ["Org.Lib.Repo", "Org.Lib.St"]);
+}

@@ -10,87 +10,132 @@
           "items": {
             "type": "string"
           },
-          "type": "array"
+          "type": [
+            "array",
+            "null"
+          ]
         },
         "public_entries": {
           "additionalProperties": {
             "items": {
               "type": "string"
             },
-            "type": "array"
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "properties": {
             "c": {
               "items": {
                 "type": "string"
               },
-              "type": "array"
+              "type": [
+                "array",
+                "null"
+              ]
             },
             "cpp": {
               "items": {
                 "type": "string"
               },
-              "type": "array"
+              "type": [
+                "array",
+                "null"
+              ]
             },
             "csharp": {
               "items": {
                 "type": "string"
               },
-              "type": "array"
+              "type": [
+                "array",
+                "null"
+              ]
             },
             "go": {
               "items": {
                 "type": "string"
               },
-              "type": "array"
+              "type": [
+                "array",
+                "null"
+              ]
             },
             "java": {
               "items": {
                 "type": "string"
               },
-              "type": "array"
+              "type": [
+                "array",
+                "null"
+              ]
             },
             "javascript": {
               "items": {
                 "type": "string"
               },
-              "type": "array"
+              "type": [
+                "array",
+                "null"
+              ]
             },
             "kotlin": {
               "items": {
                 "type": "string"
               },
-              "type": "array"
+              "type": [
+                "array",
+                "null"
+              ]
             },
             "python": {
               "items": {
                 "type": "string"
               },
-              "type": "array"
+              "type": [
+                "array",
+                "null"
+              ]
             },
             "rust": {
               "items": {
                 "type": "string"
               },
-              "type": "array"
+              "type": [
+                "array",
+                "null"
+              ]
             },
             "stub": {
               "items": {
                 "type": "string"
               },
-              "type": "array"
+              "type": [
+                "array",
+                "null"
+              ]
             },
             "typescript": {
               "items": {
                 "type": "string"
               },
-              "type": "array"
+              "type": [
+                "array",
+                "null"
+              ]
             }
           },
-          "type": "object"
+          "type": [
+            "object",
+            "null"
+          ]
         }
       },
-      "type": "object"
+      "type": [
+        "object",
+        "null"
+      ]
     },
     "rules": {
       "additionalProperties": false,
@@ -104,13 +149,19 @@
               "additionalProperties": false,
               "properties": {
                 "enabled": {
-                  "type": "boolean"
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
                 },
                 "exclude": {
                   "items": {
                     "type": "string"
                   },
-                  "type": "array"
+                  "type": [
+                    "array",
+                    "null"
+                  ]
                 },
                 "forbidden": {
                   "items": {
@@ -146,13 +197,17 @@
                     ],
                     "type": "object"
                   },
-                  "type": "array"
+                  "type": [
+                    "array",
+                    "null"
+                  ]
                 },
                 "severity": {
                   "enum": [
                     "error",
                     "warn",
-                    "off"
+                    "off",
+                    null
                   ]
                 }
               },
@@ -174,23 +229,33 @@
               "additionalProperties": false,
               "properties": {
                 "enabled": {
-                  "type": "boolean"
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
                 },
                 "exclude": {
                   "items": {
                     "type": "string"
                   },
-                  "type": "array"
+                  "type": [
+                    "array",
+                    "null"
+                  ]
                 },
                 "max": {
                   "minimum": 0,
-                  "type": "integer"
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
                 },
                 "severity": {
                   "enum": [
                     "error",
                     "warn",
-                    "off"
+                    "off",
+                    null
                   ]
                 }
               },
@@ -212,23 +277,33 @@
               "additionalProperties": false,
               "properties": {
                 "enabled": {
-                  "type": "boolean"
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
                 },
                 "exclude": {
                   "items": {
                     "type": "string"
                   },
-                  "type": "array"
+                  "type": [
+                    "array",
+                    "null"
+                  ]
                 },
                 "max": {
                   "minimum": 0,
-                  "type": "integer"
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
                 },
                 "severity": {
                   "enum": [
                     "error",
                     "warn",
-                    "off"
+                    "off",
+                    null
                   ]
                 }
               },
@@ -250,23 +325,33 @@
               "additionalProperties": false,
               "properties": {
                 "enabled": {
-                  "type": "boolean"
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
                 },
                 "exclude": {
                   "items": {
                     "type": "string"
                   },
-                  "type": "array"
+                  "type": [
+                    "array",
+                    "null"
+                  ]
                 },
                 "max": {
                   "minimum": 0,
-                  "type": "integer"
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
                 },
                 "severity": {
                   "enum": [
                     "error",
                     "warn",
-                    "off"
+                    "off",
+                    null
                   ]
                 }
               },
@@ -288,27 +373,40 @@
               "additionalProperties": false,
               "properties": {
                 "enabled": {
-                  "type": "boolean"
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
                 },
                 "exclude": {
                   "items": {
                     "type": "string"
                   },
-                  "type": "array"
+                  "type": [
+                    "array",
+                    "null"
+                  ]
                 },
                 "max": {
                   "minimum": 0,
-                  "type": "integer"
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
                 },
                 "severity": {
                   "enum": [
                     "error",
                     "warn",
-                    "off"
+                    "off",
+                    null
                   ]
                 },
                 "skip_comments": {
-                  "type": "boolean"
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
                 }
               },
               "type": "object"
@@ -329,23 +427,33 @@
               "additionalProperties": false,
               "properties": {
                 "enabled": {
-                  "type": "boolean"
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
                 },
                 "exclude": {
                   "items": {
                     "type": "string"
                   },
-                  "type": "array"
+                  "type": [
+                    "array",
+                    "null"
+                  ]
                 },
                 "max": {
                   "minimum": 0,
-                  "type": "integer"
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
                 },
                 "severity": {
                   "enum": [
                     "error",
                     "warn",
-                    "off"
+                    "off",
+                    null
                   ]
                 }
               },
@@ -367,23 +475,33 @@
               "additionalProperties": false,
               "properties": {
                 "enabled": {
-                  "type": "boolean"
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
                 },
                 "exclude": {
                   "items": {
                     "type": "string"
                   },
-                  "type": "array"
+                  "type": [
+                    "array",
+                    "null"
+                  ]
                 },
                 "max": {
                   "minimum": 0,
-                  "type": "integer"
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
                 },
                 "severity": {
                   "enum": [
                     "error",
                     "warn",
-                    "off"
+                    "off",
+                    null
                   ]
                 }
               },
@@ -405,23 +523,33 @@
               "additionalProperties": false,
               "properties": {
                 "enabled": {
-                  "type": "boolean"
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
                 },
                 "exclude": {
                   "items": {
                     "type": "string"
                   },
-                  "type": "array"
+                  "type": [
+                    "array",
+                    "null"
+                  ]
                 },
                 "max": {
                   "minimum": 0,
-                  "type": "integer"
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
                 },
                 "severity": {
                   "enum": [
                     "error",
                     "warn",
-                    "off"
+                    "off",
+                    null
                   ]
                 }
               },
@@ -443,23 +571,33 @@
               "additionalProperties": false,
               "properties": {
                 "enabled": {
-                  "type": "boolean"
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
                 },
                 "exclude": {
                   "items": {
                     "type": "string"
                   },
-                  "type": "array"
+                  "type": [
+                    "array",
+                    "null"
+                  ]
                 },
                 "max": {
                   "minimum": 0,
-                  "type": "integer"
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
                 },
                 "severity": {
                   "enum": [
                     "error",
                     "warn",
-                    "off"
+                    "off",
+                    null
                   ]
                 }
               },
@@ -481,23 +619,33 @@
               "additionalProperties": false,
               "properties": {
                 "enabled": {
-                  "type": "boolean"
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
                 },
                 "exclude": {
                   "items": {
                     "type": "string"
                   },
-                  "type": "array"
+                  "type": [
+                    "array",
+                    "null"
+                  ]
                 },
                 "max": {
                   "minimum": 0,
-                  "type": "integer"
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
                 },
                 "severity": {
                   "enum": [
                     "error",
                     "warn",
-                    "off"
+                    "off",
+                    null
                   ]
                 }
               },
@@ -519,23 +667,33 @@
               "additionalProperties": false,
               "properties": {
                 "enabled": {
-                  "type": "boolean"
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
                 },
                 "exclude": {
                   "items": {
                     "type": "string"
                   },
-                  "type": "array"
+                  "type": [
+                    "array",
+                    "null"
+                  ]
                 },
                 "max": {
                   "minimum": 0,
-                  "type": "integer"
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
                 },
                 "severity": {
                   "enum": [
                     "error",
                     "warn",
-                    "off"
+                    "off",
+                    null
                   ]
                 }
               },
@@ -557,23 +715,33 @@
               "additionalProperties": false,
               "properties": {
                 "enabled": {
-                  "type": "boolean"
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
                 },
                 "exclude": {
                   "items": {
                     "type": "string"
                   },
-                  "type": "array"
+                  "type": [
+                    "array",
+                    "null"
+                  ]
                 },
                 "min": {
                   "minimum": 0,
-                  "type": "integer"
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
                 },
                 "severity": {
                   "enum": [
                     "error",
                     "warn",
-                    "off"
+                    "off",
+                    null
                   ]
                 }
               },
@@ -591,19 +759,26 @@
               "additionalProperties": false,
               "properties": {
                 "enabled": {
-                  "type": "boolean"
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
                 },
                 "exclude": {
                   "items": {
                     "type": "string"
                   },
-                  "type": "array"
+                  "type": [
+                    "array",
+                    "null"
+                  ]
                 },
                 "severity": {
                   "enum": [
                     "error",
                     "warn",
-                    "off"
+                    "off",
+                    null
                   ]
                 }
               },
@@ -621,22 +796,32 @@
               "additionalProperties": false,
               "properties": {
                 "allow_static_nested": {
-                  "type": "boolean"
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
                 },
                 "enabled": {
-                  "type": "boolean"
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
                 },
                 "exclude": {
                   "items": {
                     "type": "string"
                   },
-                  "type": "array"
+                  "type": [
+                    "array",
+                    "null"
+                  ]
                 },
                 "severity": {
                   "enum": [
                     "error",
                     "warn",
-                    "off"
+                    "off",
+                    null
                   ]
                 }
               },
@@ -654,19 +839,26 @@
               "additionalProperties": false,
               "properties": {
                 "enabled": {
-                  "type": "boolean"
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
                 },
                 "exclude": {
                   "items": {
                     "type": "string"
                   },
-                  "type": "array"
+                  "type": [
+                    "array",
+                    "null"
+                  ]
                 },
                 "severity": {
                   "enum": [
                     "error",
                     "warn",
-                    "off"
+                    "off",
+                    null
                   ]
                 }
               },
@@ -684,19 +876,26 @@
               "additionalProperties": false,
               "properties": {
                 "enabled": {
-                  "type": "boolean"
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
                 },
                 "exclude": {
                   "items": {
                     "type": "string"
                   },
-                  "type": "array"
+                  "type": [
+                    "array",
+                    "null"
+                  ]
                 },
                 "severity": {
                   "enum": [
                     "error",
                     "warn",
-                    "off"
+                    "off",
+                    null
                   ]
                 },
                 "test_paths": {
@@ -704,7 +903,10 @@
                     "type": "string"
                   },
                   "minItems": 1,
-                  "type": "array"
+                  "type": [
+                    "array",
+                    "null"
+                  ]
                 }
               },
               "type": "object"
@@ -721,34 +923,50 @@
               "additionalProperties": false,
               "properties": {
                 "enabled": {
-                  "type": "boolean"
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
                 },
                 "exclude": {
                   "items": {
                     "type": "string"
                   },
-                  "type": "array"
+                  "type": [
+                    "array",
+                    "null"
+                  ]
                 },
                 "layers": {
                   "items": {
                     "type": "string"
                   },
-                  "type": "array"
+                  "type": [
+                    "array",
+                    "null"
+                  ]
                 },
                 "may_depend_on": {
                   "additionalProperties": {
                     "items": {
                       "type": "string"
                     },
-                    "type": "array"
+                    "type": [
+                      "array",
+                      "null"
+                    ]
                   },
-                  "type": "object"
+                  "type": [
+                    "object",
+                    "null"
+                  ]
                 },
                 "severity": {
                   "enum": [
                     "error",
                     "warn",
-                    "off"
+                    "off",
+                    null
                   ]
                 }
               },
@@ -758,7 +976,10 @@
           "description": "named layers may depend only in the configured direction"
         }
       },
-      "type": "object"
+      "type": [
+        "object",
+        "null"
+      ]
     }
   },
   "properties": {
@@ -770,11 +991,17 @@
       "items": {
         "type": "string"
       },
-      "type": "array"
+      "type": [
+        "array",
+        "null"
+      ]
     },
     "exclude_from": {
       "description": "File with one exclude glob per line.",
-      "type": "string"
+      "type": [
+        "string",
+        "null"
+      ]
     },
     "overrides": {
       "items": {
@@ -787,13 +1014,19 @@
             "items": {
               "type": "string"
             },
-            "type": "array"
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "paths": {
             "items": {
               "type": "string"
             },
-            "type": "array"
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "rules": {
             "additionalProperties": false,
@@ -807,13 +1040,19 @@
                     "additionalProperties": false,
                     "properties": {
                       "enabled": {
-                        "type": "boolean"
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
                       },
                       "exclude": {
                         "items": {
                           "type": "string"
                         },
-                        "type": "array"
+                        "type": [
+                          "array",
+                          "null"
+                        ]
                       },
                       "forbidden": {
                         "items": {
@@ -849,13 +1088,17 @@
                           ],
                           "type": "object"
                         },
-                        "type": "array"
+                        "type": [
+                          "array",
+                          "null"
+                        ]
                       },
                       "severity": {
                         "enum": [
                           "error",
                           "warn",
-                          "off"
+                          "off",
+                          null
                         ]
                       }
                     },
@@ -877,23 +1120,33 @@
                     "additionalProperties": false,
                     "properties": {
                       "enabled": {
-                        "type": "boolean"
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
                       },
                       "exclude": {
                         "items": {
                           "type": "string"
                         },
-                        "type": "array"
+                        "type": [
+                          "array",
+                          "null"
+                        ]
                       },
                       "max": {
                         "minimum": 0,
-                        "type": "integer"
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
                       },
                       "severity": {
                         "enum": [
                           "error",
                           "warn",
-                          "off"
+                          "off",
+                          null
                         ]
                       }
                     },
@@ -915,23 +1168,33 @@
                     "additionalProperties": false,
                     "properties": {
                       "enabled": {
-                        "type": "boolean"
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
                       },
                       "exclude": {
                         "items": {
                           "type": "string"
                         },
-                        "type": "array"
+                        "type": [
+                          "array",
+                          "null"
+                        ]
                       },
                       "max": {
                         "minimum": 0,
-                        "type": "integer"
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
                       },
                       "severity": {
                         "enum": [
                           "error",
                           "warn",
-                          "off"
+                          "off",
+                          null
                         ]
                       }
                     },
@@ -953,23 +1216,33 @@
                     "additionalProperties": false,
                     "properties": {
                       "enabled": {
-                        "type": "boolean"
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
                       },
                       "exclude": {
                         "items": {
                           "type": "string"
                         },
-                        "type": "array"
+                        "type": [
+                          "array",
+                          "null"
+                        ]
                       },
                       "max": {
                         "minimum": 0,
-                        "type": "integer"
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
                       },
                       "severity": {
                         "enum": [
                           "error",
                           "warn",
-                          "off"
+                          "off",
+                          null
                         ]
                       }
                     },
@@ -991,27 +1264,40 @@
                     "additionalProperties": false,
                     "properties": {
                       "enabled": {
-                        "type": "boolean"
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
                       },
                       "exclude": {
                         "items": {
                           "type": "string"
                         },
-                        "type": "array"
+                        "type": [
+                          "array",
+                          "null"
+                        ]
                       },
                       "max": {
                         "minimum": 0,
-                        "type": "integer"
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
                       },
                       "severity": {
                         "enum": [
                           "error",
                           "warn",
-                          "off"
+                          "off",
+                          null
                         ]
                       },
                       "skip_comments": {
-                        "type": "boolean"
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
                       }
                     },
                     "type": "object"
@@ -1032,23 +1318,33 @@
                     "additionalProperties": false,
                     "properties": {
                       "enabled": {
-                        "type": "boolean"
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
                       },
                       "exclude": {
                         "items": {
                           "type": "string"
                         },
-                        "type": "array"
+                        "type": [
+                          "array",
+                          "null"
+                        ]
                       },
                       "max": {
                         "minimum": 0,
-                        "type": "integer"
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
                       },
                       "severity": {
                         "enum": [
                           "error",
                           "warn",
-                          "off"
+                          "off",
+                          null
                         ]
                       }
                     },
@@ -1070,23 +1366,33 @@
                     "additionalProperties": false,
                     "properties": {
                       "enabled": {
-                        "type": "boolean"
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
                       },
                       "exclude": {
                         "items": {
                           "type": "string"
                         },
-                        "type": "array"
+                        "type": [
+                          "array",
+                          "null"
+                        ]
                       },
                       "max": {
                         "minimum": 0,
-                        "type": "integer"
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
                       },
                       "severity": {
                         "enum": [
                           "error",
                           "warn",
-                          "off"
+                          "off",
+                          null
                         ]
                       }
                     },
@@ -1108,23 +1414,33 @@
                     "additionalProperties": false,
                     "properties": {
                       "enabled": {
-                        "type": "boolean"
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
                       },
                       "exclude": {
                         "items": {
                           "type": "string"
                         },
-                        "type": "array"
+                        "type": [
+                          "array",
+                          "null"
+                        ]
                       },
                       "max": {
                         "minimum": 0,
-                        "type": "integer"
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
                       },
                       "severity": {
                         "enum": [
                           "error",
                           "warn",
-                          "off"
+                          "off",
+                          null
                         ]
                       }
                     },
@@ -1146,23 +1462,33 @@
                     "additionalProperties": false,
                     "properties": {
                       "enabled": {
-                        "type": "boolean"
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
                       },
                       "exclude": {
                         "items": {
                           "type": "string"
                         },
-                        "type": "array"
+                        "type": [
+                          "array",
+                          "null"
+                        ]
                       },
                       "max": {
                         "minimum": 0,
-                        "type": "integer"
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
                       },
                       "severity": {
                         "enum": [
                           "error",
                           "warn",
-                          "off"
+                          "off",
+                          null
                         ]
                       }
                     },
@@ -1184,23 +1510,33 @@
                     "additionalProperties": false,
                     "properties": {
                       "enabled": {
-                        "type": "boolean"
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
                       },
                       "exclude": {
                         "items": {
                           "type": "string"
                         },
-                        "type": "array"
+                        "type": [
+                          "array",
+                          "null"
+                        ]
                       },
                       "max": {
                         "minimum": 0,
-                        "type": "integer"
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
                       },
                       "severity": {
                         "enum": [
                           "error",
                           "warn",
-                          "off"
+                          "off",
+                          null
                         ]
                       }
                     },
@@ -1222,23 +1558,33 @@
                     "additionalProperties": false,
                     "properties": {
                       "enabled": {
-                        "type": "boolean"
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
                       },
                       "exclude": {
                         "items": {
                           "type": "string"
                         },
-                        "type": "array"
+                        "type": [
+                          "array",
+                          "null"
+                        ]
                       },
                       "max": {
                         "minimum": 0,
-                        "type": "integer"
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
                       },
                       "severity": {
                         "enum": [
                           "error",
                           "warn",
-                          "off"
+                          "off",
+                          null
                         ]
                       }
                     },
@@ -1260,23 +1606,33 @@
                     "additionalProperties": false,
                     "properties": {
                       "enabled": {
-                        "type": "boolean"
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
                       },
                       "exclude": {
                         "items": {
                           "type": "string"
                         },
-                        "type": "array"
+                        "type": [
+                          "array",
+                          "null"
+                        ]
                       },
                       "min": {
                         "minimum": 0,
-                        "type": "integer"
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
                       },
                       "severity": {
                         "enum": [
                           "error",
                           "warn",
-                          "off"
+                          "off",
+                          null
                         ]
                       }
                     },
@@ -1294,19 +1650,26 @@
                     "additionalProperties": false,
                     "properties": {
                       "enabled": {
-                        "type": "boolean"
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
                       },
                       "exclude": {
                         "items": {
                           "type": "string"
                         },
-                        "type": "array"
+                        "type": [
+                          "array",
+                          "null"
+                        ]
                       },
                       "severity": {
                         "enum": [
                           "error",
                           "warn",
-                          "off"
+                          "off",
+                          null
                         ]
                       }
                     },
@@ -1324,22 +1687,32 @@
                     "additionalProperties": false,
                     "properties": {
                       "allow_static_nested": {
-                        "type": "boolean"
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
                       },
                       "enabled": {
-                        "type": "boolean"
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
                       },
                       "exclude": {
                         "items": {
                           "type": "string"
                         },
-                        "type": "array"
+                        "type": [
+                          "array",
+                          "null"
+                        ]
                       },
                       "severity": {
                         "enum": [
                           "error",
                           "warn",
-                          "off"
+                          "off",
+                          null
                         ]
                       }
                     },
@@ -1357,19 +1730,26 @@
                     "additionalProperties": false,
                     "properties": {
                       "enabled": {
-                        "type": "boolean"
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
                       },
                       "exclude": {
                         "items": {
                           "type": "string"
                         },
-                        "type": "array"
+                        "type": [
+                          "array",
+                          "null"
+                        ]
                       },
                       "severity": {
                         "enum": [
                           "error",
                           "warn",
-                          "off"
+                          "off",
+                          null
                         ]
                       }
                     },
@@ -1387,19 +1767,26 @@
                     "additionalProperties": false,
                     "properties": {
                       "enabled": {
-                        "type": "boolean"
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
                       },
                       "exclude": {
                         "items": {
                           "type": "string"
                         },
-                        "type": "array"
+                        "type": [
+                          "array",
+                          "null"
+                        ]
                       },
                       "severity": {
                         "enum": [
                           "error",
                           "warn",
-                          "off"
+                          "off",
+                          null
                         ]
                       },
                       "test_paths": {
@@ -1407,7 +1794,10 @@
                           "type": "string"
                         },
                         "minItems": 1,
-                        "type": "array"
+                        "type": [
+                          "array",
+                          "null"
+                        ]
                       }
                     },
                     "type": "object"
@@ -1424,34 +1814,50 @@
                     "additionalProperties": false,
                     "properties": {
                       "enabled": {
-                        "type": "boolean"
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
                       },
                       "exclude": {
                         "items": {
                           "type": "string"
                         },
-                        "type": "array"
+                        "type": [
+                          "array",
+                          "null"
+                        ]
                       },
                       "layers": {
                         "items": {
                           "type": "string"
                         },
-                        "type": "array"
+                        "type": [
+                          "array",
+                          "null"
+                        ]
                       },
                       "may_depend_on": {
                         "additionalProperties": {
                           "items": {
                             "type": "string"
                           },
-                          "type": "array"
+                          "type": [
+                            "array",
+                            "null"
+                          ]
                         },
-                        "type": "object"
+                        "type": [
+                          "object",
+                          "null"
+                        ]
                       },
                       "severity": {
                         "enum": [
                           "error",
                           "warn",
-                          "off"
+                          "off",
+                          null
                         ]
                       }
                     },
@@ -1468,19 +1874,26 @@
                 ]
               }
             },
-            "type": "object"
+            "type": [
+              "object",
+              "null"
+            ]
           },
           "severity": {
             "enum": [
               "error",
               "warn",
-              "off"
+              "off",
+              null
             ]
           }
         },
         "type": "object"
       },
-      "type": "array"
+      "type": [
+        "array",
+        "null"
+      ]
     },
     "respect_gitignore": {
       "default": true,
@@ -1492,7 +1905,10 @@
       "items": {
         "type": "string"
       },
-      "type": "array"
+      "type": [
+        "array",
+        "null"
+      ]
     },
     "rules": {
       "$ref": "#/definitions/rules"
@@ -1502,7 +1918,8 @@
       "enum": [
         "error",
         "warn",
-        "off"
+        "off",
+        null
       ]
     },
     "version": {
@@ -1511,5 +1928,8 @@
     }
   },
   "title": "archMonitor config",
-  "type": "object"
+  "type": [
+    "object",
+    "null"
+  ]
 }

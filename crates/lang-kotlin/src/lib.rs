@@ -7,6 +7,7 @@ mod collect;
 mod functions;
 mod index;
 mod injections;
+mod newer_syntax;
 mod packages;
 mod references;
 mod resolve;
@@ -14,12 +15,13 @@ mod syntax;
 mod types;
 
 use crate::collect::{collect_file, PendingFile};
+use crate::newer_syntax::readable;
 use archmonitor_plugin_api::{
     ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
-    SourceFile,
+    SourceComment, SourceFile,
 };
 use extract_common::{
-    metrics_for_parsed_file, run_frontend_pipeline, FrontendHooks, FunctionSyntax,
+    comments_in, metrics_for_parsed_file, run_frontend_pipeline, FrontendHooks, FunctionSyntax,
 };
 use std::cell::RefCell;
 use tree_sitter::{Language, Tree};
@@ -40,11 +42,18 @@ impl LanguageFrontend for KotlinFrontend {
         cx: &ExtractContext,
         files: &[SourceFile],
     ) -> Result<LanguageFacts, FrontendError> {
-        run_frontend_pipeline(&KotlinHooks::default(), cx, files)
+        run_frontend_pipeline(&KotlinHooks::default(), cx, &readable(files))
     }
 
     fn file_metrics(&self, file: &SourceFile) -> FileMetrics {
         metrics_for_parsed_file(tree_sitter_kotlin_ng::LANGUAGE.into(), &file.contents)
+    }
+
+    fn comments(&self, file: &SourceFile) -> Option<Vec<SourceComment>> {
+        Some(comments_in(
+            tree_sitter_kotlin_ng::LANGUAGE.into(),
+            &file.contents,
+        ))
     }
 }
 

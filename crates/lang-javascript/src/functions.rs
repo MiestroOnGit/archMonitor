@@ -9,6 +9,7 @@ pub const FUNCTION_SYNTAX: FunctionSyntax = FunctionSyntax {
         "method_definition",
         "arrow_function",
     ],
+    outermost_kinds: &[],
     nest_kinds: &[
         "if_statement",
         "for_statement",

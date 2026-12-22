@@ -13,11 +13,18 @@ pub(crate) struct Method {
     pub(crate) name: String,
     pub(crate) parameters: usize,
     pub(crate) results: usize,
+    /// The package that declares an unexported method. `node()` of one package is
+    /// not `node()` of another, wherever the interface that asks for it is.
+    pub(crate) declared_in: Option<String>,
 }
 
 impl Method {
-    fn is_exported(&self) -> bool {
-        self.name.starts_with(char::is_uppercase)
+    pub(crate) fn declared_in(&self, package: &str) -> Self {
+        let is_exported = self.name.starts_with(char::is_uppercase);
+        Self {
+            declared_in: (!is_exported).then(|| package.to_string()),
+            ..self.clone()
+        }
     }
 }
 
@@ -58,15 +65,4 @@ impl MethodSets<'_> {
         }
         found
     }
-}
-
-/// Unexported methods can only be implemented in the package that names them.
-pub(crate) fn satisfies(
-    methods: &BTreeSet<Method>,
-    contract: &BTreeSet<Method>,
-    same_package: bool,
-) -> bool {
-    contract
-        .iter()
-        .all(|method| methods.contains(method) && (same_package || method.is_exported()))
 }

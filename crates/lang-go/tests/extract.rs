@@ -222,3 +222,106 @@ fn functions_and_local_types_are_scored() {
     assert_eq!(run.cyclomatic_complexity, 4);
     assert!(facts.types[0].nested_in_function);
 }
+
+fn implementations(facts: &LanguageFacts) -> Vec<(&str, &str)> {
+    let name = |id| {
+        let ty = facts.types.iter().find(|ty| &ty.id == id).unwrap();
+        ty.qualified_name.as_str()
+    };
+    let mut found: Vec<_> = facts
+        .implementations
+        .iter()
+        .map(|item| (name(&item.implementor), name(&item.contract)))
+        .collect();
+    found.sort();
+    found
+}
+
+#[test]
+fn unexported_methods_belong_to_the_package_that_declares_them() {
+    let facts = extract(&[
+        ("go.mod", MODULE),
+        (
+            "ast/ast.go",
+            "package ast\ntype Node interface { Pos() int; node() }\ntype Ident struct{}\nfunc (*Ident) Pos() int { return 1 }\nfunc (*Ident) node() {}\nfunc (*Ident) Mark() {}\n",
+        ),
+        (
+            "ext/ext.go",
+            "package ext\nimport \"example.com/shop/ast\"\ntype Marked interface { ast.Node; Mark() }\ntype Other struct{}\nfunc (Other) Pos() int { return 1 }\nfunc (Other) node() {}\nfunc (Other) Mark() {}\n",
+        ),
+    ]);
+    assert_eq!(
+        implementations(&facts),
+        [("ast.Ident", "ast.Node"), ("ast.Ident", "ext.Marked")]
+    );
+}
+
+#[test]
+fn assertions_name_implementations_that_methods_do_not_show() {
+    let facts = extract(&[
+        ("go.mod", MODULE),
+        (
+            "app/app.go",
+            r#"package app
+
+import (
+	"database/sql"
+	"net/http"
+)
+
+type HTTPClient interface { Do(req *http.Request) (*http.Response, error) }
+type Querier interface { Query(q string) error }
+type Closer interface { Close() error }
+type DB struct{ *sql.DB }
+
+var _ HTTPClient = (*http.Client)(nil)
+var (
+	_ Querier = &DB{}
+	_ Querier = (*sql.DB)(nil)
+)
+"#,
+        ),
+    ]);
+    assert!(
+        !is_contract(&facts, "HTTPClient"),
+        "only a library type has it"
+    );
+    assert!(is_contract(&facts, "Closer"));
+    assert_eq!(implementations(&facts), [("app.DB", "app.Querier")]);
+}
+
+#[test]
+fn a_generator_beside_a_package_is_not_part_of_it() {
+    let facts = extract(&[
+        ("go.mod", MODULE),
+        (
+            "store/doc_gen.go",
+            "//go:build ignore\n\npackage main\nimport \"example.com/shop/app\"\nfunc main() {}\n",
+        ),
+        (
+            "store/store.go",
+            "package store\ntype Base struct{}\nfunc (Base) Ping() error { return nil }\n",
+        ),
+        (
+            "app/app.go",
+            "package app\nimport \"example.com/shop/store\"\ntype Pinger interface { Ping() error; Name() string }\ntype Svc struct{ store.Base }\nfunc (Svc) Name() string { return \"\" }\n",
+        ),
+    ]);
+    assert_eq!(implementations(&facts), [("app.Svc", "app.Pinger")]);
+    assert_eq!(
+        edges(&facts),
+        [pair("store_main", "app"), pair("app", "store")]
+    );
+}
+
+#[test]
+fn syntax_that_is_newer_than_the_grammar_is_read() {
+    let facts = extract(&[(
+        "a.go",
+        "package a\n\ntype R struct{}\n\nfunc (r R) Map[T any](f func(T) T, v T) T {\n\treturn f(v)\n}\n\nfunc F() {\n\ts, n := new(\"hello\"), new(6 * 7)\n\tuse(s, n)\n}\n",
+    )]);
+    assert!(facts.diagnostics.is_empty(), "{:?}", facts.diagnostics);
+    let functions = facts.functions.iter();
+    let found: Vec<_> = functions.map(|it| (it.name.as_str(), it.line)).collect();
+    assert_eq!(found, [("Map", 5), ("F", 9)]);
+}

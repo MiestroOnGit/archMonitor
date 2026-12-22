@@ -11,7 +11,7 @@ use archmonitor_plugin_api::{
 };
 use extract_common::node_text;
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use tree_sitter::{Node, Tree};
 
 /// Values that carry data or control, not collaborators.
@@ -45,6 +45,8 @@ const PLAIN_TYPES: &[&str] = &[
 
 #[derive(Default)]
 pub(crate) struct Pending {
+    /// The package that each directory holds.
+    pub(crate) dir_clauses: HashMap<PathBuf, String>,
     pub(crate) packages: Packages,
     /// The name in each package clause, which may differ from the directory.
     pub(crate) clauses: HashMap<String, String>,
@@ -59,6 +61,14 @@ pub(crate) struct PendingFile {
     /// Methods declared outside their type, by receiver type name.
     pub(crate) methods: Vec<(String, Method)>,
     pub(crate) constructors: Vec<Constructor>,
+    pub(crate) assertions: Vec<Assertion>,
+}
+
+/// `var _ Reader = (*File)(nil)` makes the compiler check that `File` is a
+/// `Reader`.
+pub(crate) struct Assertion {
+    pub(crate) interface: TypeRef,
+    pub(crate) implementor: TypeRef,
 }
 
 pub(crate) struct Import {
@@ -103,7 +113,11 @@ pub(crate) fn collect_file(file: &SourceFile, tree: &Tree, pending: &mut Pending
         .and_then(|child| child.named_child(0))
         .map(|name| node_text(name, source))
         .unwrap_or_default();
-    let package = pending.packages.add_file(&file.relative_path, clause);
+    let dir = file.relative_path.parent().unwrap_or(Path::new(""));
+    let dir_clause = pending.dir_clauses.get(dir).map_or(clause, String::as_str);
+    let package = pending
+        .packages
+        .add_file(&file.relative_path, clause, dir_clause);
     pending
         .clauses
         .entry(package.clone())
@@ -116,11 +130,13 @@ pub(crate) fn collect_file(file: &SourceFile, tree: &Tree, pending: &mut Pending
         types: Vec::new(),
         methods: Vec::new(),
         constructors: Vec::new(),
+        assertions: Vec::new(),
     };
     for child in children {
         match child.kind() {
             "import_declaration" => collect_imports(child, source, &mut out.imports),
             "method_declaration" => out.methods.extend(declared_method(child, source)),
+            "var_declaration" => collect_assertions(child, source, &mut out.assertions),
             "function_declaration" => out.constructors.extend(constructor(child, source)),
             _ => {}
         }
@@ -144,6 +160,44 @@ fn collect_imports(node: Node<'_>, source: &str, out: &mut Vec<Import>) {
         alias: field_text(node, "name", source),
         line: line_of(node),
     });
+}
+
+fn collect_assertions(node: Node<'_>, source: &str, out: &mut Vec<Assertion>) {
+    if node.kind() != "var_spec" {
+        for child in named_children(node) {
+            collect_assertions(child, source, out);
+        }
+        return;
+    }
+    if field_text(node, "name", source).as_deref() != Some("_") {
+        return;
+    }
+    let interface = node.child_by_field_name("type");
+    out.extend(
+        interface
+            .and_then(|ty| TypeRef::read(ty, source))
+            .zip(field_text(node, "value", source).and_then(|value| asserted_type(&value)))
+            .map(|(interface, implementor)| Assertion {
+                interface,
+                implementor,
+            }),
+    );
+}
+
+/// The type in `(*T)(nil)`, `&T{}`, `T{}`, `new(T)`, or `T(value)`.
+fn asserted_type(value: &str) -> Option<TypeRef> {
+    let name = value.strip_prefix("new(").unwrap_or(value);
+    let name = name.trim_start_matches(['(', '*', '&', ' ']);
+    let is_name = |ch: char| ch.is_alphanumeric() || ch == '_' || ch == '.';
+    let name = name.split(|ch| !is_name(ch)).next()?;
+    let (qualifier, name) = match name.rsplit_once('.') {
+        Some((qualifier, name)) => (Some(qualifier.to_string()), name),
+        None => (None, name),
+    };
+    (!name.is_empty()).then(|| TypeRef {
+        qualifier,
+        name: name.to_string(),
+    })
 }
 
 fn collect_types(
@@ -242,6 +296,7 @@ fn method(node: Node<'_>, source: &str) -> Option<Method> {
         name: field_text(node, "name", source)?,
         parameters: parameter_count(node.child_by_field_name("parameters")?),
         results: result_count(node),
+        declared_in: None,
     })
 }
 

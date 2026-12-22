@@ -1,8 +1,9 @@
 //! Fully qualified names used in code without an `import`.
 
 use crate::index::{package_of_type, TypeIndex};
-use crate::syntax::{dotted_name, line_of, named_children};
+use crate::syntax::{line_of, named_children, qualified_name};
 use archmonitor_plugin_api::{EdgeFact, LanguageFacts, LanguageId, PackageId};
+use extract_common::JvmPeers;
 use std::collections::BTreeSet;
 use std::path::Path;
 use tree_sitter::Node;
@@ -12,6 +13,7 @@ pub(crate) struct ReferenceScan<'a> {
     pub(crate) file: &'a Path,
     pub(crate) package: &'a str,
     pub(crate) index: &'a TypeIndex,
+    pub(crate) kotlin: &'a JvmPeers,
 }
 
 impl ReferenceScan<'_> {
@@ -26,35 +28,62 @@ impl ReferenceScan<'_> {
         if matches!(node.kind(), "import_declaration" | "package_declaration") {
             return;
         }
-        let edge = may_be_qualified_name(node.kind())
-            .then(|| self.edge(node))
-            .flatten();
-        if let Some(edge) = edge {
-            if seen.insert((edge.line, edge.raw_target.clone())) {
-                facts.edges.push(edge);
+        if !may_be_qualified_name(node.kind()) {
+            for child in named_children(node) {
+                self.visit(child, seen, facts);
             }
             return;
         }
+        if let Some(edge) = self.edge(node) {
+            if seen.insert((edge.line, edge.raw_target.clone())) {
+                facts.edges.push(edge);
+            }
+        }
+        self.visit_name_parts(node, seen, facts);
+    }
+
+    /// Visit what a dotted name holds besides its own parts: type arguments, and
+    /// the call or other expression that it starts with.
+    fn visit_name_parts(
+        &self,
+        node: Node<'_>,
+        seen: &mut BTreeSet<(u32, String)>,
+        facts: &mut LanguageFacts,
+    ) {
         for child in named_children(node) {
-            self.visit(child, seen, facts);
+            let is_part = child.kind() == "generic_type" || may_be_qualified_name(child.kind());
+            if is_part && qualified_name(node, self.source).is_some() {
+                self.visit_name_parts(child, seen, facts);
+            } else {
+                self.visit(child, seen, facts);
+            }
         }
     }
 
     fn edge(&self, node: Node<'_>) -> Option<EdgeFact> {
-        let name = dotted_name(node, self.source);
-        let ty = self.index.longest_qualified_prefix(&name)?;
-        let to_package = package_of_type(ty);
-        if to_package == self.package {
+        let name = qualified_name(node, self.source)?;
+        let (to_package, to_file, raw_target) = match self.index.longest_qualified_prefix(&name) {
+            Some(ty) => (
+                PackageId::new(&LanguageId::java(), package_of_type(ty)),
+                Some(ty.file.clone()),
+                ty.qualified_name.clone(),
+            ),
+            None => {
+                let (package, file) = self.kotlin.named_in_code(&name)?;
+                (package, file, name)
+            }
+        };
+        // The name alone, because Java and Kotlin share their packages.
+        if to_package.as_str().split_once(':')?.1 == self.package {
             return None;
         }
-        let language = LanguageId::java();
         Some(EdgeFact {
-            from_package: PackageId::new(&language, self.package),
+            from_package: PackageId::new(&LanguageId::java(), self.package),
             from_file: self.file.to_path_buf(),
-            to_package: PackageId::new(&language, to_package),
-            to_file: Some(ty.file.clone()),
+            to_package,
+            to_file,
             line: line_of(node),
-            raw_target: ty.qualified_name.clone(),
+            raw_target,
         })
     }
 }

@@ -115,3 +115,19 @@ fn extracts_records_and_enums() {
         .iter()
         .any(|item| item.implementor == status.id && item.contract == named.id));
 }
+
+/// Both files declare the same types outside any package, as exercises do.
+#[test]
+fn unresolved_nested_names_do_not_recurse_forever() {
+    let main = "public class Main {\n  static class Graph { interface Visitor {} }\n  static class Printer implements Main.Graph.Visitor {}\n}\n";
+    let facts = extract(vec![
+        source("src/ex1/Main.java", main),
+        source("src/ex2/Main.java", main),
+        source("src/Outer.java", "public class Outer extends lib.Base {}\n"),
+        source(
+            "src/Job.java",
+            "public class Job implements Outer.Mid.Task {}\n",
+        ),
+    ]);
+    assert!(facts.types.iter().any(|ty| ty.name == "Job"));
+}
