@@ -60,7 +60,7 @@ while read -r name version; do
   elif [[ -n "${DRY_RUN:-}" ]]; then
     echo "would publish ${name} ${version}"
   else
-    # The release job built and verified the crates without the token. Building
+    # The verify-crates job built the crates without the token. Building
     # them here would show it to the build script of every dependency.
     cargo publish --package "${name}" --locked --no-verify
   fi

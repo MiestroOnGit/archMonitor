@@ -252,10 +252,30 @@ jobs:
           path: dist/archmonitor.rb
           if-no-files-found: error
 
+  # Building the crates runs the build scripts of all dependencies, so it happens
+  # on a machine that never sees a registry token.
+  verify-crates:
+    name: Verify the crates
+    if: github.event_name == 'workflow_dispatch'
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Package and build every crate
+        run: |
+          rustup update stable
+          cargo +stable publish --workspace --locked --dry-run
+
   # Each registry is skipped until its secret exists. See docs/ci.md.
   registries:
     name: Publish to ${{ matrix.registry }}
-    needs: [check, full-release]
+    needs: [check, full-release, verify-crates]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -270,7 +290,6 @@ jobs:
           - registry: Homebrew
             secret: HOMEBREW_TAP_TOKEN
     env:
-      TOKEN: ${{ secrets[matrix.secret] }}
       TAG: ${{ needs.check.outputs.tag }}
     steps:
       - name: Check out
@@ -278,6 +297,8 @@ jobs:
 
       - name: Look for the secret
         id: secret
+        env:
+          TOKEN: ${{ secrets[matrix.secret] }}
         run: |
           if [[ -n "${TOKEN}" ]]; then
             echo "found=true" >> "$GITHUB_OUTPUT"
@@ -287,14 +308,18 @@ jobs:
 
       - name: Publish the crates
         if: steps.secret.outputs.found && matrix.registry == 'crates.io'
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
         run: |
           rustup update stable
           rustup default stable
-          CARGO_REGISTRY_TOKEN="${TOKEN}" bash .github/scripts/publish-crates.sh
+          bash .github/scripts/publish-crates.sh
 
       - name: Publish the npm package
         if: steps.secret.outputs.found && matrix.registry == 'npm'
         working-directory: integrations/npm
+        env:
+          TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           if npm view "archmonitor@${TAG#v}" version >/dev/null 2>&1; then
             echo "archmonitor ${TAG#v} is already published"
@@ -312,6 +337,8 @@ jobs:
 
       - name: Update the Homebrew tap
         if: steps.secret.outputs.found && matrix.registry == 'Homebrew'
+        env:
+          TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
         run: |
           git clone --depth 1 "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY_OWNER}/homebrew-tap.git" tap
           mkdir -p tap/Formula
