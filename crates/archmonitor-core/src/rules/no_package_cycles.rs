@@ -62,11 +62,31 @@ fn cycle_finding(
         .filter_map(|pair| adjacency.get(&pair[0])?.get(&pair[1]).copied());
     let mut finding = package_finding(rule, start, message);
     finding.related = edges.map(|edge| related_edge(graph, edge)).collect();
+    finding.dependencies = dependencies_inside(graph, adjacency, group);
     if let Some(first) = finding.related.first() {
         finding.file = Some(first.file.clone());
         finding.line = first.line;
     }
     Some(finding)
+}
+
+/// The dependencies between members of `group`. Each of them is on some cycle.
+fn dependencies_inside(
+    graph: &ArchGraph,
+    adjacency: &Adjacency<'_>,
+    group: &[PackageId],
+) -> Vec<String> {
+    let members: HashSet<&PackageId> = group.iter().collect();
+    let mut found = Vec::new();
+    for from in group {
+        let targets = adjacency.get(from).into_iter().flat_map(BTreeMap::keys);
+        for to in targets.filter(|to| members.contains(to)) {
+            let (from, to) = (package_name(graph, from), package_name(graph, to));
+            found.push(format!("{from} -> {to}"));
+        }
+    }
+    found.sort();
+    found
 }
 
 fn related_edge(graph: &ArchGraph, edge: &ResolvedEdge) -> RelatedLocation {

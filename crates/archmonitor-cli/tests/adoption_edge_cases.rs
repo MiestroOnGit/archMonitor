@@ -177,3 +177,52 @@ fn any_file_of_a_package_can_accept_a_finding_about_it() {
         .success()
         .stdout(contains("1 suppressed"));
 }
+
+/// Packages `a` and `b` import each other. `c` and `b` do too.
+fn tangled() -> Project {
+    Project::new(&[
+        (
+            "archmonitor.yaml",
+            "severity: error\nrules: {no_package_cycles: true}\n",
+        ),
+        ("a/m.py", "import b.m\n"),
+        ("b/m.py", "import a.m\nimport c.m\n"),
+        ("c/m.py", "import b.m\n"),
+        ("d/m.py", "x = 1\n"),
+    ])
+}
+
+#[test]
+fn a_baseline_does_not_accept_new_cycles() {
+    let project = tangled();
+    project.run(&["baseline"]).success();
+    project
+        .run(&["check"])
+        .success()
+        .stdout(contains("1 in the baseline"));
+
+    // A new package joins the tangle.
+    project.write("d/m.py", "import c.m\n");
+    project.write("c/m.py", "import b.m\nimport d.m\n");
+    project
+        .run(&["check"])
+        .code(1)
+        .stdout(contains("; not in the baseline: c -> d, d -> c"));
+    project.write("d/m.py", "x = 1\n");
+    project.run(&["check"]).success();
+
+    // A new dependency between packages that are already in it.
+    project.write("a/m.py", "import b.m\nimport c.m\n");
+    project.run(&["check"]).code(1);
+}
+
+#[test]
+fn a_cycle_that_shrinks_stays_accepted() {
+    let project = tangled();
+    project.run(&["baseline"]).success();
+    project.write("c/m.py", "x = 1\n");
+    project
+        .run(&["check"])
+        .success()
+        .stdout(contains("2 accepted dependencies are on no cycle any more"));
+}

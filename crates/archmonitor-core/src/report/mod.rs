@@ -14,7 +14,7 @@ pub enum OutputFormat {
     Sarif,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Finding {
     pub rule_id: String,
     pub severity: Severity,
@@ -26,6 +26,9 @@ pub struct Finding {
     /// Other places that explain the finding, such as each import of a cycle.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub related: Vec<RelatedLocation>,
+    /// Every dependency that takes part in a cycle, as `from -> to`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub dependencies: Vec<String>,
 }
 
 impl Finding {

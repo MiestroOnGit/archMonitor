@@ -7,6 +7,7 @@ archmonitor check</code></pre>
 
 <h2>What counts as the same finding</h2>
 <p>A finding stays accepted when its line number or its measured value changes, so an accepted file may keep growing. One more finding of the same kind in the same place is new.</p>
+<p>An accepted cycle is recorded with every dependency that takes part in it. A dependency that joins the tangle later is reported, and so is every cycle through it.</p>
 <p>When accepted findings are fixed, the check says so. Run <code>archmonitor baseline</code> again to drop them.</p>
 
 <h2>Suppress one finding in the source</h2>
