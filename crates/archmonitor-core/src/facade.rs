@@ -1,4 +1,5 @@
 use crate::config::{load_config, LoadedConfig};
+use crate::coverage::unmatched_setting_notes;
 use crate::discovery::discover_files;
 use crate::encapsulation::classify_visibility;
 use crate::graph::{attach_file_metrics, merge_graph, ArchGraph};
@@ -124,6 +125,9 @@ impl CheckFacade {
 
         let mut graph = merge_graph(&facts);
         attach_file_metrics(&mut graph, &discovery.files, &frontend_refs);
+        if !discovery.files.is_empty() {
+            notes.extend(unmatched_setting_notes(&config, &graph));
+        }
         Ok(Pipeline {
             config,
             graph,
