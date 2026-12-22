@@ -53,6 +53,15 @@
                 "null"
               ]
             },
+            "go": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
             "java": {
               "items": {
                 "type": "string"

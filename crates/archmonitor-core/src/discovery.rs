@@ -246,6 +246,7 @@ fn language_id_for_extension(ext: &str, cpp_present: bool) -> Option<&'static st
         "cc" | "cpp" | "cxx" | "hpp" | "hh" | "hxx" => "cpp",
         "rs" => "rust",
         "cs" => "csharp",
+        "go" => "go",
         "stub" => "stub",
         "h" => {
             if cpp_present {

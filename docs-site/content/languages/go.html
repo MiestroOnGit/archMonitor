@@ -1,0 +1,31 @@
+<p>The Go frontend reads <code>.go</code> files, with the syntax up to Go 1.27. Packages are directories.</p>
+
+<h2>What it extracts</h2>
+<ul>
+	<li>Directory packages</li>
+	<li>Interfaces with methods as contracts</li>
+	<li>Implementations, matched by method set</li>
+	<li>Imports, resolved through <code>go.mod</code></li>
+	<li>Parameters of <code>New…</code> functions as injection</li>
+	<li>Types declared inside a function</li>
+	<li>Functions, methods, and function literals for function metrics</li>
+</ul>
+
+<h2>Resolution</h2>
+<p>An import path belongs to the project when it starts with the module path of a <code>go.mod</code> file. Every module in the project counts, so workspaces resolve. When the project is a subdirectory of a module, the <code>go.mod</code> above it is used.</p>
+<p>A <code>package store_test</code> beside <code>package store</code> is a package of its own, as it is for the Go compiler. Its imports do not make <code>store</code> part of a cycle. The same goes for a file with another package clause, such as a generator with <code>//go:build ignore</code> and <code>package main</code>.</p>
+
+<h2>Implementations</h2>
+<p>Go has no <code>implements</code>. A type implements an interface when it has all its methods, by name, number of parameters, and number of results. Methods of embedded project types count. Parameter types are not compared.</p>
+<p>An assertion such as <code>var _ Querier = (*DB)(nil)</code> counts too, also when <code>DB</code> gets the methods from an embedded library type.</p>
+<p>An interface is a contract when it has at least one known method. <code>any</code>, type constraints, and interfaces that only embed an interface of a library are not contracts. Neither is an interface that is only asserted for library types.</p>
+<p>Library code is not read. When only a library type implements an interface, add an assertion such as <code>var _ HTTPClient = (*http.Client)(nil)</code>. Without one, <code>min_interface_implementations</code> reports the interface.</p>
+
+<h2>Injection count</h2>
+<p>A function whose name starts with <code>New</code> counts as the constructor of the type it returns first. Built-in types, <code>context.Context</code>, <code>time.Duration</code>, <code>time.Time</code>, slices, maps, functions, and variadic options are not counted.</p>
+
+<h2>Encapsulation</h2>
+<p>A package below <code>x/internal</code> is open to every package below <code>x</code>, as in Go itself. Import paths decide, so this also holds between the modules of one project. Other names in <code>encapsulation.internal_names</code>, such as <code>impl</code>, stay closed to every other package.</p>
+
+<h2>Limits</h2>
+<p>Build tags are not evaluated, so files for every platform contribute facts. Generated code and a <code>vendor</code> directory are checked like other files. Add them to <a href="../exclude.html">exclude</a>. See <a href="../limits.html">source-level limits</a>.</p>

@@ -147,6 +147,26 @@
       "expect_pass": true,
       "expect_fail": true
     },
+    "go": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/api/handler.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/api/handler.go`\n\n```go\npackage api\n\nfunc Handle(n int) int {\n\treturn n\n}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n",
+          "go.mod": "module example.com/demo\n\ngo 1.21\n",
+          "src/api/handler.go": "package api\n\nfunc Handle(n int) int {\n\treturn n\n}\n"
+        }
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/api/handler.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/api/handler.go`\n\n```go\npackage api\n\nfunc Handle(n int) int {\n\ta := 1\n\tb := 2\n\tc := 3\n\treturn a + b + c + n\n}\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n",
+          "go.mod": "module example.com/demo\n\ngo 1.21\n",
+          "src/api/handler.go": "package api\n\nfunc Handle(n int) int {\n\ta := 1\n\tb := 2\n\tc := 3\n\treturn a + b + c + n\n}\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
     "stub": {
       "pass": {
         "markdown": "Stub emits no functions, so function-limit checks skip stub.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_function_lines: 4\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",

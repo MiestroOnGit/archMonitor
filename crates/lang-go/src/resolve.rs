@@ -1,0 +1,216 @@
+//! Turn pending declarations into facts once every file is known.
+
+use crate::collect::{Import, Pending, PendingFile};
+use crate::methods::{EmbeddedType, Method, MethodSets, TypeKey, TypeShape};
+use crate::modules::{ImportTarget, Modules};
+use crate::packages::package_id;
+use crate::syntax::TypeRef;
+use archmonitor_plugin_api::{
+    EdgeFact, ExtractContext, ImplementationFact, LanguageFacts, TypeFact, UnresolvedDependency,
+};
+use std::collections::{BTreeSet, HashMap};
+
+pub(crate) fn resolve(cx: &ExtractContext, pending: Pending, facts: &mut LanguageFacts) {
+    let modules = Modules::load(&cx.project_root, &cx.files);
+    let Pending {
+        packages,
+        clauses,
+        mut files,
+        ..
+    } = pending;
+    let resolver = ImportResolver {
+        modules: &modules,
+        clauses: &clauses,
+    };
+    for file in &files {
+        resolver.add_imports(file, facts);
+    }
+    let shapes = resolver.shapes(&files);
+    let sets = MethodSets { shapes: &shapes };
+    let asserted = resolver.asserted(&files);
+    mark_contracts(&mut files, &sets, &asserted);
+    add_implementations(&files, &sets, &asserted, facts);
+    add_constructors(&mut files, facts);
+    for file in files {
+        facts.types.extend(file.types.into_iter().map(|(ty, _)| ty));
+    }
+    facts.packages = packages.into_facts();
+    let paths = facts.packages.iter().filter_map(|package| {
+        let dir = package.path.strip_prefix(".").unwrap_or(&package.path);
+        Some((package.id.clone(), modules.import_path(dir)?))
+    });
+    facts.import_paths = paths.collect();
+}
+
+struct ImportResolver<'a> {
+    modules: &'a Modules,
+    /// Packages that hold Go files, with the name in their package clause.
+    clauses: &'a HashMap<String, String>,
+}
+
+impl ImportResolver<'_> {
+    fn add_imports(&self, file: &PendingFile, facts: &mut LanguageFacts) {
+        for import in &file.imports {
+            let target = self.modules.resolve(&import.path);
+            match target {
+                ImportTarget::Directory(dir) if self.clauses.contains_key(&dir) => {
+                    facts.edges.push(EdgeFact {
+                        from_package: package_id(&file.package),
+                        from_file: file.path.clone(),
+                        to_package: package_id(&dir),
+                        to_file: None,
+                        line: import.line,
+                        raw_target: import.path.clone(),
+                    });
+                }
+                // `import "C"` turns on cgo.
+                _ if import.path == "C" => {}
+                other => facts.unresolved.push(UnresolvedDependency {
+                    from_package: Some(package_id(&file.package)),
+                    from_file: file.path.clone(),
+                    line: import.line,
+                    target: import.path.clone(),
+                    external: matches!(other, ImportTarget::External),
+                }),
+            }
+        }
+    }
+
+    fn shapes(&self, files: &[PendingFile]) -> HashMap<TypeKey, TypeShape> {
+        let mut shapes: HashMap<TypeKey, TypeShape> = HashMap::new();
+        for file in files {
+            for (ty, shape) in file.types.iter().filter(|(ty, _)| !ty.is_nested) {
+                let entry = shapes.entry(file.key(&ty.name)).or_default();
+                let methods = shape.methods.iter();
+                entry
+                    .methods
+                    .extend(methods.map(|method| method.declared_in(&file.package)));
+                let embedded = shape.embedded.iter();
+                let known = embedded.filter_map(|item| self.known_type(file, item));
+                entry.embedded.extend(known);
+            }
+            for (receiver, method) in &file.methods {
+                let entry = shapes.entry(file.key(receiver)).or_default();
+                entry.methods.insert(method.declared_in(&file.package));
+            }
+        }
+        shapes
+    }
+
+    fn known_type(&self, file: &PendingFile, item: &EmbeddedType) -> Option<EmbeddedType> {
+        match item {
+            EmbeddedType::Written(ty) => self.project_type(file, ty).map(EmbeddedType::Project),
+            EmbeddedType::Project(_) => Some(item.clone()),
+        }
+    }
+
+    fn project_type(&self, file: &PendingFile, ty: &TypeRef) -> Option<TypeKey> {
+        let Some(qualifier) = &ty.qualifier else {
+            return Some(file.key(&ty.name));
+        };
+        file.imports.iter().find_map(|import| {
+            let dir = self.imported_as(import, qualifier)?;
+            Some((dir, ty.name.clone()))
+        })
+    }
+
+    /// Asserted interfaces, each with the project types that implement it. A
+    /// library type leaves its interface without one.
+    fn asserted(&self, files: &[PendingFile]) -> Assertions {
+        let mut asserted = Assertions::new();
+        let all = files
+            .iter()
+            .flat_map(|file| file.assertions.iter().map(move |item| (file, item)));
+        for (file, item) in all {
+            if let Some(interface) = self.project_type(file, &item.interface) {
+                let implementor = self.project_type(file, &item.implementor);
+                asserted.entry(interface).or_default().extend(implementor);
+            }
+        }
+        asserted
+    }
+
+    /// The package of `import`, when code refers to it as `name`.
+    fn imported_as(&self, import: &Import, name: &str) -> Option<String> {
+        let ImportTarget::Directory(dir) = self.modules.resolve(&import.path) else {
+            return None;
+        };
+        let clause = self.clauses.get(&dir)?;
+        let local = import.alias.as_ref().unwrap_or(clause);
+        (local == name).then_some(dir)
+    }
+}
+
+type Assertions = HashMap<TypeKey, BTreeSet<TypeKey>>;
+
+/// An interface without known methods, such as `any` or a constraint, asks
+/// nothing of its implementers, so it is not a contract. Neither is one that the
+/// project asserts only for library types, whose implementers are elsewhere.
+fn mark_contracts(files: &mut [PendingFile], sets: &MethodSets<'_>, asserted: &Assertions) {
+    for file in files {
+        let package = file.package.clone();
+        for (ty, _) in file.types.iter_mut() {
+            let key = (package.clone(), ty.name.clone());
+            let is_for_libraries = asserted.get(&key).is_some_and(BTreeSet::is_empty);
+            ty.is_contract =
+                !ty.is_concrete && !ty.is_nested && !is_for_libraries && !sets.of(&key).is_empty();
+        }
+    }
+}
+
+struct Candidate<'a> {
+    key: TypeKey,
+    ty: &'a TypeFact,
+    methods: BTreeSet<Method>,
+}
+
+fn add_implementations(
+    files: &[PendingFile],
+    sets: &MethodSets<'_>,
+    asserted: &Assertions,
+    facts: &mut LanguageFacts,
+) {
+    let candidates: Vec<Candidate<'_>> = files
+        .iter()
+        .flat_map(|file| file.types.iter().map(move |(ty, _)| (file, ty)))
+        .filter(|(_, ty)| !ty.is_nested)
+        .map(|(file, ty)| Candidate {
+            key: file.key(&ty.name),
+            ty,
+            methods: sets.of(&file.key(&ty.name)),
+        })
+        .collect();
+    for contract in candidates.iter().filter(|item| item.ty.is_contract) {
+        let asserted = asserted.get(&contract.key);
+        let implementors = candidates.iter().filter(|item| {
+            item.ty.is_concrete
+                && (item.methods.is_superset(&contract.methods)
+                    || asserted.is_some_and(|types| types.contains(&item.key)))
+        });
+        facts
+            .implementations
+            .extend(implementors.map(|item| ImplementationFact {
+                implementor: item.ty.id.clone(),
+                contract: contract.ty.id.clone(),
+                file: item.ty.file.clone(),
+                line: item.ty.line,
+            }));
+    }
+}
+
+fn add_constructors(files: &mut [PendingFile], facts: &mut LanguageFacts) {
+    let ids: HashMap<TypeKey, _> = files
+        .iter()
+        .flat_map(|file| file.types.iter().map(|(ty, _)| (file.key(&ty.name), ty)))
+        .filter(|(_, ty)| !ty.is_nested)
+        .map(|(key, ty)| (key, ty.id.clone()))
+        .collect();
+    for file in files {
+        for constructor in std::mem::take(&mut file.constructors) {
+            if let Some(id) = ids.get(&file.key(&constructor.type_name)) {
+                let fact = constructor.into_fact(id.clone(), file.path.clone());
+                facts.injections.push(fact);
+            }
+        }
+    }
+}

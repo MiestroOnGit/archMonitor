@@ -188,6 +188,29 @@
       "expect_pass": true,
       "expect_fail": true
     },
+    "go": {
+      "pass": {
+        "markdown": "The passing import targets the public package.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/api/api.go\nsrc/app/app.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_internal_imports: true\nencapsulation:\n  internal_names: [hidden]\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/api/api.go`\n\n```go\npackage api\n\nfunc Run() {}\n```\n\n`src/app/app.go`\n\n```go\npackage app\n\nimport \"example.com/demo/src/api\"\n\nfunc Run() {\n\tapi.Run()\n}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_internal_imports: true\nencapsulation:\n  internal_names: [hidden]\n",
+          "go.mod": "module example.com/demo\n\ngo 1.21\n",
+          "src/api/api.go": "package api\n\nfunc Run() {}\n",
+          "src/app/app.go": "package app\n\nimport \"example.com/demo/src/api\"\n\nfunc Run() {\n\tapi.Run()\n}\n"
+        }
+      },
+      "fail": {
+        "markdown": "The failing import targets `api/hidden`, which the config names as internal.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/api/api.go\nsrc/api/hidden/hidden.go\nsrc/app/app.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_internal_imports: true\nencapsulation:\n  internal_names: [hidden]\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/api/api.go`\n\n```go\npackage api\n\nfunc Run() {}\n```\n\n`src/api/hidden/hidden.go`\n\n```go\npackage hidden\n\nfunc Run() {}\n```\n\n`src/app/app.go`\n\n```go\npackage app\n\nimport \"example.com/demo/src/api/hidden\"\n\nfunc Run() {\n\thidden.Run()\n}\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_internal_imports: true\nencapsulation:\n  internal_names: [hidden]\n",
+          "go.mod": "module example.com/demo\n\ngo 1.21\n",
+          "src/api/api.go": "package api\n\nfunc Run() {}\n",
+          "src/api/hidden/hidden.go": "package hidden\n\nfunc Run() {}\n",
+          "src/app/app.go": "package app\n\nimport \"example.com/demo/src/api/hidden\"\n\nfunc Run() {\n\thidden.Run()\n}\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
     "stub": {
       "pass": {
         "markdown": "Stub emits no dependency edges.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/index.stub\nsrc/app/app.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_internal_imports: true\n```\n\n`src/api/index.stub`\n\n```text\napi\n```\n\n`src/app/app.stub`\n\n```text\napp\n```\n\n**Result:** the check reports no finding.\n",

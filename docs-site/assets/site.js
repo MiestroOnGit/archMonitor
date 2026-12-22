@@ -319,6 +319,7 @@
 		["c", "C"],
 		["cpp", "C++"],
 		["rust", "Rust"],
+		["go", "Go"],
 		["stub", "Stub"]
 	];
 	var exampleData = null;

@@ -186,6 +186,30 @@
       "expect_pass": true,
       "expect_fail": true
     },
+    "go": {
+      "pass": {
+        "markdown": "Production code depends on production code.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/api/api.go\nsrc/app/app.go\nsrc/test/test.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/api/api.go`\n\n```go\npackage api\n\nfunc Run() {}\n```\n\n`src/test/test.go`\n\n```go\npackage test\n\nfunc Run() {}\n```\n\n`src/app/app.go`\n\n```go\npackage app\n\nimport \"example.com/demo/src/api\"\n\nfunc Run() {\n\tapi.Run()\n}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n",
+          "go.mod": "module example.com/demo\n\ngo 1.21\n",
+          "src/api/api.go": "package api\n\nfunc Run() {}\n",
+          "src/test/test.go": "package test\n\nfunc Run() {}\n",
+          "src/app/app.go": "package app\n\nimport \"example.com/demo/src/api\"\n\nfunc Run() {\n\tapi.Run()\n}\n"
+        }
+      },
+      "fail": {
+        "markdown": "Production code depends on a path under `test`.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/api/api.go\nsrc/app/app.go\nsrc/test/test.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/api/api.go`\n\n```go\npackage api\n\nfunc Run() {}\n```\n\n`src/test/test.go`\n\n```go\npackage test\n\nfunc Run() {}\n```\n\n`src/app/app.go`\n\n```go\npackage app\n\nimport \"example.com/demo/src/test\"\n\nfunc Run() {\n\ttest.Run()\n}\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n",
+          "go.mod": "module example.com/demo\n\ngo 1.21\n",
+          "src/api/api.go": "package api\n\nfunc Run() {}\n",
+          "src/test/test.go": "package test\n\nfunc Run() {}\n",
+          "src/app/app.go": "package app\n\nimport \"example.com/demo/src/test\"\n\nfunc Run() {\n\ttest.Run()\n}\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
     "stub": {
       "pass": {
         "markdown": "Stub emits no dependency edges.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.stub\nsrc/app/app.stub\nsrc/test/fixture.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  no_production_depends_on_test: true\n```\n\n`src/api/api.stub`\n\n```text\napi\n```\n\n`src/test/fixture.stub`\n\n```text\nfixture\n```\n\n`src/app/app.stub`\n\n```text\napp\n```\n\n**Result:** the check reports no finding.\n",

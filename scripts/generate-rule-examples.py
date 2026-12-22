@@ -6,6 +6,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import go_examples
+
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs-site" / "examples"
 
@@ -18,6 +20,7 @@ LANGUAGES = [
 	("c", "C"),
 	("cpp", "C++"),
 	("rust", "Rust"),
+	("go", "Go"),
 	("stub", "Stub"),
 ]
 
@@ -30,6 +33,7 @@ FENCE = {
 	"c": "c",
 	"cpp": "cpp",
 	"rust": "rust",
+	"go": "go",
 	"stub": "text",
 	"yaml": "yaml",
 	"text": "text",
@@ -54,8 +58,10 @@ def render(files: dict[str, str], note: str, result: str, lang: str) -> str:
 		parts += ["`archmonitor.yaml`", "", fence("yaml", files["archmonitor.yaml"]), ""]
 	if "Cargo.toml" in files:
 		parts += ["`Cargo.toml`", "", fence("toml", files["Cargo.toml"]), ""]
+	if "go.mod" in files:
+		parts += ["`go.mod`", "", fence("text", files["go.mod"]), ""]
 	for path, content in files.items():
-		if path in {"archmonitor.yaml", "Cargo.toml"}:
+		if path in {"archmonitor.yaml", "Cargo.toml", "go.mod"}:
 			continue
 		parts += [f"`{path}`", "", fence(lang, content), ""]
 	parts += [result]
@@ -1113,6 +1119,8 @@ def build_rule(rule: str) -> dict:
 
 
 def pair_for(rule: str, lang: str) -> dict:
+	if lang in go_examples.LANGUAGES:
+		return go_examples.pair(rule, lang, config, example)
 	note = "This example lowers the limit so the files stay short."
 	if rule == "max_package_width":
 		pass_note = (

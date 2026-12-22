@@ -16,6 +16,7 @@ Counted contracts:
 
 - Java interfaces and abstract classes
 - C# interfaces and abstract classes
+- Go interfaces with methods
 - TypeScript interfaces and abstract classes
 - Python `ABC` / `Protocol`
 - C++ abstract classes
@@ -45,6 +46,7 @@ Counted sites:
 
 - Java constructors and `@Inject` / `@Autowired` fields
 - C# constructors, primary constructors, and `[Inject]` fields and properties
+- Go `New…` functions
 - TypeScript and JavaScript constructor parameters
 - Python `__init__` parameters
 - C++ constructors
@@ -102,6 +104,7 @@ What counts as nested:
 
 - Java: member, inner, local, and anonymous classes; nested interfaces and enums
 - C#: nested classes, interfaces, structs, records, and enums
+- Go: types inside a function
 - TypeScript/JavaScript: classes or interfaces declared inside another class, namespace, or function
 - Python: classes declared inside another class or function
 - C: nested structs and unions

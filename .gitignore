@@ -9,3 +9,4 @@
 integrations/gradle/.gradle/
 integrations/npm/node_modules/
 docs-site/dist/
+__pycache__/

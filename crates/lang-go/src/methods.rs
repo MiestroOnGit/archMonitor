@@ -1,0 +1,68 @@
+//! Method sets, and which types satisfy which interfaces.
+
+use crate::syntax::TypeRef;
+use std::collections::{BTreeSet, HashMap};
+
+/// Package name and type name.
+pub(crate) type TypeKey = (String, String);
+
+/// A method by name and by how many values go in and out. Types are left out,
+/// because one type has different spellings in different packages.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct Method {
+    pub(crate) name: String,
+    pub(crate) parameters: usize,
+    pub(crate) results: usize,
+    /// The package that declares an unexported method. `node()` of one package is
+    /// not `node()` of another, wherever the interface that asks for it is.
+    pub(crate) declared_in: Option<String>,
+}
+
+impl Method {
+    pub(crate) fn declared_in(&self, package: &str) -> Self {
+        let is_exported = self.name.starts_with(char::is_uppercase);
+        Self {
+            declared_in: (!is_exported).then(|| package.to_string()),
+            ..self.clone()
+        }
+    }
+}
+
+/// What a type declaration contributes to its method set.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct TypeShape {
+    pub(crate) methods: BTreeSet<Method>,
+    pub(crate) embedded: Vec<EmbeddedType>,
+}
+
+#[derive(Clone, Debug)]
+pub(crate) enum EmbeddedType {
+    /// As written in the source.
+    Written(TypeRef),
+    /// A type of this project.
+    Project(TypeKey),
+}
+
+pub(crate) struct MethodSets<'a> {
+    pub(crate) shapes: &'a HashMap<TypeKey, TypeShape>,
+}
+
+impl MethodSets<'_> {
+    /// Own methods and those of embedded project types.
+    pub(crate) fn of(&self, key: &TypeKey) -> BTreeSet<Method> {
+        let mut found = BTreeSet::new();
+        let mut seen = BTreeSet::new();
+        let mut queue = vec![key.clone()];
+        while let Some(key) = queue.pop() {
+            let Some(shape) = self.shapes.get(&key).filter(|_| seen.insert(key)) else {
+                continue;
+            };
+            found.extend(shape.methods.iter().cloned());
+            queue.extend(shape.embedded.iter().filter_map(|item| match item {
+                EmbeddedType::Project(key) => Some(key.clone()),
+                EmbeddedType::Written(_) => None,
+            }));
+        }
+        found
+    }
+}

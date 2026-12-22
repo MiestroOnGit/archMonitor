@@ -223,6 +223,17 @@ def check_csharp(root: Path) -> list[str]:
 	return []
 
 
+def check_go(root: Path) -> list[str]:
+	if shutil.which("go") is None:
+		return ["go is required to check Go examples"]
+	proc = run(["go", "vet", "./..."], root)
+	output = (proc.stdout + proc.stderr).strip()
+	# The failing cycle example shows a tree that Go rejects as well.
+	if proc.returncode != 0 and "import cycle not allowed" not in output:
+		return ["go vet failed:\n" + output]
+	return []
+
+
 def check_case(lang: str, files: dict[str, str]) -> list[str]:
 	with tempfile.TemporaryDirectory() as tmp:
 		root = Path(tmp)
@@ -241,6 +252,8 @@ def check_case(lang: str, files: dict[str, str]) -> list[str]:
 			return check_c_family(root, lang)
 		if lang == "rust":
 			return check_rust(root)
+		if lang == "go":
+			return check_go(root)
 		return []
 
 

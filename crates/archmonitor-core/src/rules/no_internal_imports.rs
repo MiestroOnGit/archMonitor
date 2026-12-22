@@ -7,6 +7,9 @@ use super::Rule;
 use crate::graph::{ArchGraph, GraphPackage, ResolvedEdge};
 use crate::policy::{PolicyIndex, ResolvedPolicy};
 use crate::report::Finding;
+use archmonitor_plugin_api::{slash_path, LanguageId};
+
+const GO_INTERNAL: &str = "internal";
 
 pub struct NoInternalImports;
 
@@ -37,7 +40,7 @@ impl Rule for NoInternalImports {
                 continue;
             }
             let target_policy = package_policy(policies, target);
-            if import_targets_internal(target, edge, &target_policy) {
+            if import_targets_internal(graph, from, target, edge, &target_policy) {
                 findings.push(finding(
                     self.id(),
                     rule.severity,
@@ -57,11 +60,20 @@ impl Rule for NoInternalImports {
 }
 
 fn import_targets_internal(
+    graph: &ArchGraph,
+    from: &GraphPackage,
     target: &GraphPackage,
     edge: &ResolvedEdge,
     policy: &ResolvedPolicy,
 ) -> bool {
-    let internal_names = internal_names_for(policy);
+    // `package store_test` lies in the directory of `store` and tests it.
+    if target.language == LanguageId::go() && from.path == target.path {
+        return false;
+    }
+    let mut internal_names = internal_names_for(policy);
+    if shares_go_internal_parent(graph, from, target) {
+        internal_names.retain(|name| name != GO_INTERNAL);
+    }
     if name_matches_internal(&target.name, &internal_names)
         || path_has_internal_name(&target.path, &internal_names)
     {
@@ -81,6 +93,30 @@ fn import_targets_internal(
         }
         _ => named_or_fully_public(target, edge, policy),
     }
+}
+
+/// Go opens `x/internal/…` to everything below `x`, and only to that. It compares
+/// import paths, which differ from directories when a project has several modules.
+fn shares_go_internal_parent(
+    graph: &ArchGraph,
+    from: &GraphPackage,
+    target: &GraphPackage,
+) -> bool {
+    if target.language != LanguageId::go() {
+        return false;
+    }
+    let path = |package: &GraphPackage| match graph.import_paths.get(&package.id) {
+        Some(path) => path.clone(),
+        None => slash_path(&package.path),
+    };
+    let (from, target) = (path(from), path(target));
+    let target: Vec<&str> = target.split('/').collect();
+    let internal = target.iter().rposition(|part| *part == GO_INTERNAL);
+    internal.is_some_and(|index| {
+        from.split('/')
+            .take(index)
+            .eq(target[..index].iter().copied())
+    })
 }
 
 fn java_target_is_internal(target: &GraphPackage, edge: &ResolvedEdge) -> bool {

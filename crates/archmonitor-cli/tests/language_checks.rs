@@ -6,6 +6,8 @@ mod coverage;
 mod csharp;
 #[path = "language_checks/ecma.rs"]
 mod ecma;
+#[path = "language_checks/examples.rs"]
+mod examples;
 #[path = "language_checks/harness.rs"]
 mod harness;
 #[path = "language_checks/java.rs"]
@@ -63,6 +65,11 @@ fn cpp_checks_match_source() {
 #[test]
 fn rust_checks_match_source() {
     run_cases(&rust::cases());
+}
+
+#[test]
+fn go_checks_match_source() {
+    run_cases(&examples::cases("go"));
 }
 
 #[test]

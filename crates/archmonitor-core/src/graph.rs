@@ -17,6 +17,8 @@ pub struct ArchGraph {
     pub diagnostics: Vec<ParseDiagnostic>,
     pub files: Vec<GraphFile>,
     pub functions: Vec<GraphFunction>,
+    /// The path that code imports a package by, if its language has rules about it.
+    pub(crate) import_paths: BTreeMap<PackageId, String>,
     /// Imports that a comment accepts as part of a cycle, as file and line.
     pub(crate) accepted_cycle_imports: BTreeSet<(PathBuf, u32)>,
 }
@@ -139,6 +141,7 @@ fn absorb_language_facts(graph: &mut ArchGraph, item: &LanguageFacts) {
     graph.unresolved.extend(item.unresolved.clone());
     graph.implementations.extend(item.implementations.clone());
     graph.injections.extend(item.injections.clone());
+    graph.import_paths.extend(item.import_paths.clone());
     graph.functions.extend(
         item.functions
             .iter()

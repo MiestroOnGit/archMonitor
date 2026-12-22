@@ -153,6 +153,26 @@
       "expect_pass": true,
       "expect_fail": true
     },
+    "go": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/api/service.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/api/service.go`\n\n```go\npackage api\n\ntype Repo struct{}\n\ntype Service struct {\n\trepo *Repo\n}\n\nfunc NewService(repo *Repo) *Service {\n\treturn &Service{repo}\n}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n",
+          "go.mod": "module example.com/demo\n\ngo 1.21\n",
+          "src/api/service.go": "package api\n\ntype Repo struct{}\n\ntype Service struct {\n\trepo *Repo\n}\n\nfunc NewService(repo *Repo) *Service {\n\treturn &Service{repo}\n}\n"
+        }
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/api/service.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/api/service.go`\n\n```go\npackage api\n\ntype Repo struct{}\n\ntype Clock struct{}\n\ntype Service struct {\n\trepo *Repo\n\tclock *Clock\n}\n\nfunc NewService(repo *Repo, clock *Clock) *Service {\n\treturn &Service{repo, clock}\n}\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n",
+          "go.mod": "module example.com/demo\n\ngo 1.21\n",
+          "src/api/service.go": "package api\n\ntype Repo struct{}\n\ntype Clock struct{}\n\ntype Service struct {\n\trepo *Repo\n\tclock *Clock\n}\n\nfunc NewService(repo *Repo, clock *Clock) *Service {\n\treturn &Service{repo, clock}\n}\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
     "stub": {
       "pass": {
         "markdown": "This language emits no injection facts.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_injected_dependencies: 1\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",

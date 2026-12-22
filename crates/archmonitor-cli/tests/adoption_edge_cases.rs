@@ -98,6 +98,10 @@ fn strings_do_not_suppress_findings() {
             "F.java",
             format!("class F {{\n  String h = \"// {marker}\"; }}\n"),
         ),
+        (
+            "g.go",
+            format!("package g\n\nconst help = `\n// {marker}\n`\n"),
+        ),
     ];
     let project = Project::new(&[(
         "archmonitor.yaml",
@@ -109,7 +113,7 @@ fn strings_do_not_suppress_findings() {
     project
         .run(&["check"])
         .code(1)
-        .stdout(contains("6 error(s)"))
+        .stdout(contains("7 error(s)"))
         .stdout(contains("suppressed").not());
 }
 

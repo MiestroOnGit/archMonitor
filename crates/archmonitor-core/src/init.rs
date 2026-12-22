@@ -31,6 +31,7 @@ const BUILD_FILES: &[&str] = &[
     "package.json",
     "CMakeLists.txt",
     "Cargo.toml",
+    "go.mod",
     "MODULE.bazel",
     "WORKSPACE",
     "WORKSPACE.bazel",
@@ -99,6 +100,7 @@ pub fn detect_languages(project_root: &Path) -> Vec<String> {
     insert_language(&mut languages, "c", scan.has_c());
     insert_language(&mut languages, "rust", scan.has_rust());
     insert_language(&mut languages, "csharp", scan.has_csharp());
+    insert_language(&mut languages, "go", scan.has_go());
     insert_language(&mut languages, "stub", scan.saw_stub_source);
     languages.into_iter().collect()
 }
@@ -126,6 +128,7 @@ struct ProjectScan {
     saw_rust_source: bool,
     saw_csharp_source: bool,
     saw_dotnet_project: bool,
+    saw_go_source: bool,
     saw_stub_source: bool,
     saw_tsconfig: bool,
 }
@@ -162,6 +165,10 @@ impl ProjectScan {
 
     fn has_rust(&self) -> bool {
         self.saw_rust_source || self.build_files.contains("Cargo.toml")
+    }
+
+    fn has_go(&self) -> bool {
+        self.saw_go_source || self.build_files.contains("go.mod")
     }
 
     fn has_csharp(&self) -> bool {
@@ -229,6 +236,7 @@ fn record_source_extension(scan: &mut ProjectScan, path: &Path) {
         "cc" | "cpp" | "cxx" | "hpp" | "hh" | "hxx" => scan.saw_cpp_source = true,
         "rs" => scan.saw_rust_source = true,
         "cs" => scan.saw_csharp_source = true,
+        "go" => scan.saw_go_source = true,
         "stub" => scan.saw_stub_source = true,
         _ => {}
     }

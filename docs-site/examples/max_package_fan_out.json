@@ -187,6 +187,29 @@
       "expect_pass": true,
       "expect_fail": true
     },
+    "go": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/api/api.go\nsrc/billing/billing.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/api/api.go`\n\n```go\npackage api\n\nimport \"example.com/demo/src/billing\"\n\nfunc Run() {\n\tbilling.Run()\n}\n```\n\n`src/billing/billing.go`\n\n```go\npackage billing\n\nfunc Run() {}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n",
+          "go.mod": "module example.com/demo\n\ngo 1.21\n",
+          "src/api/api.go": "package api\n\nimport \"example.com/demo/src/billing\"\n\nfunc Run() {\n\tbilling.Run()\n}\n",
+          "src/billing/billing.go": "package billing\n\nfunc Run() {}\n"
+        }
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/api/api.go\nsrc/billing/billing.go\nsrc/catalog/catalog.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/api/api.go`\n\n```go\npackage api\n\nimport \"example.com/demo/src/billing\"\n\nimport \"example.com/demo/src/catalog\"\n\nfunc Run() {\n\tbilling.Run()\n\tcatalog.Run()\n}\n```\n\n`src/billing/billing.go`\n\n```go\npackage billing\n\nfunc Run() {}\n```\n\n`src/catalog/catalog.go`\n\n```go\npackage catalog\n\nfunc Run() {}\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n",
+          "go.mod": "module example.com/demo\n\ngo 1.21\n",
+          "src/api/api.go": "package api\n\nimport \"example.com/demo/src/billing\"\n\nimport \"example.com/demo/src/catalog\"\n\nfunc Run() {\n\tbilling.Run()\n\tcatalog.Run()\n}\n",
+          "src/billing/billing.go": "package billing\n\nfunc Run() {}\n",
+          "src/catalog/catalog.go": "package catalog\n\nfunc Run() {}\n"
+        }
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
     "stub": {
       "pass": {
         "markdown": "Stub emits no dependency edges.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.stub\nsrc/billing/item.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nrules:\n  max_package_fan_out: 1\n```\n\n`src/api/api.stub`\n\n```text\napi\n```\n\n`src/billing/item.stub`\n\n```text\nitem\n```\n\n**Result:** the check reports no finding.\n",

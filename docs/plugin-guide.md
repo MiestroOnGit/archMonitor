@@ -41,6 +41,7 @@ Package identity follows the language:
 
 - Java: `package` declarations
 - C#: `namespace` declarations, including file-scoped namespaces
+- Go: directories
 - TypeScript, JavaScript, Python, C, C++: directories
 - Rust: modules, with crate roots from `Cargo.toml`
 - Stub: directories
