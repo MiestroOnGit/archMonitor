@@ -169,17 +169,18 @@ fn count_branches(node: Node<'_>, syntax: &FunctionSyntax, count: &mut u32) {
     }
 }
 
+/// Whether the node itself joins two conditions. Its operands may hold strings
+/// that say "or", and operators of their own that are counted there.
 fn is_boolean_decision(node: Node<'_>, source: &str, syntax: &FunctionSyntax) -> bool {
     if !kind_in(node.kind(), syntax.boolean_kinds) {
         return false;
     }
-    let text = node_text(node, source);
-    text.contains("&&") || text.contains("||") || has_word(text, "and") || has_word(text, "or")
-}
-
-fn has_word(text: &str, word: &str) -> bool {
-    text.split(|ch: char| !ch.is_ascii_alphanumeric() && ch != '_')
-        .any(|part| part == word)
+    let mut cursor = node.walk();
+    let found = node
+        .children(&mut cursor)
+        .filter(|child| !child.is_named())
+        .any(|child| matches!(node_text(child, source), "&&" | "||" | "and" | "or"));
+    found
 }
 
 fn function_name(node: Node<'_>, source: &str) -> String {

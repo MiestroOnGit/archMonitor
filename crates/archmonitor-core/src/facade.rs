@@ -1,11 +1,12 @@
 use crate::config::{load_config, LoadedConfig};
+use crate::coverage::unmatched_setting_notes;
 use crate::discovery::discover_files;
 use crate::encapsulation::classify_visibility;
 use crate::graph::{attach_file_metrics, merge_graph, ArchGraph};
 use crate::policy::PolicyIndex;
 use crate::report::{CheckReport, OutputFormat};
 use crate::rules::{builtin_rules, RuleEngine};
-use crate::suppressions;
+use crate::suppressions::Suppressions;
 use archmonitor_plugin_api::{
     ExtractContext, FrontendError, LanguageFacts, LanguageFrontend, SourceFile,
 };
@@ -50,21 +51,26 @@ impl CheckFacade {
 
     pub fn check(&self, options: &CheckOptions) -> Result<CheckReport, FacadeError> {
         let pipeline = self.run_pipeline(options)?;
+        let mut graph = pipeline.graph;
         let policies = PolicyIndex::new(pipeline.config);
-        self.classify_packages(&pipeline.graph, &policies);
+        self.classify_packages(&graph, &policies);
+        let suppressions =
+            Suppressions::read(&pipeline.files, &self.frontends, &mut graph.diagnostics);
+        graph
+            .accept_cycle_imports(|file, line| suppressions.cover("no_package_cycles", file, line));
 
         let engine = RuleEngine::new(builtin_rules());
-        let findings = engine.evaluate(&pipeline.graph, &policies);
+        let findings = engine.evaluate(&graph, &policies);
 
         let mut report = CheckReport {
-            files_checked: pipeline.graph.files.len(),
+            files_checked: graph.files.len(),
             findings,
-            diagnostics: pipeline.graph.diagnostics,
-            unresolved: pipeline.graph.unresolved,
+            diagnostics: std::mem::take(&mut graph.diagnostics),
+            unresolved: std::mem::take(&mut graph.unresolved),
             notes: pipeline.notes,
             ..CheckReport::default()
         };
-        suppressions::apply(&mut report, &pipeline.files);
+        suppressions.apply(&mut report, policies.config(), &graph);
         Ok(report)
     }
 
@@ -129,6 +135,9 @@ impl CheckFacade {
 
         let mut graph = merge_graph(&facts);
         attach_file_metrics(&mut graph, &discovery.files, &frontend_refs);
+        if !discovery.files.is_empty() {
+            notes.extend(unmatched_setting_notes(&config, &graph));
+        }
         Ok(Pipeline {
             config,
             graph,

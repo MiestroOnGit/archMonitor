@@ -1,7 +1,7 @@
 //! Fully qualified names used in code without an `import`.
 
 use crate::index::{package_of_type, TypeIndex};
-use crate::syntax::{dotted_name, line_of, named_children};
+use crate::syntax::{line_of, named_children, qualified_name};
 use archmonitor_plugin_api::{EdgeFact, LanguageFacts, LanguageId, PackageId};
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -26,22 +26,40 @@ impl ReferenceScan<'_> {
         if matches!(node.kind(), "import_declaration" | "package_declaration") {
             return;
         }
-        let edge = may_be_qualified_name(node.kind())
-            .then(|| self.edge(node))
-            .flatten();
-        if let Some(edge) = edge {
-            if seen.insert((edge.line, edge.raw_target.clone())) {
-                facts.edges.push(edge);
+        if !may_be_qualified_name(node.kind()) {
+            for child in named_children(node) {
+                self.visit(child, seen, facts);
             }
             return;
         }
+        if let Some(edge) = self.edge(node) {
+            if seen.insert((edge.line, edge.raw_target.clone())) {
+                facts.edges.push(edge);
+            }
+        }
+        self.visit_name_parts(node, seen, facts);
+    }
+
+    /// Visit what a dotted name holds besides its own parts: type arguments, and
+    /// the call or other expression that it starts with.
+    fn visit_name_parts(
+        &self,
+        node: Node<'_>,
+        seen: &mut BTreeSet<(u32, String)>,
+        facts: &mut LanguageFacts,
+    ) {
         for child in named_children(node) {
-            self.visit(child, seen, facts);
+            let is_part = child.kind() == "generic_type" || may_be_qualified_name(child.kind());
+            if is_part && qualified_name(node, self.source).is_some() {
+                self.visit_name_parts(child, seen, facts);
+            } else {
+                self.visit(child, seen, facts);
+            }
         }
     }
 
     fn edge(&self, node: Node<'_>) -> Option<EdgeFact> {
-        let name = dotted_name(node, self.source);
+        let name = qualified_name(node, self.source)?;
         let ty = self.index.longest_qualified_prefix(&name)?;
         let to_package = package_of_type(ty);
         if to_package == self.package {

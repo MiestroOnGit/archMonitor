@@ -32,19 +32,26 @@ fn code_line_count(source: &str, tree: &Tree) -> u32 {
 }
 
 fn comment_ranges(root: Node<'_>) -> Vec<(usize, usize)> {
-    let mut ranges = Vec::new();
-    collect_comment_ranges(root, &mut ranges);
-    ranges
+    let nodes = comment_nodes(root).into_iter();
+    nodes
+        .map(|node| (node.start_byte(), node.end_byte()))
+        .collect()
 }
 
-fn collect_comment_ranges(node: Node<'_>, ranges: &mut Vec<(usize, usize)>) {
+pub(crate) fn comment_nodes(root: Node<'_>) -> Vec<Node<'_>> {
+    let mut nodes = Vec::new();
+    collect_comment_nodes(root, &mut nodes);
+    nodes
+}
+
+fn collect_comment_nodes<'a>(node: Node<'a>, nodes: &mut Vec<Node<'a>>) {
     if is_comment_node(node) {
-        ranges.push((node.start_byte(), node.end_byte()));
+        nodes.push(node);
         return;
     }
     let mut cursor = node.walk();
     for child in node.children(&mut cursor) {
-        collect_comment_ranges(child, ranges);
+        collect_comment_nodes(child, nodes);
     }
 }
 

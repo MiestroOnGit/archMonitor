@@ -16,8 +16,9 @@ pub use injections::{InjectionFact, InjectionSite};
 pub use packages::PackageFact;
 pub use types::{TypeFact, TypeKind};
 
-use crate::ids::LanguageId;
+use crate::ids::{LanguageId, PackageId};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
 /// Facts emitted by one language frontend after extraction and resolution.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -33,6 +34,10 @@ pub struct LanguageFacts {
     /// Function and method metrics. Older plugins may omit this field.
     #[serde(default)]
     pub functions: Vec<FunctionFact>,
+    /// The path that code imports a package by, where a language has rules about
+    /// it. Only Go does.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub import_paths: BTreeMap<PackageId, String>,
 }
 
 impl LanguageFacts {
