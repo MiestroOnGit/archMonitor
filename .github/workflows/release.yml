@@ -224,6 +224,8 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ needs.check.outputs.tag }}
+          # Without this, the tag lands on whatever is on main by now.
+          target_commitish: ${{ github.sha }}
           name: ${{ needs.check.outputs.tag }}
           generate_release_notes: true
           prerelease: false
