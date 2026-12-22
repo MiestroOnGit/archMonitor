@@ -79,6 +79,8 @@ fn every_format_rejects_the_same_mistakes_alike() {
         json!({ "version": 2 }),
         json!({ "root": ["src"] }),
         json!({ "roots": "src" }),
+        json!({ "roots": [7] }),
+        json!({ "exclude": [true] }),
         json!({ "severity": "loud" }),
         json!({ "respect_gitignore": "no" }),
         json!({ "exclude": ["src/{a"] }),
@@ -112,8 +114,13 @@ fn every_format_rejects_the_same_mistakes_alike() {
             })
             .collect();
         for error in &errors {
-            // YAML also names the setting in front of the reason.
-            assert!(errors[0].ends_with(error.as_str()), "{errors:#?}");
+            // YAML also names the setting in front of the reason, and says that
+            // text such as `7` or `yes` needs quotes.
+            let yaml = errors[0].trim_end_matches("; put it in quotes");
+            assert!(
+                yaml.ends_with(error.trim_end_matches("; put it in quotes")),
+                "{errors:#?}"
+            );
         }
     }
 }

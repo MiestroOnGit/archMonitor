@@ -134,34 +134,59 @@ fn format_from_path(path: &Path) -> ConfigFormat {
 }
 
 fn parse_raw(path: &Path, format: ConfigFormat, text: &str) -> Result<RawConfig, ConfigError> {
-    match format {
-        ConfigFormat::Yaml => serde_yaml_ng::from_str(text).map_err(|err| ConfigError::Parse {
-            path: path.to_path_buf(),
-            message: err.to_string(),
-        }),
-        ConfigFormat::Toml => {
-            let raw = toml::from_str(text).map_err(|err| ConfigError::Parse {
-                path: path.to_path_buf(),
-                message: err.to_string(),
-            })?;
-            reject_toml_shapes(text).map_err(|message| ConfigError::Parse {
-                path: path.to_path_buf(),
-                message,
-            })?;
-            Ok(raw)
-        }
-    }
+    let parsed = match format {
+        ConfigFormat::Yaml => parse_yaml(text),
+        ConfigFormat::Toml => parse_toml(text),
+    };
+    parsed.map_err(|message| ConfigError::Parse {
+        path: path.to_path_buf(),
+        message,
+    })
 }
 
-/// TOML arrays can fill a struct, and tables can name an enum value, so
-/// `forbidden = [["a", "b"]]` would load. Read the same data the way YAML is read,
-/// so that both formats accept the same configs.
-fn reject_toml_shapes(text: &str) -> Result<(), String> {
+fn parse_yaml(text: &str) -> Result<RawConfig, String> {
+    let raw = serde_yaml_ng::from_str(text).map_err(|err| err.to_string())?;
+    let value = serde_yaml_ng::from_str(text).map_err(|err| err.to_string())?;
+    check_shapes(value)?;
+    Ok(raw)
+}
+
+fn parse_toml(text: &str) -> Result<RawConfig, String> {
+    let raw = toml::from_str(text).map_err(|err| err.to_string())?;
     let value: toml::Value = toml::from_str(text).map_err(|err| err.to_string())?;
-    serde_yaml_ng::to_value(value)
-        .and_then(serde_yaml_ng::from_value::<RawConfig>)
-        .map(|_| ())
-        .map_err(|err| err.to_string())
+    check_shapes(serde_yaml_ng::to_value(value).map_err(|err| err.to_string())?)?;
+    Ok(raw)
+}
+
+/// Each parser is lenient in its own way: YAML reads `roots: [7]` as a string, and
+/// TOML fills a table from `["a", "b"]`. Reading the plain data once more, without
+/// the parser, makes both formats accept the same configs.
+fn check_shapes(mut value: serde_yaml_ng::Value) -> Result<(), String> {
+    if value.is_null() {
+        return Ok(());
+    }
+    drop_empty_settings(&mut value);
+    let checked = serde_yaml_ng::from_value::<RawConfig>(value);
+    checked.map(|_| ()).map_err(|err| {
+        let mut message = err.to_string();
+        if message.ends_with("expected a string") {
+            message.push_str("; put it in quotes");
+        }
+        message
+    })
+}
+
+/// A YAML key whose entries are all commented out counts as not set, wherever the
+/// first reading allowed it.
+fn drop_empty_settings(value: &mut serde_yaml_ng::Value) {
+    match value {
+        serde_yaml_ng::Value::Mapping(settings) => {
+            settings.retain(|_, item| !item.is_null());
+            settings.values_mut().for_each(drop_empty_settings);
+        }
+        serde_yaml_ng::Value::Sequence(items) => items.iter_mut().for_each(drop_empty_settings),
+        _ => {}
+    }
 }
 
 fn collect_exclude_patterns(
