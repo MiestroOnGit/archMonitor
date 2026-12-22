@@ -225,3 +225,42 @@ fn javascript_contracts_are_skipped_even_if_marked() {
     let policies = policies_from_values(&[("min_interface_implementations", RuleValue::Number(1))]);
     assert!(findings_for(evaluate(&graph, &policies), "min_interface_implementations").is_empty());
 }
+
+/// `impl Port for u8`: the project does not declare `u8`, but it implements `Port`.
+#[test]
+fn an_implementor_outside_the_project_counts_as_concrete() {
+    let rust = LanguageId::rust();
+    let mut graph = ArchGraph::default();
+    insert_package(
+        &mut graph,
+        package(&rust, "demo", "src", None, &["src/lib.rs"]),
+    );
+    insert_type(
+        &mut graph,
+        graph_type(
+            &rust,
+            "demo",
+            "src/lib.rs",
+            "Port",
+            1,
+            TypeKind::Trait,
+            TypeRole::Contract,
+        ),
+    );
+    graph.implementations = vec![implementation(
+        &rust,
+        "src/lib.rs",
+        "u8",
+        2,
+        "src/lib.rs",
+        "Port",
+        1,
+    )];
+    let found = |min| {
+        let rules = [("min_interface_implementations", RuleValue::Number(min))];
+        let findings = evaluate(&graph, &policies_from_values(&rules));
+        findings_for(findings, "min_interface_implementations").len()
+    };
+    assert_eq!(found(1), 0);
+    assert_eq!(found(2), 1);
+}

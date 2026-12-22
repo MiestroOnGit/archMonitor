@@ -1,5 +1,5 @@
 use archmonitor_plugin_api::TypeFact;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 /// Types by simple and by qualified name.
 pub struct TypeLookup<'a> {
@@ -34,7 +34,21 @@ impl<'a> TypeLookup<'a> {
         }
     }
 
+    /// All types with this qualified name, in their original order.
+    pub fn qualified(&self, name: &str) -> &[&'a TypeFact] {
+        self.by_qualified.get(name).map_or(&[], Vec::as_slice)
+    }
+
     pub fn first_qualified(&self, name: &str) -> Option<&'a TypeFact> {
         self.by_qualified.get(name)?.first().copied()
+    }
+}
+
+/// Conditional compilation may declare a contract once per branch, as in `#[cfg]`
+/// or `#if`. Names lead to the first declaration, so only that one is a contract.
+pub fn keep_first_declarations(types: &mut [TypeFact]) {
+    let mut seen = HashSet::new();
+    for ty in types.iter_mut().filter(|ty| ty.is_contract) {
+        ty.is_contract = seen.insert((ty.file.clone(), ty.qualified_name.clone()));
     }
 }

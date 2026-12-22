@@ -1,5 +1,5 @@
 use archmonitor_plugin_api::TypeId;
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::path::PathBuf;
 
 use crate::includes::PendingInclude;
@@ -30,6 +30,11 @@ pub(crate) struct PendingCtor {
 
 #[derive(Default)]
 pub(crate) struct ClassMeta {
+    /// Also true for a pure virtual destructor, which no subclass has to define.
     pub(crate) has_pure_virtual: bool,
-    pub(crate) has_method_body: bool,
+    pub(crate) pure_methods: BTreeSet<String>,
+    /// Methods declared without `= 0`. Their bodies are often in another file.
+    pub(crate) declared_methods: BTreeSet<String>,
+    /// Whether a macro such as `MOCK_METHOD(…)` may declare more methods.
+    pub(crate) has_macro_members: bool,
 }

@@ -88,6 +88,7 @@ impl ImportResolver<'_> {
                 let embedded = shape.embedded.iter();
                 let known = embedded.filter_map(|item| self.known_type(file, item));
                 entry.embedded.extend(known);
+                entry.has_type_set |= shape.has_type_set;
             }
             for (receiver, method) in &file.methods {
                 let entry = shapes.entry(file.key(receiver)).or_default();
@@ -152,8 +153,11 @@ fn mark_contracts(files: &mut [PendingFile], sets: &MethodSets<'_>, asserted: &A
         for (ty, _) in file.types.iter_mut() {
             let key = (package.clone(), ty.name.clone());
             let is_for_libraries = asserted.get(&key).is_some_and(BTreeSet::is_empty);
-            ty.is_contract =
-                !ty.is_concrete && !ty.is_nested && !is_for_libraries && !sets.of(&key).is_empty();
+            ty.is_contract = !ty.is_concrete
+                && !ty.is_nested
+                && !is_for_libraries
+                && !sets.of(&key).is_empty()
+                && !sets.is_constraint(&key);
         }
     }
 }

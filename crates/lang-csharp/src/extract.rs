@@ -1,9 +1,10 @@
+use crate::arity::metadata_segment;
 use crate::imports::collect_file_usings;
 use crate::injections::collect_injections;
 use crate::packages::ensure_package_chain;
 use crate::syntax::{
-    declaration_name, has_modifier, is_function_boundary, is_type_declaration, line_of,
-    named_children, namespace_name, qualify,
+    attribute_names, declaration_name, has_modifier, is_function_boundary, is_type_declaration,
+    line_of, named_children, namespace_name, qualify, simple_name,
 };
 use archmonitor_plugin_api::{
     slash_path, ExtractContext, LanguageFacts, LanguageId, PackageId, SourceFile, TypeFact, TypeId,
@@ -15,6 +16,8 @@ use tree_sitter::{Node, Tree};
 struct TypeFrame {
     id: TypeId,
     qualified_name: String,
+    /// The qualified name with the arity of each generic part.
+    metadata_name: String,
 }
 
 struct CollectCtx<'a> {
@@ -149,7 +152,8 @@ fn visit_type_declaration(node: Node<'_>, ctx: &mut CollectCtx<'_>, facts: &mut 
         return;
     };
 
-    let fact = named_type_fact(node, name, ctx);
+    let metadata_name = metadata_name_of(node, name, ctx);
+    let fact = named_type_fact(node, name, &metadata_name, ctx);
     let id = fact.id.clone();
     facts.types.push(fact.clone());
     collect_injections(node, &id, ctx.source, &ctx.file, facts);
@@ -157,6 +161,7 @@ fn visit_type_declaration(node: Node<'_>, ctx: &mut CollectCtx<'_>, facts: &mut 
     ctx.types.push(TypeFrame {
         id,
         qualified_name: fact.qualified_name,
+        metadata_name,
     });
     let previous_function = ctx.in_function;
     ctx.in_function = false;
@@ -167,7 +172,20 @@ fn visit_type_declaration(node: Node<'_>, ctx: &mut CollectCtx<'_>, facts: &mut 
     ctx.types.pop();
 }
 
-fn named_type_fact(node: Node<'_>, name: &str, ctx: &CollectCtx<'_>) -> TypeFact {
+fn metadata_name_of(node: Node<'_>, name: &str, ctx: &CollectCtx<'_>) -> String {
+    let segment = metadata_segment(node, name);
+    match ctx.types.last() {
+        Some(frame) => format!("{}.{segment}", frame.metadata_name),
+        None => qualify(&ctx.package, &segment),
+    }
+}
+
+fn named_type_fact(
+    node: Node<'_>,
+    name: &str,
+    metadata_name: &str,
+    ctx: &CollectCtx<'_>,
+) -> TypeFact {
     let parent = ctx.types.last();
     let qualified_name = match parent {
         Some(frame) => format!("{}.{}", frame.qualified_name, name),
@@ -177,7 +195,7 @@ fn named_type_fact(node: Node<'_>, name: &str, ctx: &CollectCtx<'_>) -> TypeFact
     let id = TypeId::new(
         &LanguageId::csharp(),
         &slash_path(&ctx.file),
-        &qualified_name,
+        metadata_name,
         line,
     );
     let (kind, is_contract, is_concrete) = classify_type(node, ctx.source);
@@ -201,11 +219,10 @@ fn named_type_fact(node: Node<'_>, name: &str, ctx: &CollectCtx<'_>) -> TypeFact
 
 fn classify_type(node: Node<'_>, source: &str) -> (TypeKind, bool, bool) {
     match node.kind() {
-        "interface_declaration" => (TypeKind::Interface, true, false),
+        "interface_declaration" => (TypeKind::Interface, !is_com_import(node, source), false),
         "enum_declaration" => (TypeKind::Enum, false, true),
         "struct_declaration" => (TypeKind::Struct, false, true),
         "record_declaration" if is_record_struct(node, source) => (TypeKind::Struct, false, true),
-        "record_declaration" => (TypeKind::Class, false, true),
         _ => {
             if has_modifier(node, source, "abstract") {
                 (TypeKind::AbstractClass, true, false)
@@ -214,6 +231,13 @@ fn classify_type(node: Node<'_>, source: &str) -> (TypeKind, bool, bool) {
             }
         }
     }
+}
+
+/// COM implements such an interface. The project only calls it.
+fn is_com_import(node: Node<'_>, source: &str) -> bool {
+    attribute_names(node, source)
+        .iter()
+        .any(|name| matches!(simple_name(name), "ComImport" | "ComImportAttribute"))
 }
 
 fn is_record_struct(node: Node<'_>, source: &str) -> bool {

@@ -1,5 +1,6 @@
 use crate::paths::UseItem;
 use archmonitor_plugin_api::TypeFact;
+use std::collections::{BTreeSet, HashSet};
 use std::path::PathBuf;
 
 #[derive(Clone, Debug)]
@@ -10,13 +11,27 @@ pub struct PendingUse {
     pub item: UseItem,
 }
 
+/// The type in `impl Trait for Type`.
+#[derive(Clone, Debug)]
+pub enum Implementor {
+    /// `path` is empty for a tuple and other types without a name. `text` is only
+    /// there when a type outside the project counts too. It does not in
+    /// `impl<T: Port> Port for Box<T>`, which needs another implementer.
+    Type {
+        path: Vec<String>,
+        text: Option<String>,
+    },
+    /// Every type that fits, or an unknown number of them.
+    Open,
+}
+
 #[derive(Clone, Debug)]
 pub struct PendingImpl {
     pub from_module: String,
     pub from_file: PathBuf,
     pub line: u32,
     pub trait_path: Vec<String>,
-    pub type_path: Vec<String>,
+    pub implementor: Implementor,
     pub aliases: Vec<UseItem>,
 }
 
@@ -39,6 +54,15 @@ pub struct PendingInjection {
     pub line: u32,
 }
 
+/// `zero!(Wrapping, u8)`, whose arguments may name a trait to implement.
+#[derive(Clone, Debug)]
+pub struct MacroCall {
+    pub name: String,
+    pub words: BTreeSet<String>,
+    pub from_module: String,
+    pub aliases: Vec<UseItem>,
+}
+
 #[derive(Default)]
 pub struct Collected {
     pub types: Vec<TypeFact>,
@@ -46,4 +70,7 @@ pub struct Collected {
     pub impls: Vec<PendingImpl>,
     pub externs: Vec<PendingExtern>,
     pub injections: Vec<PendingInjection>,
+    /// Macros that implement a trait which their caller names.
+    pub trait_macros: HashSet<String>,
+    pub macro_calls: Vec<MacroCall>,
 }

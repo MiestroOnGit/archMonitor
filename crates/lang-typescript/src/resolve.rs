@@ -1,14 +1,14 @@
 //! Resolve TypeScript imports, aliases, and implementation targets.
 
 use crate::config::{load_compiler_options, map_alias, CompilerOptions};
+use crate::contracts::{resolve_implementations, ImplementationInputs};
 use crate::paths::{
     is_relative_specifier, looks_like_framework_alias, normalize_rel, package_name, parent_dir,
     FileIndex, TS_EXTENSIONS, TS_INDEX_FILES,
 };
-use crate::pending::{ImportBinding, PendingFacts, PendingImpl, PendingImport};
+use crate::pending::{PendingFacts, PendingImport};
 use archmonitor_plugin_api::{
-    EdgeFact, ExtractContext, ImplementationFact, LanguageFacts, LanguageId, PackageId, TypeFact,
-    TypeId, UnresolvedDependency,
+    EdgeFact, ExtractContext, LanguageFacts, LanguageId, PackageId, UnresolvedDependency,
 };
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -64,15 +64,13 @@ pub fn resolve_pending(
         }
     }
 
-    let types = facts.types.clone();
-    resolve_implementations(
-        language,
-        &types,
-        &pending.bindings,
-        &pending.implementations,
-        &resolved_imports,
-        facts,
-    );
+    let inputs = ImplementationInputs {
+        bindings: &pending.bindings,
+        resolved_imports: &resolved_imports,
+        pending: &pending.implementations,
+        shapes: &pending.interfaces,
+    };
+    resolve_implementations(&inputs, facts);
 }
 
 enum ResolveResult {
@@ -140,92 +138,4 @@ fn matched_project_alias(specifier: &str, options: &CompilerOptions) -> bool {
 
 fn is_package_subpath(specifier: &str) -> bool {
     specifier.contains('/') && !specifier.starts_with('.') && !specifier.starts_with('$')
-}
-
-fn resolve_implementations(
-    _language: &LanguageId,
-    types: &[TypeFact],
-    bindings: &[ImportBinding],
-    pending: &[PendingImpl],
-    resolved_imports: &HashMap<(PathBuf, String), PathBuf>,
-    facts: &mut LanguageFacts,
-) {
-    for item in pending {
-        if !item.implementor_concrete {
-            continue;
-        }
-        if let Some(contract) = find_contract(types, bindings, resolved_imports, item) {
-            if types.iter().any(|ty| ty.id == contract && ty.is_contract) {
-                facts.implementations.push(ImplementationFact {
-                    implementor: item.implementor.clone(),
-                    contract,
-                    file: item.file.clone(),
-                    line: item.line,
-                });
-            }
-        }
-    }
-}
-
-fn find_contract(
-    types: &[TypeFact],
-    bindings: &[ImportBinding],
-    resolved_imports: &HashMap<(PathBuf, String), PathBuf>,
-    item: &PendingImpl,
-) -> Option<TypeId> {
-    if let Some(found) = types.iter().find(|ty| {
-        ty.file == item.file
-            && (ty.name == item.contract_name || ty.qualified_name == item.contract_name)
-    }) {
-        return Some(found.id.clone());
-    }
-
-    if let Some(binding) = bindings
-        .iter()
-        .find(|binding| binding.file == item.file && binding.local_name == item.contract_name)
-    {
-        if let Some(target) = resolved_imports.get(&(item.file.clone(), binding.specifier.clone()))
-        {
-            if let Some(found) = types.iter().find(|ty| {
-                ty.file == *target
-                    && (ty.name == binding.imported_name
-                        || ty.qualified_name == binding.imported_name)
-            }) {
-                return Some(found.id.clone());
-            }
-            if let Some(found) = types
-                .iter()
-                .find(|ty| ty.file == *target && ty.name == item.contract_name)
-            {
-                return Some(found.id.clone());
-            }
-        }
-    }
-
-    let same_package: Vec<_> = types
-        .iter()
-        .filter(|ty| {
-            ty.package_id == package_of(types, &item.implementor) && ty.name == item.contract_name
-        })
-        .collect();
-    if same_package.len() == 1 {
-        return Some(same_package[0].id.clone());
-    }
-
-    let global: Vec<_> = types
-        .iter()
-        .filter(|ty| ty.name == item.contract_name)
-        .collect();
-    if global.len() == 1 {
-        return Some(global[0].id.clone());
-    }
-    None
-}
-
-fn package_of(types: &[TypeFact], id: &TypeId) -> PackageId {
-    types
-        .iter()
-        .find(|ty| &ty.id == id)
-        .map(|ty| ty.package_id.clone())
-        .unwrap_or_else(|| PackageId(String::new()))
 }

@@ -1,11 +1,14 @@
+mod impls;
+
+use self::impls::resolve_impls;
 use crate::index::ModuleIndex;
-use crate::lookup::{lookup_named_type, lookup_type};
+use crate::lookup::lookup_named_type;
 use crate::paths::raw_use_target;
 use crate::pending::Collected;
 use crate::uses::{crate_root_for_name, resolve_use, ResolvedTarget};
 use archmonitor_plugin_api::{
-    slash_path, EdgeFact, ImplementationFact, InjectionFact, InjectionSite, LanguageFacts,
-    LanguageId, PackageId, UnresolvedDependency,
+    slash_path, EdgeFact, InjectionFact, InjectionSite, LanguageFacts, LanguageId, PackageId,
+    UnresolvedDependency,
 };
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -32,7 +35,7 @@ pub fn resolve_facts(index: &ModuleIndex, collected: &Collected, facts: &mut Lan
         &mut unresolved,
         &mut seen_edges,
     );
-    facts.implementations = resolve_impls(index, collected, &facts.types);
+    resolve_impls(index, collected, facts);
     facts.edges = edges;
     facts.unresolved = unresolved;
     sort_facts(facts);
@@ -245,35 +248,6 @@ fn extern_dep(pending: &crate::pending::PendingExtern) -> UnresolvedDependency {
         target: format!("extern crate {}", pending.name),
         external: true,
     }
-}
-
-fn resolve_impls(
-    index: &ModuleIndex,
-    collected: &Collected,
-    types: &[archmonitor_plugin_api::TypeFact],
-) -> Vec<ImplementationFact> {
-    let mut implementations = Vec::new();
-    for pending in &collected.impls {
-        if let Some(item) = resolved_impl(index, types, pending) {
-            implementations.push(item);
-        }
-    }
-    implementations
-}
-
-fn resolved_impl(
-    index: &ModuleIndex,
-    types: &[archmonitor_plugin_api::TypeFact],
-    pending: &crate::pending::PendingImpl,
-) -> Option<ImplementationFact> {
-    let implementor = lookup_type(index, types, pending, &pending.type_path)?;
-    let contract = lookup_type(index, types, pending, &pending.trait_path)?;
-    Some(ImplementationFact {
-        implementor: implementor.id.clone(),
-        contract: contract.id.clone(),
-        file: pending.from_file.clone(),
-        line: pending.line,
-    })
 }
 
 fn sort_facts(facts: &mut LanguageFacts) {

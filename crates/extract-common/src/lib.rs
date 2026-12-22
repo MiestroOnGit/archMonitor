@@ -11,7 +11,7 @@ mod ts;
 pub use comments::comments_in;
 pub use functions::{extract_functions, FunctionSyntax};
 pub use jvm::JvmPeers;
-pub use lookup::TypeLookup;
+pub use lookup::{keep_first_declarations, TypeLookup};
 pub use metrics::{metrics_for_parsed_file, metrics_from_tree};
 pub use pipeline::{for_each_parsed, run_frontend_pipeline, FrontendHooks};
 pub use ts::{

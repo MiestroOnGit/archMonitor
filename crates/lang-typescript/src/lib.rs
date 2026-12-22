@@ -1,17 +1,20 @@
 //! TypeScript/TSX language frontend for archMonitor.
 //!
-//! Packages are directories. Interfaces and abstract classes are contracts.
+//! Packages are directories. Abstract classes and interfaces with methods are
+//! contracts, except those that describe code outside the project.
 //! Imports resolve through relative paths, `tsconfig`/`jsconfig` aliases, and
 //! `baseUrl`. Unresolved specifiers stay unresolved and are never guessed into
 //! project edges.
 
 mod component;
 mod config;
+mod contracts;
 mod extract;
 mod functions;
 mod heritage;
 mod imports;
 mod jsonc;
+mod literals;
 mod packages;
 mod paths;
 mod pending;

@@ -56,6 +56,13 @@ pub fn simple_annotation_name(name: &str) -> &str {
     name.rsplit('.').next().unwrap_or(name)
 }
 
+/// Whether lambdas implement the interface, which are no types of their own.
+pub fn is_functional_interface(node: Node<'_>, source: &str) -> bool {
+    annotation_names(node, source)
+        .iter()
+        .any(|name| simple_annotation_name(name) == "FunctionalInterface")
+}
+
 pub fn is_inject_annotation(name: &str) -> bool {
     matches!(simple_annotation_name(name), "Inject" | "Autowired")
 }

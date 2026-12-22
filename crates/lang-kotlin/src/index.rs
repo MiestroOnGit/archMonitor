@@ -2,7 +2,7 @@
 
 use crate::collect::PendingFile;
 use crate::syntax::qualify;
-use archmonitor_plugin_api::{LanguageFacts, TypeFact};
+use archmonitor_plugin_api::{LanguageFacts, TypeFact, TypeId};
 use std::collections::{HashMap, HashSet};
 
 pub(crate) struct TypeIndex {
@@ -14,7 +14,12 @@ pub(crate) struct TypeIndex {
 }
 
 impl TypeIndex {
-    pub(crate) fn new(facts: &LanguageFacts, files: &[PendingFile]) -> Self {
+    /// `joined` holds `actual` declarations, which their `expect` one stands for.
+    pub(crate) fn new(
+        facts: &LanguageFacts,
+        files: &[PendingFile],
+        joined: &HashSet<TypeId>,
+    ) -> Self {
         let members = files.iter().flat_map(|file| {
             let names = file.top_level.iter();
             names.map(|name| qualify(&file.package, name))
@@ -24,6 +29,7 @@ impl TypeIndex {
             types: facts
                 .types
                 .iter()
+                .filter(|ty| !joined.contains(&ty.id))
                 .map(|ty| (ty.qualified_name.clone(), ty.clone()))
                 .collect(),
             packages: facts

@@ -33,6 +33,8 @@ impl Method {
 pub(crate) struct TypeShape {
     pub(crate) methods: BTreeSet<Method>,
     pub(crate) embedded: Vec<EmbeddedType>,
+    /// `~int | string` in an interface. Only type parameters can use it.
+    pub(crate) has_type_set: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -50,14 +52,28 @@ pub(crate) struct MethodSets<'a> {
 impl MethodSets<'_> {
     /// Own methods and those of embedded project types.
     pub(crate) fn of(&self, key: &TypeKey) -> BTreeSet<Method> {
-        let mut found = BTreeSet::new();
+        let shapes = self.with_embedded(key).into_iter();
+        shapes
+            .flat_map(|shape| shape.methods.iter().cloned())
+            .collect()
+    }
+
+    /// Whether an interface can only constrain type parameters.
+    pub(crate) fn is_constraint(&self, key: &TypeKey) -> bool {
+        let shapes = self.with_embedded(key);
+        shapes.iter().any(|shape| shape.has_type_set)
+    }
+
+    /// The shape of a type and of the project types that it embeds.
+    fn with_embedded(&self, key: &TypeKey) -> Vec<&TypeShape> {
+        let mut found = Vec::new();
         let mut seen = BTreeSet::new();
         let mut queue = vec![key.clone()];
         while let Some(key) = queue.pop() {
             let Some(shape) = self.shapes.get(&key).filter(|_| seen.insert(key)) else {
                 continue;
             };
-            found.extend(shape.methods.iter().cloned());
+            found.push(shape);
             queue.extend(shape.embedded.iter().filter_map(|item| match item {
                 EmbeddedType::Project(key) => Some(key.clone()),
                 EmbeddedType::Written(_) => None,

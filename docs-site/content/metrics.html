@@ -43,4 +43,4 @@
 <p><code>max_injected_dependencies</code> adds field injections on a type to each constructor or initializer site. The finding reports the worst site.</p>
 
 <h2>Concrete implementations</h2>
-<p><code>min_interface_implementations</code> walks the implementation graph from the contract and counts concrete descendants. Abstract intermediates are not counted.</p>
+<p><code>min_interface_implementations</code> walks the implementation graph from the contract and counts concrete descendants. Abstract intermediates are not counted. An implementer that the project does not declare, such as <code>u8</code> in Rust, counts as concrete.</p>

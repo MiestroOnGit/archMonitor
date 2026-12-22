@@ -1,9 +1,11 @@
+mod registrations;
+
 use crate::packages::package_id_for_file;
 use crate::pending::{ClassMeta, Pending, PendingBase, PendingImport};
 use crate::syntax::{
-    collect_bases, definition_node, function_is_abstractmethod, function_name,
-    import_name_and_alias, is_contract_base, is_protocol_base, line_of, parameter_name,
-    parse_from_module,
+    attribute_names, collect_bases, decorator_names, definition_node, function_name,
+    import_name_and_alias, is_contract_base, is_property_decorator, is_protocol_base, line_of,
+    parameter_name, parse_from_module,
 };
 use archmonitor_plugin_api::{
     slash_path, InjectionFact, InjectionSite, LanguageFacts, LanguageId, PackageId, SourceFile,
@@ -140,6 +142,7 @@ impl FileCollector<'_> {
                 self.collect_function(node);
                 return;
             }
+            "call" => self.record_registration(node),
             _ => {}
         }
         self.walk_children(node);
@@ -159,6 +162,7 @@ impl FileCollector<'_> {
         let flags = self.class_flags(node);
         self.push_class_type(&identity, &flags);
         self.record_class_bases(&identity, &flags.bases);
+        self.record_registering_decorators(node, &identity);
         self.type_stack.push(TypeFrame {
             id: identity.id.clone(),
             qualified_name: identity.qualified_name.clone(),
@@ -240,8 +244,7 @@ impl FileCollector<'_> {
             ClassMeta {
                 direct_contract: flags.direct_contract,
                 protocol: flags.protocol,
-                method_count: 0,
-                has_abstractmethod: false,
+                ..ClassMeta::default()
             },
         );
     }
@@ -267,21 +270,35 @@ impl FileCollector<'_> {
 
     fn collect_class_member(&mut self, child: Node<'_>) {
         let def = definition_node(child);
-        if def.kind() != "function_definition" {
-            return;
-        }
         let Some(frame) = self.type_stack.last().cloned() else {
             return;
         };
-        self.record_method(&frame, child, def);
+        match def.kind() {
+            "function_definition" => self.record_method(&frame, child, def),
+            "expression_statement" => self.record_attribute(&frame, def),
+            _ => {}
+        }
+    }
+
+    fn record_attribute(&mut self, frame: &TypeFrame, statement: Node<'_>) {
+        if let Some(meta) = self.pending.class_meta.get_mut(&frame.id) {
+            let names = attribute_names(statement, self.source);
+            meta.defined_names.extend(names);
+        }
     }
 
     fn record_method(&mut self, frame: &TypeFrame, child: Node<'_>, def: Node<'_>) {
         if let Some(meta) = self.pending.class_meta.get_mut(&frame.id) {
-            meta.method_count += 1;
-            if function_is_abstractmethod(child, self.source) {
-                meta.has_abstractmethod = true;
+            let name = function_name(def, self.source);
+            let decorators = decorator_names(child, self.source);
+            if !decorators.iter().any(|name| is_property_decorator(name)) {
+                meta.methods.insert(name.clone());
+            }
+            if decorators.iter().any(|name| name.contains("abstract")) {
+                meta.abstract_names.insert(name);
                 meta.direct_contract = true;
+            } else {
+                meta.defined_names.insert(name);
             }
         }
         if function_name(def, self.source) == "__init__" && self.function_depth == 0 {

@@ -181,3 +181,9 @@ pub fn unquote(text: &str) -> String {
     }
     trimmed.to_string()
 }
+
+/// `env.d.ts`, `env.d.mts`, and `styles.d.css.ts` describe code that is elsewhere.
+pub(crate) fn is_declaration_file(path: &Path) -> bool {
+    let name = path.file_name().and_then(|name| name.to_str());
+    name.is_some_and(|name| name.ends_with("ts") && name.contains(".d."))
+}

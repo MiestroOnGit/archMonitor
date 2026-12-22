@@ -10,28 +10,14 @@ pub(crate) fn collect_heritage(
     node: Node<'_>,
     source: &str,
     implementor: &TypeId,
-    concrete: bool,
     ctx: &WalkCtx,
     pending: &mut PendingFacts,
 ) {
     for child in children(node) {
-        if child.kind() != "class_heritage" {
-            continue;
+        match child.kind() {
+            "class_heritage" => collect_heritage(child, source, implementor, ctx, pending),
+            _ => record_heritage_clause(child, source, implementor, ctx, pending),
         }
-        collect_heritage_clauses(child, source, implementor, concrete, ctx, pending);
-    }
-}
-
-fn collect_heritage_clauses(
-    node: Node<'_>,
-    source: &str,
-    implementor: &TypeId,
-    concrete: bool,
-    ctx: &WalkCtx,
-    pending: &mut PendingFacts,
-) {
-    for clause in children(node) {
-        record_heritage_clause(clause, source, implementor, concrete, ctx, pending);
     }
 }
 
@@ -39,17 +25,18 @@ fn record_heritage_clause(
     clause: Node<'_>,
     source: &str,
     implementor: &TypeId,
-    concrete: bool,
     ctx: &WalkCtx,
     pending: &mut PendingFacts,
 ) {
-    if clause.kind() != "implements_clause" && clause.kind() != "extends_clause" {
+    if !matches!(
+        clause.kind(),
+        "implements_clause" | "extends_clause" | "extends_type_clause"
+    ) {
         return;
     }
     for name in heritage_names(clause, source) {
         pending.implementations.push(PendingImpl {
             implementor: implementor.clone(),
-            implementor_concrete: concrete,
             contract_name: name,
             file: ctx.file.clone(),
             line: line_of(clause),
@@ -60,14 +47,17 @@ fn record_heritage_clause(
 fn heritage_names(node: Node<'_>, source: &str) -> Vec<String> {
     let mut names = Vec::new();
     for child in named_children(node) {
-        if let Some(name) = type_ref_name(child, source) {
+        // `extends Mixin(Base)` ends up below `Base`.
+        if let Some(arguments) = child.child_by_field_name("arguments") {
+            names.extend(heritage_names(arguments, source));
+        } else if let Some(name) = type_ref_name(child, source) {
             names.push(name);
         }
     }
     names
 }
 
-fn type_ref_name(node: Node<'_>, source: &str) -> Option<String> {
+pub(crate) fn type_ref_name(node: Node<'_>, source: &str) -> Option<String> {
     match node.kind() {
         "type_identifier" | "identifier" | "nested_type_identifier" | "nested_identifier" => {
             Some(last_segment(node_text(node, source)))

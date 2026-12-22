@@ -5,6 +5,7 @@
 //! constructor and `[Inject]` injection, and resolves `using` directives
 //! against the analyzed project.
 
+mod arity;
 mod extract;
 mod functions;
 mod implementations;

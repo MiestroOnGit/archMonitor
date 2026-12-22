@@ -1,6 +1,9 @@
 //! Names that Java and Kotlin files of one project offer each other.
 
-use archmonitor_plugin_api::{EdgeFact, LanguageId, PackageId, SourceFile, UnresolvedDependency};
+use archmonitor_plugin_api::{
+    EdgeFact, ImplementationFact, LanguageFacts, LanguageId, PackageId, SourceFile, SupertypeFact,
+    TypeFact, UnresolvedDependency,
+};
 use std::collections::HashMap;
 use std::path::PathBuf;
 
@@ -52,6 +55,41 @@ impl JvmPeers {
             let id = PackageId::new(&self.language, package);
             (id, self.file_named(package, member))
         })
+    }
+
+    /// Record a supertype. `own` is what this language found for it. The other
+    /// language decides when it may declare a name that comes before that.
+    pub fn record_supertype(
+        &self,
+        mut supertype: SupertypeFact,
+        own: Option<&TypeFact>,
+        facts: &mut LanguageFacts,
+    ) {
+        if let Some(own) = own {
+            let names = &mut supertype.names;
+            let known = names.iter().position(|name| *name == own.qualified_name);
+            names.truncate(known.unwrap_or(0));
+        }
+        let is_shared = supertype.names.iter().any(|name| self.may_declare(name));
+        match own {
+            Some(own) if !is_shared => facts.implementations.push(ImplementationFact {
+                implementor: supertype.implementor,
+                contract: own.id.clone(),
+                file: supertype.file,
+                line: supertype.line,
+            }),
+            own if is_shared => {
+                let own = own.map(|own| own.qualified_name.clone());
+                supertype.names.extend(own);
+                facts.supertypes.push(supertype);
+            }
+            _ => {}
+        }
+    }
+
+    fn may_declare(&self, name: &str) -> bool {
+        // Types without a package have an undotted name, unless they are nested.
+        self.packages.contains_key("") || self.split(name).is_some()
     }
 
     /// Split a dotted name after its longest known package.

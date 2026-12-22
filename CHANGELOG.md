@@ -6,6 +6,9 @@
 
 - In C#, only the first branch of an `#if` is read. Types and dependencies in `#elif` and `#else` are no longer checked.
 - More C# files are read without syntax errors, so an existing project can get new findings. Use a baseline to accept them.
+- `min_interface_implementations` reports some types for the first time: C# abstract records, a generic C# interface beside one of the same name, and C++ and Python classes that leave an abstract method undefined. Use a baseline to accept them.
+- `Option` and `Option<T>` are two types in C#, so `max_types_per_file` counts both.
+- In the `archmonitor-plugin-api` crate, `LanguageFacts` has a new field, `supertypes`.
 
 ### Added
 
@@ -14,6 +17,22 @@
 ### Fixed
 
 - A C# `using` directive inside an `#if` counts as a dependency.
+- `min_interface_implementations` no longer reports types that no class is meant to implement:
+  - Java annotation types and functional interfaces
+  - C# `[ComImport]` interfaces
+  - Go constraints with methods
+  - Kotlin `external` types
+  - TypeScript interfaces without methods and ambient declarations
+  - Python data and callback protocols
+- It finds implementations that it used to miss:
+  - C++ methods with their body in another file
+  - Rust implementations for library types, by blanket `impl`, by macro, and by derive
+  - Python classes that match a `Protocol` by their methods, or that `register` adds
+  - TypeScript object literals, merged interfaces, and mixins
+  - Kotlin companion objects and `actual` types
+  - Kotlin classes that implement a Java interface of the project, and the reverse
+  - TypeScript, Python, and C++ classes below another abstract type
+- In Java and Kotlin, a class that imports `a.Port` implements that one, even when its own package has a `Port`, too.
 
 ## 0.4.0
 

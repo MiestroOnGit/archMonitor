@@ -168,30 +168,7 @@ fn default_value_is_zero(node: Node<'_>, source: &str) -> bool {
     found
 }
 
-pub(crate) fn class_has_pure_virtual(body: Node<'_>, source: &str) -> bool {
-    walk_pure_virtual(body, source)
-}
-
-fn walk_pure_virtual(node: Node<'_>, source: &str) -> bool {
-    if matches!(
-        node.kind(),
-        "class_specifier" | "struct_specifier" | "union_specifier"
-    ) {
-        return false;
-    }
-    if is_member_declaration(node) && is_pure_virtual_member(node, source) {
-        return true;
-    }
-    let mut cursor = node.walk();
-    for child in node.children(&mut cursor) {
-        if walk_pure_virtual(child, source) {
-            return true;
-        }
-    }
-    false
-}
-
-fn is_member_declaration(node: Node<'_>) -> bool {
+pub(crate) fn is_member_declaration(node: Node<'_>) -> bool {
     matches!(
         node.kind(),
         "function_definition" | "declaration" | "field_declaration"

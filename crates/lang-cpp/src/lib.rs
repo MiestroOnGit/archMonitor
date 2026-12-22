@@ -11,8 +11,10 @@
 
 mod collect;
 mod commands;
+mod contracts;
 mod functions;
 mod includes;
+mod lookup;
 mod packages;
 mod pending;
 mod resolve;
