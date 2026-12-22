@@ -65,7 +65,9 @@ impl LanguageFrontend for TypeScriptFrontend {
     }
 
     fn comments(&self, file: &SourceFile) -> Option<Vec<SourceComment>> {
-        Some(comments_in(typescript_language(file), &file.contents))
+        let script = component::script_source(file);
+        let source = script.as_deref().unwrap_or(&file.contents);
+        Some(comments_in(typescript_language(file), source))
     }
 }
 
