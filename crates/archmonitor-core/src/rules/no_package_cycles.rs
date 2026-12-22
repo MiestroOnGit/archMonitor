@@ -2,7 +2,7 @@ mod path;
 
 use super::support::{edge_is_resolved, package_finding, shared_package_rule};
 use super::Rule;
-use crate::graph::{ArchGraph, GraphPackage, ResolvedEdge};
+use crate::graph::{ArchGraph, ResolvedEdge};
 use crate::policy::{PolicyIndex, ResolvedRule};
 use crate::report::{Finding, RelatedLocation};
 use archmonitor_plugin_api::PackageId;
@@ -22,42 +22,31 @@ impl Rule for NoPackageCycles {
     fn evaluate(&self, graph: &ArchGraph, policies: &PolicyIndex) -> Vec<Finding> {
         let adjacency = package_adjacency(graph);
         strongly_connected_cycles(&adjacency)
-            .iter()
-            .filter_map(|group| {
-                let (subject, rule) = cycle_subject(self.id(), graph, policies, group)?;
-                Some(cycle_finding(graph, &adjacency, group, subject, &rule))
+            .into_iter()
+            .filter_map(|mut group| {
+                group.sort_by(|a, b| {
+                    let names = (package_name(graph, a), package_name(graph, b));
+                    names.0.cmp(names.1).then_with(|| a.cmp(b))
+                });
+                let rule = group
+                    .iter()
+                    .find_map(|id| shared_package_rule(graph, policies, id, self.id()));
+                cycle_finding(graph, &adjacency, &group, &rule?.1)
             })
             .collect()
     }
 }
 
-/// The first package by name in the group that has the rule enabled.
-fn cycle_subject<'a>(
-    rule_id: &str,
-    graph: &'a ArchGraph,
-    policies: &PolicyIndex,
-    group: &[PackageId],
-) -> Option<(&'a GraphPackage, ResolvedRule)> {
-    let mut members: Vec<&GraphPackage> = group
-        .iter()
-        .filter_map(|id| graph.packages.get(id))
-        .collect();
-    members.sort_by(|a, b| a.name.cmp(&b.name).then_with(|| a.id.cmp(&b.id)));
-    members
-        .into_iter()
-        .find_map(|package| shared_package_rule(graph, policies, &package.id, rule_id))
-}
-
+/// `group` is sorted by package name.
 fn cycle_finding(
     graph: &ArchGraph,
     adjacency: &Adjacency<'_>,
     group: &[PackageId],
-    subject: &GraphPackage,
     rule: &ResolvedRule,
-) -> Finding {
-    let start = graph.shared_id(&subject.id);
-    let mut stops = shortest_cycle(adjacency, group, &start);
-    stops.push(start);
+) -> Option<Finding> {
+    let mut stops = shortest_cycle(adjacency, group);
+    let start = graph.packages.get(stops.first()?)?;
+    stops.push(start.id.clone());
     let names: Vec<&str> = stops.iter().map(|id| package_name(graph, id)).collect();
     let mut message = format!("package cycle: {}", names.join(" -> "));
     let on_path = stops.len() - 1;
@@ -71,13 +60,13 @@ fn cycle_finding(
     let edges = stops
         .windows(2)
         .filter_map(|pair| adjacency.get(&pair[0])?.get(&pair[1]).copied());
-    let mut finding = package_finding(rule, subject, message);
+    let mut finding = package_finding(rule, start, message);
     finding.related = edges.map(|edge| related_edge(graph, edge)).collect();
     if let Some(first) = finding.related.first() {
         finding.file = Some(first.file.clone());
         finding.line = first.line;
     }
-    finding
+    Some(finding)
 }
 
 fn related_edge(graph: &ArchGraph, edge: &ResolvedEdge) -> RelatedLocation {
