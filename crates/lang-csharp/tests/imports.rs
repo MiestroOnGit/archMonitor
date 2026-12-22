@@ -227,3 +227,16 @@ fn global_prefixed_usings_resolve_like_others() {
         .collect();
     assert_eq!(libraries, ["Org.Lib.Repo", "Org.Lib.St"]);
 }
+
+#[test]
+fn a_using_inside_a_directive_is_a_dependency() {
+    let facts = extract(vec![
+        source("src/Item.cs", "namespace Shop.Stock;\nclass Item {}\n"),
+        source(
+            "src/Order.cs",
+            "#if NET\nusing Shop.Stock;\n#endif\nnamespace Shop.Orders;\nclass Order {}\n",
+        ),
+    ]);
+    let targets: Vec<_> = facts.edges.iter().map(|edge| &edge.raw_target).collect();
+    assert_eq!(targets, ["Shop.Stock"]);
+}

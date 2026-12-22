@@ -158,8 +158,9 @@ fn for_each_bound_name(node: Node<'_>, source: &str, visit: &mut impl FnMut(&str
         }
         "foreach_statement" => "left",
         "parameter"
+        | "receiver_parameter"
         | "variable_declarator"
-        | "tuple_pattern"
+        | "parenthesized_variable_designation"
         | "declaration_pattern"
         | "declaration_expression"
         | "catch_declaration"
