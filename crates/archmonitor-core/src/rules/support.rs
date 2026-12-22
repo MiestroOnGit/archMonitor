@@ -280,7 +280,8 @@ impl<'a> Implementors<'a> {
         Self(found)
     }
 
-    /// Concrete types below a contract, through any number of other contracts.
+    /// Concrete types below a contract, through any number of other contracts. An
+    /// implementor that the project does not declare, such as `u8`, is concrete.
     pub(crate) fn concrete_count(&self, graph: &ArchGraph, contract: &TypeId) -> u64 {
         let mut seen = HashSet::from([contract]);
         let mut queue = VecDeque::from([contract]);
@@ -288,7 +289,7 @@ impl<'a> Implementors<'a> {
         while let Some(current) = queue.pop_front() {
             let children = self.0.get(current).into_iter().flatten();
             let new: Vec<&TypeId> = children.copied().filter(|id| seen.insert(id)).collect();
-            let is_concrete = |id: &&&TypeId| graph.types.get(*id).is_some_and(|ty| ty.is_concrete);
+            let is_concrete = |id: &&&TypeId| graph.types.get(*id).is_none_or(|ty| ty.is_concrete);
             concrete += new.iter().filter(is_concrete).count() as u64;
             queue.extend(new);
         }

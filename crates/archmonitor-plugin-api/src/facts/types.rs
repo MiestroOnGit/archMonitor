@@ -13,7 +13,8 @@ pub struct TypeFact {
     pub line: u32,
     pub kind: TypeKind,
     pub parent_type: Option<TypeId>,
-    /// True for interfaces, traits, abstract classes, Python ABC/Protocol.
+    /// True for interfaces, traits, abstract classes, Python ABC/Protocol, when the
+    /// project is expected to implement them. An annotation type is not a contract.
     pub is_contract: bool,
     /// True when the type can be instantiated as an implementation.
     pub is_concrete: bool,
