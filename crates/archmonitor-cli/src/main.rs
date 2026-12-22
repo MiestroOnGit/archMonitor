@@ -11,6 +11,7 @@ use archmonitor_core::{
 use check::{check_options, run_baseline, CheckArgs};
 use clap::{Parser, Subcommand, ValueEnum};
 use output::write_out;
+use rayon::ThreadPoolBuilder;
 use std::env;
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -90,6 +91,9 @@ impl From<InitFormat> for ConfigFormat {
 /// Windows. Memory that is reserved here but not touched costs nothing.
 const STACK_SIZE: usize = 256 << 20;
 
+/// Stack of each thread that parses and scores files, which would get 2 MB.
+const WORKER_STACK_SIZE: usize = 64 << 20;
+
 fn main() -> ExitCode {
     let worker = thread::Builder::new().stack_size(STACK_SIZE).spawn(run);
     let result = match worker.map(JoinHandle::join) {
@@ -110,7 +114,11 @@ fn main() -> ExitCode {
 
 fn run() -> Result<u8> {
     let cli = Cli::parse();
-    match cli.command {
+    with_workers(|| run_command(cli.command))
+}
+
+fn run_command(command: Commands) -> Result<u8> {
+    match command {
         Commands::Init { no_hooks, format } => run_init(!no_hooks, format.into()),
         Commands::Check(args) => args.run(),
         Commands::Baseline { config } => run_baseline(config),
@@ -128,6 +136,20 @@ fn run() -> Result<u8> {
             Ok(0)
         }
     }
+}
+
+/// Run on worker threads, or on this thread alone in a container that limits
+/// threads or memory.
+fn with_workers(work: impl FnOnce() -> Result<u8> + Send) -> Result<u8> {
+    let workers = ThreadPoolBuilder::new().stack_size(WORKER_STACK_SIZE);
+    if let Ok(pool) = workers.build() {
+        return pool.install(work);
+    }
+    let this_thread = ThreadPoolBuilder::new().num_threads(1).use_current_thread();
+    this_thread
+        .build_global()
+        .context("failed to start worker threads")?;
+    work()
 }
 
 fn run_init(add_hooks: bool, format: ConfigFormat) -> Result<u8> {

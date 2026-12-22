@@ -20,15 +20,16 @@ pub fn metrics_from_tree(source: &str, tree: &Tree) -> FileMetrics {
 }
 
 fn code_line_count(source: &str, tree: &Tree) -> u32 {
-    if source.is_empty() {
-        return 0;
+    let comments = comment_ranges(tree.root_node());
+    let mut start = 0;
+    let mut count = 0;
+    for line in source.split_inclusive('\n') {
+        if line_counts_as_code(line, start, &comments) {
+            count += 1;
+        }
+        start += line.len();
     }
-    let comment_ranges = comment_ranges(tree.root_node());
-    source
-        .lines()
-        .enumerate()
-        .filter(|(index, line)| line_counts_as_code(source, *index, line, &comment_ranges))
-        .count() as u32
+    count
 }
 
 fn comment_ranges(root: Node<'_>) -> Vec<(usize, usize)> {
@@ -59,41 +60,19 @@ fn is_comment_node(node: Node<'_>) -> bool {
     node.kind().contains("comment")
 }
 
-fn line_counts_as_code(
-    source: &str,
-    line_index: usize,
-    line: &str,
-    comment_ranges: &[(usize, usize)],
-) -> bool {
-    if line.chars().all(char::is_whitespace) {
-        return true;
-    }
-    let Some(line_start) = line_start_byte(source, line_index) else {
-        return true;
-    };
-    line.char_indices().any(|(offset, ch)| {
-        !ch.is_whitespace() && !byte_in_comment(line_start + offset, comment_ranges)
-    })
+/// A line is a comment when all its text lies inside comments. Blank lines count
+/// as code.
+fn line_counts_as_code(line: &str, start: usize, comments: &[(usize, usize)]) -> bool {
+    let mut text = line
+        .char_indices()
+        .filter(|(_, ch)| !ch.is_whitespace())
+        .map(|(offset, _)| start + offset)
+        .peekable();
+    text.peek().is_none() || text.any(|byte| !byte_in_comment(byte, comments))
 }
 
-fn line_start_byte(source: &str, line_index: usize) -> Option<usize> {
-    if line_index == 0 {
-        return Some(0);
-    }
-    let mut seen = 0;
-    for (index, ch) in source.char_indices() {
-        if ch == '\n' {
-            seen += 1;
-            if seen == line_index {
-                return Some(index + 1);
-            }
-        }
-    }
-    None
-}
-
-fn byte_in_comment(byte: usize, comment_ranges: &[(usize, usize)]) -> bool {
-    comment_ranges
-        .iter()
-        .any(|(start, end)| byte >= *start && byte < *end)
+/// `comments` are in source order and do not overlap.
+fn byte_in_comment(byte: usize, comments: &[(usize, usize)]) -> bool {
+    let next = comments.partition_point(|(_, end)| *end <= byte);
+    comments.get(next).is_some_and(|(start, _)| *start <= byte)
 }

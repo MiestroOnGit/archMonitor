@@ -3,6 +3,7 @@
 mod comments;
 mod functions;
 mod jvm;
+mod lookup;
 mod metrics;
 mod pipeline;
 mod ts;
@@ -10,8 +11,9 @@ mod ts;
 pub use comments::comments_in;
 pub use functions::{extract_functions, FunctionSyntax};
 pub use jvm::JvmPeers;
+pub use lookup::TypeLookup;
 pub use metrics::{metrics_for_parsed_file, metrics_from_tree};
-pub use pipeline::{run_frontend_pipeline, FrontendHooks};
+pub use pipeline::{for_each_parsed, run_frontend_pipeline, FrontendHooks};
 pub use ts::{
     collect_error_diagnostics, has_error_nodes, language_from_fn, node_text, parse_source,
     walk_named, ParseFailure,

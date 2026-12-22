@@ -6,11 +6,12 @@ use crate::encapsulation::{
     default_internal_names, default_public_entries, known_encapsulation_languages,
     ResolvedEncapsulation,
 };
-use crate::graph::{ArchGraph, GraphPackage, GraphType};
-use crate::policy_paths::{override_matches, override_specificity};
+use crate::graph::{GraphPackage, GraphType};
+use crate::policy_paths::{override_specificity, OverrideScopes};
 use archmonitor_plugin_api::LanguageId;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
+use std::sync::{Arc, Mutex};
 
 #[derive(Clone, Debug)]
 pub struct RuleParams {
@@ -67,6 +68,12 @@ impl ResolvedPolicy {
 /// Order: top-level rules, then language overrides, then path overrides, then
 /// language+path overrides. Later overrides of the same specificity win.
 pub fn resolve_policy(config: &LoadedConfig, language: &LanguageId, path: &Path) -> ResolvedPolicy {
+    let scopes = OverrideScopes::new(&config.raw.overrides);
+    resolve_with_overrides(config, &scopes.matching(language, path))
+}
+
+/// Resolve the policy of every subject that the given overrides match.
+fn resolve_with_overrides(config: &LoadedConfig, matching: &[usize]) -> ResolvedPolicy {
     let top_severity = config.raw.severity.unwrap_or(Severity::Warn);
     let mut policy = ResolvedPolicy {
         rules: initial_rules(top_severity),
@@ -76,17 +83,13 @@ pub fn resolve_policy(config: &LoadedConfig, language: &LanguageId, path: &Path)
     apply_rule_map(&mut policy, &config.raw.rules, top_severity);
     apply_encapsulation_config(&mut policy.encapsulation, &config.raw.encapsulation);
 
-    let mut matching: Vec<(u8, usize, &OverrideConfig)> = config
-        .raw
-        .overrides
+    let mut ordered: Vec<&OverrideConfig> = matching
         .iter()
-        .enumerate()
-        .filter(|(_, override_cfg)| override_matches(override_cfg, language, path))
-        .map(|(index, override_cfg)| (override_specificity(override_cfg), index, override_cfg))
+        .map(|index| &config.raw.overrides[*index])
         .collect();
-    matching.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.cmp(&b.1)));
+    ordered.sort_by_key(|override_cfg| override_specificity(override_cfg));
 
-    for (_, _, override_cfg) in matching {
+    for override_cfg in ordered {
         let override_severity = override_cfg.severity.unwrap_or(top_severity);
         if let Some(severity) = override_cfg.severity {
             for rule in policy.rules.values_mut() {
@@ -104,49 +107,48 @@ pub fn resolve_policy(config: &LoadedConfig, language: &LanguageId, path: &Path)
     policy
 }
 
-pub fn resolve_package_policy(config: &LoadedConfig, package: &GraphPackage) -> ResolvedPolicy {
-    resolve_policy(config, &package.language, &package.path)
-}
-
-pub fn resolve_type_policy(config: &LoadedConfig, ty: &GraphType) -> ResolvedPolicy {
-    resolve_policy(config, &ty.language, &ty.file)
-}
-
 /// Pre-resolved policy lookup used by rules. Rules never read YAML.
-#[derive(Clone, Debug)]
+///
+/// Two subjects that the same overrides match share one policy, so a policy is
+/// resolved once per combination and not once per package.
+#[derive(Debug)]
 pub struct PolicyIndex {
     config: LoadedConfig,
+    scopes: OverrideScopes,
+    resolved: Mutex<HashMap<Vec<usize>, Arc<ResolvedPolicy>>>,
 }
 
 impl PolicyIndex {
     pub fn new(config: LoadedConfig) -> Self {
-        Self { config }
+        Self {
+            scopes: OverrideScopes::new(&config.raw.overrides),
+            config,
+            resolved: Mutex::default(),
+        }
     }
 
     pub fn config(&self) -> &LoadedConfig {
         &self.config
     }
 
-    pub fn for_package(&self, package: &GraphPackage) -> ResolvedPolicy {
-        resolve_package_policy(&self.config, package)
+    pub fn for_package(&self, package: &GraphPackage) -> Arc<ResolvedPolicy> {
+        self.for_language_path(&package.language, &package.path)
     }
 
-    pub fn for_type(&self, ty: &GraphType) -> ResolvedPolicy {
-        resolve_type_policy(&self.config, ty)
+    pub fn for_type(&self, ty: &GraphType) -> Arc<ResolvedPolicy> {
+        self.for_language_path(&ty.language, &ty.file)
     }
 
-    pub fn for_language_path(&self, language: &LanguageId, path: &Path) -> ResolvedPolicy {
-        resolve_policy(&self.config, language, path)
-    }
-
-    pub fn graph_default(&self, graph: &ArchGraph) -> ResolvedPolicy {
-        let language = graph
-            .packages
-            .values()
-            .next()
-            .map(|pkg| pkg.language.clone())
-            .unwrap_or_else(|| LanguageId::new(""));
-        resolve_policy(&self.config, &language, Path::new("."))
+    pub fn for_language_path(&self, language: &LanguageId, path: &Path) -> Arc<ResolvedPolicy> {
+        let matching = self.scopes.matching(language, path);
+        let mut resolved = self
+            .resolved
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let policy = resolved.entry(matching).or_insert_with_key(|matching| {
+            Arc::new(resolve_with_overrides(&self.config, matching))
+        });
+        Arc::clone(policy)
     }
 }
 

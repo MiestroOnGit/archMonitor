@@ -57,12 +57,3 @@ fn rewrite_injections(facts: &mut LanguageFacts, id_map: &BTreeMap<String, TypeI
         }
     }
 }
-
-pub(crate) fn canonical_type<'a>(
-    types: &'a [TypeFact],
-    original: &TypeFact,
-) -> Option<&'a TypeFact> {
-    types
-        .iter()
-        .find(|ty| ty.qualified_name == original.qualified_name)
-}

@@ -1,9 +1,9 @@
 use crate::implementations::resolve_implementations;
-use crate::imports::{file_usings, resolve_imports};
+use crate::imports::{file_usings, resolve_imports, UsingDirective};
 use crate::packages::finalize_packages;
 use crate::partials::merge_partial_types;
 use archmonitor_plugin_api::{ExtractContext, LanguageFacts, SourceFile};
-use extract_common::{language_from_fn, parse_source};
+use extract_common::for_each_parsed;
 
 pub fn resolve(_cx: &ExtractContext, files: &[SourceFile], facts: &mut LanguageFacts) {
     finalize_packages(facts);
@@ -15,26 +15,25 @@ pub fn resolve(_cx: &ExtractContext, files: &[SourceFile], facts: &mut LanguageF
     sort_facts(facts);
 }
 
-fn collect_global_usings(files: &[SourceFile]) -> Vec<crate::imports::UsingDirective> {
-    let language: tree_sitter::Language = tree_sitter_c_sharp::LANGUAGE.into();
-    let language = language_from_fn(language);
-    let mut usings = Vec::new();
-    for file in files {
-        let Ok(tree) = parse_source(language.clone(), &file.contents) else {
-            continue;
-        };
-        for item in file_usings(tree.root_node(), file.contents.as_str()) {
-            if item.global
-                && !usings
-                    .iter()
-                    .any(|existing: &crate::imports::UsingDirective| {
-                        existing.target == item.target && existing.alias == item.alias
-                    })
-            {
+fn collect_global_usings(files: &[SourceFile]) -> Vec<UsingDirective> {
+    // Few files have global usings, and only those need another parse.
+    let candidates: Vec<SourceFile> = files
+        .iter()
+        .filter(|file| file.contents.contains("global"))
+        .cloned()
+        .collect();
+    let mut usings: Vec<UsingDirective> = Vec::new();
+    let language = tree_sitter_c_sharp::LANGUAGE.into();
+    for_each_parsed(&candidates, &language, |file, tree| {
+        for item in file_usings(tree.root_node(), &file.contents) {
+            let known = usings
+                .iter()
+                .any(|existing| existing.target == item.target && existing.alias == item.alias);
+            if item.global && !known {
                 usings.push(item);
             }
         }
-    }
+    });
     usings
 }
 

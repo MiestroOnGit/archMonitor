@@ -3,6 +3,7 @@ use archmonitor_plugin_api::{
     LanguageFrontend, LanguageId, PackageFact, PackageId, ParseDiagnostic, SourceFile, TypeFact,
     TypeId, TypeKind, UnresolvedDependency,
 };
+use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -271,7 +272,7 @@ pub fn attach_file_metrics(
     frontends: &[&dyn LanguageFrontend],
 ) {
     graph.files = files
-        .iter()
+        .par_iter()
         .map(|file| graph_file(file, frontends))
         .collect();
 }

@@ -15,23 +15,53 @@ pub(crate) fn override_specificity(override_cfg: &OverrideConfig) -> u8 {
     }
 }
 
-pub(crate) fn override_matches(
-    override_cfg: &OverrideConfig,
-    language: &LanguageId,
-    path: &Path,
-) -> bool {
-    let language_ok = override_cfg.languages.is_empty()
-        || override_cfg
-            .languages
+/// Which languages and paths each override covers, with the globs compiled.
+#[derive(Debug)]
+pub(crate) struct OverrideScopes(Vec<Scope>);
+
+#[derive(Debug)]
+struct Scope {
+    languages: Vec<String>,
+    /// `None` covers every path.
+    paths: Option<GlobSet>,
+}
+
+impl OverrideScopes {
+    pub(crate) fn new(overrides: &[OverrideConfig]) -> Self {
+        Self(overrides.iter().map(Scope::new).collect())
+    }
+
+    /// Indexes of the overrides that cover a subject.
+    pub(crate) fn matching(&self, language: &LanguageId, path: &Path) -> Vec<usize> {
+        let slash = slash_path(path);
+        self.0
             .iter()
-            .any(|item| item == language.as_str());
-    if !language_ok {
-        return false;
+            .enumerate()
+            .filter(|(_, scope)| scope.covers(language, &slash))
+            .map(|(index, _)| index)
+            .collect()
     }
-    if override_cfg.paths.is_empty() {
-        return true;
+}
+
+impl Scope {
+    fn new(override_cfg: &OverrideConfig) -> Self {
+        // Loading a config rejects globs that do not compile.
+        let compile = || compile_path_globs(&override_cfg.paths).unwrap_or_default();
+        Self {
+            languages: override_cfg.languages.clone(),
+            paths: (!override_cfg.paths.is_empty()).then(compile),
+        }
     }
-    path_matches_any(path, &override_cfg.paths)
+
+    fn covers(&self, language: &LanguageId, slash: &str) -> bool {
+        let language_ok = self.languages.is_empty()
+            || self.languages.iter().any(|item| item == language.as_str());
+        language_ok
+            && self
+                .paths
+                .as_ref()
+                .is_none_or(|globs| glob_matches_path(globs, slash))
+    }
 }
 
 /// Whether an override path covers any of these files and packages.
@@ -41,14 +71,6 @@ pub(crate) fn any_path_matches<'a>(
 ) -> bool {
     compile_path_globs(&[pattern.to_string()])
         .is_ok_and(|globs| paths.any(|path| glob_matches_path(&globs, &slash_path(path))))
-}
-
-fn path_matches_any(path: &Path, patterns: &[String]) -> bool {
-    let Ok(globs) = compile_path_globs(patterns) else {
-        return false;
-    };
-    let slash = slash_path(path);
-    glob_matches_path(&globs, &slash)
 }
 
 fn compile_path_globs(patterns: &[String]) -> Result<GlobSet, globset::Error> {
