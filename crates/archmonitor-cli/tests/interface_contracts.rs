@@ -13,6 +13,8 @@ mod java;
 mod kotlin;
 #[path = "interface_contracts/python.rs"]
 mod python;
+#[path = "interface_contracts/rust.rs"]
+mod rust;
 #[path = "interface_contracts/typescript.rs"]
 mod typescript;
 
@@ -114,6 +116,11 @@ fn python() {
 #[test]
 fn cpp() {
     check(|| vec![Box::new(lang_cpp::CppFrontend)], cpp::CASES);
+}
+
+#[test]
+fn rust() {
+    check(|| vec![Box::new(lang_rust::RustFrontend)], rust::CASES);
 }
 
 #[test]

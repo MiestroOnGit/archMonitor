@@ -1,8 +1,13 @@
+mod impls;
+mod macros;
+
+use self::impls::ImplSource;
+use self::macros::{call_parts, takes_trait};
 use crate::index::ModuleIndex;
 use crate::inject::collect_impl_injections;
 use crate::paths::normalize_rel;
 use crate::paths::{children, collect_use_items, line_of, type_path_segments, UseItem};
-use crate::pending::{Collected, PendingExtern, PendingImpl, PendingUse};
+use crate::pending::{Collected, MacroCall, PendingExtern, PendingUse};
 use crate::scope::Scope;
 use crate::types::record_type;
 use archmonitor_plugin_api::SourceFile;
@@ -68,6 +73,10 @@ impl ItemWalker<'_> {
             }
             "impl_item" => self.handle_impl(child, scope, aliases, nested_scope),
             "function_item" => self.collect_function(child, scope, aliases),
+            "macro_definition" | "macro_invocation" | "expression_statement" => {
+                self.collect_macro(child, scope, aliases);
+                self.walk_other(child, scope, aliases, nested_scope);
+            }
             "ERROR" => self.walk_items(child, scope, aliases, nested_scope),
             _ => self.walk_other(child, scope, aliases, nested_scope),
         }
@@ -180,6 +189,8 @@ impl ItemWalker<'_> {
         };
         let type_id = type_fact.id.clone();
         let qualified = type_fact.qualified_name.clone();
+        let derived = self.impl_source(scope, aliases).derives(child);
+        self.collected.impls.extend(derived);
         self.collected.types.push(type_fact);
         self.walk_trait_body(child, scope, aliases, type_id, qualified);
     }
@@ -251,31 +262,34 @@ impl ItemWalker<'_> {
         nested_scope: bool,
     ) {
         let type_path = impl_type_path(node, self.source);
-        self.record_trait_impl(node, scope, aliases, &type_path);
+        let found = self.impl_source(scope, aliases).impl_block(node);
+        self.collected.impls.extend(found);
         self.walk_impl_body(node, scope, aliases, nested_scope, &type_path);
     }
 
-    fn record_trait_impl(
-        &mut self,
-        node: Node<'_>,
-        scope: &Scope,
-        aliases: &[UseItem],
-        type_path: &[String],
-    ) {
-        let Some(trait_node) = node.child_by_field_name("trait") else {
-            return;
-        };
-        if is_negative_impl(node) {
-            return;
+    fn collect_macro(&mut self, node: Node<'_>, scope: &Scope, aliases: &[UseItem]) {
+        let found = self.impl_source(scope, aliases).in_macro(node);
+        self.collected.impls.extend(found);
+        let text = node_text(node, self.source);
+        if node.kind() == "macro_definition" {
+            self.collected.trait_macros.extend(takes_trait(text));
+        } else if let Some((name, words)) = call_parts(text) {
+            self.collected.macro_calls.push(MacroCall {
+                name,
+                words,
+                from_module: scope.module.clone(),
+                aliases: aliases.to_vec(),
+            });
         }
-        self.collected.impls.push(PendingImpl {
-            from_module: scope.module.clone(),
-            from_file: self.file.to_path_buf(),
-            line: line_of(node),
-            trait_path: type_path_segments(trait_node, self.source),
-            type_path: type_path.to_vec(),
-            aliases: aliases.to_vec(),
-        });
+    }
+
+    fn impl_source<'b>(&'b self, scope: &'b Scope, aliases: &'b [UseItem]) -> ImplSource<'b> {
+        ImplSource {
+            source: self.source,
+            file: self.file,
+            scope,
+            aliases,
+        }
     }
 
     fn walk_impl_body(
@@ -330,8 +344,4 @@ fn impl_parent_qualified(scope: &Scope, name: &str) -> String {
 
 fn is_error_node(child: Node<'_>) -> bool {
     child.is_error() || (child.has_error() && !child.is_named())
-}
-
-fn is_negative_impl(node: Node<'_>) -> bool {
-    children(node).iter().any(|child| child.kind() == "!")
 }

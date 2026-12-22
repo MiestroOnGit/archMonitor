@@ -3,8 +3,8 @@
 <h2>What it extracts</h2>
 <ul>
 	<li>Crate and module packages</li>
-	<li>Traits as contracts</li>
-	<li>Implementations from <code>impl Trait for Type</code></li>
+	<li>Traits as contracts, except those with a blanket <code>impl&lt;T&gt; Port for T</code> or an <code>impl</code> in a macro, whose implementers are open</li>
+	<li>Implementations from <code>impl Trait for Type</code>, also for library types, and from <code>#[derive(Trait)]</code> for traits of the project</li>
 	<li><code>use</code> and <code>mod</code> edges</li>
 	<li>Injection from <code>new</code> and <code>from_*</code> parameters only</li>
 	<li>Types declared inside another type, function, or impl block</li>
