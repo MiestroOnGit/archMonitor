@@ -4,8 +4,9 @@ use crate::heritage::{collect_heritage, maybe_constructor};
 use crate::imports::{
     collect_call_import, collect_export_source, collect_import_require, collect_import_statement,
 };
-use crate::paths::{package_name, parent_dir};
-use crate::pending::{PendingFacts, WalkCtx};
+use crate::literals::collect_typed_literal;
+use crate::paths::{is_declaration_file, package_name, parent_dir};
+use crate::pending::{InterfaceShape, PendingFacts, WalkCtx};
 use crate::syntax::{children, line_of, qualify, type_name};
 use archmonitor_plugin_api::{
     slash_path, LanguageId, PackageId, SourceFile, TypeFact, TypeId, TypeKind,
@@ -28,6 +29,7 @@ pub fn collect_file(
         parent_type: None,
         in_function: false,
         in_namespace: false,
+        is_ambient: is_declaration_file(&file.relative_path),
     };
     visit(
         tree.root_node(),
@@ -45,7 +47,14 @@ fn visit(
     ctx: &WalkCtx,
     pending: &mut PendingFacts,
 ) {
+    collect_typed_literal(node, source, language, ctx, pending);
     match node.kind() {
+        "ambient_declaration" => {
+            let mut next = ctx.clone();
+            next.is_ambient = true;
+            visit_children(node, source, language, &next, pending);
+            return;
+        }
         "class_declaration" | "abstract_class_declaration" | "class" => {
             if node.child_by_field_name("body").is_some() {
                 emit_class(node, source, language, ctx, pending);
@@ -151,7 +160,7 @@ fn emit_class(
         line,
         abstract_class,
     ));
-    collect_heritage(node, source, &id, !abstract_class, ctx, pending);
+    collect_heritage(node, source, &id, ctx, pending);
     visit_class_body(node, source, language, ctx, pending, id, qualified);
 }
 
@@ -176,7 +185,7 @@ fn class_fact(
             TypeKind::Class
         },
         parent_type: ctx.parent_type.clone(),
-        is_contract: abstract_class,
+        is_contract: abstract_class && !ctx.is_ambient,
         is_concrete: !abstract_class,
         is_nested: is_nested_type(ctx),
         nested_in_function: ctx.in_function,
@@ -210,7 +219,19 @@ fn emit_interface(
         nested_in_function: ctx.in_function,
         is_static_nested: false,
     });
+    let shape = InterfaceShape {
+        has_method: has_method_signature(node),
+        is_ambient: ctx.is_ambient,
+    };
+    pending.interfaces.insert(id.clone(), shape);
+    collect_heritage(node, source, &id, ctx, pending);
     visit_interface_body(node, source, language, ctx, pending, id, qualified);
+}
+
+fn has_method_signature(interface: Node<'_>) -> bool {
+    let body = interface.child_by_field_name("body");
+    let members = body.map(children).unwrap_or_default();
+    members.iter().any(|it| it.kind() == "method_signature")
 }
 
 fn emit_enum(

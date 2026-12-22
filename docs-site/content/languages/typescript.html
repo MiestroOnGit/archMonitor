@@ -4,8 +4,8 @@
 <h2>What it extracts</h2>
 <ul>
 	<li>Directory packages</li>
-	<li>Interfaces and abstract classes as contracts</li>
-	<li>Implementations from <code>implements</code></li>
+	<li>Abstract classes and interfaces with a method as contracts. An interface with only properties or call signatures is not one, and neither is a type in a <code>.d.ts</code> file or behind <code>declare</code>.</li>
+	<li>Implementations from <code>implements</code>, <code>extends</code>, and object literals with a declared type, such as <code>const store: Store = { … }</code></li>
 	<li>ES imports, including <code>tsconfig</code> path aliases</li>
 	<li>Constructor parameters as injection</li>
 	<li>Classes or interfaces declared inside another class, namespace, or function</li>

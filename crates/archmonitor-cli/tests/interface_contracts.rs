@@ -9,6 +9,8 @@ mod go;
 mod java;
 #[path = "interface_contracts/kotlin.rs"]
 mod kotlin;
+#[path = "interface_contracts/typescript.rs"]
+mod typescript;
 
 use archmonitor_core::{CheckFacade, CheckOptions, OutputFormat};
 use archmonitor_plugin_api::LanguageFrontend;
@@ -86,6 +88,14 @@ fn kotlin() {
     check(
         || vec![Box::new(lang_kotlin::KotlinFrontend)],
         kotlin::CASES,
+    );
+}
+
+#[test]
+fn typescript() {
+    check(
+        || vec![Box::new(lang_typescript::TypeScriptFrontend)],
+        typescript::CASES,
     );
 }
 

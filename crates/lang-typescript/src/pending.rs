@@ -1,7 +1,7 @@
 //! Pending TypeScript facts collected before import and implementation resolution.
 
 use archmonitor_plugin_api::{InjectionFact, PackageFact, PackageId, TypeFact, TypeId};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 
 #[derive(Clone, Debug)]
@@ -15,10 +15,17 @@ pub struct PendingImport {
 #[derive(Clone, Debug)]
 pub struct PendingImpl {
     pub implementor: TypeId,
-    pub implementor_concrete: bool,
     pub contract_name: String,
     pub file: PathBuf,
     pub line: u32,
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct InterfaceShape {
+    /// Whether it has a method signature. `onClick: () => void` is a property.
+    pub has_method: bool,
+    /// Whether it describes code that is elsewhere, as in `declare global`.
+    pub is_ambient: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -36,6 +43,7 @@ pub struct PendingFacts {
     pub injections: Vec<InjectionFact>,
     pub imports: Vec<PendingImport>,
     pub implementations: Vec<PendingImpl>,
+    pub interfaces: HashMap<TypeId, InterfaceShape>,
     pub bindings: Vec<ImportBinding>,
 }
 
@@ -47,4 +55,6 @@ pub(crate) struct WalkCtx {
     pub(crate) parent_type: Option<TypeId>,
     pub(crate) in_function: bool,
     pub(crate) in_namespace: bool,
+    /// In a `.d.ts` file or behind `declare`.
+    pub(crate) is_ambient: bool,
 }
