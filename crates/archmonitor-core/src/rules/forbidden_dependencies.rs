@@ -120,8 +120,13 @@ fn names_library(pattern: &str, target: &str, language: &LanguageId) -> bool {
         return false;
     };
     let glob = glob.compile_matcher();
+    // `lodash.merge` is an npm package of its own, not a part of `lodash`.
+    let separators: &[char] = match language.as_str() {
+        "typescript" | "javascript" => &['/'],
+        _ => &['.', '/', ':'],
+    };
     let mut prefixes = target
-        .match_indices(['.', '/', ':'])
+        .match_indices(separators)
         .map(|(end, _)| &target[..end]);
     glob.is_match(&target) || prefixes.any(|prefix| glob.is_match(prefix))
 }
@@ -155,6 +160,7 @@ mod tests {
             assert!(names_library(pattern, target, language), "{pattern}");
         }
         assert!(!names_library("react", "react-dom", &typescript));
+        assert!(!names_library("lodash", "lodash.merge", &typescript));
         assert!(!names_library("org.spring", "org.springframework.X", &java));
     }
 
