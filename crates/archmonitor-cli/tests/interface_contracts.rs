@@ -1,6 +1,8 @@
 //! Which interfaces `min_interface_implementations` reports for language features
 //! that have no class behind them, or hide it.
 
+#[path = "interface_contracts/cpp.rs"]
+mod cpp;
 #[path = "interface_contracts/csharp.rs"]
 mod csharp;
 #[path = "interface_contracts/go.rs"]
@@ -107,6 +109,11 @@ fn python() {
         || vec![Box::new(lang_python::PythonFrontend)],
         python::CASES,
     );
+}
+
+#[test]
+fn cpp() {
+    check(|| vec![Box::new(lang_cpp::CppFrontend)], cpp::CASES);
 }
 
 #[test]

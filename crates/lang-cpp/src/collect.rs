@@ -1,8 +1,9 @@
+use crate::contracts::class_meta;
 use crate::includes::{package_name_for_file, parse_include_path, PendingInclude};
-use crate::pending::{ClassMeta, Pending, PendingBase, PendingCtor};
+use crate::pending::{Pending, PendingBase, PendingCtor};
 use crate::syntax::{
-    base_names, class_has_pure_virtual, find_base_clause, function_info, is_type_specifier,
-    line_of, type_kind, type_name, FunctionInfo,
+    base_names, find_base_clause, function_info, is_type_specifier, line_of, type_kind, type_name,
+    FunctionInfo,
 };
 use archmonitor_plugin_api::{
     slash_path, LanguageFacts, LanguageId, PackageId, SourceFile, TypeFact, TypeId, TypeKind,
@@ -150,9 +151,10 @@ impl FileCollector<'_> {
             &qualified_name,
             line,
         );
-        let has_pure_virtual = body
-            .map(|body| class_has_pure_virtual(body, self.source))
-            .unwrap_or(false);
+        let meta = body
+            .map(|body| class_meta(body, name, self.source))
+            .unwrap_or_default();
+        let has_pure_virtual = meta.has_pure_virtual;
         self.facts.types.push(TypeFact {
             id: id.clone(),
             name: name.to_string(),
@@ -168,13 +170,7 @@ impl FileCollector<'_> {
             nested_in_function,
             is_static_nested: is_nested,
         });
-        self.pending.class_meta.insert(
-            id.clone(),
-            ClassMeta {
-                has_pure_virtual,
-                has_method_body: false,
-            },
-        );
+        self.pending.class_meta.insert(id.clone(), meta);
         TypeFrame {
             id,
             name: name.to_string(),
@@ -239,9 +235,7 @@ impl FileCollector<'_> {
         }
         if info.name == class_name && !info.has_return_type {
             self.record_member_constructor(node, class_name, info);
-            return;
         }
-        self.mark_method_body(node, &info);
     }
 
     fn record_member_constructor(&mut self, node: Node<'_>, class_name: &str, info: FunctionInfo) {
@@ -260,19 +254,6 @@ impl FileCollector<'_> {
             .last()
             .map(|frame| frame.qualified_name.clone())
             .unwrap_or_else(|| class_name.to_string())
-    }
-
-    fn mark_method_body(&mut self, node: Node<'_>, info: &FunctionInfo) {
-        if node.kind() != "function_definition" || info.pure_virtual {
-            return;
-        }
-        let Some(frame) = self.type_stack.last() else {
-            return;
-        };
-        let Some(meta) = self.pending.class_meta.get_mut(&frame.id) else {
-            return;
-        };
-        meta.has_method_body = true;
     }
 
     fn collect_function(&mut self, node: Node<'_>) {
