@@ -89,6 +89,14 @@ pub struct ResolvedEdge {
     pub type_only: bool,
 }
 
+impl ResolvedEdge {
+    /// Whether this is a Rust `mod name;` in `from`. It places a file in the module
+    /// tree and uses nothing from it. A real use has an edge of its own.
+    pub(crate) fn is_rust_mod_declaration(&self, from: &GraphPackage) -> bool {
+        from.language == LanguageId::rust() && self.raw_target.starts_with("mod ")
+    }
+}
+
 /// Languages that share their packages. A directory with `a.ts` and `b.js` is one
 /// package to its readers, and so is a Java package that also holds Kotlin,
 /// although each frontend reports its own.

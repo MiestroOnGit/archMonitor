@@ -33,6 +33,9 @@ impl Rule for NoInternalImports {
             let Some(target) = graph.packages.get(&edge.to_package) else {
                 continue;
             };
+            if edge.is_rust_mod_declaration(from) {
+                continue;
+            }
             let Some(rule) = package_rule(policies, from, self.id()) else {
                 continue;
             };

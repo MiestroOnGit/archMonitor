@@ -96,6 +96,7 @@ fn package_cases() -> Vec<Case> {
 fn dependency_cases() -> Vec<Case> {
     let mut cases = graph_dependency_cases();
     cases.extend(boundary_dependency_cases());
+    cases.extend(mod_declaration_cases());
     cases
 }
 
@@ -152,6 +153,24 @@ fn graph_dependency_cases() -> Vec<Case> {
             fan_files(2),
         ),
     ]
+}
+
+/// A `mod` item declares a module and is not a use of it.
+fn mod_declaration_cases() -> Vec<Case> {
+    vec![pass(
+        "no_internal_imports",
+        "declared-internal-module",
+        "  no_internal_imports: true\n",
+        crate_files(&[
+            ("src/lib.rs", "mod api;\nmod app;\n"),
+            ("src/api/mod.rs", "mod internal;\npub struct Api;\n"),
+            ("src/api/internal.rs", "pub struct Secret;\n"),
+            (
+                "src/app.rs",
+                "use crate::api::Api;\npub struct App(pub Api);\n",
+            ),
+        ]),
+    )]
 }
 
 fn boundary_dependency_cases() -> Vec<Case> {
