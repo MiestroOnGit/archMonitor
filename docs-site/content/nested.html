@@ -1,0 +1,40 @@
+<p>A module can keep its own rules beside its code. Use a nested config when the modules of one repository follow different architecture rules.</p>
+
+<h2>Add a nested config</h2>
+<p>Put a config in the directory of the module, with the settings that differ:</p>
+<pre><code># modules/billing/archmonitor.yaml
+rules:
+  max_types_per_file: 1
+  package_dependency_direction:
+    layers: [api, domain, db]</code></pre>
+<p>A check of the project applies it to <code>modules/billing</code> and everything below. The file can be <code>archmonitor.yaml</code>, <code>archmonitor.yml</code>, or <code>archmonitor.toml</code>.</p>
+
+<h2>Know the resolution order</h2>
+<p>A nested config works like an override for its directory.</p>
+<ol>
+	<li>The root config applies first, with all its overrides.</li>
+	<li>Each nested config on the way down to the file applies next, so the one closest to the file wins. Its top-level settings come before its own <code>overrides</code>.</li>
+	<li>Unmentioned rules and settings inherit the current resolved value. A list such as <code>layers</code> or <code>forbidden</code> replaces the inherited one.</li>
+</ol>
+<p>A nested config can therefore relax a rule of the root config, or turn it off. Its <code>severity</code> applies to every rule in the directory, inherited ones included.</p>
+
+<h2>Write paths</h2>
+<p>Paths and globs are relative to the directory of the nested config. <code>../</code> reaches other modules, and a plain name matches a package of that name anywhere.</p>
+<pre><code># modules/billing/archmonitor.yaml
+rules:
+  forbidden_dependencies:
+    forbidden:
+      - {from: "**", to: "../legacy/**"}</code></pre>
+
+<h2>Settings of the whole project</h2>
+<ul>
+	<li><code>exclude</code> and <code>exclude_from</code> add to the excluded files of the root config.</li>
+	<li><code>roots</code> and <code>respect_gitignore</code> apply to the whole project, so a nested config that sets them gets a note.</li>
+	<li>The baseline stays beside the root config.</li>
+</ul>
+
+<h2>Turn nested configs off</h2>
+<p>A nested config that <code>exclude</code> or <code>.gitignore</code> names does not apply. Add <code>**/archmonitor.yaml</code> to <code>exclude</code> in the root config to turn all of them off. With <code>--config</code>, nested configs still apply.</p>
+
+<h2>Check one module</h2>
+<p>A check that starts in the directory of a nested config, or below it, uses that config as the root config. It checks this module alone and does not read the configs above it. Run the check from the project root to apply them all.</p>

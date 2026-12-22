@@ -1,7 +1,10 @@
-use crate::config::{ConfigError, LoadedConfig};
+mod nested;
+
+use crate::config::{ConfigError, LoadedConfig, NestedConfig};
 use archmonitor_plugin_api::{slash_path, LanguageFrontend, LanguageId, SourceFile};
 use globset::{Glob, GlobSet, GlobSetBuilder};
 use ignore::{Walk, WalkBuilder};
+use nested::{config_directories, load_nested_configs};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -9,9 +12,20 @@ use std::path::{Path, PathBuf};
 pub struct DiscoveryResult {
     pub files: Vec<SourceFile>,
     pub skipped: Vec<PathBuf>,
+    /// Configs below the project root, parents first.
+    pub nested: Vec<NestedConfig>,
 }
 
-/// Walk roots, apply excludes, and assign each file to one language by extension.
+/// A file that the walk found.
+struct Candidate {
+    path: PathBuf,
+    /// Relative to the project root.
+    relative: PathBuf,
+    extension: String,
+}
+
+/// Walk roots, find nested configs, apply excludes, and assign each file to one
+/// language by extension.
 pub fn discover_files(
     project_root: &Path,
     config: &LoadedConfig,
@@ -20,7 +34,7 @@ pub fn discover_files(
     let globs = compile_globs(config)?;
     let roots = discovery_roots(project_root, config)?;
 
-    let mut candidates: Vec<(PathBuf, PathBuf, String)> = Vec::new();
+    let mut candidates: Vec<Candidate> = Vec::new();
     let mut skipped = Vec::new();
 
     for root in &roots {
@@ -42,23 +56,37 @@ pub fn discover_files(
             let Some(ext) = extension_of(&abs) else {
                 continue;
             };
-            candidates.push((abs, rel, ext));
+            candidates.push(Candidate {
+                path: abs,
+                relative: rel,
+                extension: ext,
+            });
         }
     }
+    let nested = load_nested_configs(
+        project_root,
+        config,
+        globs,
+        config_directories(project_root, &roots, &candidates),
+        &mut candidates,
+        &mut skipped,
+    )?;
 
-    let cpp_present = candidates.iter().any(|(_, _, ext)| is_cpp_source_ext(ext));
+    let cpp_present = candidates
+        .iter()
+        .any(|file| is_cpp_source_ext(&file.extension));
     let mut files = Vec::new();
-    for (abs, rel, ext) in candidates {
-        let Some(language) = assign_language(&ext, cpp_present, frontends) else {
+    for candidate in candidates {
+        let Some(language) = assign_language(&candidate.extension, cpp_present, frontends) else {
             continue;
         };
-        let bytes = fs::read(&abs).map_err(|source| ConfigError::Io {
-            path: abs.clone(),
+        let bytes = fs::read(&candidate.path).map_err(|source| ConfigError::Io {
+            path: candidate.path.clone(),
             source,
         })?;
         files.push(SourceFile {
-            path: abs,
-            relative_path: PathBuf::from(slash_path(&rel)),
+            relative_path: PathBuf::from(slash_path(&candidate.relative)),
+            path: candidate.path,
             language,
             contents: String::from_utf8_lossy(&bytes).into_owned(),
         });
@@ -67,7 +95,11 @@ pub fn discover_files(
     files.sort_by(|a, b| a.relative_path.cmp(&b.relative_path));
     skipped.sort();
     skipped.dedup();
-    Ok(DiscoveryResult { files, skipped })
+    Ok(DiscoveryResult {
+        files,
+        skipped,
+        nested,
+    })
 }
 
 pub fn language_for_extension<'a>(

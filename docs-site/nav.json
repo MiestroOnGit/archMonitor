@@ -33,6 +33,12 @@
 					"description": "Give one language or path a different rule value."
 				},
 				{
+					"title": "Give a module its own rules",
+					"path": "nested.html",
+					"content": "nested.html",
+					"description": "Keep the rules of a module in a nested config beside its code."
+				},
+				{
 					"title": "Exclude legacy paths",
 					"path": "exclude.html",
 					"content": "exclude.html",

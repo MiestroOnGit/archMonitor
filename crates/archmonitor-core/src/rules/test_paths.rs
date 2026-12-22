@@ -2,6 +2,7 @@
 //! the naming habits of each language.
 
 use super::support::path_excluded;
+use crate::scope::Scoped;
 use archmonitor_plugin_api::slash_path;
 use std::path::Path;
 
@@ -11,8 +12,8 @@ const TEST_DIRS: &[&str] = &["test", "tests", "__tests__", "__mocks__"];
 const TEST_PROJECT_SUFFIXES: &[&str] = &[".Test", ".Tests", ".UnitTests", ".IntegrationTests"];
 
 /// Configured globs replace the naming habits.
-pub(crate) fn is_test_path(path: &Path, globs: &[String]) -> bool {
-    if globs.is_empty() {
+pub(crate) fn is_test_path(path: &Path, globs: &Scoped<Vec<String>>) -> bool {
+    if globs.value.is_empty() {
         path_is_named_like_a_test(path)
     } else {
         path_excluded(path, globs)

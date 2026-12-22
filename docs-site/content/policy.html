@@ -5,6 +5,7 @@
 	<li>Start with top-level <code>rules</code> and the top-level severity.</li>
 	<li>Apply matching overrides from least specific to most specific: language, then path, then language plus path.</li>
 	<li>Within the same specificity, later overrides win.</li>
+	<li>Do the same for each <a href="nested.html">nested config</a> above the subject, parents first: its top-level settings, then its overrides.</li>
 	<li>Unmentioned keys inherit the current resolved value.</li>
 </ol>
 

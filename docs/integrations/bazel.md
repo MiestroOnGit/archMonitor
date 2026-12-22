@@ -29,6 +29,8 @@ Attributes:
 | `binary` | Native binary path or command name. Default `archmonitor`. |
 | `format` | `--format` value. Default `text`. |
 
+List [nested configs](../configuration.md#nested-configs) in `srcs`. Bazel hides files that are not declared.
+
 ```bash
 bazel test //:architecture
 ```

@@ -5,6 +5,8 @@ use super::Rule;
 use crate::graph::{ArchGraph, GraphPackage};
 use crate::policy::{PolicyIndex, RuleParams};
 use crate::report::Finding;
+use crate::scope::PackageNames;
+use std::collections::BTreeMap;
 
 pub struct PackageDependencyDirection;
 
@@ -31,7 +33,7 @@ impl Rule for PackageDependencyDirection {
             let Some(rule) = package_rule(policies, from, self.id()) else {
                 continue;
             };
-            if rule.params.layers.is_empty() && rule.params.may_depend_on.is_empty() {
+            if rule.params.layers.value.is_empty() && rule.params.may_depend_on.value.is_empty() {
                 continue;
             }
             if dependency_allowed(from, to, &rule.params) {
@@ -55,25 +57,27 @@ impl Rule for PackageDependencyDirection {
 }
 
 fn dependency_allowed(from: &GraphPackage, to: &GraphPackage, params: &RuleParams) -> bool {
-    if let Some(allowed) = matching_may_depend_on(from, params) {
+    let names = |package| PackageNames::new(&params.may_depend_on.directory, package);
+    if let Some(allowed) = matching_may_depend_on(&names(from), &params.may_depend_on.value) {
+        let to = names(to);
         return allowed
             .iter()
-            .any(|target| name_or_path_matches_layer(to, target));
+            .any(|target| name_or_path_matches_layer(&to, target));
     }
 
-    let Some(from_layer) = matching_layer(from, &params.layers) else {
+    let layers = &params.layers.value;
+    let names = |package| PackageNames::new(&params.layers.directory, package);
+    let Some(from_layer) = matching_layer(&names(from), layers) else {
         return true;
     };
-    let Some(to_layer) = matching_layer(to, &params.layers) else {
+    let Some(to_layer) = matching_layer(&names(to), layers) else {
         return true;
     };
-    let from_index = params
-        .layers
+    let from_index = layers
         .iter()
         .position(|layer| layer == from_layer)
         .unwrap_or(0);
-    let to_index = params
-        .layers
+    let to_index = layers
         .iter()
         .position(|layer| layer == to_layer)
         .unwrap_or(0);
@@ -82,11 +86,10 @@ fn dependency_allowed(from: &GraphPackage, to: &GraphPackage, params: &RuleParam
 }
 
 fn matching_may_depend_on<'a>(
-    package: &GraphPackage,
-    params: &'a RuleParams,
+    package: &PackageNames<'_>,
+    may_depend_on: &'a BTreeMap<String, Vec<String>>,
 ) -> Option<&'a Vec<String>> {
-    params
-        .may_depend_on
+    may_depend_on
         .iter()
         .filter(|(key, _)| name_or_path_matches_layer(package, key))
         .max_by_key(|(key, _)| key.len())

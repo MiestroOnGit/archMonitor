@@ -17,14 +17,15 @@ mod policy;
 mod policy_paths;
 mod report;
 mod rules;
+mod scope;
 mod suppressions;
 
 pub use crate::config::BUILTIN_RULE_IDS;
 pub use baseline::{Baseline, BaselineError};
 pub use config::{
     config_schema, find_project_root, load_config, ConfigError, ConfigFormat, EncapsulationConfig,
-    LoadedConfig, OverrideConfig, RawConfig, RuleTable, RuleValue, Severity, CONFIG_FILES,
-    SCHEMA_URL,
+    LoadedConfig, NestedConfig, OverrideConfig, RawConfig, RuleTable, RuleValue, Severity,
+    CONFIG_FILES, SCHEMA_URL,
 };
 pub use discovery::{discover_files, DiscoveryResult};
 pub use encapsulation::{classify_visibility, ResolvedEncapsulation, Visibility};
@@ -37,5 +38,6 @@ pub use init::{detect_languages, init_project, InitError, InitOptions, InitResul
 pub use policy::{resolve_policy, PolicyIndex, ResolvedPolicy, ResolvedRule, RuleParams};
 pub use report::{render_report, CheckReport, Finding, OutputFormat, RelatedLocation, TextDetail};
 pub use rules::{builtin_rules, rule_summary, Rule, RuleEngine};
+pub use scope::Scoped;
 
 pub use archmonitor_plugin_api::{LanguageFrontend, LanguageId};

@@ -1,6 +1,6 @@
 # Configuration
 
-archMonitor reads one declarative config file per repository. YAML is the primary format (`archmonitor.yaml` or `archmonitor.yml`). TOML is also accepted (`archmonitor.toml`).
+archMonitor reads a declarative config file at the root of a project. [Nested configs](#nested-configs) adjust it for single modules. YAML is the primary format (`archmonitor.yaml` or `archmonitor.yml`). TOML is also accepted (`archmonitor.toml`).
 
 Rules are data. Built-in checks do not require rule code.
 
@@ -133,6 +133,42 @@ Packages are language-scoped. A Java package uses the Java-resolved limits. A Ty
 Overrides may also replace `encapsulation.internal_names` and `encapsulation.public_entries`.
 
 `init` writes only top-level defaults. It adds commented override examples when it detects more than one language.
+
+## Nested configs
+
+A module can keep its own rules beside its code. Put a config in its directory, with the settings that differ:
+
+```yaml
+# modules/billing/archmonitor.yaml
+rules:
+  max_types_per_file: 1
+  package_dependency_direction:
+    layers: [api, domain, db]
+```
+
+A check of the project applies it to `modules/billing` and everything below. It works like an override for that directory:
+
+1. The root config applies first, with all its overrides.
+2. Each nested config on the way down to the file applies next, so the one closest to the file wins. Its top-level settings come before its own `overrides`.
+3. Unmentioned rules and settings inherit the current resolved value. A list such as `layers` or `forbidden` replaces the inherited one.
+
+A nested config can therefore relax a rule of the root config, or turn it off. Its `severity` applies to every rule in the directory, inherited ones included.
+
+Paths and globs are relative to the directory of the nested config. `../` reaches other modules, and a plain name matches a package of that name anywhere:
+
+```yaml
+# modules/billing/archmonitor.yaml
+rules:
+  forbidden_dependencies:
+    forbidden:
+      - {from: "**", to: "../legacy/**"}
+```
+
+`exclude` and `exclude_from` add to the excluded files of the root config. `roots` and `respect_gitignore` apply to the whole project, so a nested config that sets them gets a note. The baseline stays beside the root config.
+
+A nested config that `exclude` or `.gitignore` names does not apply. Add `**/archmonitor.yaml` to `exclude` in the root config to turn all of them off. With `--config`, nested configs still apply.
+
+A check that starts in the directory of a nested config, or below it, uses that config as the root config. It checks this module alone and does not read the configs above it. Run the check from the project root to apply them all.
 
 ## Encapsulation
 

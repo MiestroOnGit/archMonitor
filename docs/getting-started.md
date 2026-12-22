@@ -2,7 +2,7 @@
 
 archMonitor is an architecture fitness checker. It reads source, builds a language-neutral graph of packages, types, implementations, injections, and dependencies, then reports configured architecture rule results.
 
-One repository uses one config file. Build tools only invoke the CLI.
+A repository has one config file, and a module can [adjust it](configuration.md#nested-configs) with its own. Build tools only invoke the CLI.
 
 ## Install from a release
 

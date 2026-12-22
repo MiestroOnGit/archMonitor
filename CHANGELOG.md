@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Behavior changes
+
+- A config in a subdirectory now takes part in a check of the project above it. It used to be ignored there. To keep ignoring it, name it in `exclude` of the root config.
+
+### Added
+
+- Nested configs, so each module of a repository can have its own rules.
+
 ## 0.3.0
 
 ### Behavior changes

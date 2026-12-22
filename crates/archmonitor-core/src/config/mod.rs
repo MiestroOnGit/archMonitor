@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 pub(crate) use error::config_in;
 pub use error::{ConfigError, ConfigFormat, CONFIG_FILES};
 pub use overrides::OverrideConfig;
-pub use raw::{LoadedConfig, RawConfig};
+pub use raw::{LoadedConfig, NestedConfig, RawConfig};
 pub use rule::{EncapsulationConfig, ForbiddenDependency, RuleTable, RuleValue, Severity};
 pub use schema::{config_schema, SCHEMA_URL};
 
@@ -35,7 +35,35 @@ pub fn load_config(
     project_root: &Path,
     explicit: Option<&Path>,
 ) -> Result<LoadedConfig, ConfigError> {
-    let (path, format, ignored_toml) = resolve_config_path(project_root, explicit)?;
+    let file = resolve_config_path(project_root, explicit)?;
+    let mut config = read_config(project_root, file, default_exclude_patterns())?;
+    config.raw.severity.get_or_insert(Severity::Warn);
+    Ok(config)
+}
+
+/// Load the config in `directory`, which is relative to the project root. Settings
+/// that it leaves out stay unset, so they come from the configs above it.
+pub(crate) fn load_nested_config(
+    project_root: &Path,
+    directory: &Path,
+) -> Result<NestedConfig, ConfigError> {
+    let absolute = project_root.join(directory);
+    let file = resolve_config_path(&absolute, None)?;
+    Ok(NestedConfig {
+        directory: directory.to_path_buf(),
+        config: read_config(&absolute, file, Vec::new())?,
+    })
+}
+
+/// A config file, its format, and the TOML config that it hides.
+type ConfigFile = (PathBuf, ConfigFormat, Option<PathBuf>);
+
+/// `default_exclude` applies to a config without `exclude`.
+fn read_config(
+    directory: &Path,
+    (path, format, ignored_toml): ConfigFile,
+    default_exclude: Vec<String>,
+) -> Result<LoadedConfig, ConfigError> {
     let text = fs::read_to_string(&path).map_err(|source| ConfigError::Io {
         path: path.clone(),
         source,
@@ -47,10 +75,7 @@ pub fn load_config(
             message: format!("unsupported config version {}", raw.version),
         });
     }
-    if raw.severity.is_none() {
-        raw.severity = Some(Severity::Warn);
-    }
-    let mut exclude_patterns = collect_exclude_patterns(project_root, &path, &raw)?;
+    let mut exclude_patterns = collect_exclude_patterns(directory, &path, &raw, default_exclude)?;
     normalize::normalize_patterns(&mut exclude_patterns);
     normalize::normalize(&mut raw);
     validate::validate(&raw, &exclude_patterns).map_err(|message| ConfigError::Parse {
@@ -63,6 +88,7 @@ pub fn load_config(
         ignored_toml,
         raw,
         exclude_patterns,
+        nested: Vec::new(),
     })
 }
 
@@ -83,7 +109,7 @@ pub fn find_project_root(start: &Path) -> Result<(PathBuf, PathBuf), ConfigError
 fn resolve_config_path(
     project_root: &Path,
     explicit: Option<&Path>,
-) -> Result<(PathBuf, ConfigFormat, Option<PathBuf>), ConfigError> {
+) -> Result<ConfigFile, ConfigError> {
     let toml_path = project_root.join("archmonitor.toml");
     let toml_exists = toml_path.is_file();
 
@@ -103,7 +129,7 @@ fn resolve_explicit_config(
     explicit: &Path,
     toml_path: PathBuf,
     toml_exists: bool,
-) -> Result<(PathBuf, ConfigFormat, Option<PathBuf>), ConfigError> {
+) -> Result<ConfigFile, ConfigError> {
     let path = if explicit.is_absolute() {
         explicit.to_path_buf()
     } else {
@@ -193,9 +219,10 @@ fn collect_exclude_patterns(
     project_root: &Path,
     config_path: &Path,
     raw: &RawConfig,
+    default_exclude: Vec<String>,
 ) -> Result<Vec<String>, ConfigError> {
     let mut patterns = if raw.exclude.is_empty() {
-        default_exclude_patterns()
+        default_exclude
     } else {
         raw.exclude.clone()
     };

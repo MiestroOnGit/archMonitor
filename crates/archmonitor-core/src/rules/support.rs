@@ -2,6 +2,7 @@ use crate::config::Severity;
 use crate::graph::{ArchGraph, GraphPackage, GraphType};
 use crate::policy::{PolicyIndex, ResolvedPolicy, ResolvedRule, RuleParams};
 use crate::report::Finding;
+use crate::scope::{relative_to, PackageNames, Scoped};
 use archmonitor_plugin_api::{slash_path, LanguageId, PackageId, TypeId};
 use globset::{Glob, GlobSet, GlobSetBuilder};
 use std::cell::RefCell;
@@ -70,14 +71,14 @@ fn active_rule(policy: &ResolvedPolicy, rule_id: &str, subject: &Path) -> Option
     Some(rule.clone())
 }
 
-pub(crate) fn path_excluded(path: &Path, patterns: &[String]) -> bool {
-    if patterns.is_empty() {
+pub(crate) fn path_excluded(path: &Path, patterns: &Scoped<Vec<String>>) -> bool {
+    if patterns.value.is_empty() {
         return false;
     }
-    let Some(globs) = cached_globs(patterns) else {
+    let Some(globs) = cached_globs(&patterns.value) else {
         return false;
     };
-    glob_matches_path(&globs, &slash_path(path))
+    glob_matches_path(&globs, &slash_path(&relative_to(&patterns.directory, path)))
 }
 
 pub(crate) fn glob_matches_any(patterns: &[String], candidates: &[&str]) -> bool {
@@ -93,15 +94,14 @@ pub(crate) fn glob_matches_any(patterns: &[String], candidates: &[&str]) -> bool
     })
 }
 
-pub(crate) fn subject_matches_glob(pattern: &str, package: &GraphPackage) -> bool {
-    let path = slash_path(&package.path);
+pub(crate) fn subject_matches_glob(pattern: &str, package: &PackageNames<'_>) -> bool {
     let name = as_path(&package.name);
     // `com.example.domain` and `app::domain` cover what is below them, as
     // `src/domain` does.
     let patterns = [pattern.to_string(), as_path(pattern)];
     glob_matches_any(
         &patterns,
-        &[&package.name, &name, path.as_str(), package.id.as_str()],
+        &[&package.name, &name, &package.path, &package.id],
     )
 }
 
@@ -304,12 +304,9 @@ pub(crate) fn resolved_min(params: &RuleParams, default: u64) -> u64 {
     params.min.unwrap_or(default)
 }
 
-pub(crate) fn name_or_path_matches_layer(package: &GraphPackage, layer: &str) -> bool {
-    if package.name == layer || package.path.file_name().and_then(|n| n.to_str()) == Some(layer) {
-        return true;
-    }
-    let path = slash_path(&package.path);
-    if path == layer || path.ends_with(&format!("/{layer}")) {
+pub(crate) fn name_or_path_matches_layer(package: &PackageNames<'_>, layer: &str) -> bool {
+    let path = &package.path;
+    if package.name == layer || path == layer || path.ends_with(&format!("/{layer}")) {
         return true;
     }
     if package
@@ -322,7 +319,10 @@ pub(crate) fn name_or_path_matches_layer(package: &GraphPackage, layer: &str) ->
     path.split('/').any(|segment| segment == layer)
 }
 
-pub(crate) fn matching_layer<'a>(package: &GraphPackage, layers: &'a [String]) -> Option<&'a str> {
+pub(crate) fn matching_layer<'a>(
+    package: &PackageNames<'_>,
+    layers: &'a [String],
+) -> Option<&'a str> {
     layers
         .iter()
         .filter(|layer| name_or_path_matches_layer(package, layer))
