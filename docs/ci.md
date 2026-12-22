@@ -12,8 +12,9 @@ GitHub Actions checks pull requests and merges, rebuilds the nightly release onc
 - runs `cargo test --workspace --locked`, including the language-by-rule matrix in `crates/archmonitor-cli/tests/language_checks.rs`
 - builds the release binaries
 - runs the repository self-check
-- installs Temurin 21 and verifies adapter wrappers, the npm package, and the Gradle and CMake fixtures
+- installs Temurin 21 and verifies adapter wrappers, the npm package, and the Gradle, Maven, and CMake fixtures
 - runs the Gradle fixture through the committed wrapper in `integrations/gradle`
+- installs the Maven plugin in `integrations/maven` before it runs the Maven fixture
 
 The same workflow also tests, builds, self-checks, and packages these platforms:
 
