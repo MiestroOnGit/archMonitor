@@ -77,6 +77,42 @@ pub struct ResolvedEdge {
     pub raw_target: String,
 }
 
+/// Languages that share their packages. A directory with `a.ts` and `b.js` is one
+/// package to its readers, although each frontend reports its own.
+const SHARED_PACKAGES: &[&[&str]] = &[&["javascript", "typescript"], &["c", "cpp"]];
+
+impl ArchGraph {
+    /// The packages that `id` stands for, in a fixed order: itself, and the same
+    /// directory as reported by a related language.
+    pub(crate) fn shared_packages(&self, id: &PackageId) -> Vec<&GraphPackage> {
+        let parts = id.as_str().split_once(':');
+        let shared = parts.and_then(|(language, name)| {
+            let family = SHARED_PACKAGES.iter().find(|all| all.contains(&language))?;
+            Some((family, name))
+        });
+        match shared {
+            Some((family, name)) => family
+                .iter()
+                .filter_map(|language| {
+                    let id = PackageId::new(&LanguageId::new(*language), name);
+                    self.packages.get(&id)
+                })
+                .collect(),
+            None => self.packages.get(id).into_iter().collect(),
+        }
+    }
+
+    /// The one id that stands for all of `shared_packages`.
+    pub(crate) fn shared_id(&self, id: &PackageId) -> PackageId {
+        let first = self.shared_packages(id).first().map(|item| item.id.clone());
+        first.unwrap_or_else(|| id.clone())
+    }
+
+    pub(crate) fn is_same_package(&self, left: &PackageId, right: &PackageId) -> bool {
+        left == right || self.shared_id(left) == self.shared_id(right)
+    }
+}
+
 /// Merge resolved frontend facts into one language-neutral graph.
 pub fn merge_graph(facts: &[LanguageFacts]) -> ArchGraph {
     let mut graph = ArchGraph::default();

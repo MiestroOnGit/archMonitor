@@ -1,4 +1,4 @@
-use super::support::{edge_is_resolved, package_finding, package_rule};
+use super::support::{edge_is_resolved, package_finding, shared_package_rule};
 use super::Rule;
 use crate::graph::ArchGraph;
 use crate::policy::PolicyIndex;
@@ -25,14 +25,10 @@ impl Rule for NoPackageCycles {
                 .filter_map(|id| graph.packages.get(id))
                 .collect();
             members.sort_by(|a, b| a.name.cmp(&b.name));
-            let Some(subject) = members
+            let Some((subject, rule)) = members
                 .iter()
-                .copied()
-                .find(|package| package_rule(policies, package, self.id()).is_some())
+                .find_map(|package| shared_package_rule(graph, policies, &package.id, self.id()))
             else {
-                continue;
-            };
-            let Some(rule) = package_rule(policies, subject, self.id()) else {
                 continue;
             };
             let names: Vec<String> = members.iter().map(|package| package.name.clone()).collect();
@@ -54,11 +50,12 @@ fn package_adjacency(graph: &ArchGraph) -> BTreeMap<PackageId, BTreeSet<PackageI
     let mut adjacency: BTreeMap<PackageId, BTreeSet<PackageId>> = graph
         .packages
         .keys()
-        .cloned()
-        .map(|id| (id, BTreeSet::new()))
+        .map(|id| (graph.shared_id(id), BTreeSet::new()))
         .collect();
     for edge in &graph.edges {
-        if edge.from_package == edge.to_package {
+        let from = graph.shared_id(&edge.from_package);
+        let to = graph.shared_id(&edge.to_package);
+        if from == to {
             continue;
         }
         if !edge_is_resolved(graph, &edge.from_package)
@@ -69,10 +66,7 @@ fn package_adjacency(graph: &ArchGraph) -> BTreeMap<PackageId, BTreeSet<PackageI
         if rust_module_tree_edge(graph, edge) {
             continue;
         }
-        adjacency
-            .entry(edge.from_package.clone())
-            .or_default()
-            .insert(edge.to_package.clone());
+        adjacency.entry(from).or_default().insert(to);
     }
     adjacency
 }
