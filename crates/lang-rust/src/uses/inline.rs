@@ -62,9 +62,11 @@ pub(crate) fn collect_inline_paths(
         source: &file.contents,
         file: relative,
         imports: imports_by_module(relative, collected),
+        local_types: BTreeSet::new(),
         seen: BTreeSet::new(),
         found: Vec::new(),
     };
+    scan.collect_local_types(tree.root_node());
     scan.visit(tree.root_node(), &file_module.module, false);
     let found = scan.found;
     collected.uses.extend(found);
@@ -90,11 +92,28 @@ struct InlineScan<'a> {
     source: &'a str,
     file: &'a Path,
     imports: BTreeMap<String, Imports>,
+    /// Lower-case types such as `mode_t`, which look like crates.
+    local_types: BTreeSet<String>,
     seen: BTreeSet<(String, u32, Vec<String>)>,
     found: Vec<PendingUse>,
 }
 
 impl InlineScan<'_> {
+    fn collect_local_types(&mut self, node: Node<'_>) {
+        for child in children(node) {
+            if matches!(
+                child.kind(),
+                "struct_item" | "enum_item" | "union_item" | "type_item" | "trait_item"
+            ) {
+                let name = child.child_by_field_name("name");
+                let name = name.map(|name| node_text(name, self.source).to_string());
+                self.local_types.extend(name);
+            } else {
+                self.collect_local_types(child);
+            }
+        }
+    }
+
     /// `in_path` is set for the left part of a path that was already recorded.
     fn visit(&mut self, node: Node<'_>, module: &str, in_path: bool) {
         match node.kind() {
@@ -239,6 +258,7 @@ impl InlineScan<'_> {
         !glob
             && name.starts_with(|ch: char| ch.is_ascii_lowercase())
             && !NOT_CRATES.contains(&name.as_str())
+            && !self.local_types.contains(name)
     }
 }
 

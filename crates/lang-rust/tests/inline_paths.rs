@@ -86,7 +86,8 @@ fn only_crate_like_names_count_as_external() {
         r#"#[allow(clippy::all)]
 #[derive(serde::Serialize)]
 struct A;
-fn f() { Vec::<u8>::new(); u32::MAX; reqwest::get(); Self::x(); }
+enum mode_t { Read }
+fn f() { Vec::<u8>::new(); u32::MAX; reqwest::get(); Self::x(); mode_t::Read; }
 "#,
     )]);
     assert_eq!(externals(&facts), ["serde::Serialize", "reqwest::get"]);
