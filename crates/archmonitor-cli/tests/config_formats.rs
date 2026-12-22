@@ -98,3 +98,17 @@ fn yaml_and_toml_give_the_same_results() {
     }
     assert!(!report.contains("generated"), "{report}");
 }
+
+#[test]
+fn init_writes_a_toml_config_that_check_reads() {
+    let dir = TempDir::new().unwrap();
+    let run = |args: &[&str]| {
+        let mut command = cargo_bin_cmd!("archmonitor");
+        command.current_dir(dir.path()).args(args).assert()
+    };
+    run(&["init", "--format", "toml"]).success();
+    assert!(dir.path().join("archmonitor.toml").exists());
+    assert!(!dir.path().join("archmonitor.yaml").exists());
+    run(&["check"]).success();
+    run(&["init"]).failure();
+}

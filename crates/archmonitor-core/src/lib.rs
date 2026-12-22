@@ -10,6 +10,7 @@ mod encapsulation;
 mod facade;
 mod graph;
 mod init;
+mod init_config;
 mod init_hooks;
 mod policy;
 mod policy_paths;

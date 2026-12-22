@@ -25,6 +25,16 @@ pub enum ConfigFormat {
     Toml,
 }
 
+impl ConfigFormat {
+    /// The preferred file name.
+    pub fn file_name(self) -> &'static str {
+        match self {
+            Self::Yaml => "archmonitor.yaml",
+            Self::Toml => "archmonitor.toml",
+        }
+    }
+}
+
 /// Every config file name and its format. The first one found wins.
 pub const CONFIG_FILES: &[(&str, ConfigFormat)] = &[
     ("archmonitor.yaml", ConfigFormat::Yaml),
