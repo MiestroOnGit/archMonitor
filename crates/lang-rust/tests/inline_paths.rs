@@ -86,7 +86,8 @@ fn only_crate_like_names_count_as_external() {
         r#"#[allow(clippy::all)]
 #[derive(serde::Serialize)]
 struct A;
-fn f() { Vec::<u8>::new(); u32::MAX; reqwest::get(); Self::x(); }
+enum mode_t { Read }
+fn f() { Vec::<u8>::new(); u32::MAX; reqwest::get(); Self::x(); mode_t::Read; }
 "#,
     )]);
     assert_eq!(externals(&facts), ["serde::Serialize", "reqwest::get"]);
@@ -108,5 +109,68 @@ fn integration_tests_share_a_common_module() {
     assert_eq!(
         common.to_file.as_deref(),
         Some(std::path::Path::new("tests/common/mod.rs"))
+    );
+}
+
+#[test]
+fn a_shared_test_module_may_have_modules_of_its_own() {
+    let facts = facts_for(&[
+        ("src/lib.rs", ""),
+        ("tests/api.rs", "mod common;\n"),
+        ("tests/common.rs", "pub mod helpers;\n"),
+        ("tests/common/helpers.rs", "pub fn help() {}\n"),
+    ]);
+    let helpers = facts
+        .edges
+        .iter()
+        .find(|edge| edge.raw_target == "mod helpers")
+        .expect("mod helpers resolves");
+    assert_eq!(
+        helpers.to_file.as_deref(),
+        Some(std::path::Path::new("tests/common/helpers.rs"))
+    );
+    assert!(externals(&facts).is_empty(), "{:?}", facts.unresolved);
+}
+
+#[test]
+fn macro_variables_in_paths_are_understood() {
+    let facts = facts_for(&[
+        ("src/lib.rs", "mod app;\nmod store;\n"),
+        ("src/store.rs", "pub fn open() {}\n"),
+        (
+            "src/app.rs",
+            r#"macro_rules! m {
+    ($x:ident) => {
+        $crate::store::open();
+        $x::store::open();
+        <$x as Default>::store::open();
+        ::serde::to_string()
+    };
+}
+"#,
+        ),
+    ]);
+    assert_eq!(
+        use_edges(&facts),
+        [(3, "rust:demo::app", "rust:demo::store")]
+    );
+    assert_eq!(externals(&facts), ["serde::to_string"]);
+}
+
+#[test]
+fn paths_below_an_imported_module_reach_its_submodules() {
+    let facts = facts_for(&[
+        ("src/lib.rs", "mod app;\nmod store;\n"),
+        ("src/store/mod.rs", "pub mod db;\npub struct Row;\n"),
+        ("src/store/db.rs", "pub fn query() {}\n"),
+        (
+            "src/app.rs",
+            "use crate::store;\nuse crate::store as s;\nfn f() {\n  store::db::query();\n  s::db::query();\n  store::Row;\n}\n",
+        ),
+    ]);
+    let (app, store, db) = ("rust:demo::app", "rust:demo::store", "rust:demo::store::db");
+    assert_eq!(
+        use_edges(&facts),
+        [(1, app, store), (2, app, store), (4, app, db), (5, app, db)]
     );
 }

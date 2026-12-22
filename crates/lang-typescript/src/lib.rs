@@ -23,10 +23,10 @@ use crate::pending::PendingFacts;
 use crate::resolve::resolve_pending;
 use archmonitor_plugin_api::{
     ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
-    SourceFile,
+    SourceComment, SourceFile,
 };
 use extract_common::{
-    metrics_for_parsed_file, run_frontend_pipeline, FrontendHooks, FunctionSyntax,
+    comments_in, metrics_for_parsed_file, run_frontend_pipeline, FrontendHooks, FunctionSyntax,
 };
 use std::cell::RefCell;
 use tree_sitter::{Language, Tree};
@@ -58,6 +58,10 @@ impl LanguageFrontend for TypeScriptFrontend {
 
     fn file_metrics(&self, file: &SourceFile) -> FileMetrics {
         metrics_for_parsed_file(typescript_language(file), &file.contents)
+    }
+
+    fn comments(&self, file: &SourceFile) -> Option<Vec<SourceComment>> {
+        Some(comments_in(typescript_language(file), &file.contents))
     }
 }
 

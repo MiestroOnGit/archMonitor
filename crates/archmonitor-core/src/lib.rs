@@ -5,6 +5,7 @@
 
 mod baseline;
 mod config;
+mod coverage;
 mod discovery;
 mod encapsulation;
 mod facade;
@@ -19,7 +20,7 @@ mod rules;
 mod suppressions;
 
 pub use crate::config::BUILTIN_RULE_IDS;
-pub use baseline::{Baseline, BaselineError, BASELINE_FILE};
+pub use baseline::{Baseline, BaselineError};
 pub use config::{
     config_schema, find_project_root, load_config, ConfigError, ConfigFormat, EncapsulationConfig,
     LoadedConfig, OverrideConfig, RawConfig, RuleTable, RuleValue, Severity, CONFIG_FILES,
