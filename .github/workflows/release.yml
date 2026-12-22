@@ -289,12 +289,17 @@ jobs:
         if: steps.secret.outputs.found && matrix.registry == 'crates.io'
         run: |
           rustup update stable
-          CARGO_REGISTRY_TOKEN="${TOKEN}" cargo +stable publish --workspace --locked
+          rustup default stable
+          CARGO_REGISTRY_TOKEN="${TOKEN}" bash .github/scripts/publish-crates.sh
 
       - name: Publish the npm package
         if: steps.secret.outputs.found && matrix.registry == 'npm'
         working-directory: integrations/npm
         run: |
+          if npm view "archmonitor@${TAG#v}" version >/dev/null 2>&1; then
+            echo "archmonitor ${TAG#v} is already published"
+            exit 0
+          fi
           npm config set //registry.npmjs.org/:_authToken "${TOKEN}"
           npm publish --access public
 
@@ -313,5 +318,9 @@ jobs:
           cp formula/archmonitor.rb tap/Formula/
           cd tap
           git add Formula/archmonitor.rb
+          if git diff --cached --quiet; then
+            echo "the tap already has ${TAG}"
+            exit 0
+          fi
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "archmonitor ${TAG}"
           git push

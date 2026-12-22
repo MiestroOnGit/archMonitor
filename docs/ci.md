@@ -56,10 +56,12 @@ The workflow stops before building if the version is malformed, differs from `Ca
 
 ## Package registries
 
+When a registry job stops midway, use **Re-run failed jobs**. It skips what is already published.
+
 A full release also publishes to each registry whose secret exists in the repository settings. Without the secret, that registry is skipped.
 
 | Registry | Secret | Before the first release |
 | --- | --- | --- |
-| crates.io | `CARGO_REGISTRY_TOKEN` | crates.io limits how many new crates one account can publish at once. The workspace has 14, so ask crates.io for a higher limit or publish the first version by hand in steps. |
+| crates.io | `CARGO_REGISTRY_TOKEN` | crates.io limits how many new crates one account can publish at once. The workspace has 15, so ask crates.io for a higher limit, or repeat the job until all are out. |
 | npm | `NPM_TOKEN` | The package name is `archmonitor`. |
 | Homebrew | `HOMEBREW_TAP_TOKEN` | Create the repository `homebrew-tap` under the same owner. The token needs write access to its contents. |
