@@ -9,11 +9,20 @@ use archmonitor_plugin_api::{
     UnresolvedDependency,
 };
 use extract_common::JvmPeers;
+use std::collections::HashMap;
 use std::path::PathBuf;
 
 pub(crate) fn resolve(cx: &ExtractContext, files: Vec<PendingFile>, facts: &mut LanguageFacts) {
     let index = TypeIndex::new(facts);
     let java = JvmPeers::new(&cx.files, LanguageId::java());
+    let aliases: Aliases<'_> = files
+        .iter()
+        .flat_map(|file| {
+            let aliases = file.type_aliases.iter();
+            aliases
+                .map(move |(name, target)| (qualify(&file.package, name), (file, target.as_str())))
+        })
+        .collect();
     for file in &files {
         for import in &file.imports {
             resolve_import(file, import, &index, &java, facts);
@@ -30,7 +39,7 @@ pub(crate) fn resolve(cx: &ExtractContext, files: Vec<PendingFile>, facts: &mut 
             }
         }
         for supertype in &file.supertypes {
-            if let Some(contract) = resolve_supertype(file, supertype, &index) {
+            if let Some(contract) = resolve_supertype(file, supertype, &index, &aliases) {
                 facts.implementations.push(ImplementationFact {
                     implementor: supertype.implementor.clone(),
                     contract: contract.id.clone(),
@@ -41,6 +50,10 @@ pub(crate) fn resolve(cx: &ExtractContext, files: Vec<PendingFile>, facts: &mut 
         }
     }
 }
+
+/// Type aliases by qualified name, with the file that declares each and the type
+/// as written there.
+type Aliases<'a> = HashMap<String, (&'a PendingFile, &'a str)>;
 
 struct Target {
     package: PackageId,
@@ -118,35 +131,57 @@ fn push_edge(
     });
 }
 
-/// Look a name up the way Kotlin does: enclosing types, the package, explicit
-/// imports, then wildcard imports.
+/// Look a supertype up, through any type aliases.
 fn resolve_supertype<'a>(
     file: &PendingFile,
     supertype: &Supertype,
     index: &'a TypeIndex,
+    aliases: &Aliases<'_>,
 ) -> Option<&'a TypeFact> {
-    let name = supertype.name.as_str();
-    let mut scope = Some(supertype.scope.as_str());
-    while let Some(outer) = scope {
-        if let Some(ty) = index.get(&qualify(outer, name)) {
-            return Some(ty);
+    let (mut file, mut scope) = (file, supertype.scope.as_str());
+    let mut name = supertype.name.as_str();
+    // Aliases that name each other in a circle do not compile.
+    for _ in 0..=aliases.len() {
+        let found = names_in_scope(file, scope, name);
+        for candidate in &found {
+            if let Some(ty) = index.get(candidate) {
+                return Some(ty);
+            }
+            if let Some((declaring, target)) = aliases.get(candidate) {
+                (file, scope, name) = (declaring, declaring.package.as_str(), target);
+                break;
+            }
         }
-        scope = outer
-            .rsplit_once('.')
-            .map(|(outer, _)| outer)
-            .filter(|outer| outer.len() >= file.package.len());
+        if !found
+            .iter()
+            .any(|candidate| aliases.contains_key(candidate))
+        {
+            return None;
+        }
+    }
+    None
+}
+
+/// The qualified names that `name` can stand for, in the order Kotlin tries them:
+/// enclosing types, explicit imports, the package, then wildcard imports.
+fn names_in_scope(file: &PendingFile, scope: &str, name: &str) -> Vec<String> {
+    let mut names = Vec::new();
+    let mut enclosing = scope;
+    while enclosing.len() > file.package.len() {
+        names.push(qualify(enclosing, name));
+        enclosing = enclosing.rsplit_once('.').map_or("", |(outer, _)| outer);
     }
     let (head, tail) = name.split_once('.').unwrap_or((name, ""));
-    let imported = file.imports.iter().filter(|import| !import.wildcard);
-    let explicit = imported
-        .filter(|import| import.local_name() == head)
-        .find_map(|import| index.get(qualify(&import.path, tail).trim_end_matches('.')));
+    let explicit = file.imports.iter().filter(|import| !import.wildcard);
+    names.extend(
+        explicit
+            .filter(|import| import.local_name() == head)
+            .map(|import| qualify(&import.path, tail))
+            .map(|name| name.trim_end_matches('.').to_string()),
+    );
+    names.push(qualify(&file.package, name));
     let wildcards = file.imports.iter().filter(|import| import.wildcard);
-    explicit
-        .or_else(|| {
-            wildcards
-                .map(|import| qualify(&import.path, name))
-                .find_map(|candidate| index.get(&candidate))
-        })
-        .or_else(|| index.get(name))
+    names.extend(wildcards.map(|import| qualify(&import.path, name)));
+    names.push(name.to_string());
+    names
 }

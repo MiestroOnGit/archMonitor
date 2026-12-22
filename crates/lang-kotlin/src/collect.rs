@@ -2,7 +2,7 @@
 
 use crate::packages::{add_file, package_id};
 use crate::references::{collect_references, Reference};
-use crate::syntax::{child_of_kind, joined_identifiers, line_of, named_children};
+use crate::syntax::{child_of_kind, joined_identifiers, line_of, named_children, type_name};
 use crate::types::{collect_types, Supertype, TypeWalk};
 use archmonitor_plugin_api::{LanguageFacts, PackageId, SourceFile};
 use extract_common::node_text;
@@ -15,6 +15,8 @@ pub(crate) struct PendingFile {
     pub(crate) imports: Vec<Import>,
     pub(crate) supertypes: Vec<Supertype>,
     pub(crate) references: Vec<Reference>,
+    /// Name and target of each `typealias`.
+    pub(crate) type_aliases: Vec<(String, String)>,
 }
 
 impl PendingFile {
@@ -72,9 +74,21 @@ pub(crate) fn collect_file(
         path: file.relative_path.clone(),
         supertypes: walk.supertypes,
         references: collect_references(root, source),
+        type_aliases: named_children(root)
+            .into_iter()
+            .filter(|child| child.kind() == "type_alias")
+            .filter_map(|child| type_alias(child, source))
+            .collect(),
         package,
         imports,
     }
+}
+
+fn type_alias(node: Node<'_>, source: &str) -> Option<(String, String)> {
+    let name = node_text(node.child_by_field_name("type")?, source);
+    let mut children = named_children(node).into_iter();
+    let target = children.find_map(|child| type_name(child, source))?;
+    Some((name.trim_matches('`').to_string(), target))
 }
 
 fn import(node: Node<'_>, source: &str) -> Option<Import> {
