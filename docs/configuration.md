@@ -183,7 +183,7 @@ A finding in an excluded file is omitted. Package metrics ignore excluded files.
 
 ## Accept existing findings
 
-`archmonitor baseline` writes the current findings to `archmonitor.baseline.json` beside the config. Commit that file. Later checks leave those findings out of the report and the exit code, and count them in the summary line.
+`archmonitor baseline` writes the current findings to `archmonitor.baseline.json` beside the config. Another config has its own baseline: `strict.yaml` uses `strict.baseline.json`. Commit the file. Later checks leave those findings out of the report and the exit code, and count them in the summary line.
 
 ```bash
 archmonitor baseline

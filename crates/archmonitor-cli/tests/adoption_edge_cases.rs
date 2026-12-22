@@ -1,0 +1,57 @@
+//! Baselines and suppression comments must not accept more than they say.
+
+use assert_cmd::cargo::cargo_bin_cmd;
+use predicates::prelude::*;
+use predicates::str::contains;
+use std::fs;
+use tempfile::TempDir;
+
+struct Project(TempDir);
+
+impl Project {
+    fn new(files: &[(&str, &str)]) -> Self {
+        let project = Self(TempDir::new().unwrap());
+        for (path, contents) in files {
+            project.write(path, contents);
+        }
+        project
+    }
+
+    fn write(&self, relative: &str, contents: &str) {
+        let path = self.0.path().join(relative);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, contents).unwrap();
+    }
+
+    fn run(&self, args: &[&str]) -> assert_cmd::assert::Assert {
+        let mut command = cargo_bin_cmd!("archmonitor");
+        command.current_dir(self.0.path()).args(args).assert()
+    }
+}
+
+#[test]
+fn every_config_has_its_own_baseline() {
+    let project = Project::new(&[
+        (
+            "archmonitor.yaml",
+            "severity: error\nrules: {max_lines_per_file: 2}\n",
+        ),
+        (
+            "strict.yaml",
+            "severity: error\nrules: {max_lines_per_file: 1}\n",
+        ),
+        ("a.py", "x = 1\ny = 2\n"),
+    ]);
+    project
+        .run(&["baseline", "--config", "strict.yaml"])
+        .success();
+    project.run(&["baseline"]).success();
+    project
+        .run(&["check", "--config", "strict.yaml"])
+        .success()
+        .stdout(contains("1 in the baseline"));
+    project
+        .run(&["check"])
+        .success()
+        .stdout(contains("no longer occur").not());
+}

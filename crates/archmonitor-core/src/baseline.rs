@@ -8,7 +8,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use thiserror::Error;
 
-pub const BASELINE_FILE: &str = "archmonitor.baseline.json";
+const BASELINE_EXTENSION: &str = "baseline.json";
 const BASELINE_VERSION: u32 = 1;
 
 #[derive(Debug, Error)]
@@ -64,9 +64,10 @@ impl FindingKey {
 }
 
 impl Baseline {
-    /// The baseline lives beside the config, so each config has its own.
+    /// The baseline lives beside the config and shares its name, so each config
+    /// has its own: `archmonitor.baseline.json` for `archmonitor.yaml`.
     pub fn path_for(config: &Path) -> PathBuf {
-        config.with_file_name(BASELINE_FILE)
+        config.with_extension(BASELINE_EXTENSION)
     }
 
     pub fn from_findings(findings: &[Finding]) -> Self {
