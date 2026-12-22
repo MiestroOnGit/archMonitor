@@ -77,7 +77,9 @@ A full release also publishes to each registry whose secret exists in the reposi
 
 ### npm
 
-npm needs no secret. It trusts the release workflow of this repository, which it recognizes by the identity that GitHub gives the job. The package has to exist first, so publish the first version by hand:
+npm needs no secret. It trusts the release workflow of this repository, which it recognizes by the identity that GitHub gives the job. The workflow only stages a version. It is not public until a maintainer approves it with a second factor, so a compromised workflow cannot publish on its own.
+
+The package has to exist first, so publish the first version by hand:
 
 1. Run the release workflow. The npm job skips itself while the package does not exist.
 2. Check out the new tag and publish from your computer. npm asks for your second factor.
@@ -87,6 +89,15 @@ npm needs no secret. It trusts the release workflow of this repository, which it
    cd integrations/npm && npm login && npm publish --access public
    ```
 
-3. Shortly before the next release, open the settings of the package on npmjs.com and add a trusted publisher for GitHub Actions: user `MiestroOnGit`, repository `archMonitor`, workflow `release.yml`, no environment. Allow it to run `npm publish`.
+3. Shortly before the next release, open the settings of the package on npmjs.com and add a trusted publisher for GitHub Actions: user `MiestroOnGit`, repository `archMonitor`, workflow `release.yml`, no environment. Allow it to run `npm stage publish`, and leave `npm publish` off.
 
 npm drops a trusted publisher that has not published within two days. If that happens, delete it and add it again.
+
+After each release, approve the staged version under **Staged Packages** on npmjs.com, or with npm 11.15 or later:
+
+```bash
+npm stage list archmonitor
+npm stage approve <stage-id>
+```
+
+To look at the files first, run `npm stage download <stage-id>`. To discard the version, run `npm stage reject <stage-id>`.
