@@ -1,3 +1,4 @@
+use super::unique_keys;
 use serde::de::value::MapAccessDeserializer;
 use serde::de::{Error as DeError, MapAccess, Visitor};
 use serde::{Deserialize, Deserializer, Serialize};
@@ -79,7 +80,7 @@ pub struct RuleTable {
     pub test_paths: Option<Vec<String>>,
     #[serde(default)]
     pub layers: Vec<String>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "unique_keys::deserialize")]
     pub may_depend_on: BTreeMap<String, Vec<String>>,
     #[serde(default)]
     pub forbidden: Vec<ForbiddenDependency>,
@@ -102,6 +103,6 @@ pub struct ForbiddenDependency {
 pub struct EncapsulationConfig {
     #[serde(default)]
     pub internal_names: Option<Vec<String>>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "unique_keys::deserialize")]
     pub public_entries: BTreeMap<String, Vec<String>>,
 }
