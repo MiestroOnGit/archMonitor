@@ -35,6 +35,11 @@ pub(crate) fn resolve(cx: &ExtractContext, pending: Pending, facts: &mut Languag
         facts.types.extend(file.types.into_iter().map(|(ty, _)| ty));
     }
     facts.packages = packages.into_facts();
+    let paths = facts.packages.iter().filter_map(|package| {
+        let dir = package.path.strip_prefix(".").unwrap_or(&package.path);
+        Some((package.id.clone(), modules.import_path(dir)?))
+    });
+    facts.import_paths = paths.collect();
 }
 
 struct ImportResolver<'a> {

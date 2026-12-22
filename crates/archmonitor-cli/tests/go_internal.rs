@@ -67,3 +67,32 @@ fn go_internal_packages_are_open_below_their_parent() {
     );
     check().code(1).stdout(contains("1 error(s)"));
 }
+
+#[test]
+fn several_modules_are_compared_by_import_path() {
+    let files = [
+        ("core/go.mod", "module example.com/mono\n"),
+        ("core/internal/x/x.go", "package x\n"),
+        ("tools/go.mod", "module example.com/mono/tools\n"),
+        (
+            "tools/main.go",
+            "package main\n\nimport \"example.com/mono/internal/x\"\n",
+        ),
+    ];
+    check(&files).success();
+
+    let mut other = files;
+    other[2] = ("tools/go.mod", "module example.com/other\n");
+    check(&other).code(1);
+}
+
+#[test]
+fn an_internal_directory_at_the_root_of_a_module_is_open_to_the_module() {
+    check(&[
+        ("go.mod", "module m\n"),
+        ("main.go", "package main\n\nimport \"m/internal/x\"\n"),
+        ("internal/x/x.go", "package x\n"),
+        ("internal/y/y.go", "package y\n\nimport \"m/internal/x\"\n"),
+    ])
+    .success();
+}
