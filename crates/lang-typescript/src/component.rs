@@ -1,6 +1,6 @@
 //! Vue and Svelte components, reduced to the code in their `<script>` blocks.
 
-use archmonitor_plugin_api::SourceFile;
+use archmonitor_plugin_api::{SourceComment, SourceFile};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Kind {
@@ -35,6 +35,37 @@ pub(crate) fn script_source(file: &SourceFile) -> Option<String> {
     }
     push_blank(&mut out, &file.contents[done..]);
     Some(out)
+}
+
+/// The `<!-- -->` comments of a component.
+pub(crate) fn markup_comments(file: &SourceFile) -> Vec<SourceComment> {
+    let Some(kind) = component_kind(file) else {
+        return Vec::new();
+    };
+    let source = &file.contents;
+    let scripts = scripts(source, kind);
+    let mut found = Vec::new();
+    let mut from = 0;
+    while let Some(start) = source[from..].find("<!--").map(|at| from + at) {
+        let Some(length) = source[start..].find("-->") else {
+            break;
+        };
+        from = start + length + "-->".len();
+        let line_start = source[..start].rfind('\n').map_or(0, |at| at + 1);
+        let after = source[from..].lines().next().unwrap_or_default();
+        let in_script = scripts
+            .iter()
+            .any(|script| (script.start..script.end).contains(&start));
+        if !in_script {
+            found.push(SourceComment {
+                text: source[start..from].to_string(),
+                line: source[..start].matches('\n').count() as u32 + 1,
+                beside_code: !(source[line_start..start].trim().is_empty()
+                    && after.trim().is_empty()),
+            });
+        }
+    }
+    found
 }
 
 fn component_kind(file: &SourceFile) -> Option<Kind> {
@@ -222,7 +253,7 @@ fn push_blank(out: &mut String, markup: &str) {
 
 #[cfg(test)]
 mod tests {
-    use super::script_source;
+    use super::{markup_comments, script_source};
     use archmonitor_plugin_api::{LanguageId, SourceFile};
 
     fn file(name: &str, contents: &str) -> SourceFile {
@@ -272,5 +303,14 @@ mod tests {
     fn svelte_expressions_and_data_are_not_scripts() {
         let source = "<svelte:head>\n{@html `<script type=\"application/ld+json\">${JSON.stringify(ld)}<\\/script>`}\n<script type=\"application/ld+json\">{\"a\": 1}</script>\n</svelte:head>\n<p class={a > b ? '<script>' : ''}>don't</p>\n<script lang=\"ts\">yes</script>";
         assert_eq!(svelte(source), "\n\n\n\n\nyes");
+    }
+
+    #[test]
+    fn comments_in_markup_are_found() {
+        let source =
+            "<!-- one -->\n<script>\nconst a = '<!-- no -->';\n</script>\n<p/> <!-- two\n -->\n";
+        let found = markup_comments(&file("A.vue", source));
+        let found: Vec<_> = found.iter().map(|it| (it.line, it.beside_code)).collect();
+        assert_eq!(found, [(1, false), (5, true)]);
     }
 }
