@@ -7,7 +7,18 @@
 const { spawnSync } = require("node:child_process");
 const { resolveBinary } = require("../lib/resolve-binary");
 
+// Set for the process that this wrapper starts. If that is the wrapper again,
+// going on would start one process after the other without end.
+const STARTED = "ARCHMONITOR_STARTED_BY_WRAPPER";
+
 function main(argv) {
+  if (process.env[STARTED]) {
+    console.error(
+      "archmonitor: the `archmonitor` on PATH is this npm wrapper. Set ARCHMONITOR_BIN to the binary."
+    );
+    process.exit(2);
+  }
+
   let binary;
   try {
     binary = resolveBinary();
@@ -19,7 +30,7 @@ function main(argv) {
   const args = argv.length === 0 ? ["check"] : argv;
   const result = spawnSync(binary, args, {
     stdio: "inherit",
-    env: process.env,
+    env: { ...process.env, [STARTED]: "1" },
   });
 
   if (result.error) {
