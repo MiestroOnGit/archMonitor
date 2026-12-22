@@ -36,7 +36,9 @@ fn example(schema: &Value, root: &Value, variant: usize) -> Value {
     if schema["anyOf"].is_array() {
         return example(&pick(&schema["anyOf"]), root, variant);
     }
-    match schema["type"].as_str() {
+    // Settings that may be left empty are `["array", "null"]`.
+    let kind = schema["type"].as_str().or(schema["type"][0].as_str());
+    match kind {
         Some("boolean") => variant.is_multiple_of(2).into(),
         Some("integer") => (variant + 1).into(),
         Some("string") => "src/**".into(),

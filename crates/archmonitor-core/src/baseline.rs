@@ -3,12 +3,12 @@
 use crate::report::{CheckReport, Finding};
 use archmonitor_plugin_api::slash_path;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use thiserror::Error;
 
-pub const BASELINE_FILE: &str = "archmonitor.baseline.json";
+const BASELINE_EXTENSION: &str = "baseline.json";
 const BASELINE_VERSION: u32 = 1;
 
 #[derive(Debug, Error)]
@@ -49,24 +49,46 @@ struct FindingKey {
     #[serde(rename = "type", default, skip_serializing_if = "Option::is_none")]
     type_name: Option<String>,
     message: String,
+    /// The dependencies of an accepted cycle. The message names only one path
+    /// through them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    dependencies: Vec<String>,
 }
 
 impl FindingKey {
     fn new(finding: &Finding) -> Self {
+        if !finding.dependencies.is_empty() {
+            return Self {
+                rule: finding.rule_id.clone(),
+                file: None,
+                package: None,
+                type_name: None,
+                message: "package cycle".into(),
+                dependencies: finding.dependencies.clone(),
+            };
+        }
+        // A finding about a whole package names one of its files, and which one
+        // changes when files are added or renamed.
+        let file = finding
+            .file
+            .as_deref()
+            .filter(|_| !finding.is_about_package());
         Self {
             rule: finding.rule_id.clone(),
-            file: finding.file.as_deref().map(slash_path),
+            file: file.map(slash_path),
             package: finding.package.clone(),
             type_name: finding.type_name.clone(),
             message: without_numbers(&finding.message),
+            dependencies: Vec::new(),
         }
     }
 }
 
 impl Baseline {
-    /// The baseline lives beside the config, so each config has its own.
+    /// The baseline lives beside the config and shares its name, so each config
+    /// has its own: `archmonitor.baseline.json` for `archmonitor.yaml`.
     pub fn path_for(config: &Path) -> PathBuf {
-        config.with_file_name(BASELINE_FILE)
+        config.with_extension(BASELINE_EXTENSION)
     }
 
     pub fn from_findings(findings: &[Finding]) -> Self {
@@ -117,21 +139,28 @@ impl Baseline {
     /// Move accepted findings out of the report. Each entry accepts only as many
     /// findings as were recorded, so one more of the same kind still counts.
     pub fn apply(&self, report: &mut CheckReport) {
-        let mut remaining: BTreeMap<&FindingKey, usize> = self
+        let (cycles, others): (Vec<_>, Vec<_>) = self
             .findings
+            .iter()
+            .partition(|entry| !entry.key.dependencies.is_empty());
+        let mut cycles = AcceptedCycles::new(&cycles);
+        let mut remaining: BTreeMap<&FindingKey, usize> = others
             .iter()
             .map(|entry| (&entry.key, entry.count))
             .collect();
         let before = report.findings.len();
-        report.findings.retain(
-            |finding| match remaining.get_mut(&FindingKey::new(finding)) {
+        report.findings.retain_mut(|finding| {
+            if !finding.dependencies.is_empty() {
+                return !cycles.accept(finding);
+            }
+            match remaining.get_mut(&FindingKey::new(finding)) {
                 Some(count) if *count > 0 => {
                     *count -= 1;
                     false
                 }
                 _ => true,
-            },
-        );
+            }
+        });
         report.baselined = before - report.findings.len();
         let fixed: usize = remaining.values().sum();
         if fixed > 0 {
@@ -139,6 +168,51 @@ impl Baseline {
                 "{fixed} baseline finding(s) no longer occur; run `archmonitor baseline` to drop them"
             ));
         }
+        report.notes.extend(cycles.note());
+    }
+}
+
+/// The dependencies that the baseline accepts as parts of cycles. Cycles merge
+/// and fall apart as packages change, so they are compared by dependency.
+struct AcceptedCycles<'a> {
+    accepted: BTreeSet<&'a str>,
+    seen: BTreeSet<String>,
+}
+
+impl<'a> AcceptedCycles<'a> {
+    fn new(entries: &[&'a BaselineEntry]) -> Self {
+        let dependencies = entries.iter().flat_map(|entry| &entry.key.dependencies);
+        Self {
+            accepted: dependencies.map(String::as_str).collect(),
+            seen: BTreeSet::new(),
+        }
+    }
+
+    /// Accept a cycle that consists of accepted dependencies only. Otherwise say
+    /// which ones are new, because the message may show an accepted path.
+    fn accept(&mut self, finding: &mut Finding) -> bool {
+        self.seen.extend(finding.dependencies.iter().cloned());
+        let dependencies = finding.dependencies.iter().map(String::as_str);
+        let (known, new): (Vec<&str>, Vec<&str>) =
+            dependencies.partition(|dependency| self.accepted.contains(dependency));
+        if !known.is_empty() && !new.is_empty() {
+            let new = new.join(", ");
+            finding
+                .message
+                .push_str(&format!("; not in the baseline: {new}"));
+            return false;
+        }
+        new.is_empty()
+    }
+
+    fn note(&self) -> Option<String> {
+        let accepted = self.accepted.iter();
+        let fixed = accepted.filter(|item| !self.seen.contains(**item)).count();
+        (fixed > 0).then(|| {
+            format!(
+                "{fixed} accepted dependencies are on no cycle any more; run `archmonitor baseline` to drop them"
+            )
+        })
     }
 }
 
