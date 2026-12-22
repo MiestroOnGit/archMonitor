@@ -1,5 +1,6 @@
 use crate::paths::UseItem;
 use archmonitor_plugin_api::TypeFact;
+use extract_common::DataTypes;
 use std::collections::{BTreeSet, HashSet};
 use std::path::PathBuf;
 
@@ -73,6 +74,7 @@ pub struct Collected {
     pub impls: Vec<PendingImpl>,
     pub externs: Vec<PendingExtern>,
     pub injections: Vec<PendingInjection>,
+    pub data_types: DataTypes,
     /// Macros that implement a trait which their caller names.
     pub trait_macros: HashSet<String>,
     pub macro_calls: Vec<MacroCall>,

@@ -61,6 +61,8 @@ pub(crate) struct PendingFile {
     /// Methods declared outside their type, by receiver type name.
     pub(crate) methods: Vec<(String, Method)>,
     pub(crate) constructors: Vec<Constructor>,
+    /// Types such as `type Level int`, which Go uses for enums.
+    pub(crate) data_types: Vec<String>,
     pub(crate) assertions: Vec<Assertion>,
 }
 
@@ -130,6 +132,7 @@ pub(crate) fn collect_file(file: &SourceFile, tree: &Tree, pending: &mut Pending
         types: Vec::new(),
         methods: Vec::new(),
         constructors: Vec::new(),
+        data_types: Vec::new(),
         assertions: Vec::new(),
     };
     for child in children {
@@ -209,6 +212,10 @@ fn collect_types(
 ) {
     if node.kind() == "type_spec" {
         if let Some(name) = field_text(node, "name", source) {
+            let ty = node.child_by_field_name("type");
+            if ty.is_some_and(|ty| is_plain(ty, source)) {
+                out.data_types.push(name.clone());
+            }
             let fact = type_fact(node, name, clause, in_function, out);
             out.types.push((fact, type_shape(node, source)));
         }
@@ -331,6 +338,10 @@ fn constructor(node: Node<'_>, source: &str) -> Option<Constructor> {
             .collect(),
         line: line_of(node),
     })
+}
+
+fn is_plain(ty: Node<'_>, source: &str) -> bool {
+    TypeRef::read(ty, source).is_some_and(|ty| PLAIN_TYPES.contains(&ty.label().as_str()))
 }
 
 /// `opts ...Option` configures the value, so it is not a collaborator.

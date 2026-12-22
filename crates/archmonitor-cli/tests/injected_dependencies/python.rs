@@ -66,4 +66,48 @@ class Service:
         source: "class Service:\n    a: Repo\n    b: Clock\n",
         collaborators: 0,
     },
+    Case {
+        name: "parameters that carry data",
+        source: r#"
+class Mode(str, Enum):
+    ON = "on"
+@dataclass
+class Point:
+    x: int
+    mode: Mode
+    next: Optional["Point"] = None
+    def __post_init__(self): ...
+    @classmethod
+    def parse(cls, text): ...
+@dataclass
+class Mailer:
+    host: str
+    def send(self): ...
+@dataclass
+class Bundle:
+    deps: Deps
+@dataclass
+class Deps:
+    repo: Repo
+class Service:
+    def __init__(self, a: Mode, b: Point, c: Optional["Point"], d: dict[Mode, Point], e: Mailer, f: Deps, g: Bundle, h: Repo, mode): ...
+"#,
+        collaborators: 5,
+    },
+    Case {
+        name: "@dataclass fields that carry data",
+        source: r#"
+@dataclass
+class Address:
+    city: str
+class Country(Enum):
+    NL = 1
+@dataclass
+class Service:
+    a: Address
+    b: list[Country]
+    c: Repo
+"#,
+        collaborators: 1,
+    },
 ];

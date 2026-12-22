@@ -1,4 +1,5 @@
 use archmonitor_plugin_api::{PackageId, TypeId};
+use extract_common::DataTypes;
 use std::collections::{BTreeSet, HashMap};
 use std::path::PathBuf;
 
@@ -9,6 +10,7 @@ pub(crate) struct Pending {
     pub(crate) registrations: Vec<PendingRegistration>,
     pub(crate) aliases: HashMap<PathBuf, HashMap<String, String>>,
     pub(crate) class_meta: HashMap<TypeId, ClassMeta>,
+    pub(crate) data_types: DataTypes,
 }
 
 pub(crate) struct PendingImport {

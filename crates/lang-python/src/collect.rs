@@ -1,4 +1,4 @@
-mod injections;
+pub(crate) mod injections;
 mod registrations;
 mod type_checking;
 
@@ -169,6 +169,7 @@ impl FileCollector<'_> {
         self.record_class_bases(&identity, &flags.bases);
         self.record_registering_decorators(node, &identity);
         self.emit_dataclass_injection(node, &identity);
+        self.record_data_type(node, &name, &flags.bases);
         self.type_stack.push(TypeFrame {
             id: identity.id.clone(),
             qualified_name: identity.qualified_name.clone(),

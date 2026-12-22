@@ -23,7 +23,19 @@ pub(crate) const CASES: &[Case] = &[
     },
     Case {
         name: "record parameters",
-        source: "record Service(Repo A, Clock B, int C);",
-        collaborators: 2,
+        source: "record Service(Repo A, Clock B, int C) { public Service(Repo a) : this(a, null, 0) {} }",
+        collaborators: 0,
+    },
+    Case {
+        name: "parameters that carry data",
+        source: r#"
+record Order(Repo Repo);
+record struct Point(int X);
+enum Status { Open }
+class Service {
+    Service(Order a, List<Status> b, Status? c, Point d, Dictionary<Status, IHandler> e, Func<Order> f, IRepo g) {}
+}
+"#,
+        collaborators: 3,
     },
 ];

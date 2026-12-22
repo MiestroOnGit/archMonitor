@@ -1,6 +1,6 @@
 //! Classes, interfaces, and objects.
 
-use crate::injections::{collect_injections, FileText};
+use crate::injections::{collect_injections, is_value_class, FileText};
 use crate::packages::package_id;
 use crate::syntax::{
     child_of_kind, has_keyword, has_modifier, line_of, named_children, qualify, type_name,
@@ -39,6 +39,8 @@ pub(crate) struct TypeWalk<'a> {
     package: &'a str,
     pub(crate) supertypes: Vec<Supertype>,
     pub(crate) platform_types: Vec<PlatformType>,
+    /// Simple names of classes such as `data class Order`.
+    pub(crate) data_types: Vec<String>,
     outer: Vec<(TypeId, String)>,
     in_function: bool,
 }
@@ -51,6 +53,7 @@ impl<'a> TypeWalk<'a> {
             package,
             supertypes: Vec::new(),
             platform_types: Vec::new(),
+            data_types: Vec::new(),
             outer: Vec::new(),
             in_function: false,
         }
@@ -70,6 +73,9 @@ pub(crate) fn collect_types(node: Node<'_>, walk: &mut TypeWalk<'_>, facts: &mut
             let fact = type_fact(node, name, walk);
             record_supertypes(node, (&fact.id, &fact.qualified_name), walk);
             record_platform_half(node, &fact, walk);
+            if is_value_class(node, walk.source) {
+                walk.data_types.push(fact.name.clone());
+            }
             let text = FileText {
                 source: walk.source,
                 file: walk.file,

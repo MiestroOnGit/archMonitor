@@ -6,7 +6,7 @@ use archmonitor_plugin_api::{InjectionFact, InjectionSite, TypeId};
 use extract_common::{is_plain_literal, node_text, PlainTypes};
 use tree_sitter::Node;
 
-static PLAIN_TYPES: PlainTypes = PlainTypes {
+pub(crate) static PLAIN_TYPES: PlainTypes = PlainTypes {
     values: &[
         "bigint",
         "boolean",
@@ -81,11 +81,11 @@ fn constructor_params(constructor: Node<'_>, source: &str) -> Vec<String> {
         .unwrap_or_default()
         .into_iter()
         .filter(|parameter| !is_plain(*parameter, source))
-        .filter_map(|parameter| parameter_name(parameter, source))
+        .filter_map(|parameter| parameter_label(parameter, source))
         .collect()
 }
 
-fn parameter_name(parameter: Node<'_>, source: &str) -> Option<String> {
+fn parameter_label(parameter: Node<'_>, source: &str) -> Option<String> {
     if !matches!(
         parameter.kind(),
         "required_parameter" | "optional_parameter"
@@ -93,7 +93,14 @@ fn parameter_name(parameter: Node<'_>, source: &str) -> Option<String> {
         return None;
     }
     let pattern = parameter.child_by_field_name("pattern")?;
-    (pattern.kind() != "this").then(|| node_text(pattern, source).to_string())
+    (pattern.kind() != "this").then(|| label(parameter, pattern, source))
+}
+
+/// The type as written, or the name of a declaration without a type.
+fn label(declaration: Node<'_>, name: Node<'_>, source: &str) -> String {
+    let ty = declaration.child_by_field_name("type");
+    let text = node_text(ty.unwrap_or(name), source);
+    text.trim_start_matches(':').trim().to_string()
 }
 
 /// Whether the type is a plain value such as `string[]`. Without a type, the
@@ -115,7 +122,7 @@ fn injected_field(field: Node<'_>, source: &str) -> Vec<String> {
     if has_inject_decorator(field, source) {
         let name = field.child_by_field_name("name");
         return name
-            .map(|name| node_text(name, source).to_string())
+            .map(|name| label(field, name, source))
             .into_iter()
             .collect();
     }
@@ -168,4 +175,35 @@ fn inject_token(call: Node<'_>, source: &str) -> Option<String> {
     }
     let token = call.child_by_field_name("arguments")?.named_child(0)?;
     Some(node_text(token, source).to_string())
+}
+
+/// Adds an enum, an interface, or a type alias to the types that may carry data. The
+/// members of an interface are its parts, so one with a method is no data.
+pub(crate) fn record_data_type(node: Node<'_>, source: &str, pending: &mut PendingFacts) {
+    let parts = match node.kind() {
+        "enum_declaration" => Some(Vec::new()),
+        "interface_declaration" => interface_members(node, source),
+        _ => node
+            .child_by_field_name("value")
+            .map(|value| vec![node_text(value, source).to_string()]),
+    };
+    let name = node.child_by_field_name("name");
+    if let Some((name, parts)) = name.zip(parts) {
+        pending.data_types.declare(node_text(name, source), parts);
+    }
+}
+
+/// `None` when the interface is empty or gets members from another one.
+fn interface_members(interface: Node<'_>, source: &str) -> Option<Vec<String>> {
+    let extends = |child: &Node<'_>| child.kind() == "extends_type_clause";
+    if named_children(interface).iter().any(extends) {
+        return None;
+    }
+    let body = interface.child_by_field_name("body")?;
+    let members: Vec<String> = named_children(body)
+        .into_iter()
+        .filter(|member| member.kind() != "comment")
+        .map(|member| node_text(member, source).to_string())
+        .collect();
+    (!members.is_empty()).then_some(members)
 }

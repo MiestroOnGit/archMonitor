@@ -14,7 +14,7 @@ pub(crate) struct FileText<'a> {
     pub(crate) file: &'a Path,
 }
 
-static PLAIN_TYPES: PlainTypes = PlainTypes {
+pub(crate) static PLAIN_TYPES: PlainTypes = PlainTypes {
     values: &[
         "Any",
         "BigDecimal",
@@ -79,9 +79,7 @@ pub(crate) fn collect_injections(
     text: FileText<'_>,
     facts: &mut LanguageFacts,
 ) {
-    let is_value = VALUE_CLASS_MODIFIERS
-        .iter()
-        .any(|modifier| has_modifier(node, modifier, text.source));
+    let is_value = is_value_class(node, text.source);
     let primary = child_of_kind(node, "primary_constructor")
         .and_then(|constructor| child_of_kind(constructor, "class_parameters"));
     if let Some(parameters) = primary.filter(|_| !is_value) {
@@ -102,6 +100,12 @@ pub(crate) fn collect_injections(
             _ => {}
         }
     }
+}
+
+pub(crate) fn is_value_class(node: Node<'_>, source: &str) -> bool {
+    VALUE_CLASS_MODIFIERS
+        .iter()
+        .any(|modifier| has_modifier(node, modifier, source))
 }
 
 fn push_constructor(
@@ -184,14 +188,15 @@ fn is_injected(member: Node<'_>, source: &str) -> bool {
         .any(|name| INJECT_ANNOTATIONS.contains(&name.as_str()))
 }
 
-/// The name of the declared type, unless it carries a value, as `Int` and
+/// The declared type as written, unless it carries a value, as `Int` and
 /// `List<String>` do.
 fn collaborator_type(node: Node<'_>, source: &str) -> Option<String> {
     named_children(node)
         .into_iter()
-        .find_map(|child| Some((child, type_name(child, source)?)))
-        .filter(|(ty, _)| !PLAIN_TYPES.holds(node_text(*ty, source)))
-        .map(|(_, name)| name)
+        .find(|child| type_name(*child, source).is_some())
+        .map(|ty| node_text(ty, source))
+        .filter(|ty| !PLAIN_TYPES.holds(ty))
+        .map(str::to_string)
 }
 
 fn push(

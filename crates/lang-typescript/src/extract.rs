@@ -4,7 +4,7 @@ use crate::heritage::collect_heritage;
 use crate::imports::{
     collect_call_import, collect_export_source, collect_import_require, collect_import_statement,
 };
-use crate::injections::collect_injections;
+use crate::injections::{collect_injections, record_data_type};
 use crate::literals::collect_typed_literal;
 use crate::paths::{is_declaration_file, package_name, parent_dir};
 use crate::pending::{InterfaceShape, PendingFacts, WalkCtx};
@@ -62,11 +62,14 @@ fn visit(
             }
             return;
         }
+        "type_alias_declaration" => record_data_type(node, source, pending),
         "interface_declaration" => {
+            record_data_type(node, source, pending);
             emit_interface(node, source, language, ctx, pending);
             return;
         }
         "enum_declaration" => {
+            record_data_type(node, source, pending);
             emit_enum(node, source, language, ctx, pending);
             return;
         }

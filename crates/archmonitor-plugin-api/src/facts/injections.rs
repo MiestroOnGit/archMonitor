@@ -8,6 +8,7 @@ pub struct InjectionFact {
     pub type_id: TypeId,
     pub site: InjectionSite,
     pub collaborator_count: u32,
+    /// The type of each collaborator as written, or its name when it has no type.
     pub collaborators: Vec<String>,
     pub file: PathBuf,
     pub line: u32,

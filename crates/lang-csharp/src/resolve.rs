@@ -2,11 +2,18 @@ use crate::implementations::resolve_implementations;
 use crate::imports::{file_usings, resolve_imports, UsingDirective};
 use crate::packages::finalize_packages;
 use crate::partials::merge_partial_types;
+use crate::syntax::PLAIN_TYPES;
 use archmonitor_plugin_api::{ExtractContext, LanguageFacts, SourceFile};
-use extract_common::for_each_parsed;
+use extract_common::{for_each_parsed, DataTypes};
 
-pub fn resolve(_cx: &ExtractContext, files: &[SourceFile], facts: &mut LanguageFacts) {
+pub fn resolve(
+    _cx: &ExtractContext,
+    files: &[SourceFile],
+    data_types: &DataTypes,
+    facts: &mut LanguageFacts,
+) {
     finalize_packages(facts);
+    data_types.drop_collaborators(&PLAIN_TYPES, facts);
     let originals = facts.types.clone();
     merge_partial_types(facts);
     resolve_imports(facts);

@@ -2,6 +2,7 @@
 
 use crate::config::{load_compiler_options, map_alias, CompilerOptions};
 use crate::contracts::{resolve_implementations, ImplementationInputs};
+use crate::injections::PLAIN_TYPES;
 use crate::paths::{
     is_relative_specifier, looks_like_framework_alias, normalize_rel, package_name, parent_dir,
     FileIndex, TS_EXTENSIONS, TS_INDEX_FILES,
@@ -24,6 +25,7 @@ pub fn resolve_pending(
     facts.packages = pending.packages.into_values().collect();
     facts.types = pending.types;
     facts.injections = pending.injections;
+    pending.data_types.drop_collaborators(&PLAIN_TYPES, facts);
 
     let index = FileIndex::new(&cx.files);
     let mut resolved_imports: HashMap<(PathBuf, String), PathBuf> = HashMap::new();

@@ -174,7 +174,7 @@ public:
         .iter()
         .find(|inj| inj.collaborator_count == 2)
         .expect("constructor injection");
-    assert_eq!(injection.collaborators, vec!["store", "clock"]);
+    assert_eq!(injection.collaborators, vec!["Store", "Clock"]);
 }
 
 #[test]

@@ -1,9 +1,9 @@
 use crate::paths::{children, is_constructor_name, line_of, named_children, UseItem};
 use crate::pending::{Collected, PendingInjection};
-use extract_common::{node_text, Node, PlainTypes};
+use extract_common::{node_text, DataTypes, Node, PlainTypes};
 use std::path::Path;
 
-static PLAIN_TYPES: PlainTypes = PlainTypes {
+pub(crate) static PLAIN_TYPES: PlainTypes = PlainTypes {
     values: &[
         "bool",
         "char",
@@ -134,6 +134,7 @@ fn constructor_collaborators(
         .filter(|child| child.kind() == "parameter" && !is_self_parameter(*child, source))
         .map(|parameter| parameter_type_text(parameter, source))
         .filter(|ty| !is_plain_type(ty, constructor, source))
+        .map(|ty| without_lifetimes(&ty))
         .collect()
 }
 
@@ -165,13 +166,28 @@ fn type_parameter_bounds<'a>(
         .map(|bounds| node_text(bounds, source))
 }
 
-/// `& str` for `&'a str`.
+/// Adds an enum to the types that may carry data. A variant such as
+/// `Remote(Client)` holds a service, so the types inside are its parts.
+pub(crate) fn record_data_type(node: Node<'_>, source: &str, data_types: &mut DataTypes) {
+    let name = node.child_by_field_name("name");
+    let body = node.child_by_field_name("body");
+    if let Some((name, body)) = name.zip(body).filter(|_| node.kind() == "enum_item") {
+        let parts = named_children(body)
+            .into_iter()
+            .filter_map(|variant| variant.child_by_field_name("body"))
+            .map(|fields| without_lifetimes(node_text(fields, source)))
+            .collect();
+        data_types.declare(node_text(name, source), parts);
+    }
+}
+
+/// `&str` for `&'a str`.
 fn without_lifetimes(ty: &str) -> String {
     let is_name_char = |ch: char| ch.is_alphanumeric() || ch == '_';
     let mut parts = ty.split('\'');
     let start = parts.next().unwrap_or_default().to_string();
     parts.fold(start, |text, part| {
-        text + part.trim_start_matches(is_name_char)
+        text + part.trim_start_matches(is_name_char).trim_start()
     })
 }
 

@@ -11,4 +11,18 @@ pub(crate) const CASES: &[Case] = &[
         source: "package a\n\ntype Service struct{}\n\nfunc NewService(a *Repo, b, c Clock, d string) *Service { return nil }\n",
         collaborators: 3,
     },
+    Case {
+        name: "parameters that carry data",
+        source: r#"package a
+
+type Level int
+
+type Broker struct{}
+
+type Service struct{}
+
+func NewService(a Level, b *Broker) *Service { return nil }
+"#,
+        collaborators: 1,
+    },
 ];

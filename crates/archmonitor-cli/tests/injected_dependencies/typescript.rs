@@ -21,4 +21,21 @@ pub(crate) const CASES: &[Case] = &[
         source: "class Service { a = inject(Repo); private readonly b = inject<Clock>(CLOCK, { optional: true }); c$ = toSignal(inject(Bus).events()); url: string = inject(URL); later = () => inject(Log); d = this.injector.inject(Mail); e = new Repo(); }",
         collaborators: 3,
     },
+    Case {
+        name: "parameters that carry data",
+        source: r#"
+enum Mode { On }
+type Level = 'low' | 'high';
+interface Options { /** The host. */ readonly host: string; mode?: Mode; children: Options[] }
+interface Clock { now(): Date }
+interface Hooks { done: () => void }
+interface Deps { repo: Repo }
+interface MoreOptions extends Base { port: number }
+class Service {
+  @Inject() unused: Options;
+  constructor(a: Mode, b: Level, private c: Options, d: Partial<Options>[], e: Clock, f: Hooks, g: Deps, h: MoreOptions, i: Repo) {}
+}
+"#,
+        collaborators: 5,
+    },
 ];

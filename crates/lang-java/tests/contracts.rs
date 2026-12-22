@@ -1,6 +1,6 @@
 mod common;
 
-use archmonitor_plugin_api::{InjectionSite, TypeKind};
+use archmonitor_plugin_api::TypeKind;
 use common::{extract, source};
 
 fn type_named<'a>(
@@ -99,13 +99,10 @@ fn extracts_records_and_enums() {
     let point = type_named(&facts, "Point");
     assert_eq!(point.kind, TypeKind::Class);
     assert!(point.is_concrete);
-    let ctor = facts
-        .injections
-        .iter()
-        .find(|item| item.type_id == point.id && item.site == InjectionSite::Constructor)
-        .expect("record constructor");
-    assert_eq!(ctor.collaborator_count, 1);
-    assert_eq!(ctor.collaborators, vec!["Repo"]);
+    assert!(
+        facts.injections.is_empty(),
+        "a record lists the parts of a value"
+    );
 
     let status = type_named(&facts, "Status");
     assert_eq!(status.kind, TypeKind::Enum);

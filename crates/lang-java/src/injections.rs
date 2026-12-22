@@ -1,5 +1,5 @@
 use crate::lombok::generated_constructors;
-use crate::syntax::{collaborator_type, is_injected, line_of, named_children};
+use crate::syntax::{collaborator_type, is_data_type, is_injected, line_of, named_children};
 use archmonitor_plugin_api::{InjectionFact, InjectionSite, LanguageFacts, TypeId};
 use std::path::Path;
 use tree_sitter::Node;
@@ -11,11 +11,21 @@ pub(crate) fn collect_injections(
     file: &Path,
     facts: &mut LanguageFacts,
 ) {
-    if node.kind() == "record_declaration" {
-        if let Some(parameters) = node.child_by_field_name("parameters") {
-            emit_constructor_injection(parameters, type_id, source, file, facts, line_of(node));
-        }
+    if !is_data_type(node, source) {
+        collect_constructors(node, type_id, source, file, facts);
     }
+    if let Some(body) = node.child_by_field_name("body") {
+        collect_injections_from_body(body, type_id, source, file, facts);
+    }
+}
+
+fn collect_constructors(
+    node: Node<'_>,
+    type_id: &TypeId,
+    source: &str,
+    file: &Path,
+    facts: &mut LanguageFacts,
+) {
     for collaborators in generated_constructors(node, source) {
         facts.injections.push(InjectionFact {
             type_id: type_id.clone(),
@@ -26,11 +36,15 @@ pub(crate) fn collect_injections(
             line: line_of(node),
         });
     }
-    if let Some(body) = node.child_by_field_name("body") {
-        collect_injections_from_body(body, type_id, source, file, facts);
+    let members = node.child_by_field_name("body").map(named_children);
+    for member in members.unwrap_or_default() {
+        if member.kind() == "constructor_declaration" {
+            emit_constructor_from_member(member, type_id, source, file, facts);
+        }
     }
 }
 
+/// The fields and methods that a container injects into.
 pub(crate) fn collect_injections_from_body(
     body: Node<'_>,
     type_id: &TypeId,
@@ -40,9 +54,6 @@ pub(crate) fn collect_injections_from_body(
 ) {
     for child in named_children(body) {
         match child.kind() {
-            "constructor_declaration" => {
-                emit_constructor_from_member(child, type_id, source, file, facts);
-            }
             "field_declaration" => emit_field_injections(child, type_id, source, file, facts),
             "method_declaration" => emit_method_injection(child, type_id, source, file, facts),
             "enum_body_declarations" => {

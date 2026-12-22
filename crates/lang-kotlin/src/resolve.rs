@@ -2,6 +2,7 @@
 
 use crate::collect::{Import, PendingFile};
 use crate::index::TypeIndex;
+use crate::injections::PLAIN_TYPES;
 use crate::multiplatform::join_halves;
 use crate::syntax::qualify;
 use crate::types::Supertype;
@@ -9,11 +10,16 @@ use archmonitor_plugin_api::{
     EdgeFact, ExtractContext, LanguageFacts, LanguageId, PackageId, SupertypeFact, TypeFact,
     UnresolvedDependency,
 };
-use extract_common::JvmPeers;
+use extract_common::{DataTypes, JvmPeers};
 use std::collections::HashMap;
 use std::path::PathBuf;
 
 pub(crate) fn resolve(cx: &ExtractContext, mut files: Vec<PendingFile>, facts: &mut LanguageFacts) {
+    let mut data_types = DataTypes::default();
+    for name in files.iter().flat_map(|file| &file.data_types) {
+        data_types.declare(name, Vec::new());
+    }
+    data_types.drop_collaborators(&PLAIN_TYPES, facts);
     let joined = join_halves(&mut files, facts);
     let index = TypeIndex::new(facts, &files, &joined);
     let java = JvmPeers::new(&cx.files, LanguageId::java());

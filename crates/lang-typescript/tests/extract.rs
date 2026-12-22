@@ -242,7 +242,7 @@ fn counts_constructor_injection() {
         .iter()
         .find(|item| item.collaborator_count == 2)
         .expect("constructor injection");
-    assert_eq!(injection.collaborators, vec!["repo", "logger"]);
+    assert_eq!(injection.collaborators, vec!["Repo", "Logger"]);
 }
 
 #[test]

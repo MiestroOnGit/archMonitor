@@ -33,12 +33,35 @@ pub(crate) const CASES: &[Case] = &[
     },
     Case {
         name: "@Data describes data",
-        source: "@Data class Service { private final Repo a; private final Clock b; }",
+        source: "@Data @AllArgsConstructor class Service { private final Repo a; private final Clock b; }",
         collaborators: 0,
     },
     Case {
         name: "record components",
-        source: "record Service(Repo a, Clock b, int c) {}",
-        collaborators: 2,
+        source: "record Service(Repo a, Clock b, int c) { Service { } Service(Repo a) { this(a, null, 0); } }",
+        collaborators: 0,
+    },
+    Case {
+        name: "enum constructor",
+        source: r#"enum Service { ONE(new Repo()); Service(Repo a) {} }"#,
+        collaborators: 0,
+    },
+    Case {
+        name: "parameters that carry data",
+        source: r#"
+record Order(Repo repo) {}
+enum Status { OPEN }
+@Value class Money { int amount; }
+class Service {
+    @Inject Status unused;
+    Service(Order a, List<Status> b, Map<Status, app.Order> c, Money d, Map<Status, Handler> e, Supplier<Order> f, Repo g) {}
+}
+"#,
+        collaborators: 3,
+    },
+    Case {
+        name: "a record that shares its name with a class",
+        source: r#"record Order() {} class Shop { class Order {} } class Service { Service(Order a) {} }"#,
+        collaborators: 1,
     },
 ];

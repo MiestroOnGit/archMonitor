@@ -1,7 +1,7 @@
 use extract_common::{node_text, PlainTypes};
 use tree_sitter::Node;
 
-static PLAIN_TYPES: PlainTypes = PlainTypes {
+pub static PLAIN_TYPES: PlainTypes = PlainTypes {
     values: &[
         "bool",
         "byte",
@@ -240,12 +240,15 @@ pub fn parent_package_name(package: &str) -> Option<String> {
         .map(|(parent, _)| parent.to_string())
 }
 
-/// The name of a type, unless it carries a value, as `int` and `List<string>` do.
+/// A type as written, unless it carries a value, as `int` and `List<string>` do.
 pub fn collaborator_type(ty: Node<'_>, source: &str) -> Option<String> {
-    if PLAIN_TYPES.holds(node_text(ty, source)) {
-        return None;
-    }
-    type_node_name(ty, source)
+    let text = node_text(ty, source);
+    (!PLAIN_TYPES.holds(text)).then(|| text.to_string())
+}
+
+/// Whether a declaration lists the parts of a value instead of collaborators.
+pub fn is_data_type(node: Node<'_>) -> bool {
+    matches!(node.kind(), "record_declaration" | "enum_declaration")
 }
 
 pub fn is_bcl_or_external_prefix(target: &str) -> bool {

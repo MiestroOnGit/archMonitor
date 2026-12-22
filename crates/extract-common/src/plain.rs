@@ -1,5 +1,6 @@
 //! Types that carry a value instead of a collaborator.
 
+use std::collections::HashSet;
 use tree_sitter::Node;
 
 /// The types of one language that `max_injected_dependencies` leaves out.
@@ -15,11 +16,19 @@ impl PlainTypes {
     /// Whether the source text of a type names nothing but plain values:
     /// `Map<String, Integer>`, but not `List<Handler>` or a function.
     pub fn holds(&self, ty: &str) -> bool {
-        if ty.contains("->") || ty.contains("=>") {
-            return false;
-        }
         let words = words(ty);
-        !words.is_empty() && words.iter().all(|word| self.is_plain(word))
+        !is_function(ty) && !words.is_empty() && words.iter().all(|word| self.is_plain(word))
+    }
+
+    /// Whether a type names one of the `data` types and nothing else but plain values.
+    pub(crate) fn holds_data(&self, ty: &str, data: &HashSet<&str>) -> bool {
+        let is_data = |word: &Word<'_>| matches!(word, Word::Name(name) if data.contains(name));
+        let words = words(ty);
+        !is_function(ty)
+            && words.iter().any(is_data)
+            && words
+                .iter()
+                .all(|word| is_data(word) || self.is_plain(word))
     }
 
     fn is_plain(&self, word: &Word<'_>) -> bool {
@@ -47,6 +56,10 @@ pub fn is_plain_literal(node: Node<'_>) -> bool {
             .is_some_and(is_plain_literal),
         _ => false,
     }
+}
+
+fn is_function(ty: &str) -> bool {
+    ty.contains("->") || ty.contains("=>")
 }
 
 enum Word<'a> {

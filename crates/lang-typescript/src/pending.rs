@@ -1,6 +1,7 @@
 //! Pending TypeScript facts collected before import and implementation resolution.
 
 use archmonitor_plugin_api::{InjectionFact, PackageFact, PackageId, TypeFact, TypeId};
+use extract_common::DataTypes;
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 
@@ -47,6 +48,7 @@ pub struct PendingFacts {
     pub implementations: Vec<PendingImpl>,
     pub interfaces: HashMap<TypeId, InterfaceShape>,
     pub bindings: Vec<ImportBinding>,
+    pub data_types: DataTypes,
 }
 
 #[derive(Clone)]

@@ -21,4 +21,14 @@ pub(crate) const CASES: &[Case] = &[
         source: "data class Service(val a: Repo, val b: Clock)",
         collaborators: 0,
     },
+    Case {
+        name: "parameters that carry data",
+        source: r#"
+data class Order(val repo: Repo)
+enum class Status { OPEN }
+@JvmInline value class Id(val value: String)
+class Service(a: Order, b: List<Status>, c: Id?, d: Map<Status, Handler>, e: Lazy<Order>, f: Repo)
+"#,
+        collaborators: 3,
+    },
 ];

@@ -1,7 +1,7 @@
 use extract_common::{node_text, PlainTypes};
 use tree_sitter::Node;
 
-static PLAIN_TYPES: PlainTypes = PlainTypes {
+pub static PLAIN_TYPES: PlainTypes = PlainTypes {
     values: &[
         "boolean",
         "byte",
@@ -237,12 +237,18 @@ pub fn type_node_name(node: Node<'_>, source: &str) -> Option<String> {
     }
 }
 
-/// The name of a type, unless it carries a value, as `int` and `List<String>` do.
+/// A type as written, unless it carries a value, as `int` and `List<String>` do.
 pub fn collaborator_type(ty: Node<'_>, source: &str) -> Option<String> {
-    if PLAIN_TYPES.holds(node_text(ty, source)) {
-        return None;
-    }
-    type_node_name(ty, source)
+    let text = node_text(ty, source);
+    (!PLAIN_TYPES.holds(text)).then(|| text.to_string())
+}
+
+/// Whether a declaration lists the parts of a value instead of collaborators. `@Data`
+/// and `@Value` are Lombok's records.
+pub fn is_data_type(node: Node<'_>, source: &str) -> bool {
+    let is_data = |name: &String| matches!(simple_annotation_name(name), "Data" | "Value");
+    matches!(node.kind(), "record_declaration" | "enum_declaration")
+        || annotation_names(node, source).iter().any(is_data)
 }
 
 pub fn is_type_declaration(kind: &str) -> bool {

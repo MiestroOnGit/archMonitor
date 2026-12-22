@@ -7,7 +7,6 @@ use crate::syntax::{
 use tree_sitter::Node;
 
 /// The collaborators of each constructor that an annotation on `class` generates.
-/// `@Data` and `@Value` describe data, so they are left out.
 pub(crate) fn generated_constructors(class: Node<'_>, source: &str) -> Vec<Vec<String>> {
     if class.kind() != "class_declaration" {
         return Vec::new();

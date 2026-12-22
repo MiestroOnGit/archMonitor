@@ -11,4 +11,14 @@ pub(crate) const CASES: &[Case] = &[
         source: "pub struct Service;\nimpl Service { pub fn from_parts<S: Store, F: Fn(u32) -> bool>(a: Repo, b: &dyn Clock, c: Arc<Mutex<Bus>>, d: S, e: F, f: Vec<Box<dyn Handler>>, g: fn(u32), h: usize) -> Self { Service } }",
         collaborators: 7,
     },
+    Case {
+        name: "parameters that carry data",
+        source: r#"
+pub enum Mode { On, Level(u32), Named { name: String } }
+pub enum Backend { Memory(Store) }
+pub struct Service;
+impl Service { pub fn new<'a>(a: Mode, b: Option<Mode>, c: &'a Mode, d: Backend, e: Repo) -> Self { Service } }
+"#,
+        collaborators: 2,
+    },
 ];

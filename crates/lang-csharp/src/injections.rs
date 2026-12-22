@@ -1,5 +1,6 @@
 use crate::syntax::{
-    attribute_names, child_of_kind, collaborator_type, is_inject_attribute, line_of, named_children,
+    attribute_names, child_of_kind, collaborator_type, is_data_type, is_inject_attribute, line_of,
+    named_children,
 };
 use archmonitor_plugin_api::{InjectionFact, InjectionSite, LanguageFacts, TypeId};
 use std::path::Path;
@@ -12,30 +13,14 @@ pub(crate) fn collect_injections(
     file: &Path,
     facts: &mut LanguageFacts,
 ) {
-    if let Some(parameters) = type_parameter_list(node) {
+    let is_data = is_data_type(node);
+    if let Some(parameters) = type_parameter_list(node).filter(|_| !is_data) {
         emit_constructor_injection(parameters, type_id, source, file, facts, line_of(node));
     }
-    if let Some(body) = node.child_by_field_name("body") {
-        collect_injections_from_body(body, type_id, source, file, facts);
-    }
-}
-
-fn type_parameter_list(node: Node<'_>) -> Option<Node<'_>> {
-    named_children(node)
-        .into_iter()
-        .find(|child| child.kind() == "parameter_list")
-}
-
-pub(crate) fn collect_injections_from_body(
-    body: Node<'_>,
-    type_id: &TypeId,
-    source: &str,
-    file: &Path,
-    facts: &mut LanguageFacts,
-) {
-    for child in named_children(body) {
+    let members = node.child_by_field_name("body").map(named_children);
+    for child in members.unwrap_or_default() {
         match child.kind() {
-            "constructor_declaration" => {
+            "constructor_declaration" if !is_data => {
                 emit_constructor_from_member(child, type_id, source, file, facts);
             }
             "field_declaration" => emit_field_injections(child, type_id, source, file, facts),
@@ -44,6 +29,12 @@ pub(crate) fn collect_injections_from_body(
             _ => {}
         }
     }
+}
+
+fn type_parameter_list(node: Node<'_>) -> Option<Node<'_>> {
+    named_children(node)
+        .into_iter()
+        .find(|child| child.kind() == "parameter_list")
 }
 
 fn emit_constructor_from_member(

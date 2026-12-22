@@ -3,7 +3,7 @@
 use extract_common::{node_text, walk_named, PlainTypes};
 use tree_sitter::Node;
 
-static PLAIN_TYPES: PlainTypes = PlainTypes {
+pub(crate) static PLAIN_TYPES: PlainTypes = PlainTypes {
     values: &[
         "bool",
         "char",
@@ -51,6 +51,7 @@ static PLAIN_TYPES: PlainTypes = PlainTypes {
         "array",
         "const",
         "deque",
+        "enum",
         "initializer_list",
         "list",
         "map",
@@ -73,7 +74,7 @@ pub(crate) fn is_plain_parameter(parameter: Node<'_>, source: &str) -> bool {
 }
 
 /// `int (*next)(Repo*)` takes a function, although its type is `int`.
-fn is_function_pointer(parameter: Node<'_>) -> bool {
+pub(crate) fn is_function_pointer(parameter: Node<'_>) -> bool {
     let mut found = false;
     if let Some(declarator) = parameter.child_by_field_name("declarator") {
         walk_named(declarator, &mut |node| {

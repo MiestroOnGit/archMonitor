@@ -15,6 +15,7 @@ pub(crate) struct PendingFile {
     pub(crate) imports: Vec<Import>,
     pub(crate) supertypes: Vec<Supertype>,
     pub(crate) platform_types: Vec<PlatformType>,
+    pub(crate) data_types: Vec<String>,
     pub(crate) references: Vec<Reference>,
     /// Names of top-level functions and properties.
     pub(crate) top_level: Vec<String>,
@@ -77,6 +78,7 @@ pub(crate) fn collect_file(
         path: file.relative_path.clone(),
         supertypes: walk.supertypes,
         platform_types: walk.platform_types,
+        data_types: walk.data_types,
         references: collect_references(root, source),
         top_level: named_children(root)
             .into_iter()

@@ -3,9 +3,12 @@ use crate::includes::resolve_includes;
 use crate::lookup::lookup_type;
 use crate::packages::build_directory_packages;
 use crate::pending::{Pending, PendingCtor};
+use crate::plain::PLAIN_TYPES;
 use archmonitor_plugin_api::{
     ExtractContext, InjectionFact, InjectionSite, LanguageFacts, LanguageId, SourceFile, TypeId,
+    TypeKind,
 };
+use extract_common::DataTypes;
 use std::collections::HashMap;
 
 pub(crate) fn resolve(
@@ -18,6 +21,11 @@ pub(crate) fn resolve(
     resolve_includes(&LanguageId::cpp(), cx, files, &pending.includes, facts);
     resolve_contracts(pending, facts);
     resolve_constructors(pending, facts);
+    let mut data_types = DataTypes::default();
+    for ty in facts.types.iter().filter(|ty| ty.kind == TypeKind::Enum) {
+        data_types.declare(&ty.name, Vec::new());
+    }
+    data_types.drop_collaborators(&PLAIN_TYPES, facts);
 }
 
 fn resolve_constructors(pending: &Pending, facts: &mut LanguageFacts) {

@@ -2,6 +2,7 @@ mod impls;
 
 use self::impls::resolve_impls;
 use crate::index::ModuleIndex;
+use crate::inject::PLAIN_TYPES;
 use crate::lookup::lookup_named_type;
 use crate::paths::raw_use_target;
 use crate::pending::Collected;
@@ -17,6 +18,7 @@ pub fn resolve_facts(index: &ModuleIndex, collected: &Collected, facts: &mut Lan
     facts.packages = index.package_facts();
     facts.types = collected.types.clone();
     facts.injections = resolve_injections(index, collected, &facts.types);
+    collected.data_types.drop_collaborators(&PLAIN_TYPES, facts);
     let mut edges = Vec::new();
     let mut unresolved = Vec::new();
     let mut seen_edges = BTreeSet::new();

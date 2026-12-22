@@ -8,7 +8,14 @@ use crate::syntax::TypeRef;
 use archmonitor_plugin_api::{
     EdgeFact, ExtractContext, ImplementationFact, LanguageFacts, TypeFact, UnresolvedDependency,
 };
+use extract_common::{DataTypes, PlainTypes};
 use std::collections::{BTreeSet, HashMap};
+
+/// A collaborator in Go is one name, so there are no types inside it to look at.
+static SINGLE_NAMES: PlainTypes = PlainTypes {
+    values: &[],
+    wrappers: &[],
+};
 
 pub(crate) fn resolve(cx: &ExtractContext, pending: Pending, facts: &mut LanguageFacts) {
     let modules = Modules::load(&cx.project_root, &cx.files);
@@ -31,9 +38,14 @@ pub(crate) fn resolve(cx: &ExtractContext, pending: Pending, facts: &mut Languag
     mark_contracts(&mut files, &sets, &asserted);
     add_implementations(&files, &sets, &asserted, facts);
     add_constructors(&mut files, facts);
+    let mut data_types = DataTypes::default();
     for file in files {
+        for name in &file.data_types {
+            data_types.declare(name, Vec::new());
+        }
         facts.types.extend(file.types.into_iter().map(|(ty, _)| ty));
     }
+    data_types.drop_collaborators(&SINGLE_NAMES, facts);
     facts.packages = packages.into_facts();
     let paths = facts.packages.iter().filter_map(|package| {
         let dir = package.path.strip_prefix(".").unwrap_or(&package.path);

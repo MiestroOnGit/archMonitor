@@ -2,14 +2,14 @@
 
 use super::{ClassIdentity, FileCollector};
 use crate::syntax::{
-    decorators, definition_node, function_name, keyword_argument, line_of, parameter_name,
-    resolve_alias,
+    decorator_names, decorators, definition_node, function_name, is_property_decorator,
+    keyword_argument, line_of, parameter_name, resolve_alias,
 };
 use archmonitor_plugin_api::{InjectionFact, InjectionSite, TypeId};
 use extract_common::{is_plain_literal, node_text, PlainTypes};
 use tree_sitter::Node;
 
-static PLAIN_TYPES: PlainTypes = PlainTypes {
+pub(crate) static PLAIN_TYPES: PlainTypes = PlainTypes {
     values: &[
         "bool",
         "bytearray",
@@ -52,6 +52,17 @@ static PLAIN_TYPES: PlainTypes = PlainTypes {
     ],
 };
 
+/// Base classes whose subclasses list values.
+const DATA_BASES: &[&str] = &[
+    "Enum",
+    "Flag",
+    "IntEnum",
+    "IntFlag",
+    "NamedTuple",
+    "StrEnum",
+    "TypedDict",
+];
+
 impl FileCollector<'_> {
     pub(super) fn emit_init_injection(&mut self, function: Node<'_>, type_id: TypeId) {
         let Some(params) = function.child_by_field_name("parameters") else {
@@ -74,16 +85,32 @@ impl FileCollector<'_> {
     }
 
     fn has_generated_init(&self, class: Node<'_>) -> bool {
+        self.dataclass_decorator(class).is_some_and(|decorator| {
+            !is_init_disabled(decorator, self.source) && !has_own_init(class, self.source)
+        })
+    }
+
+    fn dataclass_decorator<'n>(&self, class: Node<'n>) -> Option<Node<'n>> {
         let aliases = self.file_aliases();
-        let is_dataclass = |(name, _): &(String, Node<'_>)| {
-            resolve_alias(name, &aliases).rsplit('.').next() == Some("dataclass")
-        };
         decorators(class.parent().unwrap_or(class), self.source)
             .into_iter()
-            .find(is_dataclass)
-            .is_some_and(|(_, decorator)| {
-                !is_init_disabled(decorator, self.source) && !has_own_init(class, self.source)
-            })
+            .find(|(name, _)| simple_name(&resolve_alias(name, &aliases)) == "dataclass")
+            .map(|(_, decorator)| decorator)
+    }
+
+    /// Enums, named tuples, and a dataclass that only holds data. A dataclass with a
+    /// method may be a service.
+    pub(super) fn record_data_type(&mut self, class: Node<'_>, name: &str, bases: &[String]) {
+        let aliases = self.file_aliases();
+        let is_data =
+            |base: &String| DATA_BASES.contains(&simple_name(&resolve_alias(base, &aliases)));
+        if bases.iter().any(is_data) {
+            self.pending.data_types.declare(name, Vec::new());
+        } else if self.dataclass_decorator(class).is_some() && !has_behavior(class, self.source) {
+            let fields = annotated_fields(class, self.source);
+            let parts = fields.into_iter().map(|(_, ty)| ty).collect();
+            self.pending.data_types.declare(name, parts);
+        }
     }
 
     fn push_initializer(&mut self, type_id: TypeId, collaborators: Vec<String>, line: u32) {
@@ -100,43 +127,63 @@ impl FileCollector<'_> {
 
 fn init_collaborators(params: Node<'_>, source: &str) -> Vec<String> {
     let mut cursor = params.walk();
-    let names = params
+    let collaborators = params
         .named_children(&mut cursor)
-        .filter(|parameter| !is_plain_parameter(*parameter, source))
-        .filter_map(|parameter| parameter_name(parameter, source))
-        .filter(|name| name != "self" && name != "cls");
-    names.collect()
+        .filter_map(|parameter| parameter_collaborator(parameter, source));
+    collaborators.collect()
 }
 
-/// Whether the annotation is a plain value such as `str | None`. Without one, the
-/// default value tells it, and a parameter that has neither may be anything.
-fn is_plain_parameter(parameter: Node<'_>, source: &str) -> bool {
-    match parameter.child_by_field_name("type") {
-        Some(annotation) => is_plain_annotation(node_text(annotation, source)),
-        None => parameter
-            .child_by_field_name("value")
-            .is_some_and(is_plain_literal),
+/// The type of a parameter, unless it is a plain value such as `str | None`. Without
+/// a type, the default value tells that, and a parameter that has neither may be
+/// anything, so its name stands for it.
+fn parameter_collaborator(parameter: Node<'_>, source: &str) -> Option<String> {
+    let name = parameter_name(parameter, source).filter(|name| name != "self" && name != "cls")?;
+    if let Some(annotation) = parameter.child_by_field_name("type") {
+        let ty = written_type(node_text(annotation, source));
+        return (!PLAIN_TYPES.holds(&ty)).then_some(ty);
     }
+    let default = parameter.child_by_field_name("value");
+    (!default.is_some_and(is_plain_literal)).then_some(name)
 }
 
+/// The types of the fields that the generated `__init__` takes.
 fn dataclass_collaborators(class: Node<'_>, source: &str) -> Vec<String> {
+    let is_parameter = |assignment: &Node<'_>| {
+        let value = assignment.child_by_field_name("right");
+        !value.is_some_and(|value| is_init_disabled(value, source))
+    };
+    annotated_fields(class, source)
+        .into_iter()
+        .filter(|(assignment, ty)| is_parameter(assignment) && !PLAIN_TYPES.holds(ty))
+        .map(|(_, ty)| ty)
+        .collect()
+}
+
+/// The assignments that declare a field of a dataclass, with its type.
+fn annotated_fields<'a>(class: Node<'a>, source: &str) -> Vec<(Node<'a>, String)> {
     class_statements(class)
         .into_iter()
         .filter(|statement| statement.kind() == "expression_statement")
         .filter_map(|statement| statement.named_child(0))
-        .filter_map(|assignment| field_collaborator(assignment, source))
+        .filter_map(|assignment| Some((assignment, assignment.child_by_field_name("type")?)))
+        .map(|(assignment, ty)| (assignment, node_text(ty, source)))
+        .filter(|(_, ty)| !matches!(outer_name(ty), "ClassVar" | "KW_ONLY"))
+        .map(|(assignment, ty)| (assignment, written_type(ty)))
         .collect()
 }
 
-/// The name of a field that is a parameter of the generated `__init__`.
-fn field_collaborator(assignment: Node<'_>, source: &str) -> Option<String> {
-    let annotation = node_text(assignment.child_by_field_name("type")?, source);
-    let name = node_text(assignment.child_by_field_name("left")?, source);
-    let is_parameter = !matches!(outer_name(annotation), "ClassVar" | "KW_ONLY")
-        && !assignment
-            .child_by_field_name("right")
-            .is_some_and(|value| is_init_disabled(value, source));
-    (is_parameter && !is_plain_annotation(annotation)).then(|| name.to_string())
+/// Whether instances do something. Properties, factories such as `from_json`, and
+/// methods such as `__post_init__` leave a class what it is.
+fn has_behavior(class: Node<'_>, source: &str) -> bool {
+    let is_neutral = |name: &String| {
+        is_property_decorator(name) || matches!(name.as_str(), "classmethod" | "staticmethod")
+    };
+    class_statements(class).into_iter().any(|statement| {
+        let definition = definition_node(statement);
+        definition.kind() == "function_definition"
+            && !function_name(definition, source).starts_with("__")
+            && !decorator_names(statement, source).iter().any(is_neutral)
+    })
 }
 
 /// `init=False` in `@dataclass(init=False)` or `field(init=False)`.
@@ -159,14 +206,15 @@ fn class_statements(class: Node<'_>) -> Vec<Node<'_>> {
     body.named_children(&mut cursor).collect()
 }
 
-/// Whether an annotation is a plain value. A quoted one is a type all the same, but
-/// the quotes in `Literal["on", "off"]` hold values.
-fn is_plain_annotation(annotation: &str) -> bool {
+/// An annotation without the quotes of `"Repo"`. Those in `Literal["on", "off"]` stay,
+/// because they hold values.
+fn written_type(annotation: &str) -> String {
     let ty = annotated_type(annotation.trim_matches(['"', '\'']));
     if ty.contains("Literal[") {
-        return PLAIN_TYPES.holds(ty);
+        ty.to_string()
+    } else {
+        ty.replace(['"', '\''], "")
     }
-    PLAIN_TYPES.holds(&ty.replace(['"', '\''], " "))
 }
 
 /// `str` in `Annotated[str, Header()]`.
@@ -190,6 +238,9 @@ fn annotated_type(ty: &str) -> &str {
 /// `Optional` in `typing.Optional[str]`.
 fn outer_name(annotation: &str) -> &str {
     let name = annotation.trim_matches(['"', '\'']);
-    let name = name.split('[').next().unwrap_or(name).trim();
+    simple_name(name.split('[').next().unwrap_or(name).trim())
+}
+
+fn simple_name(name: &str) -> &str {
     name.rsplit('.').next().unwrap_or(name)
 }
