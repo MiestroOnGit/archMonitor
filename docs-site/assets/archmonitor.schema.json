@@ -209,6 +209,12 @@
                     "off",
                     null
                   ]
+                },
+                "skip_tests": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
                 }
               },
               "type": "object"
@@ -860,6 +866,12 @@
                     "off",
                     null
                   ]
+                },
+                "skip_type_imports": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
                 }
               },
               "type": "object"
@@ -967,6 +979,12 @@
                     "warn",
                     "off",
                     null
+                  ]
+                },
+                "skip_tests": {
+                  "type": [
+                    "boolean",
+                    "null"
                   ]
                 }
               },
@@ -1099,6 +1117,12 @@
                           "warn",
                           "off",
                           null
+                        ]
+                      },
+                      "skip_tests": {
+                        "type": [
+                          "boolean",
+                          "null"
                         ]
                       }
                     },
@@ -1751,6 +1775,12 @@
                           "off",
                           null
                         ]
+                      },
+                      "skip_type_imports": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
                       }
                     },
                     "type": "object"
@@ -1858,6 +1888,12 @@
                           "warn",
                           "off",
                           null
+                        ]
+                      },
+                      "skip_tests": {
+                        "type": [
+                          "boolean",
+                          "null"
                         ]
                       }
                     },

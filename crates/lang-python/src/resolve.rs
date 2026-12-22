@@ -81,6 +81,7 @@ fn push_import_edge(
         line: import.line,
         raw_target: import_target_label(import),
         in_test: false,
+        type_only: import.type_only,
     });
 }
 

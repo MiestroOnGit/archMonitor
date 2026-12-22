@@ -77,6 +77,7 @@ fn record_resolved_include(
         line: include.line,
         raw_target: include.raw.clone(),
         in_test: false,
+        type_only: false,
     });
 }
 

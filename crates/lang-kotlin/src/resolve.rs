@@ -148,6 +148,7 @@ fn push_edge(
         line,
         raw_target: raw_target.to_string(),
         in_test: false,
+        type_only: false,
     });
 }
 

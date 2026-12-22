@@ -10,6 +10,8 @@ pub struct PendingImport {
     pub from_package: PackageId,
     pub line: u32,
     pub specifier: String,
+    /// The compiler drops the import, because it only names types.
+    pub type_only: bool,
 }
 
 #[derive(Clone, Debug)]

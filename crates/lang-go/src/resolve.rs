@@ -62,6 +62,7 @@ impl ImportResolver<'_> {
                         line: import.line,
                         raw_target: import.path.clone(),
                         in_test: false,
+                        type_only: false,
                     });
                 }
                 // `import "C"` turns on cgo.

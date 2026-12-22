@@ -1,7 +1,7 @@
 <p>Named layers or packages may depend only in the configured direction.</p>
 
 <h2>What it reads</h2>
-<p>The rule reads resolved edges between packages. It skips self-edges and unresolved targets.</p>
+<p>The rule reads resolved edges between packages. It skips self-edges, unresolved targets, and imports in <a href="no-production-depends-on-test.html">test code</a>.</p>
 
 <h2>How the value is calculated</h2>
 <p>With ordered <code>layers</code>, a package may depend on its own layer or a later layer. Layers are ordered highest to lowest. With <code>may_depend_on</code>, a package may depend only on the listed targets. A package that matches no layer is allowed.</p>
@@ -18,6 +18,7 @@
       domain: []
       infrastructure: [domain]</code></pre>
 <p><code>init</code> leaves this rule commented until you name layers. If both lists are empty, the rule does nothing.</p>
+<p>Set <code>skip_tests: false</code> to check test code, too.</p>
 
 <h2>Finding</h2>
 <pre class="finding finding-error"><code>error package_dependency_direction src/domain/Order.java package domain: package domain may not depend on package api</code></pre>

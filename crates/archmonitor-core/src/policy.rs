@@ -19,6 +19,10 @@ pub struct RuleParams {
     pub max: Option<u64>,
     pub allow_static_nested: bool,
     pub skip_comments: bool,
+    /// Leave out imports in test code.
+    pub skip_tests: bool,
+    /// Leave out imports that are gone at run time.
+    pub skip_type_imports: bool,
     /// Globs of test files. Empty means the naming habits of each language.
     pub test_paths: Scoped<Vec<String>>,
     pub layers: Scoped<Vec<String>>,
@@ -34,6 +38,8 @@ impl Default for RuleParams {
             max: None,
             allow_static_nested: false,
             skip_comments: true,
+            skip_tests: true,
+            skip_type_imports: false,
             test_paths: Scoped::default(),
             layers: Scoped::default(),
             may_depend_on: Scoped::default(),
@@ -298,6 +304,8 @@ fn apply_table(
     let params = &mut rule.params;
     overwrite_if_configured(&mut params.allow_static_nested, &table.allow_static_nested);
     overwrite_if_configured(&mut params.skip_comments, &table.skip_comments);
+    overwrite_if_configured(&mut params.skip_tests, &table.skip_tests);
+    overwrite_if_configured(&mut params.skip_type_imports, &table.skip_type_imports);
     if let Some(test_paths) = &table.test_paths {
         params.test_paths = Scoped::new(directory, test_paths.clone());
     }

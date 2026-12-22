@@ -1,11 +1,23 @@
 //! Code that only a test build compiles, such as `#[cfg(test)] mod tests`.
 
-use super::{children, named_children};
+use super::named_children;
 use extract_common::{node_text, Node};
 
 /// The children of `node`, each with whether its attributes limit it to tests.
 pub(crate) fn gated_children<'a>(node: Node<'a>, source: &str) -> Vec<(Node<'a>, bool)> {
-    let mut found: Vec<_> = children(node).into_iter().map(|it| (it, false)).collect();
+    // This runs for every node of a file. Many are leaves, and few have attributes.
+    if node.child_count() == 0 {
+        return Vec::new();
+    }
+    let mut found = Vec::with_capacity(node.child_count() as usize);
+    let mut has_attribute = false;
+    for child in node.children(&mut node.walk()) {
+        has_attribute |= is_attribute(child);
+        found.push((child, false));
+    }
+    if !has_attribute {
+        return found;
+    }
     // The grammar puts the attributes of these inside them.
     let holds_its_own = matches!(node.kind(), "match_arm" | "field_initializer");
     let mut gates = found.iter().filter(|(child, _)| is_gate(*child, source));
@@ -27,6 +39,10 @@ pub(crate) fn gated_children<'a>(node: Node<'a>, source: &str) -> Vec<(Node<'a>,
     found
 }
 
+fn is_attribute(node: Node<'_>) -> bool {
+    matches!(node.kind(), "attribute_item" | "inner_attribute_item")
+}
+
 fn is_before_item(node: Node<'_>) -> bool {
     matches!(
         node.kind(),
@@ -36,7 +52,7 @@ fn is_before_item(node: Node<'_>) -> bool {
 
 /// `#[cfg(test)]`, or `#[test]` and `#[tokio::test]`, which imply it.
 fn is_gate(node: Node<'_>, source: &str) -> bool {
-    if !matches!(node.kind(), "attribute_item" | "inner_attribute_item") {
+    if !is_attribute(node) {
         return false;
     }
     let attribute = named_children(node).into_iter().next();

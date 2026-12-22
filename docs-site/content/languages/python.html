@@ -17,6 +17,9 @@
 <h2>Implementations</h2>
 <p>A class implements a <code>Protocol</code> when it has all its methods by name. Parameters are not compared. <code>Port.register(Adapter)</code> and <code>@Port.register</code> count, too.</p>
 
+<h2>Type imports</h2>
+<p>An import under <code>if TYPE_CHECKING:</code> is marked as a type import. <a href="../rules/no-package-cycles.html"><code>no_package_cycles</code></a> can skip it. An import inside a function still runs, so it counts like any other.</p>
+
 <h2>Encapsulation</h2>
 <p>The default public entry is <code>__init__.py</code>.</p>
 

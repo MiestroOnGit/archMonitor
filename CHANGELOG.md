@@ -8,16 +8,20 @@
 - More C# files are read without syntax errors, so an existing project can get new findings. Use a baseline to accept them.
 - `min_interface_implementations` reports some types for the first time: C# abstract records, a generic C# interface beside one of the same name, and C++ and Python classes that leave an abstract method undefined. Use a baseline to accept them.
 - `Option` and `Option<T>` are two types in C#, so `max_types_per_file` counts both.
-- In the `archmonitor-plugin-api` crate, `LanguageFacts` has a new field, `supertypes`.
+- `package_dependency_direction` and `forbidden_dependencies` skip imports in test code. Set `skip_tests: false` to check them, too.
+- In the `archmonitor-plugin-api` crate, `LanguageFacts` has a new field, `supertypes`, `EdgeFact` has `in_test` and `type_only`, and `UnresolvedDependency` has `in_test`. In the `archmonitor-core` crate, `RuleParams`, `RuleTable`, and `ResolvedEdge` have new fields.
 
 ### Added
 
 - Newer C# syntax, such as `extension` blocks.
+- `skip_type_imports` for `no_package_cycles`, which ignores TypeScript `import type` and Python imports under `if TYPE_CHECKING:`.
 
 ### Fixed
 
 - `max_nesting_depth` no longer adds a level for each `else if`. A flat chain is one level, as it already was in Python.
 - `max_cyclomatic_complexity` counts the branches of a Java `switch` once. It used to count them twice.
+- `no_production_depends_on_test` no longer takes Rust code under `#[cfg(test)]` for production code.
+- `no_package_cycles` and `max_package_fan_out` no longer blame a package for the imports of its tests.
 - A C# `using` directive inside an `#if` counts as a dependency.
 - `min_interface_implementations` no longer reports types that no class is meant to implement:
   - Java annotation types and functional interfaces

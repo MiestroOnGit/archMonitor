@@ -140,5 +140,6 @@ Keep parser libraries and language resolution inside the frontend. Core continue
 - Nested types set `parent_type`, `is_nested`, and the related flags.
 - Contracts set `is_contract`. Instantiable implementations set `is_concrete`. Leave `is_contract` off for an interface that no type is meant to implement, such as a Java annotation.
 - An implementation may name an implementor without a type fact, such as a library type. It counts as concrete.
+- An edge sets `type_only` when its import is gone at run time, such as `import type` in TypeScript. It sets `in_test` when only a test build compiles the import, although the file also holds production code. Leave both out if they do not apply. Core knows test files by their paths.
 - Partial parses emit recovered facts plus a `ParseDiagnostic`.
 - The frontend does not read YAML, CLI flags, or rule thresholds.

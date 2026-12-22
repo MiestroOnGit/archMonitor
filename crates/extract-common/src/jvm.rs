@@ -43,6 +43,7 @@ impl JvmPeers {
             line: item.line,
             raw_target: item.target.clone(),
             in_test: false,
+            type_only: false,
         }))
     }
 

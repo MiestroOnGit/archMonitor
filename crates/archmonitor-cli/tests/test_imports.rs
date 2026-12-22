@@ -86,6 +86,21 @@ fn a_java_test_file_does_not_speak_for_its_package() {
 }
 
 #[test]
+fn the_direction_and_forbidden_rules_can_check_tests() {
+    let rules = "  package_dependency_direction: {skip_tests: false, may_depend_on: {domain: []}}
+  forbidden_dependencies: {skip_tests: false, forbidden: [{from: domain, to: api}, {from: \"**\", external: org.mockito}]}
+";
+    let test = ("src/test/java/domain/OrderTest.java", JAVA_IMPORTS);
+    let found = findings(rules, &[JAVA_API, JAVA_ORDER, test]);
+    let expected = [
+        "forbidden_dependencies src/test/java/domain/OrderTest.java:2",
+        "forbidden_dependencies src/test/java/domain/OrderTest.java:3",
+        "package_dependency_direction src/test/java/domain/OrderTest.java:2",
+    ];
+    assert_eq!(found, expected);
+}
+
+#[test]
 fn a_typescript_test_file_does_not_speak_for_its_directory() {
     let api = ("src/api/api.ts", "import { o } from '../domain/order';\n");
     let order = ("src/domain/order.ts", "export const o = 1;\n");

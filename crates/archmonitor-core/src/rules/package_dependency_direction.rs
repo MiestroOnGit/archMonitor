@@ -37,7 +37,8 @@ impl Rule for PackageDependencyDirection {
             if rule.params.layers.value.is_empty() && rule.params.may_depend_on.value.is_empty() {
                 continue;
             }
-            if dependency_allowed(from, to, &rule.params) || edge.is_in_test_code(graph, policies) {
+            let skipped = rule.params.skip_tests && edge.is_in_test_code(graph, policies);
+            if skipped || dependency_allowed(from, to, &rule.params) {
                 continue;
             }
             findings.push(finding(

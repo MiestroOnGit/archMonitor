@@ -138,8 +138,18 @@ fn cycle_dependency(
         && edge_is_resolved(graph, &edge.from_package)
         && edge_is_resolved(graph, &edge.to_package)
         && !rust_module_tree_edge(graph, edge)
-        && !edge.is_in_test_code(graph, policies);
+        && !edge.is_in_test_code(graph, policies)
+        && !is_skipped_type_import(graph, policies, edge);
     counts.then_some((from, to))
+}
+
+/// The config of the package that has the import decides.
+fn is_skipped_type_import(graph: &ArchGraph, policies: &PolicyIndex, edge: &ResolvedEdge) -> bool {
+    let from = graph.packages.get(&edge.from_package);
+    let policy = from.filter(|_| edge.type_only);
+    let policy = policy.map(|package| policies.for_package(package));
+    let rule = policy.as_ref().and_then(|it| it.rule(NoPackageCycles.id()));
+    rule.is_some_and(|rule| rule.params.skip_type_imports)
 }
 
 /// Take the dependencies that a comment accepts out of `adjacency`, so other

@@ -106,9 +106,10 @@ pub(super) fn rule_fields(id: &str) -> &'static [&'static str] {
     match id {
         "max_lines_per_file" => &["max", "skip_comments"],
         "no_nested_types" => &["allow_static_nested"],
+        "no_package_cycles" => &["skip_type_imports"],
         "no_production_depends_on_test" => &["test_paths"],
-        "package_dependency_direction" => &["layers", "may_depend_on"],
-        "forbidden_dependencies" => &["forbidden"],
+        "package_dependency_direction" => &["layers", "may_depend_on", "skip_tests"],
+        "forbidden_dependencies" => &["forbidden", "skip_tests"],
         _ if id.starts_with("min_") => &["min"],
         _ if id.starts_with("max_") => &["max"],
         _ => &[],
@@ -116,12 +117,14 @@ pub(super) fn rule_fields(id: &str) -> &'static [&'static str] {
 }
 
 /// Every rule-specific setting and whether the config sets it.
-fn set_fields(table: &RuleTable) -> [(&'static str, bool); 8] {
+fn set_fields(table: &RuleTable) -> [(&'static str, bool); 10] {
     [
         ("min", table.min.is_some()),
         ("max", table.max.is_some()),
         ("allow_static_nested", table.allow_static_nested.is_some()),
         ("skip_comments", table.skip_comments.is_some()),
+        ("skip_tests", table.skip_tests.is_some()),
+        ("skip_type_imports", table.skip_type_imports.is_some()),
         ("test_paths", table.test_paths.is_some()),
         ("layers", !table.layers.is_empty()),
         ("may_depend_on", !table.may_depend_on.is_empty()),

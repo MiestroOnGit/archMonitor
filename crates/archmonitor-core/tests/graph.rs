@@ -58,6 +58,7 @@ fn fill_java_facts(java_facts: &mut LanguageFacts, java: &LanguageId) {
         line: 3,
         raw_target: "com.example.internal.B".into(),
         in_test: false,
+        type_only: false,
     }];
     java_facts.implementations = vec![ImplementationFact {
         implementor: TypeId::new(java, "A.java", "A", 1),

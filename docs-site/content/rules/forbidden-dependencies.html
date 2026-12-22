@@ -4,7 +4,7 @@
 <p>The rule reads resolved edges and the <code>forbidden</code> list on the source package policy.</p>
 
 <h2>How the value is calculated</h2>
-<p>Each pair has a <code>from</code> glob and a <code>to</code> glob. A glob matches a package name, path, or id. An edge fails when both ends match one pair. Unresolved targets are skipped.</p>
+<p>Each pair has a <code>from</code> glob and a <code>to</code> glob. A glob matches a package name, path, or id. An edge fails when both ends match one pair. Unresolved targets and imports in <a href="no-production-depends-on-test.html">test code</a> are skipped.</p>
 <p>A plain name such as <code>domain</code> covers every package with that name and the packages inside it: <code>com.example.domain</code>, <code>com.example.domain.order</code>, <code>src/domain</code>, and <code>app::domain</code>. A glob covers exactly what it matches, so write <code>**/domain{,/**}</code> to include the packages inside.</p>
 <p>A pair with <code>external</code> instead of <code>to</code> names a library outside the project. It covers the library and everything inside it, so <code>org.springframework</code> covers <code>org.springframework.web.Controller</code>. Globs work too, such as <code>@angular/*</code>. Either spelling works for Rust crates (<code>async-trait</code> or <code>async_trait</code>) and Node built-ins (<code>fs</code> or <code>node:fs</code>).</p>
 <p>In Java, C#, and Kotlin, only <code>import</code> and <code>using</code> lines count as library use. A fully qualified library name inside the code is not seen.</p>
@@ -18,6 +18,15 @@
       - from: domain
         external: org.springframework</code></pre>
 <p><code>init</code> leaves this rule commented with an empty list.</p>
+
+<h3>Check test code</h3>
+<p>Set <code>skip_tests: false</code> to check test code, too, for example to ban a test library:</p>
+<pre><code>rules:
+  forbidden_dependencies:
+    skip_tests: false
+    forbidden:
+      - from: "**"
+        external: org.junit.Test</code></pre>
 
 <h2>Finding</h2>
 <pre class="finding finding-warn"><code>warn forbidden_dependencies src/domain/Order.java package domain: package domain is forbidden from depending on package infrastructure (domain -&gt; infrastructure)</code></pre>

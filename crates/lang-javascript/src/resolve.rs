@@ -37,6 +37,7 @@ pub fn resolve_pending(
                 line: import.line,
                 raw_target: import.specifier,
                 in_test: false,
+                type_only: false,
             }),
             ResolveResult::External => facts.unresolved.push(UnresolvedDependency {
                 from_package: Some(import.from_package),

@@ -301,5 +301,6 @@ fn push_edge(
         line: draft.line,
         raw_target: draft.raw_target,
         in_test: draft.in_test,
+        type_only: false,
     });
 }

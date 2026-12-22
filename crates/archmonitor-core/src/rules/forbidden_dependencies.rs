@@ -45,7 +45,10 @@ fn forbidden_edge_finding(
     let from = graph.packages.get(&edge.from_package)?;
     let to = graph.packages.get(&edge.to_package)?;
     let rule = package_rule(policies, from, rule_id)?;
-    if rule.params.forbidden.value.is_empty() || edge.is_in_test_code(graph, policies) {
+    if rule.params.forbidden.value.is_empty() {
+        return None;
+    }
+    if rule.params.skip_tests && edge.is_in_test_code(graph, policies) {
         return None;
     }
     matching_forbidden_finding(rule_id, &rule, from, to, edge)
@@ -106,7 +109,7 @@ fn forbidden_library_finding(
             && subject_matches_glob(&pair.from, &from_names);
         matches.then_some(library)
     })?;
-    if item.is_in_test_code(graph, policies) {
+    if rule.params.skip_tests && item.is_in_test_code(graph, policies) {
         return None;
     }
     Some(finding(

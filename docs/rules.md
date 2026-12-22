@@ -85,6 +85,8 @@ package_dependency_direction:
     infrastructure: [domain]
 ```
 
+Imports in [test code](#no_production_depends_on_test) are skipped. Set `skip_tests: false` to check them, too.
+
 ## Additional v1 rules
 
 ### `no_package_cycles`
@@ -93,11 +95,20 @@ Package dependency cycles fail the rule. `init` enables this rule.
 
 The finding follows real dependencies from one package back to itself and lists the import behind each step. When more packages are tangled together, it reports the shortest cycle and says how many packages are involved.
 
-Unresolved and external targets are skipped and reported as unresolved.
+Unresolved and external targets are skipped and reported as unresolved. Imports in [test code](#no_production_depends_on_test) do not count.
+
+Imports that only serve type checks can be part of a cycle, although they are gone at run time. Set `skip_type_imports` to ignore them:
+
+```yaml
+no_package_cycles:
+  skip_type_imports: true
+```
+
+These are `import type`, `import { type X }`, and `export type` in TypeScript, and imports under `if TYPE_CHECKING:` in Python. An import inside a Python function still runs, so it always counts.
 
 ### `max_package_fan_out`
 
-A package may depend on at most N other project packages.
+A package may depend on at most N other project packages. Imports in [test code](#no_production_depends_on_test) do not count.
 
 ### `no_internal_imports`
 
@@ -136,6 +147,16 @@ Production packages may not depend on test packages.
 
 A path is a test path when a directory is `test`, `tests`, `__tests__`, or `__mocks__`, when a .NET project directory ends with `.Tests`, or when the file name follows the habit of its language: `*.test.ts` and `*.spec.ts`, `test_*.py`, `*Test.java`, `*Tests.cs`, or `*_test`.
 
+In Rust, code that only a test build compiles is test code as well: an item under `#[cfg(test)]`, `#[cfg(all(test, …))]`, or `#[test]`, and every file below a `mod` with such an attribute. `#[cfg(any(test, feature = "mocks"))]` is production code, because other builds compile it, too.
+
+`test_paths` replaces the built-in names with your own globs. The other rules that skip test code use the same setting, even when this rule is off:
+
+```yaml
+no_production_depends_on_test:
+  enabled: false
+  test_paths: ["qa/**", "check_*.py"]
+```
+
 ### `forbidden_dependencies`
 
 Configured `{from, to}` package pairs and `{from, external}` library pairs are rejected.
@@ -152,6 +173,16 @@ forbidden_dependencies:
 A plain name such as `domain` covers every package with that name and the packages inside it: `com.example.domain`, `com.example.domain.order`, `src/domain`, and `app::domain`. A glob covers exactly what it matches, so write `**/domain{,/**}` to include the packages inside.
 
 `external` covers the library and everything inside it. Either spelling works for Rust crates (`async-trait` or `async_trait`) and Node built-ins (`fs` or `node:fs`). Globs work too, such as `@angular/*`. In Java, C#, and Kotlin, only `import` and `using` lines count as library use.
+
+Imports in [test code](#no_production_depends_on_test) are skipped. Set `skip_tests: false` to check them, too, for example to ban a test library:
+
+```yaml
+forbidden_dependencies:
+  skip_tests: false
+  forbidden:
+    - from: "**"
+      external: org.junit.Test
+```
 
 ### `max_types_per_package`
 

@@ -4,7 +4,7 @@
 <p>The rule reads resolved edges that leave the package.</p>
 
 <h2>How the value is calculated</h2>
-<p>Fan-out is the number of distinct resolved project packages the package depends on. Self-edges, unresolved targets, and external targets are skipped. See <a href="../metrics.html">how metrics are calculated</a>.</p>
+<p>Fan-out is the number of distinct resolved project packages the package depends on. Self-edges, unresolved targets, external targets, and imports in <a href="no-production-depends-on-test.html">test code</a> are skipped. See <a href="../metrics.html">how metrics are calculated</a>.</p>
 <div class="dimension">
 	<div class="dimension-line"><span class="dimension-value">fan-out, maximum 12</span></div>
 	<p class="dimension-subject">one package</p>

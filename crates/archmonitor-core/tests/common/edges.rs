@@ -18,5 +18,6 @@ pub fn edge(
         line,
         raw_target: to.into(),
         in_test: false,
+        type_only: false,
     }
 }

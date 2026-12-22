@@ -106,6 +106,7 @@ fn push_resolved_import(
             line: item.line,
             raw_target: item.target,
             in_test: false,
+            type_only: false,
         });
     }
 }

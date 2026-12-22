@@ -2,7 +2,7 @@
 
 use crate::paths::unquote;
 use crate::pending::{ImportBinding, PendingFacts, PendingImport, WalkCtx};
-use crate::syntax::{line_of, named_children};
+use crate::syntax::{children, line_of, named_children};
 use extract_common::node_text;
 use tree_sitter::Node;
 
@@ -13,11 +13,11 @@ pub(crate) fn collect_import_statement(
     pending: &mut PendingFacts,
 ) {
     if let Some(source_node) = node.child_by_field_name("source") {
-        let specifier = push_import(ctx, source_node, source, pending);
+        let specifier = push_import(ctx, source_node, source, is_type_only(node), pending);
         collect_import_bindings(node, source, ctx, &specifier, pending);
     }
     for child in named_children(node) {
-        collect_require_clause(child, source, ctx, pending);
+        collect_require_clause(child, source, ctx, is_type_only(node), pending);
     }
 }
 
@@ -28,8 +28,40 @@ pub(crate) fn collect_export_source(
     pending: &mut PendingFacts,
 ) {
     if let Some(source_node) = node.child_by_field_name("source") {
-        push_import(ctx, source_node, source, pending);
+        push_import(ctx, source_node, source, is_type_only(node), pending);
     }
+}
+
+/// `import type { A }`, `export type { A }`, and `import { type A }`.
+fn is_type_only(statement: Node<'_>) -> bool {
+    has_type_keyword(statement) || names_only_types(statement)
+}
+
+fn has_type_keyword(node: Node<'_>) -> bool {
+    let mut tokens = children(node).into_iter();
+    tokens.any(|token| !token.is_named() && token.kind() == "type")
+}
+
+/// Whether each name in the braces has its own `type`, and nothing is outside
+/// the braces, as in `import app, { type A }`.
+fn names_only_types(statement: Node<'_>) -> bool {
+    let is_specifier = |node: &Node<'_>| {
+        matches!(
+            node.kind(),
+            "import_specifier" | "export_specifier" | "identifier" | "namespace_import"
+        )
+    };
+    let clauses = named_children(statement).into_iter();
+    let clauses = clauses.filter(|it| matches!(it.kind(), "import_clause" | "export_clause"));
+    let parts = clauses.flat_map(named_children);
+    let names: Vec<_> = parts
+        .flat_map(|part| match part.kind() {
+            "named_imports" => named_children(part),
+            _ => vec![part],
+        })
+        .filter(is_specifier)
+        .collect();
+    !names.is_empty() && names.into_iter().all(has_type_keyword)
 }
 
 pub(crate) fn collect_call_import(
@@ -49,7 +81,7 @@ pub(crate) fn collect_call_import(
     };
     if let Some(first) = arguments.named_child(0) {
         if first.kind() == "string" {
-            push_import(ctx, first, source, pending);
+            push_import(ctx, first, source, false, pending);
         }
     }
 }
@@ -61,7 +93,7 @@ pub(crate) fn collect_import_require(
     pending: &mut PendingFacts,
 ) {
     if let Some(source_node) = node.child_by_field_name("source") {
-        push_import(ctx, source_node, source, pending);
+        push_import(ctx, source_node, source, false, pending);
     }
 }
 
@@ -75,6 +107,7 @@ fn collect_require_clause(
     child: Node<'_>,
     source: &str,
     ctx: &WalkCtx,
+    type_only: bool,
     pending: &mut PendingFacts,
 ) {
     if child.kind() != "import_require_clause" {
@@ -83,7 +116,7 @@ fn collect_require_clause(
     let Some(source_node) = child.child_by_field_name("source") else {
         return;
     };
-    let specifier = push_import(ctx, source_node, source, pending);
+    let specifier = push_import(ctx, source_node, source, type_only, pending);
     push_require_binding(child, source, ctx, specifier, pending);
 }
 
@@ -193,6 +226,7 @@ fn push_import(
     ctx: &WalkCtx,
     source_node: Node<'_>,
     source: &str,
+    type_only: bool,
     pending: &mut PendingFacts,
 ) -> String {
     let specifier = unquote(node_text(source_node, source));
@@ -201,6 +235,7 @@ fn push_import(
         from_package: ctx.package_id.clone(),
         line: line_of(source_node),
         specifier: specifier.clone(),
+        type_only,
     });
     specifier
 }

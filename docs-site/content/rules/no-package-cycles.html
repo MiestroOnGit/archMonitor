@@ -4,13 +4,20 @@
 <p>The rule reads resolved package edges and finds strongly connected components with more than one package.</p>
 
 <h2>How the value is calculated</h2>
-<p>The rule builds a package adjacency list from resolved edges. Unresolved and external targets are skipped. Rust <code>mod</code> edges and parent or child module uses are the module tree, not a package cycle.</p>
+<p>The rule builds a package adjacency list from resolved edges. Unresolved and external targets are skipped. Rust <code>mod</code> edges and parent or child module uses are the module tree, not a package cycle. Imports in <a href="no-production-depends-on-test.html">test code</a> do not count.</p>
 <p>The finding follows real dependencies from one package back to itself and lists the import behind each step. When more packages are tangled together, it reports the shortest cycle and says how many packages are involved.</p>
 
 <h2>Configuration</h2>
 <pre><code>rules:
   no_package_cycles: true</code></pre>
 <p><code>init</code> enables this rule.</p>
+
+<h3>Skip type imports</h3>
+<p>Imports that only serve type checks can be part of a cycle, although they are gone at run time. Set <code>skip_type_imports</code> to ignore them:</p>
+<pre><code>rules:
+  no_package_cycles:
+    skip_type_imports: true</code></pre>
+<p>These are <code>import type</code>, <code>import { type X }</code>, and <code>export type</code> in TypeScript, and imports under <code>if TYPE_CHECKING:</code> in Python. An import inside a Python function still runs, so it always counts. The setting of the package that has the import decides.</p>
 
 <h2>Finding</h2>
 <pre class="finding finding-warn"><code>warn no_package_cycles src/api/Api.java:3 package api: package cycle: api -&gt; domain -&gt; api

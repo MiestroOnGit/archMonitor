@@ -104,6 +104,10 @@ pub struct RuleTable {
     #[serde(default)]
     pub skip_comments: Option<bool>,
     #[serde(default)]
+    pub skip_tests: Option<bool>,
+    #[serde(default)]
+    pub skip_type_imports: Option<bool>,
+    #[serde(default)]
     pub test_paths: Option<Vec<String>>,
     #[serde(default)]
     pub layers: Vec<String>,
