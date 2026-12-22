@@ -66,6 +66,10 @@ fn import_targets_internal(
     edge: &ResolvedEdge,
     policy: &ResolvedPolicy,
 ) -> bool {
+    // `package store_test` lies in the directory of `store` and tests it.
+    if target.language == LanguageId::go() && from.path == target.path {
+        return false;
+    }
     let mut internal_names = internal_names_for(policy);
     if shares_go_internal_parent(from, target) {
         internal_names.retain(|name| name != GO_INTERNAL);

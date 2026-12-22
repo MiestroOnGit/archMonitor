@@ -5,6 +5,33 @@ use predicates::str::contains;
 use std::fs;
 use tempfile::TempDir;
 
+fn check(files: &[(&str, &str)]) -> assert_cmd::assert::Assert {
+    let dir = TempDir::new().unwrap();
+    let config = "severity: error\nrules:\n  no_internal_imports: true\n";
+    for (path, contents) in files.iter().chain(&[("archmonitor.yaml", config)]) {
+        let path = dir.path().join(path);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, contents).unwrap();
+    }
+    cargo_bin_cmd!("archmonitor")
+        .current_dir(dir.path())
+        .arg("check")
+        .assert()
+}
+
+#[test]
+fn an_external_test_may_import_the_package_it_tests() {
+    check(&[
+        ("go.mod", "module m\n"),
+        ("impl/pg/pg.go", "package pg\n"),
+        (
+            "impl/pg/pg_test.go",
+            "package pg_test\n\nimport \"m/impl/pg\"\n",
+        ),
+    ])
+    .success();
+}
+
 #[test]
 fn go_internal_packages_are_open_below_their_parent() {
     let dir = TempDir::new().unwrap();
