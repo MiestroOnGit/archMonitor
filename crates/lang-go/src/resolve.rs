@@ -26,8 +26,9 @@ pub(crate) fn resolve(cx: &ExtractContext, pending: Pending, facts: &mut Languag
     }
     let shapes = resolver.shapes(&files);
     let sets = MethodSets { shapes: &shapes };
-    mark_contracts(&mut files, &sets);
-    add_implementations(&files, &sets, facts);
+    let asserted = resolver.asserted(&files);
+    mark_contracts(&mut files, &sets, &asserted);
+    add_implementations(&files, &sets, &asserted, facts);
     add_constructors(&mut files, facts);
     for file in files {
         facts.types.extend(file.types.into_iter().map(|(ty, _)| ty));
@@ -107,6 +108,22 @@ impl ImportResolver<'_> {
         })
     }
 
+    /// Asserted interfaces, each with the project types that implement it. A
+    /// library type leaves its interface without one.
+    fn asserted(&self, files: &[PendingFile]) -> Assertions {
+        let mut asserted = Assertions::new();
+        let all = files
+            .iter()
+            .flat_map(|file| file.assertions.iter().map(move |item| (file, item)));
+        for (file, item) in all {
+            if let Some(interface) = self.project_type(file, &item.interface) {
+                let implementor = self.project_type(file, &item.implementor);
+                asserted.entry(interface).or_default().extend(implementor);
+            }
+        }
+        asserted
+    }
+
     /// The package of `import`, when code refers to it as `name`.
     fn imported_as(&self, import: &Import, name: &str) -> Option<String> {
         let ImportTarget::Directory(dir) = self.modules.resolve(&import.path) else {
@@ -118,39 +135,52 @@ impl ImportResolver<'_> {
     }
 }
 
+type Assertions = HashMap<TypeKey, BTreeSet<TypeKey>>;
+
 /// An interface without known methods, such as `any` or a constraint, asks
-/// nothing of its implementers, so it is not a contract.
-fn mark_contracts(files: &mut [PendingFile], sets: &MethodSets<'_>) {
+/// nothing of its implementers, so it is not a contract. Neither is one that the
+/// project asserts only for library types, whose implementers are elsewhere.
+fn mark_contracts(files: &mut [PendingFile], sets: &MethodSets<'_>, asserted: &Assertions) {
     for file in files {
         let package = file.package.clone();
         for (ty, _) in file.types.iter_mut() {
-            ty.is_contract = !ty.is_concrete
-                && !ty.is_nested
-                && !sets.of(&(package.clone(), ty.name.clone())).is_empty();
+            let key = (package.clone(), ty.name.clone());
+            let is_for_libraries = asserted.get(&key).is_some_and(BTreeSet::is_empty);
+            ty.is_contract =
+                !ty.is_concrete && !ty.is_nested && !is_for_libraries && !sets.of(&key).is_empty();
         }
     }
 }
 
 struct Candidate<'a> {
+    key: TypeKey,
     ty: &'a TypeFact,
     methods: BTreeSet<Method>,
 }
 
-fn add_implementations(files: &[PendingFile], sets: &MethodSets<'_>, facts: &mut LanguageFacts) {
+fn add_implementations(
+    files: &[PendingFile],
+    sets: &MethodSets<'_>,
+    asserted: &Assertions,
+    facts: &mut LanguageFacts,
+) {
     let candidates: Vec<Candidate<'_>> = files
         .iter()
         .flat_map(|file| file.types.iter().map(move |(ty, _)| (file, ty)))
         .filter(|(_, ty)| !ty.is_nested)
         .map(|(file, ty)| Candidate {
+            key: file.key(&ty.name),
             ty,
             methods: sets.of(&file.key(&ty.name)),
         })
-        .filter(|item| !item.methods.is_empty())
         .collect();
     for contract in candidates.iter().filter(|item| item.ty.is_contract) {
-        let implementors = candidates
-            .iter()
-            .filter(|item| item.ty.is_concrete && item.methods.is_superset(&contract.methods));
+        let asserted = asserted.get(&contract.key);
+        let implementors = candidates.iter().filter(|item| {
+            item.ty.is_concrete
+                && (item.methods.is_superset(&contract.methods)
+                    || asserted.is_some_and(|types| types.contains(&item.key)))
+        });
         facts
             .implementations
             .extend(implementors.map(|item| ImplementationFact {

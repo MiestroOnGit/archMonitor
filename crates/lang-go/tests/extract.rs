@@ -255,3 +255,37 @@ fn unexported_methods_belong_to_the_package_that_declares_them() {
         [("ast.Ident", "ast.Node"), ("ast.Ident", "ext.Marked")]
     );
 }
+
+#[test]
+fn assertions_name_implementations_that_methods_do_not_show() {
+    let facts = extract(&[
+        ("go.mod", MODULE),
+        (
+            "app/app.go",
+            r#"package app
+
+import (
+	"database/sql"
+	"net/http"
+)
+
+type HTTPClient interface { Do(req *http.Request) (*http.Response, error) }
+type Querier interface { Query(q string) error }
+type Closer interface { Close() error }
+type DB struct{ *sql.DB }
+
+var _ HTTPClient = (*http.Client)(nil)
+var (
+	_ Querier = &DB{}
+	_ Querier = (*sql.DB)(nil)
+)
+"#,
+        ),
+    ]);
+    assert!(
+        !is_contract(&facts, "HTTPClient"),
+        "only a library type has it"
+    );
+    assert!(is_contract(&facts, "Closer"));
+    assert_eq!(implementations(&facts), [("app.DB", "app.Querier")]);
+}
