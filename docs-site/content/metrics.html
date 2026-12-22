@@ -20,7 +20,7 @@
 <p><code>max_function_lines</code> uses the spanned source lines of the function node, from the start row through the end row.</p>
 
 <h2>Nesting depth</h2>
-<p><code>max_nesting_depth</code> is the deepest control-flow nest inside the function body. The count uses <code>if</code>, loops, <code>match</code> or <code>switch</code>, and <code>try</code> bodies. Module and <code>impl</code> wrappers are not counted. Nested functions are scored on their own.</p>
+<p><code>max_nesting_depth</code> is the deepest control-flow nest inside the function body. The count uses <code>if</code>, loops, <code>match</code> or <code>switch</code>, and <code>try</code> bodies. An <code>else if</code> or <code>elif</code> stays at the depth of its <code>if</code>, so a flat chain is one level however long it is. An <code>if</code> inside <code>else { }</code> is one level deeper. Module and <code>impl</code> wrappers are not counted. Nested functions are scored on their own.</p>
 
 <h2>Cyclomatic complexity</h2>
 <p><code>max_cyclomatic_complexity</code> starts at 1 for each scored function. The scorer then walks the function body and skips nested functions.</p>

@@ -100,13 +100,28 @@ fn score_node(
     syntax: &FunctionSyntax,
     metrics: &mut FunctionMetrics,
 ) {
+    let mut after_else = false;
     let mut cursor = node.walk();
     for child in node.children(&mut cursor) {
-        if is_scored_function(child, syntax) {
-            continue;
+        if !is_scored_function(child, syntax) {
+            // An `else if` is a branch of the `if` around it, not a level inside
+            // it. In `else { if … }`, a block stands between the two.
+            let start = if after_else && is_if(child) {
+                depth.saturating_sub(1)
+            } else {
+                depth
+            };
+            score_child(child, start, source, syntax, metrics);
         }
-        score_child(child, depth, source, syntax, metrics);
+        // A comment may stand between `else` and `if`.
+        if !child.is_extra() {
+            after_else = child.kind() == "else";
+        }
     }
+}
+
+fn is_if(node: Node<'_>) -> bool {
+    matches!(node.kind(), "if_statement" | "if_expression")
 }
 
 fn score_child(
