@@ -1,6 +1,6 @@
 # CI and releases
 
-GitHub Actions covers pull requests, merge releases, and manually triggered full releases.
+GitHub Actions checks pull requests and merges. Releases are only made by hand.
 
 ## Pull requests
 
@@ -23,11 +23,15 @@ The same workflow also tests, builds, self-checks, and packages these platforms:
 
 Two more jobs build with the oldest supported Rust version (`rust-version` in `Cargo.toml`) and run the [GitHub Action](integrations/github-actions.md) on Linux and Windows.
 
+## Merges
+
+When a change lands on `main` or `master`, `ci.yml` runs again, and the Linux x86_64 job also builds and packages the static binaries. The macOS checks below run too. Merges that only touch documentation skip both. A merge never publishes a release.
+
 ## macOS
 
 Pull requests do not run on macOS. GitHub gives an account five macOS jobs at once, so several open pull requests would wait on each other.
 
-After a merge, the nightly release tests and builds on Apple Silicon and Intel, and [`.github/workflows/macos.yml`](../.github/workflows/macos.yml) runs the GitHub Action on macOS. Both skip merges that only touch documentation. If the macOS tests fail, the nightly release is not replaced.
+After a merge, [`.github/workflows/macos.yml`](../.github/workflows/macos.yml) tests, builds, self-checks, and packages on Apple Silicon and Intel, and runs the GitHub Action on macOS.
 
 To test a branch on macOS before merging it, open **Actions → macOS → Run workflow** and pick the branch. Do this for changes to file paths, plugins, or `install.sh`. The branch has to contain `macos.yml`.
 
@@ -37,9 +41,15 @@ Clippy uses [`clippy.toml`](../clippy.toml) for function-length and nesting limi
 
 [`.github/workflows/pages.yml`](../.github/workflows/pages.yml) builds the HTML site when a pull request changes `docs-site/`. A push to `main` that changes `docs-site/` builds the site and publishes `docs-site/dist/` to `gh-pages`. See [`docs-site/README.md`](../docs-site/README.md).
 
-## Nightly release
+## Releases
 
-[`.github/workflows/release.yml`](../.github/workflows/release.yml) runs when a change lands on `main` or `master`, unless it only touches documentation. It checks formatting, runs Clippy, tests, builds each release platform, and replaces the `nightly` prerelease. The release body names the commit and the merged pull request title, or the commit subject when there is no pull request.
+[`.github/workflows/release.yml`](../.github/workflows/release.yml) only runs when you start it:
+
+1. Set the version in `Cargo.toml` and in the files that `.github/scripts/check-version.sh` lists, run `cargo update --workspace`, and add a section to `CHANGELOG.md`.
+2. Merge that change.
+3. In GitHub, open **Actions → Release → Run workflow** and enter the version, such as `0.3.0`.
+
+The workflow stops before building if the version is malformed, differs from `Cargo.toml`, or already has a tag. It then tests and builds again, and publishes `v0.3.0` with GitHub's generated release notes. Releases are marked latest. A version with a suffix, such as `0.4.0-rc.1`, becomes a prerelease instead, so the install script and the action do not pick it up. npm gets it under the tag `next`, and the Homebrew tap does not get it.
 
 Every release attaches these archives and `SHA256SUMS`:
 
@@ -52,19 +62,11 @@ Every release attaches these archives and `SHA256SUMS`:
 
 Each archive contains `archmonitor` and `cargo-archmonitor` (`.exe` on Windows). The Linux binaries are linked statically with musl.
 
-## Full releases
-
-1. Set the version in `Cargo.toml` and in the files that `.github/scripts/check-version.sh` lists, run `cargo update --workspace`, and add a section to `CHANGELOG.md`.
-2. Merge that change.
-3. In GitHub, open **Actions → Release → Run workflow** and enter the version, such as `0.3.0`.
-
-The workflow stops before building if the version is malformed, differs from `Cargo.toml`, or already has a tag. It then tests and builds again, and publishes `v0.3.0` with GitHub's generated release notes and the same archives. Full releases are marked latest. A version with a suffix, such as `0.4.0-rc.1`, becomes a prerelease instead, so the install script and the action do not pick it up. npm gets it under the tag `next`, and the Homebrew tap does not get it.
-
 ## Package registries
 
 When a registry job stops midway, use **Re-run failed jobs**. It skips what is already published.
 
-A full release also publishes to each registry whose secret exists in the repository settings. Without the secret, that registry is skipped.
+A release also publishes to each registry whose secret exists in the repository settings. Without the secret, that registry is skipped.
 
 | Registry | Secret | Before the first release |
 | --- | --- | --- |

@@ -19,7 +19,7 @@ jobs:
 
 | Input | Default | Meaning |
 | --- | --- | --- |
-| `version` | the tag of the action, otherwise `latest` | Release to install: `0.3.0`, `nightly`, or `latest`. |
+| `version` | the tag of the action, otherwise `latest` | Release to install: `0.3.0` or `latest`. |
 | `args` | `check` | Arguments for `archmonitor`, split on spaces and line breaks. Quotes have no meaning. |
 | `working-directory` | `.` | Directory to run in. |
 

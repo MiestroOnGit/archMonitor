@@ -22,7 +22,7 @@
 ### Changed
 
 - Checks run several times faster on large projects.
-- One `nightly` prerelease replaces the prerelease per merge.
+- Merges no longer publish a prerelease. Every release is made by hand.
 
 ### Fixed
 

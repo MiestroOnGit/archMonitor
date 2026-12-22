@@ -1,6 +1,5 @@
-# The macOS checks that ci.yml leaves out. After a merge, release.yml already
-# tests and builds on macOS, so only the action runs here. To test a branch
-# before merging it, start this workflow by hand.
+# The macOS checks that ci.yml leaves out. They run after a merge. To test a
+# branch before merging it, start this workflow by hand.
 name: macOS
 
 on:
@@ -24,7 +23,6 @@ permissions:
 jobs:
   test:
     name: Test ${{ matrix.target }}
-    if: github.event_name == 'workflow_dispatch'
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false

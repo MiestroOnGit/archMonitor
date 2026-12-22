@@ -14,10 +14,8 @@ The script checks the archive against `SHA256SUMS` and installs into `~/.local/b
 
 | Variable | Meaning |
 | --- | --- |
-| `ARCHMONITOR_VERSION` | Release to install: a version such as `0.3.0`, `nightly`, or `latest` (default). |
+| `ARCHMONITOR_VERSION` | Release to install: a version such as `0.3.0`, or `latest` (default). |
 | `ARCHMONITOR_INSTALL_DIR` | Directory for the binaries. |
-
-`nightly` is rebuilt from `main` after each merge that changes code.
 
 To install by hand:
 

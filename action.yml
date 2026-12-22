@@ -6,7 +6,7 @@ branding:
 
 inputs:
   version:
-    description: Release to install, such as 0.3.0, nightly, or latest. Defaults to the version of the action, or latest when the action is not used by a version tag.
+    description: Release to install, such as 0.3.0 or latest. Defaults to the version of the action, or latest when the action is not used by a version tag.
     required: false
     default: ""
   args:

@@ -1,9 +1,18 @@
-# macOS runs in macos.yml and release.yml. An account gets five macOS jobs at
-# once, so running them here made pull requests wait on each other.
+# Checks pull requests and every merge. Nothing here publishes: releases are
+# started by hand in release.yml. macOS runs in macos.yml. An account gets five
+# macOS jobs at once, so running them here made pull requests wait on each other.
 name: CI
 
 on:
   pull_request:
+  push:
+    branches: [main, master]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "docs-site/**"
+      - "LICENSE"
+      - ".github/dependabot.yml"
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -54,6 +63,17 @@ jobs:
       - name: Build release binaries
         run: cargo build --workspace --locked --release
 
+      # A static binary runs on every distribution, whatever its glibc version.
+      - name: Build static Linux binaries
+        if: github.event_name == 'push'
+        env:
+          MUSL_TARGET: x86_64-unknown-linux-musl
+        run: |
+          sudo apt-get install -y musl-tools
+          rustup target add "${MUSL_TARGET}"
+          cargo build -p archmonitor-cli --locked --release --target "${MUSL_TARGET}"
+          cp "target/${MUSL_TARGET}/release/archmonitor" "target/${MUSL_TARGET}/release/cargo-archmonitor" target/release/
+
       - name: Self-check
         run: |
           export PATH="$PWD/target/release:$PATH"
@@ -78,6 +98,10 @@ jobs:
         run: |
           cmake -S integrations/cmake/fixture -B "$RUNNER_TEMP/archmonitor-cmake"
           cmake --build "$RUNNER_TEMP/archmonitor-cmake" --target archmonitor_check
+
+      - name: Package release artifacts
+        if: github.event_name == 'push'
+        run: bash .github/scripts/package-release.sh dist linux-x86_64
 
   platform:
     name: Test ${{ matrix.target }}

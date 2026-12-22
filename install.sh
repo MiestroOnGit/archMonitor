@@ -1,7 +1,7 @@
 #!/bin/sh
 # Install the archmonitor binaries from a GitHub release.
 #
-#   ARCHMONITOR_VERSION      release to install: 0.3.0, nightly, or latest (default)
+#   ARCHMONITOR_VERSION      release to install: 0.3.0 or latest (default)
 #   ARCHMONITOR_INSTALL_DIR  target directory (default: ~/.local/bin)
 set -eu
 
