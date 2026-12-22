@@ -261,3 +261,20 @@ fn a_comment_on_an_import_without_a_cycle_is_noted() {
         .success()
         .stdout(contains("a/m.py:1 matches no finding"));
 }
+
+#[test]
+fn components_accept_comments_in_markup_and_scripts() {
+    let marker = "archmonitor:ignore";
+    let project = Project::new(&[(
+        "archmonitor.yaml",
+        "severity: error\nrules: {max_lines_per_file: 3, max_function_lines: 1}\n",
+    )]);
+    project.write(
+        "a.vue",
+        &format!("<!-- {marker}-file max_lines_per_file -- one page -->\n<template/>\n<script>\n// {marker} max_function_lines -- short\nfunction f() {{\n  return 1;\n}}\n</script>\n"),
+    );
+    project
+        .run(&["check"])
+        .success()
+        .stdout(contains("2 suppressed"));
+}

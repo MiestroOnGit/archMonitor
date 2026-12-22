@@ -28,7 +28,7 @@ Two related languages in one directory share its package: TypeScript with JavaSc
 | Nested types | member, inner, local, anonymous | nested class, interface, struct, record, enum | class/interface in class, namespace, or function | same as TypeScript | class in class or function | nested struct/union | nested class/struct/union | type in type, function, or impl |
 | Functions | methods, constructors | methods, constructors, local functions, lambdas | functions, methods | functions, methods | functions | functions | functions, methods | functions, closures |
 | Dependencies | `import`, qualified names | `using`, `using static`, alias `using`, `global using`, qualified names | ES imports, `tsconfig` paths | ES and CJS imports | `import` / `from` | `#include` | `#include` | `use` / `mod`, inline paths |
-| File extensions | `.java` | `.cs` | `.ts`, `.tsx` | `.js`, `.jsx`, `.mjs`, `.cjs` | `.py` | `.c`, `.h` | `.cc`, `.cpp`, `.cxx`, `.hpp`, `.hh`, `.hxx`, `.h` | `.rs` |
+| File extensions | `.java` | `.cs` | `.ts`, `.tsx`, `.mts`, `.cts`, `.vue`, `.svelte` | `.js`, `.jsx`, `.mjs`, `.cjs` | `.py` | `.c`, `.h` | `.cc`, `.cpp`, `.cxx`, `.hpp`, `.hh`, `.hxx`, `.h` | `.rs` |
 
 Plain JavaScript and C skip `min_interface_implementations` with an explicit “not applicable” note.
 
@@ -45,6 +45,7 @@ The stub language emits directory packages, including parent directories, so pac
 - Rust `crate::`, `super::`, and `self::` paths resolve inside the current crate. Workspace members come from `Cargo.toml`.
 - C# packages follow declared namespaces. A file may declare more than one namespace. Compilation-unit `using` directives apply to every namespace that owns types in that file. `global using` emits an edge from the declaring file’s package, and name lookup for implementations sees global usings on every C# file. Partial types merge by qualified name. Nested C# types count as static nested unless they appear inside a function.
 - Unresolved C# usings whose names start with `System`, `Microsoft`, or `Windows` stay external. Other unresolved usings stay unresolved. The frontend does not guess edges.
+- Vue and Svelte components are read as TypeScript, from their `<script>` blocks only.
 - External libraries stay external and do not become project edges.
 - A file with tree-sitter `ERROR` nodes still yields recovered facts. The run records a parse diagnostic for that file.
 

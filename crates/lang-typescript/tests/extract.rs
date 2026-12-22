@@ -65,7 +65,10 @@ fn source_file(root: &Path, relative: &str, contents: &str, language: LanguageId
 fn frontend_keeps_typescript_identity() {
     let frontend = TypeScriptFrontend;
     assert_eq!(frontend.id(), LanguageId::typescript());
-    assert_eq!(frontend.file_extensions(), &["ts", "tsx"]);
+    assert_eq!(
+        frontend.file_extensions(),
+        &["ts", "tsx", "mts", "cts", "vue", "svelte"]
+    );
 }
 
 #[test]
