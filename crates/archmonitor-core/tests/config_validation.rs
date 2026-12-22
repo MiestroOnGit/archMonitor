@@ -1,4 +1,6 @@
-use archmonitor_core::{discover_files, load_config, CheckFacade, CheckOptions, OutputFormat};
+use archmonitor_core::{
+    discover_files, load_config, CheckFacade, CheckOptions, OutputFormat, RuleValue,
+};
 use std::fs;
 use tempfile::TempDir;
 
@@ -178,5 +180,34 @@ fn forbidden_pairs_need_exactly_one_target() {
             &format!("rules:\n  forbidden_dependencies:\n    forbidden:\n      - {pair}\n"),
             "need either 'to' or 'external'",
         );
+    }
+}
+
+/// `src/api` may not depend on `src/db`, however the config writes the paths.
+#[test]
+fn paths_may_start_with_a_dot_and_end_with_a_slash() {
+    for (from, to) in [
+        ("src/api", "src/db"),
+        ("src/api/", "src/db/"),
+        ("./src/api", "./src/db"),
+        ("/src/api", "/src/db"),
+    ] {
+        let config = format!(
+            "exclude: [\"./gen/\"]\nrules:\n  package_dependency_direction:\n    layers: [{to}, {from}]\n  forbidden_dependencies:\n    exclude: [{from}]\n    forbidden:\n      - {{from: {from}, to: {to}}}\noverrides:\n  - paths: [{from}]\n",
+        );
+        let dir = project("archmonitor.yaml", &config);
+        let loaded = load_config(dir.path(), None).unwrap();
+        assert_eq!(loaded.exclude_patterns, ["gen"]);
+        assert_eq!(loaded.raw.overrides[0].paths, ["src/api"]);
+        let RuleValue::Table(direction) = &loaded.raw.rules["package_dependency_direction"] else {
+            panic!("a table");
+        };
+        assert_eq!(direction.layers, ["src/db", "src/api"]);
+        let RuleValue::Table(forbidden) = &loaded.raw.rules["forbidden_dependencies"] else {
+            panic!("a table");
+        };
+        assert_eq!(forbidden.exclude, ["src/api"]);
+        assert_eq!(forbidden.forbidden[0].from, "src/api");
+        assert_eq!(forbidden.forbidden[0].to.as_deref(), Some("src/db"));
     }
 }

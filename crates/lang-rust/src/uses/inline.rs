@@ -39,7 +39,8 @@ const NOT_CRATES: &[&str] = &[
 /// Names that a module already brings into scope with `use`.
 #[derive(Default)]
 struct Imports {
-    names: BTreeSet<String>,
+    /// Each name with the full path it stands for.
+    names: BTreeMap<String, Vec<String>>,
     /// A glob import can supply any name, so unknown names prove nothing.
     glob: bool,
 }
@@ -61,9 +62,11 @@ pub(crate) fn collect_inline_paths(
         source: &file.contents,
         file: relative,
         imports: imports_by_module(relative, collected),
+        local_types: BTreeSet::new(),
         seen: BTreeSet::new(),
         found: Vec::new(),
     };
+    scan.collect_local_types(tree.root_node());
     scan.visit(tree.root_node(), &file_module.module, false);
     let found = scan.found;
     collected.uses.extend(found);
@@ -76,10 +79,10 @@ fn imports_by_module(file: &Path, collected: &Collected) -> BTreeMap<String, Imp
         if pending.item.wildcard {
             imports.glob = true;
         }
-        let name = pending.item.alias.as_ref();
-        imports
-            .names
-            .extend(name.or(pending.item.segments.last()).cloned());
+        let segments = &pending.item.segments;
+        if let Some(name) = pending.item.alias.as_ref().or(segments.last()) {
+            imports.names.insert(name.clone(), segments.clone());
+        }
     }
     modules
 }
@@ -89,11 +92,28 @@ struct InlineScan<'a> {
     source: &'a str,
     file: &'a Path,
     imports: BTreeMap<String, Imports>,
+    /// Lower-case types such as `mode_t`, which look like crates.
+    local_types: BTreeSet<String>,
     seen: BTreeSet<(String, u32, Vec<String>)>,
     found: Vec<PendingUse>,
 }
 
 impl InlineScan<'_> {
+    fn collect_local_types(&mut self, node: Node<'_>) {
+        for child in children(node) {
+            if matches!(
+                child.kind(),
+                "struct_item" | "enum_item" | "union_item" | "type_item" | "trait_item"
+            ) {
+                let name = child.child_by_field_name("name");
+                let name = name.map(|name| node_text(name, self.source).to_string());
+                self.local_types.extend(name);
+            } else {
+                self.collect_local_types(child);
+            }
+        }
+    }
+
     /// `in_path` is set for the left part of a path that was already recorded.
     fn visit(&mut self, node: Node<'_>, module: &str, in_path: bool) {
         match node.kind() {
@@ -140,41 +160,69 @@ impl InlineScan<'_> {
 
     /// Macro input is a flat token list, so join `a :: b` runs by hand.
     fn visit_tokens(&mut self, node: Node<'_>, module: &str) {
-        let mut run: Vec<String> = Vec::new();
-        let mut line = 0;
+        let mut path = TokenPath::default();
         let mut after_colons = false;
+        let mut previous = "";
         for child in children(node) {
             let text = node_text(child, self.source);
-            if text == "::" && !run.is_empty() {
+            let before = std::mem::replace(&mut previous, text);
+            if text == "::" && (path.segments.is_empty() && ends_unknown_name(before)) {
+                path.unknown_start = true;
+            }
+            if text == "::" && (path.unknown_start || !path.segments.is_empty()) {
                 after_colons = true;
                 continue;
             }
-            let is_name = matches!(child.kind(), "identifier" | "crate" | "self" | "super");
-            if !(is_name && after_colons) {
-                self.record(module, line, std::mem::take(&mut run));
-                line = line_of(child);
+            let name = token_name(child, text);
+            if name.is_none() || !after_colons {
+                self.record_tokens(module, std::mem::take(&mut path));
+                path.line = line_of(child);
             }
             after_colons = false;
-            if is_name {
-                run.push(text.to_string());
-            } else if child.kind() == "token_tree" {
+            path.segments.extend(name.map(str::to_string));
+            if child.kind() == "token_tree" {
                 self.visit_tokens(child, module);
             }
         }
-        self.record(module, line, run);
+        self.record_tokens(module, path);
+    }
+
+    fn record_tokens(&mut self, module: &str, path: TokenPath) {
+        if !path.unknown_start {
+            self.record(module, path.line, path.segments);
+        }
     }
 
     fn record(&mut self, module: &str, line: u32, segments: Vec<String>) {
-        if segments.len() < 2 || !self.is_unimported(module, &segments[0]) {
-            return;
-        }
-        if !self
-            .seen
-            .insert((module.to_string(), line, segments.clone()))
+        if segments.len() < 2
+            || !self
+                .seen
+                .insert((module.to_string(), line, segments.clone()))
         {
             return;
         }
-        let pending = PendingUse {
+        let imports = self.imports.get(module);
+        let imported = imports.and_then(|imports| imports.names.get(&segments[0]));
+        let Some(imported) = imported.cloned() else {
+            let pending = self.pending(module, line, segments);
+            if self.names_a_dependency(&pending) {
+                self.found.push(pending);
+            }
+            return;
+        };
+        // The `use` line is already an edge to what it names. `store::db::open()`
+        // after `use crate::store` reaches one module further.
+        let full = [&imported, &segments[1..]].concat();
+        let used = self.resolved_module(&self.pending(module, line, imported));
+        let pending = self.pending(module, line, full);
+        let reached = self.resolved_module(&pending);
+        if reached.is_some() && reached != used {
+            self.found.push(pending);
+        }
+    }
+
+    fn pending(&self, module: &str, line: u32, segments: Vec<String>) -> PendingUse {
+        PendingUse {
             from_module: module.to_string(),
             from_file: self.file.to_path_buf(),
             line,
@@ -183,17 +231,13 @@ impl InlineScan<'_> {
                 alias: None,
                 wildcard: false,
             },
-        };
-        if self.names_a_dependency(&pending) {
-            self.found.push(pending);
         }
     }
 
-    /// The `use` line is already an edge, so later uses of the name are not.
-    fn is_unimported(&self, module: &str, first: &str) -> bool {
-        match self.imports.get(module) {
-            Some(imports) => !imports.names.contains(first),
-            None => true,
+    fn resolved_module(&self, pending: &PendingUse) -> Option<String> {
+        match resolve_use(self.index, pending) {
+            ResolvedTarget::Package { module, .. } => Some(module),
+            _ => None,
         }
     }
 
@@ -214,6 +258,28 @@ impl InlineScan<'_> {
         !glob
             && name.starts_with(|ch: char| ch.is_ascii_lowercase())
             && !NOT_CRATES.contains(&name.as_str())
+            && !self.local_types.contains(name)
+    }
+}
+
+/// A path in macro input.
+#[derive(Default)]
+struct TokenPath {
+    segments: Vec<String>,
+    line: u32,
+    /// `$x::name` and `<T>::name` do not start with a name this scan can follow.
+    unknown_start: bool,
+}
+
+fn ends_unknown_name(token: &str) -> bool {
+    token == ">" || (token.starts_with('$') && token != "$crate")
+}
+
+fn token_name<'a>(token: Node<'_>, text: &'a str) -> Option<&'a str> {
+    match token.kind() {
+        "identifier" | "crate" | "self" | "super" => Some(text),
+        "metavariable" if text == "$crate" => Some("crate"),
+        _ => None,
     }
 }
 

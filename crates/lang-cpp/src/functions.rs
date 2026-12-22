@@ -2,6 +2,7 @@ use extract_common::FunctionSyntax;
 
 pub const FUNCTION_SYNTAX: FunctionSyntax = FunctionSyntax {
     function_kinds: &["function_definition", "lambda_expression"],
+    outermost_kinds: &[],
     nest_kinds: &[
         "if_statement",
         "for_statement",

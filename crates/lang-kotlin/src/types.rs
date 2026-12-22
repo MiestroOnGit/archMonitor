@@ -104,7 +104,9 @@ fn type_fact(node: Node<'_>, name: String, walk: &TypeWalk<'_>) -> TypeFact {
     let line = line_of(node);
     let qualified_name = qualify(walk.scope(), &name);
     let kind = type_kind(node, walk.source);
-    let is_contract = matches!(kind, TypeKind::Interface | TypeKind::AbstractClass);
+    // A `fun interface` exists for lambdas, which are no types of their own.
+    let is_contract =
+        matches!(kind, TypeKind::Interface | TypeKind::AbstractClass) && !has_keyword(node, "fun");
     let anonymous = node.kind() == "object_literal";
     let is_nested = !walk.outer.is_empty() || walk.in_function || anonymous;
     TypeFact {
@@ -117,7 +119,7 @@ fn type_fact(node: Node<'_>, name: String, walk: &TypeWalk<'_>) -> TypeFact {
         kind,
         parent_type: walk.outer.last().map(|(id, _)| id.clone()),
         is_contract,
-        is_concrete: !is_contract,
+        is_concrete: !matches!(kind, TypeKind::Interface | TypeKind::AbstractClass),
         is_nested,
         nested_in_function: walk.in_function,
         is_static_nested: is_nested

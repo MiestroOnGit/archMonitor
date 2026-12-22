@@ -1,5 +1,7 @@
 //! Types and packages of the project's Kotlin files, by name.
 
+use crate::collect::PendingFile;
+use crate::syntax::qualify;
 use archmonitor_plugin_api::{LanguageFacts, TypeFact};
 use std::collections::{HashMap, HashSet};
 
@@ -7,11 +9,18 @@ pub(crate) struct TypeIndex {
     types: HashMap<String, TypeFact>,
     /// Packages that hold files.
     packages: HashSet<String>,
+    /// Top-level functions and properties.
+    members: HashSet<String>,
 }
 
 impl TypeIndex {
-    pub(crate) fn new(facts: &LanguageFacts) -> Self {
+    pub(crate) fn new(facts: &LanguageFacts, files: &[PendingFile]) -> Self {
+        let members = files.iter().flat_map(|file| {
+            let names = file.top_level.iter();
+            names.map(|name| qualify(&file.package, name))
+        });
         Self {
+            members: members.collect(),
             types: facts
                 .types
                 .iter()
@@ -24,6 +33,19 @@ impl TypeIndex {
                 .map(|package| package.name.clone())
                 .collect(),
         }
+    }
+
+    /// The package and member that a dotted name starts with. A package of one
+    /// part, as in `store.open()`, may as well be a variable.
+    pub(crate) fn top_level_member<'a>(&self, name: &'a str) -> Option<(&'a str, &'a str)> {
+        let mut candidate = name;
+        while let Some((package, member)) = candidate.rsplit_once('.') {
+            if package.contains('.') && self.members.contains(candidate) {
+                return Some((package, member));
+            }
+            candidate = package;
+        }
+        None
     }
 
     pub(crate) fn get(&self, qualified: &str) -> Option<&TypeFact> {
