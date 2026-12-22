@@ -3,6 +3,7 @@ mod overrides;
 mod raw;
 mod rule;
 mod schema;
+mod unique_keys;
 mod validate;
 
 use std::fs;
