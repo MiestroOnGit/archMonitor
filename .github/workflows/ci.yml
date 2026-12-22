@@ -169,3 +169,17 @@ jobs:
         with:
           version: 0.2.0
           args: rules
+
+      - name: Check that later lines of the arguments count
+        id: lines
+        continue-on-error: true
+        uses: ./
+        with:
+          version: 0.2.0
+          args: |
+            check
+            --config no-such-config.yaml
+
+      - name: Expect the missing config to fail
+        if: steps.lines.outcome != 'failure'
+        run: exit 1
