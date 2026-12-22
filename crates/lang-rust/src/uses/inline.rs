@@ -140,28 +140,37 @@ impl InlineScan<'_> {
 
     /// Macro input is a flat token list, so join `a :: b` runs by hand.
     fn visit_tokens(&mut self, node: Node<'_>, module: &str) {
-        let mut run: Vec<String> = Vec::new();
-        let mut line = 0;
+        let mut path = TokenPath::default();
         let mut after_colons = false;
+        let mut previous = "";
         for child in children(node) {
             let text = node_text(child, self.source);
-            if text == "::" && !run.is_empty() {
+            let before = std::mem::replace(&mut previous, text);
+            if text == "::" && (path.segments.is_empty() && ends_unknown_name(before)) {
+                path.unknown_start = true;
+            }
+            if text == "::" && (path.unknown_start || !path.segments.is_empty()) {
                 after_colons = true;
                 continue;
             }
-            let is_name = matches!(child.kind(), "identifier" | "crate" | "self" | "super");
-            if !(is_name && after_colons) {
-                self.record(module, line, std::mem::take(&mut run));
-                line = line_of(child);
+            let name = token_name(child, text);
+            if name.is_none() || !after_colons {
+                self.record_tokens(module, std::mem::take(&mut path));
+                path.line = line_of(child);
             }
             after_colons = false;
-            if is_name {
-                run.push(text.to_string());
-            } else if child.kind() == "token_tree" {
+            path.segments.extend(name.map(str::to_string));
+            if child.kind() == "token_tree" {
                 self.visit_tokens(child, module);
             }
         }
-        self.record(module, line, run);
+        self.record_tokens(module, path);
+    }
+
+    fn record_tokens(&mut self, module: &str, path: TokenPath) {
+        if !path.unknown_start {
+            self.record(module, path.line, path.segments);
+        }
     }
 
     fn record(&mut self, module: &str, line: u32, segments: Vec<String>) {
@@ -214,6 +223,27 @@ impl InlineScan<'_> {
         !glob
             && name.starts_with(|ch: char| ch.is_ascii_lowercase())
             && !NOT_CRATES.contains(&name.as_str())
+    }
+}
+
+/// A path in macro input.
+#[derive(Default)]
+struct TokenPath {
+    segments: Vec<String>,
+    line: u32,
+    /// `$x::name` and `<T>::name` do not start with a name this scan can follow.
+    unknown_start: bool,
+}
+
+fn ends_unknown_name(token: &str) -> bool {
+    token == ">" || (token.starts_with('$') && token != "$crate")
+}
+
+fn token_name<'a>(token: Node<'_>, text: &'a str) -> Option<&'a str> {
+    match token.kind() {
+        "identifier" | "crate" | "self" | "super" => Some(text),
+        "metavariable" if text == "$crate" => Some("crate"),
+        _ => None,
     }
 }
 

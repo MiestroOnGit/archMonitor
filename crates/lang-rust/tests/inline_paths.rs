@@ -130,3 +130,28 @@ fn a_shared_test_module_may_have_modules_of_its_own() {
     );
     assert!(externals(&facts).is_empty(), "{:?}", facts.unresolved);
 }
+
+#[test]
+fn macro_variables_in_paths_are_understood() {
+    let facts = facts_for(&[
+        ("src/lib.rs", "mod app;\nmod store;\n"),
+        ("src/store.rs", "pub fn open() {}\n"),
+        (
+            "src/app.rs",
+            r#"macro_rules! m {
+    ($x:ident) => {
+        $crate::store::open();
+        $x::store::open();
+        <$x as Default>::store::open();
+        ::serde::to_string()
+    };
+}
+"#,
+        ),
+    ]);
+    assert_eq!(
+        use_edges(&facts),
+        [(3, "rust:demo::app", "rust:demo::store")]
+    );
+    assert_eq!(externals(&facts), ["serde::to_string"]);
+}
