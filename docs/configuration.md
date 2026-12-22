@@ -91,6 +91,9 @@ Table fields:
 | `min` / `max` | Numeric thresholds. |
 | `allow_static_nested` | Used by `no_nested_types`. |
 | `skip_comments` | Used by `max_lines_per_file`. Default `true` omits comment-only lines. |
+| `skip_tests` | Used by `package_dependency_direction` and `forbidden_dependencies`. Default `true` skips imports in test code. |
+| `skip_type_imports` | Used by `no_package_cycles`. `true` skips imports that only serve type checks. Default `false`. |
+| `test_paths` | Globs of test files, set on `no_production_depends_on_test` for every rule that tells test code apart. They replace the built-in names. |
 | `layers` | Ordered layers for `package_dependency_direction`. |
 | `may_depend_on` | Explicit allowed edges for `package_dependency_direction`. |
 | `forbidden` | `{from, to}` or `{from, external}` pairs for `forbidden_dependencies`. |

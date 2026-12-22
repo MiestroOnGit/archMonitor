@@ -248,6 +248,8 @@ fn direction_and_cycle_rules_skip_unresolved_targets() {
         to_file: None,
         line: 2,
         raw_target: "missing".into(),
+        in_test: false,
+        type_only: false,
     }];
     let (_dir, policies) = load_yaml(
         r#"

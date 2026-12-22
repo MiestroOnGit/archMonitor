@@ -42,6 +42,8 @@ impl JvmPeers {
             from_file: item.from_file.clone(),
             line: item.line,
             raw_target: item.target.clone(),
+            in_test: false,
+            type_only: false,
         }))
     }
 

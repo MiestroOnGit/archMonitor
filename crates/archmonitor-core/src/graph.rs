@@ -83,6 +83,10 @@ pub struct ResolvedEdge {
     pub to_file: Option<PathBuf>,
     pub line: u32,
     pub raw_target: String,
+    /// See [`EdgeFact::in_test`]. The rules also look at the path of the file.
+    pub in_test: bool,
+    /// See [`EdgeFact::type_only`].
+    pub type_only: bool,
 }
 
 /// Languages that share their packages. A directory with `a.ts` and `b.js` is one
@@ -239,6 +243,8 @@ fn graph_edge(edge: &EdgeFact) -> ResolvedEdge {
         to_file: edge.to_file.clone(),
         line: edge.line,
         raw_target: edge.raw_target.clone(),
+        in_test: edge.in_test,
+        type_only: edge.type_only,
     }
 }
 

@@ -13,6 +13,15 @@ pub struct EdgeFact {
     pub to_file: Option<PathBuf>,
     pub line: u32,
     pub raw_target: String,
+    /// True when only a test build compiles the import, although its file also
+    /// holds production code, as with `#[cfg(test)]` in Rust. Core knows test
+    /// files by their paths, so a frontend does not report those.
+    #[serde(default)]
+    pub in_test: bool,
+    /// True when the import only serves type checks and is gone at run time, as
+    /// with `import type` in TypeScript.
+    #[serde(default)]
+    pub type_only: bool,
 }
 
 /// Import, include, or `use` that could not be resolved to a project unit.
@@ -24,4 +33,22 @@ pub struct UnresolvedDependency {
     pub target: String,
     /// True when the target is an external library rather than a missing project unit.
     pub external: bool,
+    /// See [`EdgeFact::in_test`].
+    #[serde(default)]
+    pub in_test: bool,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{EdgeFact, UnresolvedDependency};
+
+    #[test]
+    fn plugins_may_leave_out_the_marks() {
+        let edge = r#"{"from_package":"demo:a","from_file":"a.demo","to_package":"demo:b","to_file":null,"line":1,"raw_target":"b"}"#;
+        let edge: EdgeFact = serde_json::from_str(edge).unwrap();
+        assert!(!edge.in_test && !edge.type_only);
+        let library = r#"{"from_package":"demo:a","from_file":"a.demo","line":1,"target":"b","external":true}"#;
+        let library: UnresolvedDependency = serde_json::from_str(library).unwrap();
+        assert!(!library.in_test);
+    }
 }

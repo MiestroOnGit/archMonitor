@@ -1,4 +1,5 @@
 use super::support::{edge_is_resolved, package_finding, resolved_max, shared_package_rule};
+use super::test_paths::InTestCode;
 use super::Rule;
 use crate::graph::ArchGraph;
 use crate::policy::PolicyIndex;
@@ -18,7 +19,8 @@ impl Rule for MaxPackageFanOut {
         for edge in &graph.edges {
             let from = graph.shared_id(&edge.from_package);
             let to = graph.shared_id(&edge.to_package);
-            if from != to && edge_is_resolved(graph, &to) {
+            let counts = from != to && edge_is_resolved(graph, &to);
+            if counts && !edge.is_in_test_code(graph, policies) {
                 fan_out.entry(from).or_default().insert(to);
             }
         }

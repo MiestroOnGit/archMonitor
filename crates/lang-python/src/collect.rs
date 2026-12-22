@@ -1,4 +1,5 @@
 mod registrations;
+mod type_checking;
 
 use crate::packages::package_id_for_file;
 use crate::pending::{ClassMeta, Pending, PendingBase, PendingImport};
@@ -74,6 +75,7 @@ impl FileCollector<'_> {
                 .entry(self.file.relative_path.clone())
                 .or_default()
                 .insert(alias.clone(), module.clone());
+            let type_only = self.is_for_type_checks(node);
             self.pending.imports.push(PendingImport {
                 from_file: self.file.relative_path.clone(),
                 from_package: self.package_id.clone(),
@@ -82,6 +84,7 @@ impl FileCollector<'_> {
                 names: Vec::new(),
                 relative_level: 0,
                 from_import: false,
+                type_only,
             });
         }
     }
@@ -95,6 +98,7 @@ impl FileCollector<'_> {
             return;
         }
         let names = self.collect_from_names(node, &module);
+        let type_only = self.is_for_type_checks(node);
         self.pending.imports.push(PendingImport {
             from_file: self.file.relative_path.clone(),
             from_package: self.package_id.clone(),
@@ -103,6 +107,7 @@ impl FileCollector<'_> {
             names,
             relative_level,
             from_import: true,
+            type_only,
         });
     }
 

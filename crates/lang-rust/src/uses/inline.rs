@@ -1,7 +1,7 @@
 //! Paths written in code without a `use`, such as `crate::store::open()`.
 
 use crate::index::ModuleIndex;
-use crate::paths::{children, line_of, path_segments, UseItem};
+use crate::paths::{children, gated_children, line_of, path_segments, UseItem};
 use crate::pending::{Collected, PendingUse};
 use crate::uses::{resolve_use, ResolvedTarget};
 use archmonitor_plugin_api::SourceFile;
@@ -67,7 +67,11 @@ pub(crate) fn collect_inline_paths(
         found: Vec::new(),
     };
     scan.collect_local_types(tree.root_node());
-    scan.visit(tree.root_node(), &file_module.module, false);
+    let place = Place {
+        module: &file_module.module,
+        in_test: index.is_test_file(relative),
+    };
+    scan.visit(tree.root_node(), place, false);
     let found = scan.found;
     collected.uses.extend(found);
 }
@@ -85,6 +89,14 @@ fn imports_by_module(file: &Path, collected: &Collected) -> BTreeMap<String, Imp
         }
     }
     modules
+}
+
+/// Where a path is written.
+#[derive(Clone, Copy)]
+struct Place<'a> {
+    module: &'a str,
+    /// Only a test build compiles this code.
+    in_test: bool,
 }
 
 struct InlineScan<'a> {
@@ -115,51 +127,53 @@ impl InlineScan<'_> {
     }
 
     /// `in_path` is set for the left part of a path that was already recorded.
-    fn visit(&mut self, node: Node<'_>, module: &str, in_path: bool) {
+    fn visit(&mut self, node: Node<'_>, place: Place<'_>, in_path: bool) {
         match node.kind() {
             "use_declaration" | "extern_crate_declaration" | "visibility_modifier" => {}
-            "mod_item" => self.visit_mod(node, module),
-            "token_tree" => self.visit_tokens(node, module),
+            "mod_item" => self.visit_mod(node, place),
+            "token_tree" => self.visit_tokens(node, place),
             "scoped_identifier" | "scoped_type_identifier" => {
                 if !in_path && path_starts_with_identifier(node) {
-                    self.record(module, line_of(node), path_segments(node, self.source));
+                    self.record(place, line_of(node), path_segments(node, self.source));
                 }
-                self.visit_path_parts(node, module);
+                self.visit_path_parts(node, place);
             }
-            "generic_type" if in_path => self.visit_path_parts(node, module),
-            _ => self.visit_children(node, module),
+            "generic_type" if in_path => self.visit_path_parts(node, place),
+            _ => self.visit_children(node, place),
         }
     }
 
-    fn visit_children(&mut self, node: Node<'_>, module: &str) {
-        for child in children(node) {
-            self.visit(child, module, false);
+    fn visit_children(&mut self, node: Node<'_>, place: Place<'_>) {
+        for (child, gated) in gated_children(node, self.source) {
+            let in_test = place.in_test || gated;
+            self.visit(child, Place { in_test, ..place }, false);
         }
     }
 
-    fn visit_path_parts(&mut self, node: Node<'_>, module: &str) {
+    fn visit_path_parts(&mut self, node: Node<'_>, place: Place<'_>) {
         for child in children(node) {
             let on_path = matches!(
                 child.kind(),
                 "scoped_identifier" | "scoped_type_identifier" | "generic_type"
             );
-            self.visit(child, module, on_path);
+            self.visit(child, place, on_path);
         }
     }
 
-    fn visit_mod(&mut self, node: Node<'_>, module: &str) {
+    fn visit_mod(&mut self, node: Node<'_>, place: Place<'_>) {
         let (Some(name), Some(body)) = (
             node.child_by_field_name("name"),
             node.child_by_field_name("body"),
         ) else {
             return;
         };
-        let inner = format!("{module}::{}", node_text(name, self.source));
-        self.visit_children(body, &inner);
+        let module = format!("{}::{}", place.module, node_text(name, self.source));
+        let module = module.as_str();
+        self.visit_children(body, Place { module, ..place });
     }
 
     /// Macro input is a flat token list, so join `a :: b` runs by hand.
-    fn visit_tokens(&mut self, node: Node<'_>, module: &str) {
+    fn visit_tokens(&mut self, node: Node<'_>, place: Place<'_>) {
         let mut path = TokenPath::default();
         let mut after_colons = false;
         let mut previous = "";
@@ -175,36 +189,36 @@ impl InlineScan<'_> {
             }
             let name = token_name(child, text);
             if name.is_none() || !after_colons {
-                self.record_tokens(module, std::mem::take(&mut path));
+                self.record_tokens(place, std::mem::take(&mut path));
                 path.line = line_of(child);
             }
             after_colons = false;
             path.segments.extend(name.map(str::to_string));
             if child.kind() == "token_tree" {
-                self.visit_tokens(child, module);
+                self.visit_tokens(child, place);
             }
         }
-        self.record_tokens(module, path);
+        self.record_tokens(place, path);
     }
 
-    fn record_tokens(&mut self, module: &str, path: TokenPath) {
+    fn record_tokens(&mut self, place: Place<'_>, path: TokenPath) {
         if !path.unknown_start {
-            self.record(module, path.line, path.segments);
+            self.record(place, path.line, path.segments);
         }
     }
 
-    fn record(&mut self, module: &str, line: u32, segments: Vec<String>) {
+    fn record(&mut self, place: Place<'_>, line: u32, segments: Vec<String>) {
         if segments.len() < 2
             || !self
                 .seen
-                .insert((module.to_string(), line, segments.clone()))
+                .insert((place.module.to_string(), line, segments.clone()))
         {
             return;
         }
-        let imports = self.imports.get(module);
+        let imports = self.imports.get(place.module);
         let imported = imports.and_then(|imports| imports.names.get(&segments[0]));
         let Some(imported) = imported.cloned() else {
-            let pending = self.pending(module, line, segments);
+            let pending = self.pending(place, line, segments);
             if self.names_a_dependency(&pending) {
                 self.found.push(pending);
             }
@@ -213,17 +227,17 @@ impl InlineScan<'_> {
         // The `use` line is already an edge to what it names. `store::db::open()`
         // after `use crate::store` reaches one module further.
         let full = [&imported, &segments[1..]].concat();
-        let used = self.resolved_module(&self.pending(module, line, imported));
-        let pending = self.pending(module, line, full);
+        let used = self.resolved_module(&self.pending(place, line, imported));
+        let pending = self.pending(place, line, full);
         let reached = self.resolved_module(&pending);
         if reached.is_some() && reached != used {
             self.found.push(pending);
         }
     }
 
-    fn pending(&self, module: &str, line: u32, segments: Vec<String>) -> PendingUse {
+    fn pending(&self, place: Place<'_>, line: u32, segments: Vec<String>) -> PendingUse {
         PendingUse {
-            from_module: module.to_string(),
+            from_module: place.module.to_string(),
             from_file: self.file.to_path_buf(),
             line,
             item: UseItem {
@@ -231,6 +245,7 @@ impl InlineScan<'_> {
                 alias: None,
                 wildcard: false,
             },
+            in_test: place.in_test,
         }
     }
 

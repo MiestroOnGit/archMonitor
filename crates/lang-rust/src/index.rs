@@ -23,6 +23,8 @@ pub struct ModEdge {
     pub child_file: Option<PathBuf>,
     pub line: u32,
     pub raw_target: String,
+    /// Whether attributes in `from_file` limit the `mod` to test builds.
+    pub gated: bool,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -32,6 +34,8 @@ pub struct ModuleIndex {
     pub crate_names: BTreeSet<String>,
     pub crate_roots: BTreeMap<String, String>,
     pub mod_edges: Vec<ModEdge>,
+    /// Files that only test builds compile, because each `mod` that leads to them is gated.
+    pub test_files: BTreeSet<PathBuf>,
 }
 
 impl ModuleIndex {
@@ -73,6 +77,10 @@ impl ModuleIndex {
         if let Some(info) = self.modules.get_mut(module) {
             info.files.insert(file.to_path_buf());
         }
+    }
+
+    pub fn is_test_file(&self, file: &Path) -> bool {
+        self.test_files.contains(file)
     }
 
     pub fn file_module(&self, file: &Path) -> Option<&FileModule> {

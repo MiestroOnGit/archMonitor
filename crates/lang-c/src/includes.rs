@@ -55,6 +55,7 @@ fn record_include_resolution(
             line: include.line,
             target: include.raw.clone(),
             external: include.angled,
+            in_test: false,
         }),
     }
 }
@@ -75,6 +76,8 @@ fn record_resolved_include(
         to_file: Some(target),
         line: include.line,
         raw_target: include.raw.clone(),
+        in_test: false,
+        type_only: false,
     });
 }
 

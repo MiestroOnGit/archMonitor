@@ -1,3 +1,6 @@
+mod gates;
+
+pub(crate) use self::gates::gated_children;
 use archmonitor_plugin_api::slash_path;
 use extract_common::{node_text, Node};
 use std::path::{Path, PathBuf};

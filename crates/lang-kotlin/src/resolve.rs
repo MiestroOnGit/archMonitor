@@ -100,6 +100,7 @@ fn resolve_import(
         line: import.line,
         external: !index.looks_like_project(&target),
         target,
+        in_test: false,
     };
     match java.resolve(&item) {
         Some(edge) => facts.edges.extend(edge),
@@ -146,6 +147,8 @@ fn push_edge(
         to_file: target.file,
         line,
         raw_target: raw_target.to_string(),
+        in_test: false,
+        type_only: false,
     });
 }
 

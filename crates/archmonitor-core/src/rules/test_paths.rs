@@ -1,15 +1,52 @@
-//! Recognize test files and directories by the globs of the config, or else by
-//! the naming habits of each language.
+//! Recognize test code by its mark, and test files and directories by the globs
+//! of the config, or else by the naming habits of each language.
 
 use super::support::path_excluded;
+use crate::graph::{ArchGraph, ResolvedEdge};
+use crate::policy::PolicyIndex;
 use crate::scope::Scoped;
-use archmonitor_plugin_api::slash_path;
+use archmonitor_plugin_api::{slash_path, PackageId, UnresolvedDependency};
 use std::path::Path;
+
+/// The rule whose `test_paths` setting says what a test file is.
+const TEST_PATHS_RULE: &str = "no_production_depends_on_test";
 
 const TEST_DIRS: &[&str] = &["test", "tests", "__tests__", "__mocks__"];
 
 /// Suffixes of .NET test projects, which are named after what they test.
 const TEST_PROJECT_SUFFIXES: &[&str] = &[".Test", ".Tests", ".UnitTests", ".IntegrationTests"];
+
+/// Whether an import is in test code, so its package does not need it to run.
+pub(crate) trait InTestCode {
+    fn is_in_test_code(&self, graph: &ArchGraph, policies: &PolicyIndex) -> bool;
+}
+
+impl InTestCode for ResolvedEdge {
+    fn is_in_test_code(&self, graph: &ArchGraph, policies: &PolicyIndex) -> bool {
+        self.in_test || is_test_file(graph, policies, &self.from_package, &self.from_file)
+    }
+}
+
+impl InTestCode for UnresolvedDependency {
+    fn is_in_test_code(&self, graph: &ArchGraph, policies: &PolicyIndex) -> bool {
+        let is_test = |id| is_test_file(graph, policies, id, &self.from_file);
+        self.in_test || self.from_package.as_ref().is_some_and(is_test)
+    }
+}
+
+/// `test_paths` of `no_production_depends_on_test` names the test files for every
+/// rule, also when that rule is off.
+fn is_test_file(
+    graph: &ArchGraph,
+    policies: &PolicyIndex,
+    package: &PackageId,
+    file: &Path,
+) -> bool {
+    let policy = graph.packages.get(package);
+    let policy = policy.map(|package| policies.for_package(package));
+    let rule = policy.as_ref().and_then(|it| it.rule(TEST_PATHS_RULE));
+    rule.is_some_and(|rule| is_test_path(file, &rule.params.test_paths))
+}
 
 /// Configured globs replace the naming habits.
 pub(crate) fn is_test_path(path: &Path, globs: &Scoped<Vec<String>>) -> bool {

@@ -46,6 +46,7 @@ fn record_import(
             line: import.line,
             target: import_target_label(import),
             external: index.is_external(import),
+            in_test: false,
         });
         return;
     }
@@ -79,6 +80,8 @@ fn push_import_edge(
         to_file: Some(target.relative_path.clone()),
         line: import.line,
         raw_target: import_target_label(import),
+        in_test: false,
+        type_only: import.type_only,
     });
 }
 

@@ -7,7 +7,7 @@ mod packages;
 #[path = "common/policy.rs"]
 mod policy;
 
-use archmonitor_core::{ArchGraph, RuleValue};
+use archmonitor_core::{ArchGraph, RuleTable, RuleValue};
 use archmonitor_plugin_api::LanguageId;
 use edges::edge;
 use packages::{insert_package, package};
@@ -65,4 +65,40 @@ fn the_files_decide_and_not_the_package() {
 fn a_package_is_a_test_when_all_of_its_files_are() {
     let found = lines(&[("web", WEB, "store", None), ("web", WEB, "fakes", None)]);
     assert_eq!(found, [Some(2)]);
+}
+
+/// Whether `web` and `store` form a cycle when `from_file` closes it.
+fn is_cycle(from_file: &str, in_test: bool, test_paths: Option<&str>) -> bool {
+    let java = LanguageId::java();
+    let mut graph = graph();
+    let mut back = edge(&java, "store", from_file, "web", Some(WEB), 2);
+    back.in_test = in_test;
+    graph.edges = vec![edge(&java, "web", WEB, "store", Some(STORE), 1), back];
+    let globs = test_paths.map(|glob| RuleTable {
+        enabled: Some(false),
+        test_paths: Some(vec![glob.to_string()]),
+        ..RuleTable::default()
+    });
+    let policies = policies_from_values(&[
+        ("no_package_cycles", RuleValue::Bool(true)),
+        (
+            "no_production_depends_on_test",
+            globs.map_or(RuleValue::Bool(false), RuleValue::Table),
+        ),
+    ]);
+    !findings_for(evaluate(&graph, &policies), "no_package_cycles").is_empty()
+}
+
+#[test]
+fn an_import_in_a_test_closes_no_cycle() {
+    assert!(is_cycle(STORE, false, None));
+    assert!(!is_cycle(STORE_IT, false, None));
+    assert!(!is_cycle(STORE, true, None));
+}
+
+#[test]
+fn test_paths_name_the_tests_of_every_rule() {
+    let glob = Some("src/main/java/store/**");
+    assert!(!is_cycle(STORE, false, glob));
+    assert!(is_cycle(STORE_IT, false, glob));
 }

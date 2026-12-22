@@ -25,6 +25,7 @@ pub(crate) fn collect_imports(
                 line: line_of(child),
                 target,
                 external: false,
+                in_test: false,
             });
         }
     }
@@ -104,6 +105,8 @@ fn push_resolved_import(
             to_file: file,
             line: item.line,
             raw_target: item.target,
+            in_test: false,
+            type_only: false,
         });
     }
 }

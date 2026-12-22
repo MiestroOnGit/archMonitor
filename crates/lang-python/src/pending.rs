@@ -19,6 +19,8 @@ pub(crate) struct PendingImport {
     pub(crate) names: Vec<String>,
     pub(crate) relative_level: usize,
     pub(crate) from_import: bool,
+    /// Under `if TYPE_CHECKING:`, so the running program skips it.
+    pub(crate) type_only: bool,
 }
 
 pub(crate) struct PendingBase {

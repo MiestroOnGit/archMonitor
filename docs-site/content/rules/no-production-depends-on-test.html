@@ -1,10 +1,11 @@
 <p>Production packages may not depend on test packages.</p>
 
 <h2>What it reads</h2>
-<p>The rule reads resolved edges whose source file is not a test path.</p>
+<p>The rule reads resolved edges that do not come from test code.</p>
 
 <h2>How the value is calculated</h2>
 <p>A path is a test path when a segment is <code>test</code>, <code>tests</code>, <code>__tests__</code>, or <code>__mocks__</code>, or when a .NET project directory ends with <code>.Tests</code>. It is also a test path when the file name follows the habit of its language: <code>*.test.ts</code> and <code>*.spec.ts</code>, <code>test_*.py</code>, <code>*Test.java</code>, <code>*Tests.cs</code>, or <code>*_test</code>. The target is a test target when its file is a test path. When the edge names a package and no file, every file of the package must be a test path, or its name must be one.</p>
+<p>In Rust, code that only a test build compiles is test code as well: an item under <code>#[cfg(test)]</code>, <code>#[cfg(all(test, …))]</code>, or <code>#[test]</code>, and every file below a <code>mod</code> with such an attribute. <code>#[cfg(any(test, feature = "mocks"))]</code> is production code, because other builds compile it, too.</p>
 
 <h2>Configuration</h2>
 <pre><code>rules:
@@ -26,6 +27,7 @@ overrides:
       no_production_depends_on_test:
         test_paths: ["qa/**", "check_*.py"]</code></pre>
 <p>The setting of the package that has the dependency decides for both ends of it.</p>
+<p>The other rules that skip test code use the same <code>test_paths</code>, even when this rule is off. These are <a href="no-package-cycles.html">no_package_cycles</a>, <a href="max-package-fan-out.html">max_package_fan_out</a>, <a href="package-dependency-direction.html">package_dependency_direction</a>, and <a href="forbidden-dependencies.html">forbidden_dependencies</a>.</p>
 
 <h2>Finding</h2>
 <pre class="finding finding-warn"><code>warn no_production_depends_on_test src/main/App.java package app: production package app depends on test target app.fixtures</code></pre>

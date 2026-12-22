@@ -1,6 +1,7 @@
 use super::support::{
     edge_is_resolved, finding, matching_layer, name_or_path_matches_layer, package_rule,
 };
+use super::test_paths::InTestCode;
 use super::Rule;
 use crate::graph::{ArchGraph, GraphPackage};
 use crate::policy::{PolicyIndex, RuleParams};
@@ -36,7 +37,8 @@ impl Rule for PackageDependencyDirection {
             if rule.params.layers.value.is_empty() && rule.params.may_depend_on.value.is_empty() {
                 continue;
             }
-            if dependency_allowed(from, to, &rule.params) {
+            let skipped = rule.params.skip_tests && edge.is_in_test_code(graph, policies);
+            if skipped || dependency_allowed(from, to, &rule.params) {
                 continue;
             }
             findings.push(finding(

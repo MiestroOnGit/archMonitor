@@ -11,7 +11,7 @@
 <p><code>max_package_depth</code> walks parent links from the package to its source root. The source-root package has depth 0. Each parent step adds 1.</p>
 
 <h2>Package fan-out</h2>
-<p><code>max_package_fan_out</code> counts distinct resolved project packages that the package depends on. Self-edges, unresolved targets, and external targets are skipped.</p>
+<p><code>max_package_fan_out</code> counts distinct resolved project packages that the package depends on. Self-edges, unresolved targets, external targets, and imports in test code are skipped.</p>
 
 <h2>File lines</h2>
 <p><code>max_lines_per_file</code> uses the discovered file contents. An empty file has 0 lines. Otherwise the physical count is the number of lines from <code>str.lines()</code>. By default the rule uses the comment-aware count: comment-only lines are omitted, blank lines still count, and a line with code plus a comment still counts. Built-in language frontends identify comments from the parse tree. The stub language treats a line whose first non-whitespace text is <code>#</code> as a comment. External plugins that keep the default <code>file_metrics</code> implementation count every physical line.</p>

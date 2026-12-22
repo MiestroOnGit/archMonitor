@@ -18,7 +18,41 @@ pub fn build_module_index(crates: &[CrateTarget], files: &[SourceFile]) -> Modul
         register_crate_root(&mut index, target, &file_map, &mut visited);
     }
     assign_unindexed_files(&mut index, crates, files, &file_map, &mut visited);
+    index.test_files = test_files(&index, crates);
     index
+}
+
+/// Files that no chain of `mod` items without a test gate leads to. A file that
+/// no `mod` names is not one of them, because nothing says how it is compiled.
+fn test_files(index: &ModuleIndex, crates: &[CrateTarget]) -> BTreeSet<PathBuf> {
+    let mut children: BTreeMap<&Path, Vec<&Path>> = BTreeMap::new();
+    let mut declared = BTreeSet::new();
+    for edge in &index.mod_edges {
+        let Some(child) = edge
+            .child_file
+            .as_deref()
+            .filter(|it| *it != edge.from_file)
+        else {
+            continue;
+        };
+        declared.insert(child);
+        if !edge.gated {
+            children.entry(&edge.from_file).or_default().push(child);
+        }
+    }
+    let roots: BTreeSet<&Path> = crates.iter().map(|it| it.root_file.as_path()).collect();
+    let files = index.files.keys().map(PathBuf::as_path);
+    let mut open: Vec<&Path> = files
+        .filter(|file| roots.contains(file) || !declared.contains(file))
+        .collect();
+    let mut production = BTreeSet::new();
+    while let Some(file) = open.pop() {
+        if production.insert(file) {
+            open.extend(children.get(file).into_iter().flatten());
+        }
+    }
+    let gated = declared.iter().filter(|file| !production.contains(*file));
+    gated.map(|file| file.to_path_buf()).collect()
 }
 
 fn register_crate_root(
