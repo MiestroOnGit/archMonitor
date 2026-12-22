@@ -88,6 +88,7 @@ dependencies = [
  "lang-stub",
  "lang-typescript",
  "predicates",
+ "rayon",
  "serde_json",
  "tempfile",
 ]

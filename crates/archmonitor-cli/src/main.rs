@@ -90,6 +90,9 @@ impl From<InitFormat> for ConfigFormat {
 /// Windows. Memory that is reserved here but not touched costs nothing.
 const STACK_SIZE: usize = 256 << 20;
 
+/// Stack of each thread that parses and scores files, which would get 2 MB.
+const WORKER_STACK_SIZE: usize = 64 << 20;
+
 fn main() -> ExitCode {
     let worker = thread::Builder::new().stack_size(STACK_SIZE).spawn(run);
     let result = match worker.map(JoinHandle::join) {
@@ -110,6 +113,10 @@ fn main() -> ExitCode {
 
 fn run() -> Result<u8> {
     let cli = Cli::parse();
+    rayon::ThreadPoolBuilder::new()
+        .stack_size(WORKER_STACK_SIZE)
+        .build_global()
+        .context("failed to start worker threads")?;
     match cli.command {
         Commands::Init { no_hooks, format } => run_init(!no_hooks, format.into()),
         Commands::Check(args) => args.run(),

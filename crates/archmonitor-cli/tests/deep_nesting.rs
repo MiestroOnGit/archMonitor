@@ -31,3 +31,23 @@ fn a_long_call_chain_is_read() {
         .success()
         .stdout(contains("in 1 file(s)"));
 }
+
+/// One file is read on the calling thread, several files on worker threads.
+#[test]
+fn worker_threads_read_deeply_nested_files() {
+    let branches: Vec<String> = (0..DEPTH)
+        .map(|case| format!("if (x == {case}) return {case};"))
+        .collect();
+    let body = branches.join(" else ");
+    let sum = vec!["1"; DEPTH].join(" + ");
+    check(&[
+        ("a.c", format!("int f(int x) {{ {body} return 0; }}\n")),
+        ("b.js", format!("function f(x) {{ {body} return 0; }}\n")),
+        ("c.js", "export const a = 1;\n".to_string()),
+        ("d.rs", format!("fn f() -> u32 {{ {sum} }}\n")),
+        ("e.rs", "fn g() {}\n".to_string()),
+        ("f.c", "int b;\n".to_string()),
+    ])
+    .success()
+    .stdout(contains("in 6 file(s)"));
+}
