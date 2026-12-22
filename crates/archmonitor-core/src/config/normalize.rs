@@ -31,6 +31,9 @@ fn normalize_rules(rules: &mut BTreeMap<String, RuleValue>) {
 fn normalize_table(table: &mut RuleTable) {
     normalize_patterns(&mut table.exclude);
     normalize_patterns(&mut table.layers);
+    if let Some(test_paths) = &mut table.test_paths {
+        normalize_patterns(test_paths);
+    }
     table.may_depend_on = std::mem::take(&mut table.may_depend_on)
         .into_iter()
         .map(|(package, mut allowed)| {

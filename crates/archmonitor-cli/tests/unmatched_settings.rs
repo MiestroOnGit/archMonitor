@@ -80,3 +80,19 @@ overrides:
     );
     assert!(found.is_empty(), "{found:?}");
 }
+
+#[test]
+fn test_paths_that_match_no_file_are_noted() {
+    let check = |globs: &str| {
+        notes(&format!(
+            "rules:\n  no_production_depends_on_test:\n    test_paths: [{globs}]\n"
+        ))
+    };
+    assert_eq!(
+        check("qa"),
+        ["rules.no_production_depends_on_test.test_paths matches no file"]
+    );
+    for matching in ["src/db", "src/db/", "./src/db/**", "/src/db"] {
+        assert!(check(matching).is_empty(), "{matching}");
+    }
+}

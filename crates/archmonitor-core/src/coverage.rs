@@ -4,7 +4,7 @@
 use crate::config::{LoadedConfig, RuleTable, RuleValue, Severity};
 use crate::graph::ArchGraph;
 use crate::policy_paths::any_path_matches;
-use crate::rules::{package_is_in_layer, package_matches_glob};
+use crate::rules::{package_is_in_layer, package_matches_glob, path_excluded};
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -34,7 +34,9 @@ pub(crate) fn unmatched_setting_notes(config: &LoadedConfig, graph: &ArchGraph) 
     for (scope, rules) in rule_maps {
         for (id, value) in rules {
             if let RuleValue::Table(table) = value {
-                table_notes(&format!("{scope}.{id}"), table, graph, &mut notes);
+                let scope = format!("{scope}.{id}");
+                table_notes(&scope, table, graph, &mut notes);
+                test_path_notes(&scope, table, graph, &mut notes);
             }
         }
     }
@@ -60,6 +62,17 @@ fn enables_a_rule(rules: &BTreeMap<String, RuleValue>) -> bool {
 
 fn names_a_pair(value: &RuleValue) -> bool {
     matches!(value, RuleValue::Table(table) if !table.forbidden.is_empty())
+}
+
+/// Test globs replace the built-in names, so globs that match no file leave
+/// `no_production_depends_on_test` with nothing to find.
+fn test_path_notes(scope: &str, table: &RuleTable, graph: &ArchGraph, notes: &mut Vec<String>) {
+    let Some(globs) = &table.test_paths else {
+        return;
+    };
+    if !subjects(graph).any(|path| path_excluded(path, globs)) {
+        notes.push(format!("{scope}.test_paths matches no file"));
+    }
 }
 
 fn table_notes(scope: &str, table: &RuleTable, graph: &ArchGraph, notes: &mut Vec<String>) {
