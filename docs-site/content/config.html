@@ -7,6 +7,7 @@
 	<li><code>archmonitor.yml</code></li>
 	<li><code>archmonitor.toml</code></li>
 </ol>
+<p>Without a config in the current directory, <code>check</code> and <code>graph</code> look in each parent directory up to the root of the Git repository. The directory that holds the config is the project root.</p>
 <p>Config schema version for v1 is <code>1</code>. Any other <code>version</code> is a config error.</p>
 
 <h2>Top-level fields</h2>
@@ -20,6 +21,7 @@
 		<tr><td><code>severity</code></td><td>Default severity inherited by rules: <code>error</code>, <code>warn</code>, or <code>off</code>. Default is <code>warn</code>.</td></tr>
 		<tr><td><code>exclude</code></td><td>Glob list skipped by discovery and package metrics.</td></tr>
 		<tr><td><code>exclude_from</code></td><td>Newline-delimited exclude file for long legacy path lists.</td></tr>
+		<tr><td><code>respect_gitignore</code></td><td>Skip files that <code>.gitignore</code> names. Default is <code>true</code>.</td></tr>
 		<tr><td><code>rules</code></td><td>Default policy for every language and path.</td></tr>
 		<tr><td><code>overrides</code></td><td>Language and path replacements for selected rules and encapsulation.</td></tr>
 		<tr><td><code>encapsulation</code></td><td>Public entry points and internal names used by <code>no_internal_imports</code>.</td></tr>

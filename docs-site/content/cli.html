@@ -22,7 +22,9 @@
 	</thead>
 	<tbody>
 		<tr><td><code>--format</code></td><td><code>text</code>, <code>json</code>, or <code>sarif</code>. Default is <code>text</code>.</td></tr>
-		<tr><td><code>--config</code></td><td>Explicit config path. Without this flag, discovery looks in the current directory.</td></tr>
+		<tr><td><code>--config</code></td><td>Explicit config path. Without this flag, discovery looks in the current directory and its parents.</td></tr>
+		<tr><td><code>--output</code></td><td>Write the report to a file and print the text report as well.</td></tr>
+		<tr><td><code>--fail-on</code></td><td><code>error</code>, <code>warn</code>, or <code>never</code>. Default is <code>error</code>.</td></tr>
 		<tr><td><code>--verbose</code></td><td>List every unresolved and external import in the text report.</td></tr>
 	</tbody>
 </table>
@@ -34,6 +36,7 @@
 	</thead>
 	<tbody>
 		<tr><td><code>--format</code></td><td><code>json</code> or <code>dot</code>. Default is <code>json</code>.</td></tr>
+		<tr><td><code>--config</code></td><td>Explicit config path.</td></tr>
 	</tbody>
 </table>
 
@@ -51,7 +54,7 @@
 		<tr><th>Code</th><th>Meaning</th></tr>
 	</thead>
 	<tbody>
-		<tr><td><code>0</code></td><td>The check completed with no error-severity findings.</td></tr>
+		<tr><td><code>0</code></td><td>The check completed with no error-severity findings, or <code>--fail-on</code> allowed them.</td></tr>
 		<tr><td><code>1</code></td><td>One or more findings have <code>severity: error</code>.</td></tr>
 		<tr><td><code>2</code></td><td>A config or tool error occurred, including a missing binary in adapters.</td></tr>
 	</tbody>

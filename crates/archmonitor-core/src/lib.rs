@@ -18,8 +18,8 @@ mod rules;
 
 pub use crate::config::BUILTIN_RULE_IDS;
 pub use config::{
-    load_config, ConfigError, ConfigFormat, EncapsulationConfig, LoadedConfig, OverrideConfig,
-    RawConfig, RuleTable, RuleValue, Severity,
+    find_project_root, load_config, ConfigError, ConfigFormat, EncapsulationConfig, LoadedConfig,
+    OverrideConfig, RawConfig, RuleTable, RuleValue, Severity,
 };
 pub use discovery::{discover_files, DiscoveryResult};
 pub use encapsulation::{classify_visibility, ResolvedEncapsulation, Visibility};

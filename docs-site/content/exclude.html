@@ -5,7 +5,10 @@
   - "**/node_modules/**"
   - "**/target/**"
   - "**/generated/**"</code></pre>
-<p>If <code>exclude</code> is empty, discovery uses <code>**/node_modules/**</code>, <code>**/target/**</code>, <code>**/build/**</code>, <code>**/dist/**</code>, <code>**/bin/**</code>, and <code>**/obj/**</code>.</p>
+<p>If <code>exclude</code> is empty, discovery uses <code>**/node_modules/**</code>, <code>**/target/**</code>, <code>**/build/**</code>, <code>**/dist/**</code>, <code>**/bin/**</code>, <code>**/obj/**</code>, <code>**/.venv/**</code>, and <code>**/venv/**</code>.</p>
+
+<h2>Ignored files</h2>
+<p>Files that <code>.gitignore</code> names are skipped too. Like Git, archMonitor reads each <code>.gitignore</code> from the file up to the root of its repository, and none above that. Global ignore files do not count, so every machine checks the same files. Set <code>respect_gitignore: false</code> to check ignored files.</p>
 
 <h2>Keep a long list in a separate file</h2>
 <pre><code>exclude_from: archmonitor.exclude</code></pre>

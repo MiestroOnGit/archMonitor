@@ -5,6 +5,7 @@ The smallest integration is the CLI itself:
 ```bash
 archmonitor check
 archmonitor check --format json
+archmonitor check --format sarif --output report.sarif
 archmonitor check --config archmonitor.yaml
 ```
 

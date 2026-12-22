@@ -1,0 +1,103 @@
+use crate::output::write_out;
+use crate::registry;
+use anyhow::{Context, Result};
+use archmonitor_core::{
+    find_project_root, render_report, CheckFacade, CheckOptions, CheckReport, OutputFormat,
+    TextDetail,
+};
+use clap::{Args, ValueEnum};
+use std::env;
+use std::fs;
+use std::path::PathBuf;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, ValueEnum)]
+enum ReportFormat {
+    Text,
+    Json,
+    Sarif,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, ValueEnum)]
+enum FailOn {
+    /// Exit 1 only for error-severity findings
+    Error,
+    /// Exit 1 for any finding or parse diagnostic
+    Warn,
+    /// Exit 0 whenever the check itself completes
+    Never,
+}
+
+#[derive(Args, Debug)]
+pub struct CheckArgs {
+    /// Report format
+    #[arg(long, value_enum, default_value_t = ReportFormat::Text)]
+    format: ReportFormat,
+    /// Explicit config path. The current directory stays the project root
+    #[arg(long)]
+    config: Option<PathBuf>,
+    /// Write the report to a file and print the text report as well
+    #[arg(long, short)]
+    output: Option<PathBuf>,
+    /// Lowest severity that makes the exit code 1
+    #[arg(long, value_enum, default_value_t = FailOn::Error)]
+    fail_on: FailOn,
+    /// List every external and unresolved import in the text report
+    #[arg(long, short)]
+    verbose: bool,
+}
+
+impl CheckArgs {
+    pub fn run(self) -> Result<u8> {
+        let options = check_options(self.config.clone())?;
+        let report = CheckFacade::new(registry::frontends()).check(&options)?;
+        self.print(&report)?;
+        Ok(self.exit_code(&report))
+    }
+
+    fn print(&self, report: &CheckReport) -> Result<()> {
+        let detail = if self.verbose {
+            TextDetail::Verbose
+        } else {
+            TextDetail::Findings
+        };
+        let format = match self.format {
+            ReportFormat::Text => OutputFormat::Text,
+            ReportFormat::Json => OutputFormat::Json,
+            ReportFormat::Sarif => OutputFormat::Sarif,
+        };
+        let rendered = render_report(report, format, detail);
+        let Some(path) = &self.output else {
+            return write_out(&rendered);
+        };
+        fs::write(path, rendered)
+            .with_context(|| format!("failed to write report {}", path.display()))?;
+        write_out(&render_report(report, OutputFormat::Text, detail))
+    }
+
+    fn exit_code(&self, report: &CheckReport) -> u8 {
+        let failed = match self.fail_on {
+            FailOn::Error => report.error_count() > 0,
+            FailOn::Warn => report.error_count() + report.warn_count() > 0,
+            FailOn::Never => false,
+        };
+        u8::from(failed)
+    }
+}
+
+/// Resolve the project root and config. Without `--config`, a subdirectory of
+/// the project works too.
+pub fn check_options(config: Option<PathBuf>) -> Result<CheckOptions> {
+    let current = env::current_dir().context("failed to read current directory")?;
+    let (project_root, config_path) = match config {
+        Some(config) => {
+            let config = current.join(config);
+            (current, config)
+        }
+        None => find_project_root(&current)?,
+    };
+    Ok(CheckOptions {
+        project_root,
+        config_path: Some(config_path),
+        format: OutputFormat::Text,
+    })
+}

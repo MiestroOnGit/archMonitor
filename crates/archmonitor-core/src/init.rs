@@ -278,6 +278,8 @@ fn render_config(root: &Path, languages: &[String], build_files: &[String]) -> S
     yaml.push_str("  - \"**/dist/**\"\n");
     yaml.push_str("  - \"**/bin/**\"\n");
     yaml.push_str("  - \"**/obj/**\"\n");
+    yaml.push_str("  - \"**/.venv/**\"\n");
+    yaml.push_str("  - \"**/venv/**\"\n");
     yaml.push_str("exclude_from: archmonitor.exclude\n\n");
     yaml.push_str("rules:\n");
     yaml.push_str("  min_interface_implementations:\n");
