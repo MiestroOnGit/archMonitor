@@ -10,9 +10,18 @@ fn messages(
     library: &str,
     files: &[(&str, &str)],
 ) -> Vec<String> {
+    messages_from("**domain", frontend, library, files)
+}
+
+fn messages_from(
+    from: &str,
+    frontend: Box<dyn LanguageFrontend>,
+    library: &str,
+    files: &[(&str, &str)],
+) -> Vec<String> {
     let dir = TempDir::new().unwrap();
     let config = format!(
-        "roots: [src]\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: \"**domain\"\n        external: \"{library}\"\n"
+        "roots: [src]\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: \"{from}\"\n        external: \"{library}\"\n"
     );
     fs::write(dir.path().join("archmonitor.yaml"), config).unwrap();
     for (path, contents) in files {
@@ -125,4 +134,49 @@ fn library_that_shares_its_first_name_with_the_project_is_reported() {
             "package com.example.domain;\nimport com.fasterxml.jackson.Mapper;\nclass A {}\n",
         )],
     ));
+}
+
+#[test]
+fn a_plain_package_name_covers_the_packages_inside_it() {
+    let java = "import org.lib.X;\nclass A {}\n";
+    for (from, expected) in [
+        ("domain", 2),
+        ("com.example.domain", 2),
+        ("com.example", 3),
+        ("**/domain", 1),
+        ("**/domain{,/**}", 2),
+        ("example.domain", 0),
+    ] {
+        let found = messages_from(
+            from,
+            Box::new(lang_java::JavaFrontend),
+            "org.lib",
+            &[
+                (
+                    "src/com/example/domain/A.java",
+                    &format!("package com.example.domain;\n{java}"),
+                ),
+                (
+                    "src/com/example/domain/order/A.java",
+                    &format!("package com.example.domain.order;\n{java}"),
+                ),
+                (
+                    "src/com/example/domains/A.java",
+                    &format!("package com.example.domains;\n{java}"),
+                ),
+            ],
+        );
+        assert_eq!(found.len(), expected, "{from}: {found:?}");
+    }
+    let rust = messages_from(
+        "domain",
+        Box::new(lang_rust::RustFrontend),
+        "tokio",
+        &[
+            ("src/lib.rs", "mod domain;\n"),
+            ("src/domain/mod.rs", "mod order;\nuse tokio::fs;\n"),
+            ("src/domain/order.rs", "use tokio::fs;\n"),
+        ],
+    );
+    assert_eq!(rust.len(), 2, "{rust:?}");
 }

@@ -177,7 +177,7 @@ exclude: ["**/node_modules/**", "**/generated/**"]
 exclude_from: archmonitor.exclude
 ```
 
-Files that a `.gitignore` in the project or above it names are skipped too. Global ignore files do not count, so every machine checks the same files. Set `respect_gitignore: false` to check ignored files.
+Files that `.gitignore` names are skipped too. Like Git, archMonitor reads each `.gitignore` from the file up to the root of its repository, and none above that. Global ignore files do not count, so every machine checks the same files. Set `respect_gitignore: false` to check ignored files.
 
 `archmonitor.exclude` is a newline-delimited list. Each line is a glob or a concrete path. Blank lines and `#` comments are ignored.
 
@@ -195,7 +195,7 @@ The config has a JSON Schema. `init` writes this comment, which the YAML languag
 
 ## Accept existing findings
 
-`archmonitor baseline` writes the current findings to `archmonitor.baseline.json` beside the config. Commit that file. Later checks leave those findings out of the report and the exit code, and count them in the summary line.
+`archmonitor baseline` writes the current findings to `archmonitor.baseline.json` beside the config. Another config has its own baseline: `strict.yaml` uses `strict.baseline.json`. Commit the file. Later checks leave those findings out of the report and the exit code, and count them in the summary line.
 
 ```bash
 archmonitor baseline
@@ -214,9 +214,9 @@ A comment accepts a finding and says why:
 // archmonitor:ignore-file max_lines_per_file -- generated table
 ```
 
-`archmonitor:ignore` covers its own line, or the next line when the comment stands alone. `archmonitor:ignore-file` covers the whole file. Separate several rules with commas. The reason after `--` is required: a comment without one, or with an unknown rule, suppresses nothing and is reported.
+`archmonitor:ignore` covers its own line, or the item below it when the comment stands alone. Decorators, attributes, and other comments may stand in between. `archmonitor:ignore-file` covers the whole file. For `no_package_cycles`, a comment on an import accepts that dependency between the two packages, and cycles that do not need it are still reported. Separate several rules with commas. The reason after `--` is required: a comment without one, or with an unknown rule, suppresses nothing and is reported. A comment that matches no finding is named in a note.
 
-Findings about a whole package have no line. Use `archmonitor:ignore-file` in the file that the finding names, or an override.
+Findings about a whole package have no line. Use `archmonitor:ignore-file` in any file of the package, or an override.
 
 ## TOML
 

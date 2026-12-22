@@ -139,7 +139,9 @@ forbidden_dependencies:
       external: org.springframework
 ```
 
-`external` covers the library and everything inside it. Globs work too, such as `@angular/*`. In Java and C#, only `import` and `using` lines count as library use.
+A plain name such as `domain` covers every package with that name and the packages inside it: `com.example.domain`, `com.example.domain.order`, `src/domain`, and `app::domain`. A glob covers exactly what it matches, so write `**/domain{,/**}` to include the packages inside.
+
+`external` covers the library and everything inside it. Either spelling works for Rust crates (`async-trait` or `async_trait`) and Node built-ins (`fs` or `node:fs`). Globs work too, such as `@angular/*`. In Java and C#, only `import` and `using` lines count as library use.
 
 ### `max_types_per_package`
 

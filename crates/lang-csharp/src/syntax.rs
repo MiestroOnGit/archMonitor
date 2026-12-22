@@ -68,7 +68,21 @@ pub fn namespace_name(node: Node<'_>, source: &str) -> String {
         .unwrap_or_default()
 }
 
-pub fn dotted_name(node: Node<'_>, source: &str) -> String {
+/// The identifiers of `A.B<T>.C` as `A.B.C`. `None` when a call or another
+/// expression is in between.
+pub fn dotted_name(node: Node<'_>, source: &str) -> Option<String> {
+    let part = |field: &str| dotted_name(node.child_by_field_name(field)?, source);
+    match node.kind() {
+        "identifier" => Some(node_text(node, source).to_string()),
+        "generic_name" => dotted_name(child_of_kind(node, "identifier")?, source),
+        "qualified_name" => Some(format!("{}.{}", part("qualifier")?, part("name")?)),
+        "member_access_expression" => Some(format!("{}.{}", part("expression")?, part("name")?)),
+        "alias_qualified_name" => Some(format!("{}::{}", part("alias")?, part("name")?)),
+        _ => None,
+    }
+}
+
+fn text_without_spaces(node: Node<'_>, source: &str) -> String {
     node_text(node, source)
         .chars()
         .filter(|ch| !ch.is_whitespace())
@@ -79,7 +93,7 @@ pub fn type_node_name(node: Node<'_>, source: &str) -> Option<String> {
     let name = match node.kind() {
         "identifier" | "predefined_type" => normalize_type_name(node_text(node, source)),
         "qualified_name" | "alias_qualified_name" | "generic_name" => {
-            normalize_type_name(&dotted_name(node, source))
+            normalize_type_name(&text_without_spaces(node, source))
         }
         "nullable_type" | "array_type" | "pointer_type" | "ref_type" | "scoped_type" => {
             return nested_type_name(node, source);

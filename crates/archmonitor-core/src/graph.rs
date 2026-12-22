@@ -3,8 +3,8 @@ use archmonitor_plugin_api::{
     LanguageFrontend, LanguageId, PackageFact, PackageId, ParseDiagnostic, SourceFile, TypeFact,
     TypeId, TypeKind, UnresolvedDependency,
 };
-use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug, Default)]
 pub struct ArchGraph {
@@ -17,6 +17,8 @@ pub struct ArchGraph {
     pub diagnostics: Vec<ParseDiagnostic>,
     pub files: Vec<GraphFile>,
     pub functions: Vec<GraphFunction>,
+    /// Imports that a comment accepts as part of a cycle, as file and line.
+    pub(crate) accepted_cycle_imports: BTreeSet<(PathBuf, u32)>,
 }
 
 #[derive(Clone, Debug)]
@@ -75,6 +77,50 @@ pub struct ResolvedEdge {
     pub to_file: Option<PathBuf>,
     pub line: u32,
     pub raw_target: String,
+}
+
+/// Languages that share their packages. A directory with `a.ts` and `b.js` is one
+/// package to its readers, although each frontend reports its own.
+const SHARED_PACKAGES: &[&[&str]] = &[&["javascript", "typescript"], &["c", "cpp"]];
+
+impl ArchGraph {
+    pub(crate) fn accept_cycle_imports(&mut self, accepts: impl Fn(&Path, u32) -> bool) {
+        let edges = self.edges.iter();
+        self.accepted_cycle_imports = edges
+            .filter(|edge| accepts(&edge.from_file, edge.line))
+            .map(|edge| (edge.from_file.clone(), edge.line))
+            .collect();
+    }
+
+    /// The packages that `id` stands for, in a fixed order: itself, and the same
+    /// directory as reported by a related language.
+    pub(crate) fn shared_packages(&self, id: &PackageId) -> Vec<&GraphPackage> {
+        let parts = id.as_str().split_once(':');
+        let shared = parts.and_then(|(language, name)| {
+            let family = SHARED_PACKAGES.iter().find(|all| all.contains(&language))?;
+            Some((family, name))
+        });
+        match shared {
+            Some((family, name)) => family
+                .iter()
+                .filter_map(|language| {
+                    let id = PackageId::new(&LanguageId::new(*language), name);
+                    self.packages.get(&id)
+                })
+                .collect(),
+            None => self.packages.get(id).into_iter().collect(),
+        }
+    }
+
+    /// The one id that stands for all of `shared_packages`.
+    pub(crate) fn shared_id(&self, id: &PackageId) -> PackageId {
+        let first = self.shared_packages(id).first().map(|item| item.id.clone());
+        first.unwrap_or_else(|| id.clone())
+    }
+
+    pub(crate) fn is_same_package(&self, left: &PackageId, right: &PackageId) -> bool {
+        left == right || self.shared_id(left) == self.shared_id(right)
+    }
 }
 
 /// Merge resolved frontend facts into one language-neutral graph.

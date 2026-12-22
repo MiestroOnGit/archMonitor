@@ -140,10 +140,24 @@ fn locations(file: Option<&Path>, line: Option<u32>) -> Vec<Value> {
     file.map(|file| location(file, line)).into_iter().collect()
 }
 
+/// A relative URI. Characters such as the brackets in `[slug]/page.ts` are not
+/// allowed in one, and `#` or `%` would point at another file.
+fn uri(file: &Path) -> String {
+    let path = file.to_string_lossy().replace('\\', "/");
+    path.bytes().fold(String::new(), |mut uri, byte| {
+        match byte {
+            b'/' | b'-' | b'.' | b'_' | b'~' => uri.push(byte.into()),
+            _ if byte.is_ascii_alphanumeric() => uri.push(byte.into()),
+            _ => uri.push_str(&format!("%{byte:02X}")),
+        }
+        uri
+    })
+}
+
 fn location(file: &Path, line: Option<u32>) -> Value {
     let mut physical = json!({
         "artifactLocation": {
-            "uri": file.to_string_lossy().replace('\\', "/"),
+            "uri": uri(file),
             "uriBaseId": "%SRCROOT%",
         }
     });
@@ -151,4 +165,23 @@ fn location(file: &Path, line: Option<u32>) -> Value {
         physical["region"] = json!({ "startLine": line });
     }
     json!({ "physicalLocation": physical })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::uri;
+    use std::path::Path;
+
+    #[test]
+    fn paths_become_valid_uris() {
+        for (path, expected) in [
+            ("src/app/main.ts", "src/app/main.ts"),
+            ("src/[slug]/a b.ts", "src/%5Bslug%5D/a%20b.ts"),
+            ("src/50%25.ts", "src/50%2525.ts"),
+            ("src/c#/x.ts", "src/c%23/x.ts"),
+            ("src/größe.py", "src/gr%C3%B6%C3%9Fe.py"),
+        ] {
+            assert_eq!(uri(Path::new(path)), expected);
+        }
+    }
 }

@@ -16,6 +16,8 @@ archMonitor analyzes source. Each language frontend owns parsing and resolution 
 | Rust | Module, with crate roots from `Cargo.toml` |
 | Go | Directory, with import paths from `go.mod` |
 
+Two related languages in one directory share its package: TypeScript with JavaScript, and C with C++. The dependency rules (`no_package_cycles`, `max_package_fan_out`, `package_dependency_direction`, and `no_internal_imports`) treat them as one. Size limits still count the files of each language on their own.
+
 ## Capability matrix
 
 | Capability | Java | C# | TypeScript | JavaScript | Python | C | C++ | Rust | Go |

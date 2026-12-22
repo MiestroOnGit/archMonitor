@@ -1,3 +1,4 @@
+use crate::output::write_out;
 use crate::registry;
 use anyhow::{bail, Context, Result};
 use archmonitor_core::{
@@ -74,13 +75,11 @@ impl CheckArgs {
         };
         let rendered = render_report(report, format, detail);
         let Some(path) = &self.output else {
-            print!("{rendered}");
-            return Ok(());
+            return write_out(&rendered);
         };
         fs::write(path, rendered)
             .with_context(|| format!("failed to write report {}", path.display()))?;
-        print!("{}", render_report(report, OutputFormat::Text, detail));
-        Ok(())
+        write_out(&render_report(report, OutputFormat::Text, detail))
     }
 
     fn exit_code(&self, report: &CheckReport) -> u8 {

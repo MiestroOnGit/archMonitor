@@ -16,6 +16,20 @@ pub(crate) fn package_rule(
     active_rule(&policy, rule_id, &package.path)
 }
 
+/// The rule for a package that several languages may share: the first of them
+/// that has it enabled.
+pub(crate) fn shared_package_rule<'a>(
+    graph: &'a ArchGraph,
+    policies: &PolicyIndex,
+    id: &PackageId,
+    rule_id: &str,
+) -> Option<(&'a GraphPackage, ResolvedRule)> {
+    let packages = graph.shared_packages(id).into_iter();
+    packages
+        .filter_map(|package| Some((package, package_rule(policies, package, rule_id)?)))
+        .next()
+}
+
 pub(crate) fn type_rule(
     policies: &PolicyIndex,
     ty: &GraphType,
@@ -75,10 +89,23 @@ pub(crate) fn glob_matches_any(patterns: &[String], candidates: &[&str]) -> bool
 
 pub(crate) fn subject_matches_glob(pattern: &str, package: &GraphPackage) -> bool {
     let path = slash_path(&package.path);
+    let name = as_path(&package.name);
+    // `com.example.domain` and `app::domain` cover what is below them, as
+    // `src/domain` does.
+    let patterns = [pattern.to_string(), as_path(pattern)];
     glob_matches_any(
-        &[pattern.to_string()],
-        &[&package.name, path.as_str(), package.id.as_str()],
+        &patterns,
+        &[&package.name, &name, path.as_str(), package.id.as_str()],
     )
+}
+
+/// A dotted or `::` name with slashes. Paths stay as they are.
+fn as_path(name: &str) -> String {
+    if name.contains('/') {
+        name.to_string()
+    } else {
+        name.replace("::", "/").replace('.', "/")
+    }
 }
 
 fn compile_globs(patterns: &[String]) -> Result<GlobSet, globset::Error> {
@@ -91,6 +118,9 @@ fn compile_globs(patterns: &[String]) -> Result<GlobSet, globset::Error> {
         }
         if !normalized.contains('*') && !normalized.contains('?') && !normalized.contains('[') {
             builder.add(Glob::new(&format!("{normalized}/**"))?);
+            if !normalized.contains('/') {
+                builder.add(Glob::new(&format!("**/{normalized}/**"))?);
+            }
         }
     }
     builder.build()
@@ -129,6 +159,7 @@ pub(crate) fn finding(
         package,
         type_name,
         related: Vec::new(),
+        dependencies: Vec::new(),
     }
 }
 
