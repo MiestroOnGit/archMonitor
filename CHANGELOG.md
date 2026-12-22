@@ -1,10 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
 ### Behavior changes
 
 - A config in a subdirectory now takes part in a check of the project above it. It used to be ignored there. To keep ignoring it, name it in `exclude` of the root config.
+- In the `archmonitor-core` crate, the fields of `LoadedConfig`, `DiscoveryResult`, and `RuleParams` changed.
 
 ### Added
 
