@@ -4,8 +4,8 @@ mod registry;
 
 use anyhow::{Context, Result};
 use archmonitor_core::{
-    config_schema, detect_languages, init_project, rule_summary, CheckFacade, InitOptions,
-    BUILTIN_RULE_IDS,
+    config_schema, detect_languages, init_project, rule_summary, CheckFacade, ConfigFormat,
+    InitOptions, BUILTIN_RULE_IDS,
 };
 use check::{check_options, run_baseline, CheckArgs};
 use clap::{Parser, Subcommand, ValueEnum};
@@ -27,11 +27,14 @@ struct Cli {
 
 #[derive(Subcommand, Debug)]
 enum Commands {
-    /// Detect languages and write archmonitor.yaml plus archmonitor.exclude
+    /// Detect languages and write a config plus archmonitor.exclude
     Init {
         /// Skip Gradle and CMake hook files
         #[arg(long)]
         no_hooks: bool,
+        /// Format of the config file
+        #[arg(long, value_enum, default_value_t = InitFormat::Yaml)]
+        format: InitFormat,
     },
     /// Run architecture rules against the current project
     Check(CheckArgs),
@@ -64,6 +67,21 @@ enum GraphFormat {
     Dot,
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq, ValueEnum)]
+enum InitFormat {
+    Yaml,
+    Toml,
+}
+
+impl From<InitFormat> for ConfigFormat {
+    fn from(format: InitFormat) -> Self {
+        match format {
+            InitFormat::Yaml => Self::Yaml,
+            InitFormat::Toml => Self::Toml,
+        }
+    }
+}
+
 fn main() -> ExitCode {
     match run() {
         Ok(code) => ExitCode::from(code),
@@ -77,7 +95,7 @@ fn main() -> ExitCode {
 fn run() -> Result<u8> {
     let cli = Cli::parse();
     match cli.command {
-        Commands::Init { no_hooks } => run_init(!no_hooks),
+        Commands::Init { no_hooks, format } => run_init(!no_hooks, format.into()),
         Commands::Check(args) => args.run(),
         Commands::Baseline { config } => run_baseline(config),
         Commands::Graph { format, config } => run_graph(format, config),
@@ -96,12 +114,13 @@ fn run() -> Result<u8> {
     }
 }
 
-fn run_init(add_hooks: bool) -> Result<u8> {
+fn run_init(add_hooks: bool, format: ConfigFormat) -> Result<u8> {
     let project_root = env::current_dir().context("failed to read current directory")?;
     let detected = detect_languages(&project_root);
     let result = init_project(&InitOptions {
         project_root,
         add_hooks,
+        format,
     })?;
 
     if result.detected_languages.is_empty() && detected.is_empty() {
