@@ -55,3 +55,26 @@ fn every_config_has_its_own_baseline() {
         .success()
         .stdout(contains("no longer occur").not());
 }
+
+#[test]
+fn package_findings_survive_renamed_files() {
+    let project = Project::new(&[
+        (
+            "archmonitor.yaml",
+            "severity: error\nrules: {max_package_width: 2}\n",
+        ),
+        ("p/m.py", ""),
+        ("p/n.py", ""),
+        ("p/o.py", ""),
+    ]);
+    project.run(&["baseline"]).success();
+    fs::rename(
+        project.0.path().join("p/m.py"),
+        project.0.path().join("p/z.py"),
+    )
+    .unwrap();
+    project
+        .run(&["check"])
+        .success()
+        .stdout(contains("no longer occur").not());
+}

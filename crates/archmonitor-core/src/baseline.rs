@@ -53,9 +53,15 @@ struct FindingKey {
 
 impl FindingKey {
     fn new(finding: &Finding) -> Self {
+        // A finding about a whole package names one of its files, and which one
+        // changes when files are added or renamed.
+        let file = finding
+            .file
+            .as_deref()
+            .filter(|_| !finding.is_about_package());
         Self {
             rule: finding.rule_id.clone(),
-            file: finding.file.as_deref().map(slash_path),
+            file: file.map(slash_path),
             package: finding.package.clone(),
             type_name: finding.type_name.clone(),
             message: without_numbers(&finding.message),

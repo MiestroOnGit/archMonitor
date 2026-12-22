@@ -28,6 +28,14 @@ pub struct Finding {
     pub related: Vec<RelatedLocation>,
 }
 
+impl Finding {
+    /// Whether the finding is about a package as a whole. Its file is then only
+    /// an example.
+    pub(crate) fn is_about_package(&self) -> bool {
+        self.package.is_some() && self.type_name.is_none() && self.line.is_none()
+    }
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct RelatedLocation {
     pub file: PathBuf,
