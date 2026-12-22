@@ -240,9 +240,9 @@ fn counts_constructor_injection() {
     let injection = facts
         .injections
         .iter()
-        .find(|item| item.collaborator_count == 3)
+        .find(|item| item.collaborator_count == 2)
         .expect("constructor injection");
-    assert_eq!(injection.collaborators, vec!["repo", "logger", "flag"]);
+    assert_eq!(injection.collaborators, vec!["Repo", "Logger"]);
 }
 
 #[test]

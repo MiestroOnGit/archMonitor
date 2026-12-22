@@ -1,5 +1,69 @@
-use extract_common::node_text;
+use extract_common::{node_text, PlainTypes};
 use tree_sitter::Node;
+
+pub static PLAIN_TYPES: PlainTypes = PlainTypes {
+    values: &[
+        "bool",
+        "byte",
+        "sbyte",
+        "short",
+        "ushort",
+        "int",
+        "uint",
+        "long",
+        "ulong",
+        "char",
+        "float",
+        "double",
+        "decimal",
+        "nint",
+        "nuint",
+        "string",
+        "void",
+        "BigInteger",
+        "Boolean",
+        "Byte",
+        "Char",
+        "Decimal",
+        "Double",
+        "Half",
+        "Int16",
+        "Int32",
+        "Int64",
+        "SByte",
+        "Single",
+        "String",
+        "UInt16",
+        "UInt32",
+        "UInt64",
+        "DateOnly",
+        "DateTime",
+        "DateTimeOffset",
+        "TimeOnly",
+        "TimeSpan",
+    ],
+    wrappers: &[
+        "Dictionary",
+        "HashSet",
+        "ICollection",
+        "IDictionary",
+        "IEnumerable",
+        "IList",
+        "IReadOnlyCollection",
+        "IReadOnlyDictionary",
+        "IReadOnlyList",
+        "IReadOnlySet",
+        "ISet",
+        "ImmutableArray",
+        "ImmutableDictionary",
+        "ImmutableHashSet",
+        "ImmutableList",
+        "List",
+        "Nullable",
+        "ref",
+        "scoped",
+    ],
+};
 
 pub fn line_of(node: Node<'_>) -> u32 {
     node.start_position().row as u32 + 1
@@ -176,28 +240,15 @@ pub fn parent_package_name(package: &str) -> Option<String> {
         .map(|(parent, _)| parent.to_string())
 }
 
-pub fn is_primitive_or_string(type_name: &str) -> bool {
-    matches!(
-        simple_name(type_name),
-        "bool"
-            | "byte"
-            | "sbyte"
-            | "short"
-            | "ushort"
-            | "int"
-            | "uint"
-            | "long"
-            | "ulong"
-            | "char"
-            | "float"
-            | "double"
-            | "decimal"
-            | "nint"
-            | "nuint"
-            | "string"
-            | "String"
-            | "void"
-    )
+/// A type as written, unless it carries a value, as `int` and `List<string>` do.
+pub fn collaborator_type(ty: Node<'_>, source: &str) -> Option<String> {
+    let text = node_text(ty, source);
+    (!PLAIN_TYPES.holds(text)).then(|| text.to_string())
+}
+
+/// Whether a declaration lists the parts of a value instead of collaborators.
+pub fn is_data_type(node: Node<'_>) -> bool {
+    matches!(node.kind(), "record_declaration" | "enum_declaration")
 }
 
 pub fn is_bcl_or_external_prefix(target: &str) -> bool {

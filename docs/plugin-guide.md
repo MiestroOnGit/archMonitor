@@ -33,7 +33,7 @@ Every frontend maps its syntax onto the same architecture units:
 | Package | Named unit with language, path, parent, and files |
 | Type | Class, interface, trait, struct, enum, or abstract type in one package and file |
 | Implementation | Concrete type that implements or extends a contract |
-| Injection | Constructor, initializer, or annotated field collaborators |
+| Injection | Collaborators of a constructor or initializer, or of an injected field or method. Leave out plain values such as strings, and types that carry data, such as records. |
 | Function | Function or method with line count, nesting depth, and cyclomatic complexity |
 | Dependency | Resolved edge from one package or file to another project unit |
 

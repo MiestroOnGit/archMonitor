@@ -2,13 +2,14 @@ use crate::imports::collect_imports;
 use crate::injections::{collect_injections, collect_injections_from_body};
 use crate::packages::ensure_package_chain;
 use crate::syntax::{
-    declaration_name, has_modifier, is_function_boundary, is_functional_interface,
+    declaration_name, has_modifier, is_data_type, is_function_boundary, is_functional_interface,
     is_type_declaration, line_of, named_children, package_name, qualify,
 };
 use archmonitor_plugin_api::{
     slash_path, ExtractContext, LanguageFacts, LanguageId, PackageId, SourceFile, TypeFact, TypeId,
     TypeKind,
 };
+use extract_common::DataTypes;
 use std::path::PathBuf;
 use tree_sitter::{Node, Tree};
 
@@ -23,6 +24,7 @@ struct CollectCtx<'a> {
     package_id: PackageId,
     file: PathBuf,
     source: &'a str,
+    data_types: &'a mut DataTypes,
     types: Vec<TypeFrame>,
     in_function: bool,
 }
@@ -32,6 +34,7 @@ pub fn collect_file(
     file: &SourceFile,
     tree: &Tree,
     facts: &mut LanguageFacts,
+    data_types: &mut DataTypes,
 ) {
     let source = file.contents.as_str();
     let root = tree.root_node();
@@ -47,6 +50,7 @@ pub fn collect_file(
         package_id,
         file: relative,
         source,
+        data_types,
         types: Vec::new(),
         in_function: false,
     };
@@ -98,6 +102,9 @@ fn visit_type_declaration(node: Node<'_>, ctx: &mut CollectCtx<'_>, facts: &mut 
     let fact = named_type_fact(node, name, ctx);
     let id = fact.id.clone();
     facts.types.push(fact.clone());
+    if is_data_type(node, ctx.source) {
+        ctx.data_types.declare(name, Vec::new());
+    }
     collect_injections(node, &id, ctx.source, &ctx.file, facts);
 
     ctx.types.push(TypeFrame {

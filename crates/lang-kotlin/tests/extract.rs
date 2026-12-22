@@ -177,7 +177,7 @@ fn constructors_count_collaborators_but_value_classes_do_not() {
         .iter()
         .map(|item| item.collaborators.join(","))
         .collect();
-    assert_eq!(found, ["Repo,Clock", "Log"]);
+    assert_eq!(found, ["Repo,Clock?", "Log"]);
 }
 
 #[test]

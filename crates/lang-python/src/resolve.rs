@@ -1,3 +1,4 @@
+use crate::collect::injections::PLAIN_TYPES;
 use crate::contracts::resolve_contracts;
 use crate::modules::ModuleIndex;
 use crate::packages::{build_directory_packages, package_id_for_file};
@@ -17,6 +18,7 @@ pub(crate) fn resolve(
     facts.packages = build_directory_packages(LanguageId::python(), files);
     resolve_imports(cx, files, pending, facts);
     resolve_contracts(pending, facts);
+    pending.data_types.drop_collaborators(&PLAIN_TYPES, facts);
 }
 
 fn resolve_imports(

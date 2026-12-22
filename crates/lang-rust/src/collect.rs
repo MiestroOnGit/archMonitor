@@ -4,7 +4,7 @@ mod macros;
 use self::impls::ImplSource;
 use self::macros::{call_parts, takes_trait};
 use crate::index::ModuleIndex;
-use crate::inject::collect_impl_injections;
+use crate::inject::{collect_impl_injections, record_data_type};
 use crate::paths::normalize_rel;
 use crate::paths::{collect_use_items, gated_children, line_of, type_path_segments, UseItem};
 use crate::pending::{Collected, MacroCall, PendingExtern, PendingUse};
@@ -189,6 +189,7 @@ impl ItemWalker<'_> {
         else {
             return;
         };
+        record_data_type(child, self.source, &mut self.collected.data_types);
         let type_id = type_fact.id.clone();
         let qualified = type_fact.qualified_name.clone();
         let derived = self.impl_source(scope, aliases).derives(child);
@@ -222,6 +223,7 @@ impl ItemWalker<'_> {
         let Some(type_fact) = record_type(node, self.source, self.file, scope, true) else {
             return;
         };
+        record_data_type(node, self.source, &mut self.collected.data_types);
         let type_id = type_fact.id.clone();
         let qualified = type_fact.qualified_name.clone();
         self.collected.types.push(type_fact);

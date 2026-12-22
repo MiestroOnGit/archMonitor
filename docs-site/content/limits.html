@@ -14,7 +14,7 @@
 
 <h2>Other source-level gaps</h2>
 <ul>
-	<li>Java annotation processors and Lombok constructors are invisible to source parsing.</li>
+	<li>Java annotation processors are invisible to source parsing. Of the code that Lombok generates, only the constructors of <code>@RequiredArgsConstructor</code> and <code>@AllArgsConstructor</code> are known.</li>
 	<li>C# analysis is source-level. Roslyn, MSBuild, <code>#if</code> evaluation, source generators, implicit SDK usings, <code>.csproj</code> project references, Razor, <code>.csx</code>, F#, and VB are outside this slice. Only the first branch of an <code>#if</code> is read, so types and dependencies in <code>#elif</code> and <code>#else</code> are not checked.</li>
 	<li>A C# type used by its simple name from a parent namespace, without a <code>using</code>, does not become an edge.</li>
 	<li>Go build tags are not evaluated, so files for every platform contribute facts.</li>

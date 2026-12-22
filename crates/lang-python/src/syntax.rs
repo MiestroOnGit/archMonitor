@@ -18,14 +18,32 @@ pub(crate) fn function_name(node: Node<'_>, source: &str) -> String {
 
 /// The decorators of a definition, without `@` and arguments.
 pub(crate) fn decorator_names(node: Node<'_>, source: &str) -> Vec<String> {
+    let decorators = decorators(node, source).into_iter();
+    decorators.map(|(name, _)| name).collect()
+}
+
+/// The decorators of a definition, by name without arguments.
+pub(crate) fn decorators<'a>(node: Node<'a>, source: &str) -> Vec<(String, Node<'a>)> {
     let mut cursor = node.walk();
     let decorators = node
         .named_children(&mut cursor)
         .filter(|child| node.kind() == "decorated_definition" && child.kind() == "decorator");
     decorators
         .filter_map(|decorator| decorator.named_child(0))
-        .map(|name| base_text(name, source))
+        .map(|decorator| (base_text(decorator, source), decorator))
         .collect()
+}
+
+/// The value of `name=value` in the arguments of a call.
+pub(crate) fn keyword_argument<'a>(call: Node<'a>, name: &str, source: &str) -> Option<Node<'a>> {
+    let arguments = call.child_by_field_name("arguments")?;
+    let mut cursor = arguments.walk();
+    let found = arguments.named_children(&mut cursor).find(|argument| {
+        argument
+            .child_by_field_name("name")
+            .is_some_and(|it| node_text(it, source) == name)
+    });
+    found?.child_by_field_name("value")
 }
 
 pub(crate) fn is_property_decorator(name: &str) -> bool {

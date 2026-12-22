@@ -17,6 +17,7 @@ mod includes;
 mod lookup;
 mod packages;
 mod pending;
+mod plain;
 mod resolve;
 mod syntax;
 

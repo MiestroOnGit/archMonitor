@@ -58,3 +58,18 @@ public class Service {
     assert!(fields.iter().any(|item| item.collaborators == ["Repo"]));
     assert!(fields.iter().any(|item| item.collaborators == ["Clock"]));
 }
+
+#[test]
+fn data_types_of_other_files_are_no_collaborators() {
+    let service =
+        "package a;\nimport z.Order;\nclass Service { Service(Repo repo, Order order) {} }\n";
+    let facts = extract(vec![
+        source("src/a/Service.java", service),
+        source(
+            "src/z/Order.java",
+            "package z;\npublic record Order(int id) {}\n",
+        ),
+    ]);
+    assert_eq!(facts.injections[0].collaborators, ["Repo"]);
+    assert_eq!(facts.injections[0].collaborator_count, 1);
+}

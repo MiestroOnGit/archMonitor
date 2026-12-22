@@ -4,11 +4,34 @@
 <p>The rule reads injection facts grouped by type.</p>
 
 <h2>How the value is calculated</h2>
-<p>Field injections on the type add to each constructor or initializer site. The finding reports the worst site. If a type has only field injections, those fields form one budget. See <a href="../metrics.html">how metrics are calculated</a>.</p>
+<p>Injected fields and methods on the type add to each constructor or initializer site. The finding reports the worst site. If a type has no constructor, its injected fields and methods form one budget. See <a href="../metrics.html">how metrics are calculated</a>.</p>
 <div class="dimension">
 	<div class="dimension-line"><span class="dimension-value">collaborators at one budget, maximum 8</span></div>
 	<p class="dimension-subject">one type</p>
 </div>
+
+<h2>What counts as a collaborator</h2>
+<p>Only a dependency on something that can act as a service counts. In every language, these are not counted:</p>
+<ul>
+	<li>Strings, numbers, booleans, and times such as <code>Duration</code></li>
+	<li>Types of the project that carry data: enums, records, data classes, and the like</li>
+	<li>Arrays, collections, and optionals of these. <code>List&lt;String&gt;</code> and <code>List&lt;Order&gt;</code> with a record <code>Order</code> are not counted, and <code>List&lt;Handler&gt;</code> counts as one.</li>
+</ul>
+<p>A record, a data class, or a Java enum is no service itself, so its constructor is not counted.</p>
+<p>A JavaScript or Python parameter without a type may be anything, so it counts. It does not when its default value is a string, a number, or a boolean, as in <code>retries=3</code>.</p>
+
+<h2>Types that carry data</h2>
+<ul>
+	<li>Java: records, enums, and classes with Lombok’s <code>@Data</code> or <code>@Value</code></li>
+	<li>C#: records and enums</li>
+	<li>Kotlin: <code>data</code>, <code>value</code>, <code>enum</code>, and <code>annotation</code> classes</li>
+	<li>TypeScript: enums, and interfaces and type aliases that hold nothing but data</li>
+	<li>Python: subclasses of <code>Enum</code>, <code>NamedTuple</code>, and <code>TypedDict</code>, and a <code>@dataclass</code> that holds nothing but data and has no methods of its own</li>
+	<li>C++: enums</li>
+	<li>Rust: enums whose variants hold nothing but data</li>
+	<li>Go: types such as <code>type Level int</code></li>
+</ul>
+<p>Other classes and structs count, because their declaration does not tell. So does a type that shares its simple name with one that is not data. A type of another language, such as a Java record in Kotlin code, counts, too.</p>
 
 <h2>Configuration</h2>
 <pre><code>rules:
@@ -17,12 +40,13 @@
 
 <h2>Language notes</h2>
 <ul>
-	<li>Java: constructors and <code>@Inject</code> or <code>@Autowired</code> fields. Primitive and string constructor parameters are not counted.</li>
-	<li>C#: constructors, primary constructors, and <code>[Inject]</code> fields and properties. Primitive and string constructor parameters are not counted.</li>
-	<li>Go: parameters of <code>New…</code> functions</li>
-	<li>Kotlin: constructors, and <code>@Inject</code> or <code>@Autowired</code> properties. Value-like classes such as <code>data class</code> are not counted.</li>
-	<li>TypeScript and JavaScript: constructor parameters</li>
-	<li>Python: <code>__init__</code> parameters</li>
+	<li>Java: constructors, and <code>@Inject</code>, <code>@Autowired</code>, or <code>@Resource</code> fields, setters, and other methods. The constructors of Lombok’s <code>@RequiredArgsConstructor</code> and <code>@AllArgsConstructor</code> count, too.</li>
+	<li>C#: constructors, primary constructors, and <code>[Inject]</code> fields, properties, and methods</li>
+	<li>Go: parameters of <code>New…</code> functions. Slices, maps, functions, and variadic options are not counted.</li>
+	<li>Kotlin: constructors, and <code>@Inject</code>, <code>@Autowired</code>, or <code>@Resource</code> properties and functions. Parameters that are functions are not counted.</li>
+	<li>TypeScript: constructors, <code>@Inject()</code> properties, and fields such as <code>store = inject(Store)</code></li>
+	<li>JavaScript: constructors</li>
+	<li>Python: <code>__init__</code>, also when <code>@dataclass</code> generates it</li>
 	<li>C++: constructors</li>
 	<li>Rust: <code>new</code> and <code>from_*</code> constructor parameters. Ordinary struct fields are outside this count.</li>
 	<li>C: no injection facts</li>

@@ -1,7 +1,60 @@
 use crate::paths::{children, is_constructor_name, line_of, named_children, UseItem};
 use crate::pending::{Collected, PendingInjection};
-use extract_common::{node_text, Node};
+use extract_common::{node_text, DataTypes, Node, PlainTypes};
 use std::path::Path;
+
+pub(crate) static PLAIN_TYPES: PlainTypes = PlainTypes {
+    values: &[
+        "bool",
+        "char",
+        "f32",
+        "f64",
+        "i8",
+        "i16",
+        "i32",
+        "i64",
+        "i128",
+        "isize",
+        "str",
+        "u8",
+        "u16",
+        "u32",
+        "u64",
+        "u128",
+        "usize",
+        "NonZeroU8",
+        "NonZeroU16",
+        "NonZeroU32",
+        "NonZeroU64",
+        "NonZeroUsize",
+        "String",
+        "ToString",
+        "Duration",
+        "Instant",
+        "SystemTime",
+    ],
+    wrappers: &[
+        "Arc",
+        "AsRef",
+        "BTreeMap",
+        "BTreeSet",
+        "Box",
+        "Cow",
+        "HashMap",
+        "HashSet",
+        "Into",
+        "IntoIterator",
+        "Item",
+        "Iterator",
+        "Option",
+        "Rc",
+        "Vec",
+        "VecDeque",
+        "dyn",
+        "impl",
+        "mut",
+    ],
+};
 
 pub(crate) fn collect_impl_injections(
     body: Node<'_>,
@@ -55,7 +108,7 @@ fn record_constructor(child: Node<'_>, collected: &mut Collected, site: &Injecti
         type_name: site.type_name.to_string(),
         type_path: site.type_path.to_vec(),
         aliases: site.aliases.to_vec(),
-        collaborators: constructor_collaborators(parameters, site.source),
+        collaborators: constructor_collaborators(child, parameters, site.source),
         file: site.file.to_path_buf(),
         line: line_of(child),
     });
@@ -71,24 +124,71 @@ fn constructor_name<'a>(child: Node<'_>, source: &'a str) -> Option<&'a str> {
         .map(|name_node| node_text(name_node, source))
 }
 
-fn constructor_collaborators(parameters: Node<'_>, source: &str) -> Vec<String> {
-    let mut collaborators = Vec::new();
-    for child in named_children(parameters) {
-        if let Some(collaborator) = parameter_collaborator(child, source) {
-            collaborators.push(collaborator);
-        }
-    }
-    collaborators
+fn constructor_collaborators(
+    constructor: Node<'_>,
+    parameters: Node<'_>,
+    source: &str,
+) -> Vec<String> {
+    named_children(parameters)
+        .into_iter()
+        .filter(|child| child.kind() == "parameter" && !is_self_parameter(*child, source))
+        .map(|parameter| parameter_type_text(parameter, source))
+        .filter(|ty| !is_plain_type(ty, constructor, source))
+        .map(|ty| without_lifetimes(&ty))
+        .collect()
 }
 
-fn parameter_collaborator(child: Node<'_>, source: &str) -> Option<String> {
-    if child.kind() != "parameter" {
-        return None;
+/// Whether a type is a plain value such as `Option<&str>`, or a type parameter that
+/// stands for one.
+fn is_plain_type(ty: &str, constructor: Node<'_>, source: &str) -> bool {
+    let ty = type_parameter_bounds(ty, constructor, source).unwrap_or(ty);
+    PLAIN_TYPES.holds(&without_lifetimes(ty))
+}
+
+/// `Into<String>` for `S` in `fn new<S: Into<String>>(name: S)`.
+fn type_parameter_bounds<'a>(
+    name: &str,
+    constructor: Node<'_>,
+    source: &'a str,
+) -> Option<&'a str> {
+    let is_declaration =
+        |node: &Node<'_>| matches!(node.kind(), "type_parameters" | "where_clause");
+    let has_name = |node: Node<'_>, field: &str| {
+        node.child_by_field_name(field)
+            .is_some_and(|it| node_text(it, source) == name)
+    };
+    named_children(constructor)
+        .into_iter()
+        .filter(is_declaration)
+        .flat_map(named_children)
+        .filter(|it| has_name(*it, "name") || has_name(*it, "left"))
+        .find_map(|it| it.child_by_field_name("bounds"))
+        .map(|bounds| node_text(bounds, source))
+}
+
+/// Adds an enum to the types that may carry data. A variant such as
+/// `Remote(Client)` holds a service, so the types inside are its parts.
+pub(crate) fn record_data_type(node: Node<'_>, source: &str, data_types: &mut DataTypes) {
+    let name = node.child_by_field_name("name");
+    let body = node.child_by_field_name("body");
+    if let Some((name, body)) = name.zip(body).filter(|_| node.kind() == "enum_item") {
+        let parts = named_children(body)
+            .into_iter()
+            .filter_map(|variant| variant.child_by_field_name("body"))
+            .map(|fields| without_lifetimes(node_text(fields, source)))
+            .collect();
+        data_types.declare(node_text(name, source), parts);
     }
-    if is_self_parameter(child, source) {
-        return None;
-    }
-    Some(parameter_type_text(child, source))
+}
+
+/// `&str` for `&'a str`.
+fn without_lifetimes(ty: &str) -> String {
+    let is_name_char = |ch: char| ch.is_alphanumeric() || ch == '_';
+    let mut parts = ty.split('\'');
+    let start = parts.next().unwrap_or_default().to_string();
+    parts.fold(start, |text, part| {
+        text + part.trim_start_matches(is_name_char).trim_start()
+    })
 }
 
 fn is_self_parameter(child: Node<'_>, source: &str) -> bool {

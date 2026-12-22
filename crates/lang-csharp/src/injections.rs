@@ -1,6 +1,6 @@
 use crate::syntax::{
-    attribute_names, child_of_kind, is_inject_attribute, is_primitive_or_string, line_of,
-    named_children, type_node_name,
+    attribute_names, child_of_kind, collaborator_type, is_data_type, is_inject_attribute, line_of,
+    named_children,
 };
 use archmonitor_plugin_api::{InjectionFact, InjectionSite, LanguageFacts, TypeId};
 use std::path::Path;
@@ -13,11 +13,21 @@ pub(crate) fn collect_injections(
     file: &Path,
     facts: &mut LanguageFacts,
 ) {
-    if let Some(parameters) = type_parameter_list(node) {
+    let is_data = is_data_type(node);
+    if let Some(parameters) = type_parameter_list(node).filter(|_| !is_data) {
         emit_constructor_injection(parameters, type_id, source, file, facts, line_of(node));
     }
-    if let Some(body) = node.child_by_field_name("body") {
-        collect_injections_from_body(body, type_id, source, file, facts);
+    let members = node.child_by_field_name("body").map(named_children);
+    for child in members.unwrap_or_default() {
+        match child.kind() {
+            "constructor_declaration" if !is_data => {
+                emit_constructor_from_member(child, type_id, source, file, facts);
+            }
+            "field_declaration" => emit_field_injections(child, type_id, source, file, facts),
+            "property_declaration" => emit_property_injection(child, type_id, source, file, facts),
+            "method_declaration" => emit_method_injection(child, type_id, source, file, facts),
+            _ => {}
+        }
     }
 }
 
@@ -25,25 +35,6 @@ fn type_parameter_list(node: Node<'_>) -> Option<Node<'_>> {
     named_children(node)
         .into_iter()
         .find(|child| child.kind() == "parameter_list")
-}
-
-pub(crate) fn collect_injections_from_body(
-    body: Node<'_>,
-    type_id: &TypeId,
-    source: &str,
-    file: &Path,
-    facts: &mut LanguageFacts,
-) {
-    for child in named_children(body) {
-        match child.kind() {
-            "constructor_declaration" => {
-                emit_constructor_from_member(child, type_id, source, file, facts);
-            }
-            "field_declaration" => emit_field_injections(child, type_id, source, file, facts),
-            "property_declaration" => emit_property_injection(child, type_id, source, file, facts),
-            _ => {}
-        }
-    }
 }
 
 fn emit_constructor_from_member(
@@ -66,17 +57,7 @@ fn emit_constructor_injection(
     facts: &mut LanguageFacts,
     line: u32,
 ) {
-    let mut collaborators = Vec::new();
-    for child in named_children(parameters) {
-        if child.kind() != "parameter" {
-            continue;
-        }
-        let type_name = parameter_type_name(child, source).unwrap_or_default();
-        if type_name.is_empty() || is_primitive_or_string(&type_name) {
-            continue;
-        }
-        collaborators.push(type_name);
-    }
+    let collaborators = parameter_collaborators(parameters, source);
     facts.injections.push(InjectionFact {
         type_id: type_id.clone(),
         site: InjectionSite::Constructor,
@@ -84,6 +65,44 @@ fn emit_constructor_injection(
         collaborators,
         file: file.to_path_buf(),
         line,
+    });
+}
+
+fn parameter_collaborators(parameters: Node<'_>, source: &str) -> Vec<String> {
+    named_children(parameters)
+        .into_iter()
+        .filter(|child| child.kind() == "parameter")
+        .filter_map(|parameter| parameter.child_by_field_name("type"))
+        .filter_map(|ty| collaborator_type(ty, source))
+        .collect()
+}
+
+/// A method such as `[Inject] void Construct(Repo repo)`. Its parameters add to
+/// the type like injected fields do.
+fn emit_method_injection(
+    method: Node<'_>,
+    type_id: &TypeId,
+    source: &str,
+    file: &Path,
+    facts: &mut LanguageFacts,
+) {
+    if !has_inject(method, source) {
+        return;
+    }
+    let collaborators = method
+        .child_by_field_name("parameters")
+        .map(|parameters| parameter_collaborators(parameters, source))
+        .unwrap_or_default();
+    if collaborators.is_empty() {
+        return;
+    }
+    facts.injections.push(InjectionFact {
+        type_id: type_id.clone(),
+        site: InjectionSite::Field,
+        collaborator_count: collaborators.len() as u32,
+        collaborators,
+        file: file.to_path_buf(),
+        line: line_of(method),
     });
 }
 
@@ -102,7 +121,7 @@ fn emit_field_injections(
     };
     let type_name = declaration
         .child_by_field_name("type")
-        .and_then(|ty| type_node_name(ty, source))
+        .and_then(|ty| collaborator_type(ty, source))
         .unwrap_or_default();
     if type_name.is_empty() {
         return;
@@ -136,7 +155,7 @@ fn emit_property_injection(
     }
     let type_name = property
         .child_by_field_name("type")
-        .and_then(|ty| type_node_name(ty, source))
+        .and_then(|ty| collaborator_type(ty, source))
         .unwrap_or_default();
     if type_name.is_empty() {
         return;
@@ -155,10 +174,4 @@ fn has_inject(node: Node<'_>, source: &str) -> bool {
     attribute_names(node, source)
         .iter()
         .any(|name| is_inject_attribute(name))
-}
-
-fn parameter_type_name(parameter: Node<'_>, source: &str) -> Option<String> {
-    parameter
-        .child_by_field_name("type")
-        .and_then(|ty| type_node_name(ty, source))
 }

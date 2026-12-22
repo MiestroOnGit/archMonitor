@@ -174,7 +174,7 @@ public:
         .iter()
         .find(|inj| inj.collaborator_count == 2)
         .expect("constructor injection");
-    assert_eq!(injection.collaborators, vec!["store", "clock"]);
+    assert_eq!(injection.collaborators, vec!["Store", "Clock"]);
 }
 
 #[test]
@@ -212,7 +212,7 @@ void factory() {
 fn header_files_are_accepted() {
     let facts = extract(vec![source(
         "include/app/api.h",
-        "class Api { public: Api(int id); };\n",
+        "class Api { public: Api(Store* store); };\n",
     )]);
     assert!(facts.types.iter().any(|t| t.name == "Api"));
     assert!(facts

@@ -1,11 +1,18 @@
 use crate::implementations::resolve_implementations;
 use crate::imports::resolve_imports;
 use crate::packages::finalize_packages;
+use crate::syntax::PLAIN_TYPES;
 use archmonitor_plugin_api::{ExtractContext, LanguageFacts, LanguageId, SourceFile};
-use extract_common::JvmPeers;
+use extract_common::{DataTypes, JvmPeers};
 
-pub fn resolve(cx: &ExtractContext, files: &[SourceFile], facts: &mut LanguageFacts) {
+pub fn resolve(
+    cx: &ExtractContext,
+    files: &[SourceFile],
+    data_types: &DataTypes,
+    facts: &mut LanguageFacts,
+) {
     finalize_packages(facts);
+    data_types.drop_collaborators(&PLAIN_TYPES, facts);
     let kotlin = JvmPeers::new(&cx.files, LanguageId::kotlin());
     resolve_imports(&kotlin, facts);
     resolve_implementations(files, &kotlin, facts);

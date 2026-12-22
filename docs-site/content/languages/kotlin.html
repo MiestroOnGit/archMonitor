@@ -6,7 +6,7 @@
 	<li>Interfaces, abstract classes, and sealed classes as contracts. A <code>fun interface</code> is not one, because lambdas implement it. An <code>external</code> type is not one, because it describes JavaScript.</li>
 	<li>Implementations from the supertypes of classes, objects, and companion objects. An <code>expect</code> type stands for its <code>actual</code> types.</li>
 	<li>Imports, and fully qualified names of project types</li>
-	<li>Primary and secondary constructor parameters, and <code>@Inject</code> or <code>@Autowired</code> properties, as injection</li>
+	<li>Primary and secondary constructor parameters, and <code>@Inject</code>, <code>@Autowired</code>, or <code>@Resource</code> properties and functions, as injection</li>
 	<li>Nested, inner, local, and anonymous types</li>
 	<li>Functions, constructors, <code>init</code> blocks, and property accessors for function metrics</li>
 </ul>
@@ -16,7 +16,7 @@
 <p>The directories may leave out the common prefix of the packages, as the Kotlin conventions allow.</p>
 
 <h2>Injection count</h2>
-<p>Parameters of basic types such as <code>Int</code> and <code>String</code> are not counted. Constructors of <code>data</code>, <code>value</code>, <code>enum</code>, and <code>annotation</code> classes list the parts of a value, so they are not counted either.</p>
+<p>Plain values such as <code>Int</code>, <code>String</code>, <code>Duration</code>, and <code>List&lt;String&gt;</code> are not counted, and neither are parameters that are functions. The same goes for <code>data</code>, <code>value</code>, <code>enum</code>, and <code>annotation</code> classes of the project. Constructors of such classes list the parts of a value, so they are not counted either.</p>
 
 <h2>Nested types</h2>
 <p>A companion object is not a type of its own. A nested class counts as static unless it is <code>inner</code>, local, or anonymous.</p>

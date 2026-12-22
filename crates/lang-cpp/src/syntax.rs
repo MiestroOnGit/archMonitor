@@ -1,3 +1,4 @@
+use crate::plain::{is_function_pointer, is_plain_parameter};
 use archmonitor_plugin_api::TypeKind;
 use extract_common::node_text;
 use tree_sitter::Node;
@@ -25,7 +26,7 @@ pub(crate) fn function_info(node: Node<'_>, source: &str) -> Option<FunctionInfo
         .unwrap_or(false);
     let params = declarator
         .child_by_field_name("parameters")
-        .map(|list| parameter_names(list, source))
+        .map(|list| parameter_types(list, source))
         .unwrap_or_default();
     Some(FunctionInfo {
         name: simple,
@@ -91,7 +92,7 @@ fn split_function_name(raw: &str) -> (Option<String>, Option<String>, String) {
     }
 }
 
-fn parameter_names(list: Node<'_>, source: &str) -> Vec<String> {
+fn parameter_types(list: Node<'_>, source: &str) -> Vec<String> {
     let mut names = Vec::new();
     let mut cursor = list.walk();
     for child in list.named_children(&mut cursor) {
@@ -103,7 +104,7 @@ fn parameter_names(list: Node<'_>, source: &str) -> Vec<String> {
 }
 
 fn parameter_collaborator(child: Node<'_>, source: &str) -> Option<String> {
-    if !is_parameter_declaration(child) {
+    if !is_parameter_declaration(child) || is_plain_parameter(child, source) {
         return None;
     }
     let type_text = child
@@ -113,13 +114,10 @@ fn parameter_collaborator(child: Node<'_>, source: &str) -> Option<String> {
     if type_text == "void" && child.child_by_field_name("declarator").is_none() {
         return None;
     }
-    if let Some(name) = named_parameter(child, source) {
-        return Some(name);
-    }
-    if !type_text.is_empty() {
-        Some(type_text)
-    } else {
+    if type_text.is_empty() || is_function_pointer(child) {
         Some(node_text(child, source).to_string())
+    } else {
+        Some(type_text)
     }
 }
 
@@ -130,16 +128,6 @@ fn is_parameter_declaration(child: Node<'_>) -> bool {
             | "optional_parameter_declaration"
             | "variadic_parameter_declaration"
     )
-}
-
-fn named_parameter(child: Node<'_>, source: &str) -> Option<String> {
-    let declarator = child.child_by_field_name("declarator")?;
-    let name = declarator_name(declarator, source);
-    if name.is_empty() {
-        None
-    } else {
-        Some(name)
-    }
 }
 
 fn is_pure_virtual_member(node: Node<'_>, source: &str) -> bool {

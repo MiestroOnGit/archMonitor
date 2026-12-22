@@ -5,7 +5,7 @@ use archmonitor_plugin_api::{
     slash_path, InjectionFact, InjectionSite, LanguageId, PackageFact, PackageId, SourceFile,
     TypeFact, TypeId, TypeKind,
 };
-use extract_common::node_text;
+use extract_common::{is_plain_literal, node_text};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use tree_sitter::{Node, Tree};
@@ -226,17 +226,20 @@ fn maybe_constructor(node: Node<'_>, source: &str, ctx: &WalkCtx, pending: &mut 
     });
 }
 
+/// A parameter without a type may be a collaborator, unless its default value tells
+/// that it is not, as in `retries = 3`.
 fn constructor_params(parameters: Node<'_>, source: &str) -> Vec<String> {
-    let mut names = Vec::new();
+    let is_plain = |parameter: &Node<'_>| {
+        parameter
+            .child_by_field_name("right")
+            .is_some_and(is_plain_literal)
+    };
     let mut cursor = parameters.walk();
-    for child in parameters.named_children(&mut cursor) {
-        match child.kind() {
-            "identifier" | "rest_pattern" | "assignment_pattern" | "object_pattern"
-            | "array_pattern" => names.push(node_text(child, source).to_string()),
-            _ => names.push(node_text(child, source).to_string()),
-        }
-    }
-    names
+    let names = parameters
+        .named_children(&mut cursor)
+        .filter(|child| child.kind() != "comment" && !is_plain(child))
+        .map(|child| node_text(child, source).to_string());
+    names.collect()
 }
 
 fn collect_import_statement(
