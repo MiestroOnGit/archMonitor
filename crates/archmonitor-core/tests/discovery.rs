@@ -147,13 +147,15 @@ fn omitted_roots_walk_project_root_and_default_excludes_apply() {
     write(dir.path(), "src/Main.java", "class Main {}");
     write(dir.path(), "node_modules/pkg/index.js", "export {}");
     write(dir.path(), "target/debug/skip.rs", "fn main() {}");
-    write(dir.path(), "src/bin/Generated.cs", "class Generated {}");
+    write(dir.path(), "src/bin/tool.rs", "fn main() {}");
     write(dir.path(), "src/obj/Generated.cs", "class Generated {}");
     let result = discover(&dir);
     assert!(result
         .files
         .iter()
         .any(|file| file.relative_path == Path::new("src/Main.java")));
+    // Cargo keeps sources in `src/bin`.
+    assert_eq!(language_of(&result, "src/bin/tool.rs"), "rust");
     assert!(!result.files.iter().any(|file| file
         .relative_path
         .to_string_lossy()
@@ -162,10 +164,10 @@ fn omitted_roots_walk_project_root_and_default_excludes_apply() {
         .files
         .iter()
         .any(|file| file.relative_path.to_string_lossy().contains("target")));
-    assert!(!result.files.iter().any(|file| {
-        let path = file.relative_path.to_string_lossy();
-        path.contains("/bin/") || path.contains("/obj/")
-    }));
+    assert!(!result
+        .files
+        .iter()
+        .any(|file| file.relative_path.to_string_lossy().contains("/obj/")));
 }
 
 #[test]

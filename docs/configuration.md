@@ -20,7 +20,7 @@ Without a config in the current directory, `check`, `baseline`, and `graph` look
 version: 1
 roots: [src]
 severity: warn
-exclude: ["**/node_modules/**", "**/target/**", "**/build/**", "**/dist/**", "**/bin/**", "**/obj/**", "**/.venv/**", "**/venv/**"]
+exclude: ["**/node_modules/**", "**/target/**", "**/build/**", "**/dist/**", "**/obj/**", "**/.venv/**", "**/venv/**"]
 exclude_from: archmonitor.exclude
 rules:
   min_interface_implementations:

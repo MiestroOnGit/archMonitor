@@ -89,7 +89,7 @@ fn init_writes_config_and_exclude() {
     let yaml = fs::read_to_string(dir.path().join("archmonitor.yaml")).unwrap();
     assert!(yaml.contains("severity: warn"));
     assert!(yaml.contains("  # no_nested_types:"));
-    assert!(yaml.contains("**/bin/**"));
+    assert!(!yaml.contains("**/bin/**"));
     assert!(yaml.contains("**/obj/**"));
     assert!(dir.path().join("archmonitor.exclude").exists());
 }

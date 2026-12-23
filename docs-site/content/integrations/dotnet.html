@@ -7,7 +7,7 @@ archmonitor check</code></pre>
 <pre><code>.NET: run `archmonitor check` once the CLI is on PATH.</code></pre>
 
 <h2>Keep generated output out of the check</h2>
-<p>Default excludes include <code>**/bin/**</code> and <code>**/obj/**</code>. Keep those globs, or list extra generated paths in <code>exclude</code> or <code>archmonitor.exclude</code>.</p>
+<p>Default excludes include <code>**/obj/**</code>, where the build writes generated C# files. Keep that glob in your own <code>exclude</code> list, and list extra generated paths there or in <code>archmonitor.exclude</code>. <code>bin</code> holds compiled output and no C# files, so it is not excluded.</p>
 
 <h2>MSBuild or Make</h2>
 <p>Call the CLI from a target or script. Analysis stays in the CLI.</p>

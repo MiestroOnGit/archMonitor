@@ -108,7 +108,7 @@ fn init_writes_commented_config_with_warn_defaults() {
     assert!(yaml.contains("# Detected languages: java"));
     assert!(yaml.contains("# Detected build files: pom.xml"));
     assert!(yaml.contains("severity: warn"));
-    assert!(yaml.contains("**/bin/**"));
+    assert!(!yaml.contains("**/bin/**"));
     assert!(yaml.contains("**/obj/**"));
     assert!(yaml.contains("max_package_width: 20"));
     assert!(yaml.contains("max_package_depth: 8"));

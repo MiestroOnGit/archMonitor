@@ -17,13 +17,14 @@ pub use raw::{LoadedConfig, NestedConfig, RawConfig};
 pub use rule::{EncapsulationConfig, ForbiddenDependency, RuleTable, RuleValue, Severity};
 pub use schema::{config_schema, SCHEMA_URL};
 
+/// The excludes of a config without `exclude`. `bin` is not among them: Cargo
+/// and Node keep sources there.
 pub fn default_exclude_patterns() -> Vec<String> {
     vec![
         "**/node_modules/**".into(),
         "**/target/**".into(),
         "**/build/**".into(),
         "**/dist/**".into(),
-        "**/bin/**".into(),
         "**/obj/**".into(),
         "**/.venv/**".into(),
         "**/venv/**".into(),
