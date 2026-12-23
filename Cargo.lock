@@ -98,12 +98,10 @@ dependencies = [
 name = "archmonitor-core"
 version = "0.5.0"
 dependencies = [
- "anyhow",
  "archmonitor-plugin-api",
  "globset",
  "ignore",
  "rayon",
- "regex",
  "serde",
  "serde_json",
  "serde_yaml_ng",
