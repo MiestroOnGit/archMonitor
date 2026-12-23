@@ -2,7 +2,7 @@
 
 <h2>Install the CLI</h2>
 <pre><code>curl -fsSL https://raw.githubusercontent.com/MiestroOnGit/archMonitor/main/install.sh | sh</code></pre>
-<p>The script checks the archive against <code>SHA256SUMS</code> and installs into <code>~/.local/bin</code>. Set <code>ARCHMONITOR_VERSION</code> to a version such as <code>0.5.0</code> or to <code>nightly</code>, and <code>ARCHMONITOR_INSTALL_DIR</code> to another directory:</p>
+<p>The script checks the archive against <code>SHA256SUMS</code> and installs into <code>~/.local/bin</code>. Set <code>ARCHMONITOR_VERSION</code> to a version such as <code>0.5.0</code> or to <code>nightly</code>, and <code>ARCHMONITOR_INSTALL_DIR</code> to another directory. <code>ARCHMONITOR_RELEASES</code> names a mirror of the GitHub releases:</p>
 <pre><code>curl -fsSL https://raw.githubusercontent.com/MiestroOnGit/archMonitor/main/install.sh | ARCHMONITOR_VERSION=0.5.0 sh</code></pre>
 <p>If <code>~/.local/bin</code> is not on your <code>PATH</code>, add it:</p>
 <pre><code>export PATH="$HOME/.local/bin:$PATH"</code></pre>

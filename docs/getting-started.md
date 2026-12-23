@@ -10,12 +10,13 @@ A repository has one config file, and a module can [adjust it](configuration.md#
 curl -fsSL https://raw.githubusercontent.com/MiestroOnGit/archMonitor/main/install.sh | sh
 ```
 
-The script checks the archive against `SHA256SUMS` and installs into `~/.local/bin`. It reads two variables:
+The script checks the archive against `SHA256SUMS` and installs into `~/.local/bin`. It reads three variables:
 
 | Variable | Meaning |
 | --- | --- |
 | `ARCHMONITOR_VERSION` | Release to install: a version such as `0.5.0`, `nightly`, or `latest` (default). |
 | `ARCHMONITOR_INSTALL_DIR` | Directory for the binaries. |
+| `ARCHMONITOR_RELEASES` | Address of the releases, for a mirror. Default is `https://github.com/MiestroOnGit/archMonitor/releases`. |
 
 `nightly` is rebuilt from `main` once a night when something changed.
 

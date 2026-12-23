@@ -3,6 +3,7 @@
 #
 #   ARCHMONITOR_VERSION      release to install: 0.3.0, nightly, or latest (default)
 #   ARCHMONITOR_INSTALL_DIR  target directory (default: ~/.local/bin)
+#   ARCHMONITOR_RELEASES     address of the releases, for a mirror (default: GitHub)
 set -eu
 
 RELEASES="${ARCHMONITOR_RELEASES:-https://github.com/MiestroOnGit/archMonitor/releases}"
