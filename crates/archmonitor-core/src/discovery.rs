@@ -7,7 +7,7 @@ use ignore::WalkBuilder;
 use nested::{config_directories, load_nested_configs, shows_config};
 use std::collections::HashSet;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 #[derive(Clone, Debug, Default)]
 pub struct DiscoveryResult {
@@ -194,7 +194,8 @@ fn walk_root(project_root: &Path, root: &Path, globs: &GlobSet, gitignore: bool)
     // Like Git, look above the project only up to the root of the repository.
     // Without one, start at the project root to see its own `.gitignore`.
     let in_repository = is_in_repository(root);
-    let start = if in_repository || !root.starts_with(project_root) {
+    let below_project = lexically_normal(root).starts_with(lexically_normal(project_root));
+    let start = if in_repository || !below_project {
         root
     } else {
         project_root
@@ -221,7 +222,25 @@ fn walk_root(project_root: &Path, root: &Path, globs: &GlobSet, gitignore: bool)
 
 fn is_in_repository(path: &Path) -> bool {
     let path = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
+    let path = lexically_normal(&path);
     path.ancestors().any(|dir| dir.join(".git").exists())
+}
+
+/// `path` without its `..` parts. A root such as `app/../shared` only looks as if
+/// it lay below `app`.
+fn lexically_normal(path: &Path) -> PathBuf {
+    let mut normal = PathBuf::new();
+    for part in path.components() {
+        let below_a_name = matches!(normal.components().next_back(), Some(Component::Normal(_)));
+        match part {
+            Component::CurDir => {}
+            Component::ParentDir if below_a_name => {
+                normal.pop();
+            }
+            part => normal.push(part),
+        }
+    }
+    normal
 }
 
 /// Resolve configured roots. A root that is missing would leave its files

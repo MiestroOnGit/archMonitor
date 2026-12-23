@@ -14,6 +14,8 @@
 - A nested config that does not set `encapsulation.internal_names` keeps the names from the configs above it. It used to put `internal` and `impl` back for its directory. In the `archmonitor-core` crate, `EncapsulationConfig::default()` sets no names.
 - A rule that its own `severity: off` turns off stays off where an override or a nested config sets a `severity`. Only an entry for that rule turns it on again, as after `false`. The check used to report findings of such a rule and say that the config enables no rule.
 - `exclude` of `max_package_fan_out` skips imports in the files that it names, as it does for the other dependency rules. The finding no longer names such a file.
+- A root outside the project, such as `../shared`, is checked when the project is not in a Git repository. It used to be passed over without a note.
+- A root outside the repository of the project reads its own `.gitignore` files, as a project without a repository does.
 
 ## 0.5.0
 
