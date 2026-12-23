@@ -77,3 +77,26 @@ fn a_config_with_a_byte_order_mark_is_read() {
     ]);
     assert_eq!(imports(&facts), [pair("@lib/x", "src/lib/x.ts")]);
 }
+
+#[test]
+fn extends_without_the_json_suffix_is_followed() {
+    let named = [
+        ("tsconfig.base.json", "./tsconfig.base"),
+        ("tsconfig.base.json", "./tsconfig.base.json"),
+        ("base.json", "./base"),
+    ];
+    for (file, extends) in named {
+        let config = format!(r#"{{ "extends": "{extends}" }}"#);
+        let facts = extract(&[
+            (file, LIB_ALIAS),
+            ("tsconfig.json", config.as_str()),
+            ("src/app/a.ts", "import { x } from '@lib/x';\n"),
+            ("src/lib/x.ts", "export const x = 1;\n"),
+        ]);
+        assert_eq!(
+            imports(&facts),
+            [pair("@lib/x", "src/lib/x.ts")],
+            "{extends}"
+        );
+    }
+}

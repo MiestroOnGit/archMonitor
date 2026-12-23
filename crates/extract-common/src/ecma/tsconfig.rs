@@ -189,16 +189,16 @@ fn path_targets(targets: &Value) -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// TypeScript adds `.json` when no file has the name as written, so
+/// `./tsconfig.base` names `tsconfig.base.json`.
 fn resolve_extends_path(config_dir: &Path, extends: &str) -> PathBuf {
-    let mut path = if Path::new(extends).is_absolute() {
-        PathBuf::from(extends)
-    } else {
-        config_dir.join(extends)
-    };
-    if path.extension().is_none() {
-        path.set_extension("json");
+    let path = config_dir.join(extends);
+    if extends.ends_with(".json") || path.is_file() {
+        return path;
     }
-    path
+    let mut name = path.into_os_string();
+    name.push(".json");
+    PathBuf::from(name)
 }
 
 pub fn map_alias(specifier: &str, options: &CompilerOptions, project_root: &Path) -> Vec<PathBuf> {

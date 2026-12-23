@@ -19,6 +19,7 @@
 - An import of a Java type that two source trees declare, such as two modules or build flavors, is an edge to its package. It used to be listed as unresolved, so an existing project can get new findings. Use a baseline to accept them.
 - A Go struct that embeds a library type counts as an implementation of each interface that no other type implements, because library code is not read and the type may have the missing methods. An interface whose methods are all exported is therefore no longer reported as unimplemented once any struct in the project embeds a library type that archMonitor cannot read, so findings of `min_interface_implementations` can disappear. To state an implementation exactly, write an assertion such as `var _ I = (*T)(nil)`.
 - A `tsconfig.json` or `jsconfig.json` that starts with a byte order mark is read. Its path aliases used to count as external libraries, so an existing project can get new findings. Use a baseline to accept them.
+- `"extends": "./tsconfig.base"` in a `tsconfig.json` or `jsconfig.json` finds `tsconfig.base.json`, as it does in TypeScript. The path aliases of that file used to count as external libraries, so an existing project can get new findings. Use a baseline to accept them.
 
 ### Added
 
