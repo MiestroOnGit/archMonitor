@@ -71,7 +71,7 @@ Config discovery order:
 2. `archmonitor.yml`
 3. `archmonitor.toml`
 
-If both YAML and TOML exist, YAML wins and the run reports the ignored TOML file.
+If both YAML and TOML exist, YAML wins and the run reports the ignored TOML file. A config that `--config` names gets no such note.
 
 ## Useful commands
 

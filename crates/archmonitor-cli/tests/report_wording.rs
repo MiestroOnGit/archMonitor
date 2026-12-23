@@ -15,8 +15,14 @@ fn project(files: &[(&str, &str)]) -> TempDir {
 }
 
 fn run(dir: &TempDir, args: &[&str]) -> String {
+    run_in(dir, "", args)
+}
+
+/// Run in a directory of the project.
+fn run_in(dir: &TempDir, directory: &str, args: &[&str]) -> String {
     let mut command = cargo_bin_cmd!("archmonitor");
-    let output = command.current_dir(dir.path()).args(args).output().unwrap();
+    let directory = dir.path().join(directory);
+    let output = command.current_dir(directory).args(args).output().unwrap();
     String::from_utf8(output.stdout).unwrap()
 }
 
@@ -79,6 +85,38 @@ fn a_named_config_needs_no_note_about_another() {
         FUNCTION,
     ]);
     assert!(!run(&dir, &["check", "--config", "strict.yaml"]).contains("ignored TOML"));
+}
+
+#[test]
+fn a_found_config_names_the_toml_config_that_it_hides() {
+    let dir = project(&[
+        ("archmonitor.yaml", "rules: {max_function_lines: 1}\n"),
+        ("archmonitor.toml", "[rules]\nmax_function_lines = 9\n"),
+        FUNCTION,
+    ]);
+    let note = "note ignored TOML config ";
+    let toml = "archmonitor.toml because YAML is present\n";
+    for directory in ["", "src"] {
+        let text = run_in(&dir, directory, &["check"]);
+        assert!(text.contains(note) && text.contains(toml), "{text}");
+        assert!(text.contains("warn max_function_lines src/a.py"), "{text}");
+    }
+    assert!(!run(&dir, &["check", "--config", "archmonitor.yaml"]).contains(note));
+}
+
+#[test]
+fn the_baseline_lies_beside_a_found_config() {
+    let dir = project(&[
+        ("archmonitor.yaml", "rules: {max_function_lines: 1}\n"),
+        FUNCTION,
+    ]);
+    let text = run_in(&dir, "src", &["baseline"]);
+    assert!(text.starts_with("Wrote 1 finding(s) to "), "{text}");
+    assert!(dir.path().join("archmonitor.baseline.json").is_file());
+    for directory in ["", "src"] {
+        let text = run_in(&dir, directory, &["check"]);
+        assert!(text.contains("1 in the baseline"), "{text}");
+    }
 }
 
 #[test]

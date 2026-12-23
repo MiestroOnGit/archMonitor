@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- A check that finds `archmonitor.yaml` beside `archmonitor.toml` names the ignored TOML config again. 0.5.0 had dropped that note for every check, not only for `--config`.
+
 ## 0.5.0
 
 ### Behavior changes
