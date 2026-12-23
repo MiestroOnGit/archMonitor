@@ -28,6 +28,8 @@ v1 does not publish this plugin to Maven Central.
 </plugin>
 ```
 
+In a build with several modules, declare the plugin in the root POM and add `<inherited>false</inherited>` below `<version>`. `archmonitor check` reads the whole project wherever it starts, so a plugin that every module inherits runs the same check once per module.
+
 Because `check` is bound to `verify`, this also runs:
 
 ```bash

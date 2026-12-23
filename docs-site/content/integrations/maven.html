@@ -24,6 +24,7 @@ mvn -f integrations/maven/fixture/pom.xml verify</code></pre>
     &lt;!-- &lt;config&gt;archmonitor.yaml&lt;/config&gt; --&gt;
   &lt;/configuration&gt;
 &lt;/plugin&gt;</code></pre>
+<p>In a build with several modules, declare the plugin in the root POM and add <code>&lt;inherited&gt;false&lt;/inherited&gt;</code> below <code>&lt;version&gt;</code>. <code>archmonitor check</code> reads the whole project wherever it starts, so a plugin that every module inherits runs the same check once per module.</p>
 <pre><code>mvn verify
 mvn archmonitor:check</code></pre>
 
