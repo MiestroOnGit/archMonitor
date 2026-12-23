@@ -1,13 +1,16 @@
+mod language;
 mod nested;
+mod walk;
 
 use crate::config::{ConfigError, LoadedConfig, NestedConfig};
-use archmonitor_plugin_api::{slash_path, LanguageFrontend, LanguageId, SourceFile};
+use archmonitor_plugin_api::{slash_path, LanguageFrontend, SourceFile};
 use globset::{Glob, GlobSet, GlobSetBuilder};
-use ignore::WalkBuilder;
+use language::{assign_language, extension_of, is_cpp_source_ext};
 use nested::{config_directories, load_nested_configs, shows_config};
 use std::collections::HashSet;
 use std::fs;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
+use walk::{is_in_repository, walk_root};
 
 #[derive(Clone, Debug, Default)]
 pub struct DiscoveryResult {
@@ -161,88 +164,6 @@ fn drop_links_to_found_files(candidates: &mut Vec<Candidate>) {
     });
 }
 
-pub fn language_for_extension<'a>(
-    extension: &str,
-    frontends: &'a [&dyn LanguageFrontend],
-) -> Option<(LanguageId, &'a dyn LanguageFrontend)> {
-    let extension = extension.trim_start_matches('.');
-    if let Some(language) = language_id_for_extension(extension, false) {
-        if let Some(frontend) = frontends
-            .iter()
-            .copied()
-            .find(|frontend| frontend.id().as_str() == language)
-        {
-            return Some((LanguageId::new(language), frontend));
-        }
-    }
-    for frontend in frontends {
-        if frontend
-            .file_extensions()
-            .iter()
-            .any(|ext| ext.trim_start_matches('.') == extension)
-        {
-            return Some((frontend.id(), *frontend));
-        }
-    }
-    None
-}
-
-/// Walk one root. Only `.gitignore` files take part, not a user's global ignore
-/// file, so every machine checks the same files.
-fn walk_root(project_root: &Path, root: &Path, globs: &GlobSet, gitignore: bool) -> WalkBuilder {
-    let globs = globs.clone();
-    // Like Git, look above the project only up to the root of the repository.
-    // Without one, start at the project root to see its own `.gitignore`.
-    let in_repository = is_in_repository(root);
-    let below_project = lexically_normal(root).starts_with(lexically_normal(project_root));
-    let start = if in_repository || !below_project {
-        root
-    } else {
-        project_root
-    };
-    let (project_root, root) = (project_root.to_path_buf(), root.to_path_buf());
-    let mut walker = WalkBuilder::new(start);
-    walker
-        .standard_filters(false)
-        .git_ignore(gitignore)
-        .parents(gitignore && in_repository)
-        .require_git(in_repository)
-        .filter_entry(move |entry| {
-            let path = entry.path();
-            if root.starts_with(path) {
-                return true;
-            }
-            let is_dir = entry.file_type().is_some_and(|kind| kind.is_dir());
-            path.starts_with(&root)
-                && !(is_git_dir(path)
-                    || is_dir && path_excluded(&relative_to(&project_root, path), &globs))
-        });
-    walker
-}
-
-fn is_in_repository(path: &Path) -> bool {
-    let path = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
-    let path = lexically_normal(&path);
-    path.ancestors().any(|dir| dir.join(".git").exists())
-}
-
-/// `path` without its `..` parts. A root such as `app/../shared` only looks as if
-/// it lay below `app`.
-fn lexically_normal(path: &Path) -> PathBuf {
-    let mut normal = PathBuf::new();
-    for part in path.components() {
-        let below_a_name = matches!(normal.components().next_back(), Some(Component::Normal(_)));
-        match part {
-            Component::CurDir => {}
-            Component::ParentDir if below_a_name => {
-                normal.pop();
-            }
-            part => normal.push(part),
-        }
-    }
-    normal
-}
-
 /// Resolve configured roots. A root that is missing would leave its files
 /// unchecked, so it is an error rather than an empty walk.
 fn discovery_roots(
@@ -331,68 +252,4 @@ fn relative_to(project_root: &Path, path: &Path) -> PathBuf {
     path.strip_prefix(project_root)
         .unwrap_or(path)
         .to_path_buf()
-}
-
-fn is_git_dir(path: &Path) -> bool {
-    path.file_name().and_then(|name| name.to_str()) == Some(".git")
-}
-
-fn extension_of(path: &Path) -> Option<String> {
-    path.extension()
-        .and_then(|ext| ext.to_str())
-        .map(|ext| ext.to_ascii_lowercase())
-}
-
-fn is_cpp_source_ext(ext: &str) -> bool {
-    matches!(ext, "cc" | "cpp" | "cxx" | "hpp" | "hh" | "hxx")
-}
-
-fn language_id_for_extension(ext: &str, cpp_present: bool) -> Option<&'static str> {
-    Some(match ext {
-        "java" => "java",
-        "ts" | "tsx" | "mts" | "cts" | "vue" | "svelte" => "typescript",
-        "js" | "jsx" | "mjs" | "cjs" => "javascript",
-        "py" => "python",
-        "c" => "c",
-        "cc" | "cpp" | "cxx" | "hpp" | "hh" | "hxx" => "cpp",
-        "rs" => "rust",
-        "cs" => "csharp",
-        "go" => "go",
-        "kt" => "kotlin",
-        "stub" => "stub",
-        "h" => {
-            if cpp_present {
-                "cpp"
-            } else {
-                "c"
-            }
-        }
-        _ => return None,
-    })
-}
-
-fn assign_language(
-    ext: &str,
-    cpp_present: bool,
-    frontends: &[&dyn LanguageFrontend],
-) -> Option<LanguageId> {
-    if let Some(id) = language_id_for_extension(ext, cpp_present) {
-        if frontends
-            .iter()
-            .any(|frontend| frontend.id().as_str() == id)
-        {
-            return Some(LanguageId::new(id));
-        }
-        if ext == "h" {
-            let fallback = if id == "cpp" { "c" } else { "cpp" };
-            if frontends
-                .iter()
-                .any(|frontend| frontend.id().as_str() == fallback)
-            {
-                return Some(LanguageId::new(fallback));
-            }
-        }
-        return None;
-    }
-    language_for_extension(ext, frontends).map(|(id, _)| id)
 }
