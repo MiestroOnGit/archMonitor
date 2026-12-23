@@ -4,20 +4,15 @@
 <p>The rule reads function nesting depth. The stub language skips this rule.</p>
 
 <h2>How the value is calculated</h2>
-<p>The count uses <code>if</code>, loops, <code>match</code> or <code>switch</code>, and <code>try</code> bodies. An <code>else if</code> stays at the depth of its <code>if</code>. Module and <code>impl</code> wrappers are not counted. Nested functions are scored on their own. See <a href="../metrics.html">how metrics are calculated</a>.</p>
-<div class="dimension">
-	<div class="dimension-line"><span class="dimension-value">nesting depth, maximum 4</span></div>
-	<p class="dimension-subject">one function</p>
-</div>
+<p>The count uses <code>if</code>, loops, <code>match</code> or <code>switch</code>, and <code>try</code> statements, including their <code>catch</code> blocks. An <code>else if</code> stays at the depth of its <code>if</code>. Module and <code>impl</code> wrappers are not counted. Nested functions, including lambdas and closures, are scored on their own. A Kotlin lambda inside a function counts toward that function. See <a href="../metrics.html">how metrics are calculated</a>.</p>
 
 <h2>Configuration</h2>
 <pre><code>rules:
   max_nesting_depth: 4</code></pre>
-<p><code>init</code> leaves this rule commented with <code>4</code>. If an enabled entry omits <code>max</code>, the default is 4. This repository enables the rule as an error.</p>
+<p><code>init</code> leaves this rule commented with <code>4</code>. If an enabled entry omits <code>max</code>, the default is 4.</p>
 
 <h2>Finding</h2>
-<p>The failing Java example on this page prints:</p>
-{{RESULT max_nesting_depth java fail}}
+{{FINDING max_nesting_depth}}
 
 <h2>Diagram</h2>
 <div class="rule-diagram">

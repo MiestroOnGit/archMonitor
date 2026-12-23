@@ -7,7 +7,7 @@
 	<li><code>archmonitor.yml</code></li>
 	<li><code>archmonitor.toml</code></li>
 </ol>
-<p>Without a config in the current directory, <code>check</code>, <code>baseline</code>, and <code>graph</code> look in each parent directory up to the root of the Git repository. The directory that holds the config is the project root.</p>
+<p>Without a config in the current directory, <code>check</code>, <code>baseline</code>, and <code>graph</code> look in each parent directory up to the root of the Git repository. The directory that holds the config is the project root. With <code>--config</code>, the current directory is the project root, wherever the config is, and paths in the config are relative to it.</p>
 
 <h2>Editor completion</h2>
 <p>The config has a JSON Schema. It describes the YAML and TOML formats alike. <code>init</code> writes the comment that points your editor at it. The YAML language server reads this one:</p>
@@ -38,7 +38,13 @@
 </table>
 
 <h2>Paths and globs</h2>
-<p>Paths and globs are relative to the project root, and in a <a href="nested.html">nested config</a> to its directory. A leading <code>./</code> or <code>/</code> and a trailing <code>/</code> make no difference: <code>src/api</code>, <code>./src/api</code>, and <code>src/api/</code> mean the same.</p>
+<p>Paths and globs are relative to the project root, and in a <a href="nested.html">nested config</a> to its directory. A trailing <code>/</code> and a leading <code>./</code> make no difference: <code>src/api</code>, <code>./src/api</code>, and <code>src/api/</code> mean the same. A leading <code>/</code> is ignored in globs, but in <code>roots</code> it starts an absolute path.</p>
+<ul>
+	<li><code>*</code> also matches <code>/</code>, so <code>src/*.java</code> covers files in subdirectories.</li>
+	<li>A path without wildcards covers everything below it.</li>
+	<li>In the top-level <code>exclude</code> and in <code>exclude_from</code>, a path without wildcards matches at any depth: <code>src/legacy</code> also excludes <code>other/src/legacy</code>.</li>
+	<li>In the <code>exclude</code> of a rule, only a single name such as <code>legacy</code> matches at any depth. In the <code>paths</code> of an override, write <code>**/legacy/**</code> for that.</li>
+</ul>
 
 <h2>Validation</h2>
 <p>The config is checked before anything runs. These are config errors with exit code <code>2</code>:</p>
@@ -71,9 +77,11 @@
 	<tbody>
 		<tr><td><code>enabled</code></td><td>Turn the rule on or off.</td></tr>
 		<tr><td><code>severity</code></td><td><code>error</code>, <code>warn</code>, or <code>off</code>. Omitted severity inherits the top-level value.</td></tr>
-		<tr><td><code>exclude</code></td><td>Path globs skipped by this rule.</td></tr>
+		<tr><td><code>exclude</code></td><td>Path globs skipped by this rule. For a dependency, the importing file counts.</td></tr>
 		<tr><td><code>min</code> and <code>max</code></td><td>Numeric thresholds.</td></tr>
 		<tr><td><code>allow_static_nested</code></td><td>Used by <code>no_nested_types</code>.</td></tr>
+		<tr><td><code>allow_parent</code></td><td>Used by <code>no_internal_imports</code>. Default <code>true</code> lets a package import the internal packages right below it.</td></tr>
+		<tr><td><code>allow_within</code></td><td>Used by <code>no_internal_imports</code>. Default <code>true</code> lets packages inside one internal package import each other.</td></tr>
 		<tr><td><code>skip_comments</code></td><td>Used by <code>max_lines_per_file</code>. Default <code>true</code> omits comment-only lines.</td></tr>
 		<tr><td><code>skip_tests</code></td><td>Used by <code>package_dependency_direction</code> and <code>forbidden_dependencies</code>. Default <code>true</code> skips imports in test code.</td></tr>
 		<tr><td><code>skip_type_imports</code></td><td>Used by <code>no_package_cycles</code>. <code>true</code> skips imports that only serve type checks. Default <code>false</code>.</td></tr>
@@ -104,15 +112,13 @@
 <ul>
 	<li>TypeScript and JavaScript public entries: <code>index.ts</code>, <code>index.js</code>, <code>index.tsx</code></li>
 	<li>Python public entries: <code>__init__.py</code></li>
-	<li>Java public entries: types in the package root</li>
-	<li>C# public entries: types in the package root</li>
 	<li>Go: <code>x/internal</code> is open to packages below <code>x</code>, as in Go itself</li>
-	<li>Go and Kotlin packages are otherwise public unless an internal name marks them</li>
-	<li>C and C++ public entries: headers in <code>include/</code> or the package root</li>
-	<li>Rust public entries: <code>lib.rs</code>, <code>mod.rs</code>, and <code>main.rs</code></li>
-	<li>Internal directory and file names: <code>internal</code>, <code>impl</code></li>
+	<li>Java, C#, Go, Kotlin, and Rust packages are otherwise public unless an internal name marks them</li>
+	<li>C and C++: headers are public, source files are not</li>
+	<li>Java and C#: a type in a directory below other files of its package or namespace is internal</li>
+	<li>Internal directory and file names: <code>internal</code>, <code>impl</code>, and in C# also <code>Internal</code>. Your own <code>internal_names</code> replace them.</li>
 </ul>
-<p>A name matches a path segment or a file stem. <code>internal_names: [detail]</code> matches <code>detail/</code> and <code>detail.rs</code>. It does not match <code>OrderDetail</code> as a type-name substring. A package with no declared or default entry point is treated as fully public.</p>
+<p>A name matches a path segment or a file stem. <code>internal_names: [detail]</code> matches <code>detail/</code> and <code>detail.rs</code>. It does not match <code>OrderDetail</code> as a type-name substring. <code>internal_names: []</code> means that no name is internal. A package with no declared or default entry point is treated as fully public.</p>
 
 <h2>TOML</h2>
 <p>TOML supports every setting that YAML does, under the same names and with the same checks. <code>archmonitor init --format toml</code> writes a TOML config. This one uses each kind of setting:</p>

@@ -3,7 +3,7 @@
   "languages": {
     "java": {
       "pass": {
-        "markdown": "The forbidden pair is domain to api. The passing tree depends the other way.\n\n**Result:** the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.java\nsrc/domain/Domain.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: domain\n        to: api\n```\n\n`src/api/Api.java`\n\n```java\npackage api;\n\nimport domain.Domain;\n\npublic class Api {\n    Domain domain;\n}\n```\n\n`src/domain/Domain.java`\n\n```java\npackage domain;\n\npublic class Domain {}\n```\n",
+        "markdown": "The forbidden pair is domain to api. The passing tree depends the other way.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.java\nsrc/domain/Domain.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: domain\n        to: api\n```\n\n`src/api/Api.java`\n\n```java\npackage api;\n\nimport domain.Domain;\n\npublic class Api {\n    Domain domain;\n}\n```\n\n`src/domain/Domain.java`\n\n```java\npackage domain;\n\npublic class Domain {}\n```\n\n**Result:** the check reports no finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: domain\n        to: api\n",
           "src/api/Api.java": "package api;\n\nimport domain.Domain;\n\npublic class Api {\n    Domain domain;\n}\n",
@@ -13,7 +13,7 @@
         "exit_code": 0
       },
       "fail": {
-        "markdown": "The forbidden pair is domain to api.\n\n**Result:** the check reports a finding for that edge.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.java\nsrc/domain/Domain.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: domain\n        to: api\n```\n\n`src/api/Api.java`\n\n```java\npackage api;\n\nimport domain.Domain;\n\npublic class Api {\n    Domain domain;\n}\n```\n\n`src/domain/Domain.java`\n\n```java\npackage domain;\n\nimport api.Api;\n\npublic class Domain {\n    Api api;\n}\n```\n",
+        "markdown": "The forbidden pair is domain to api.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.java\nsrc/domain/Domain.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: domain\n        to: api\n```\n\n`src/api/Api.java`\n\n```java\npackage api;\n\nimport domain.Domain;\n\npublic class Api {\n    Domain domain;\n}\n```\n\n`src/domain/Domain.java`\n\n```java\npackage domain;\n\nimport api.Api;\n\npublic class Domain {\n    Api api;\n}\n```\n\n**Result:** the check reports a finding for that edge.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: domain\n        to: api\n",
           "src/api/Api.java": "package api;\n\nimport domain.Domain;\n\npublic class Api {\n    Domain domain;\n}\n",
@@ -27,7 +27,7 @@
     },
     "csharp": {
       "pass": {
-        "markdown": "The forbidden pair is domain to api. The passing tree depends the other way.\n\n**Result:** the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.cs\nsrc/domain/Domain.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: domain\n        to: api\n```\n\n`src/api/Api.cs`\n\n```csharp\nusing domain;\nnamespace api;\n\npublic class Api {\n    Domain domain;\n}\n```\n\n`src/domain/Domain.cs`\n\n```csharp\nnamespace domain;\n\npublic class Domain {}\n```\n",
+        "markdown": "The forbidden pair is domain to api. The passing tree depends the other way.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.cs\nsrc/domain/Domain.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: domain\n        to: api\n```\n\n`src/api/Api.cs`\n\n```csharp\nusing domain;\nnamespace api;\n\npublic class Api {\n    Domain domain;\n}\n```\n\n`src/domain/Domain.cs`\n\n```csharp\nnamespace domain;\n\npublic class Domain {}\n```\n\n**Result:** the check reports no finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: domain\n        to: api\n",
           "src/api/Api.cs": "using domain;\nnamespace api;\n\npublic class Api {\n    Domain domain;\n}\n",
@@ -37,7 +37,7 @@
         "exit_code": 0
       },
       "fail": {
-        "markdown": "The forbidden pair is domain to api.\n\n**Result:** the check reports a finding for that edge.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.cs\nsrc/domain/Domain.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: domain\n        to: api\n```\n\n`src/api/Api.cs`\n\n```csharp\nusing domain;\nnamespace api;\n\npublic class Api {\n    Domain domain;\n}\n```\n\n`src/domain/Domain.cs`\n\n```csharp\nusing api;\nnamespace domain;\n\npublic class Domain {\n    Api api;\n}\n```\n",
+        "markdown": "The forbidden pair is domain to api.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.cs\nsrc/domain/Domain.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: domain\n        to: api\n```\n\n`src/api/Api.cs`\n\n```csharp\nusing domain;\nnamespace api;\n\npublic class Api {\n    Domain domain;\n}\n```\n\n`src/domain/Domain.cs`\n\n```csharp\nusing api;\nnamespace domain;\n\npublic class Domain {\n    Api api;\n}\n```\n\n**Result:** the check reports a finding for that edge.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: domain\n        to: api\n",
           "src/api/Api.cs": "using domain;\nnamespace api;\n\npublic class Api {\n    Domain domain;\n}\n",
@@ -51,7 +51,7 @@
     },
     "typescript": {
       "pass": {
-        "markdown": "The forbidden pair is domain to api. The passing tree depends the other way.\n\n**Result:** the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.ts\nsrc/domain/domain.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: src/domain\n        to: src/api\n```\n\n`src/api/api.ts`\n\n```ts\nimport { domain } from \"../domain/domain\";\nexport function api(): number {\n  return domain();\n}\n```\n\n`src/domain/domain.ts`\n\n```ts\nexport function domain(): number {\n  return 1;\n}\n```\n",
+        "markdown": "The forbidden pair is domain to api. The passing tree depends the other way.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.ts\nsrc/domain/domain.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: src/domain\n        to: src/api\n```\n\n`src/api/api.ts`\n\n```ts\nimport { domain } from \"../domain/domain\";\nexport function api(): number {\n  return domain();\n}\n```\n\n`src/domain/domain.ts`\n\n```ts\nexport function domain(): number {\n  return 1;\n}\n```\n\n**Result:** the check reports no finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: src/domain\n        to: src/api\n",
           "src/api/api.ts": "import { domain } from \"../domain/domain\";\nexport function api(): number {\n  return domain();\n}\n",
@@ -61,7 +61,7 @@
         "exit_code": 0
       },
       "fail": {
-        "markdown": "The forbidden pair is domain to api.\n\n**Result:** the check reports a finding for that edge.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.ts\nsrc/domain/domain.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: src/domain\n        to: src/api\n```\n\n`src/api/api.ts`\n\n```ts\nimport { domain } from \"../domain/domain\";\nexport function api(): number {\n  return domain();\n}\n```\n\n`src/domain/domain.ts`\n\n```ts\nimport { api } from \"../api/api\";\nexport function domain(): number {\n  return 1;\n}\nexport function readApi(): number {\n  return api();\n}\n```\n",
+        "markdown": "The forbidden pair is domain to api.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.ts\nsrc/domain/domain.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: src/domain\n        to: src/api\n```\n\n`src/api/api.ts`\n\n```ts\nimport { domain } from \"../domain/domain\";\nexport function api(): number {\n  return domain();\n}\n```\n\n`src/domain/domain.ts`\n\n```ts\nimport { api } from \"../api/api\";\nexport function domain(): number {\n  return 1;\n}\nexport function readApi(): number {\n  return api();\n}\n```\n\n**Result:** the check reports a finding for that edge.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: src/domain\n        to: src/api\n",
           "src/api/api.ts": "import { domain } from \"../domain/domain\";\nexport function api(): number {\n  return domain();\n}\n",
@@ -75,7 +75,7 @@
     },
     "javascript": {
       "pass": {
-        "markdown": "The forbidden pair is domain to api. The passing tree depends the other way.\n\n**Result:** the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.js\nsrc/domain/domain.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: src/domain\n        to: src/api\n```\n\n`src/api/api.js`\n\n```js\nimport { domain } from \"../domain/domain.js\";\nexport function api() {\n  return domain();\n}\n```\n\n`src/domain/domain.js`\n\n```js\nexport function domain() {\n  return 1;\n}\n```\n",
+        "markdown": "The forbidden pair is domain to api. The passing tree depends the other way.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.js\nsrc/domain/domain.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: src/domain\n        to: src/api\n```\n\n`src/api/api.js`\n\n```js\nimport { domain } from \"../domain/domain.js\";\nexport function api() {\n  return domain();\n}\n```\n\n`src/domain/domain.js`\n\n```js\nexport function domain() {\n  return 1;\n}\n```\n\n**Result:** the check reports no finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: src/domain\n        to: src/api\n",
           "src/api/api.js": "import { domain } from \"../domain/domain.js\";\nexport function api() {\n  return domain();\n}\n",
@@ -85,7 +85,7 @@
         "exit_code": 0
       },
       "fail": {
-        "markdown": "The forbidden pair is domain to api.\n\n**Result:** the check reports a finding for that edge.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.js\nsrc/domain/domain.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: src/domain\n        to: src/api\n```\n\n`src/api/api.js`\n\n```js\nimport { domain } from \"../domain/domain.js\";\nexport function api() {\n  return domain();\n}\n```\n\n`src/domain/domain.js`\n\n```js\nimport { api } from \"../api/api.js\";\nexport function domain() {\n  return 1;\n}\nexport function readApi() {\n  return api();\n}\n```\n",
+        "markdown": "The forbidden pair is domain to api.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.js\nsrc/domain/domain.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: src/domain\n        to: src/api\n```\n\n`src/api/api.js`\n\n```js\nimport { domain } from \"../domain/domain.js\";\nexport function api() {\n  return domain();\n}\n```\n\n`src/domain/domain.js`\n\n```js\nimport { api } from \"../api/api.js\";\nexport function domain() {\n  return 1;\n}\nexport function readApi() {\n  return api();\n}\n```\n\n**Result:** the check reports a finding for that edge.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: src/domain\n        to: src/api\n",
           "src/api/api.js": "import { domain } from \"../domain/domain.js\";\nexport function api() {\n  return domain();\n}\n",
@@ -99,7 +99,7 @@
     },
     "python": {
       "pass": {
-        "markdown": "The forbidden pair is domain to api. The passing tree depends the other way.\n\n**Result:** the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/__init__.py\nsrc/api/api.py\nsrc/domain/__init__.py\nsrc/domain/domain.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: src/domain\n        to: src/api\n```\n\n`src/api/__init__.py`\n\n```python\n\n```\n\n`src/domain/__init__.py`\n\n```python\n\n```\n\n`src/api/api.py`\n\n```python\nimport domain.domain\nAPI = 1\n```\n\n`src/domain/domain.py`\n\n```python\nDOMAIN = 1\n```\n",
+        "markdown": "The forbidden pair is domain to api. The passing tree depends the other way.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/__init__.py\nsrc/api/api.py\nsrc/domain/__init__.py\nsrc/domain/domain.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: src/domain\n        to: src/api\n```\n\n`src/api/__init__.py`\n\n```python\n\n```\n\n`src/domain/__init__.py`\n\n```python\n\n```\n\n`src/api/api.py`\n\n```python\nimport domain.domain\nAPI = 1\n```\n\n`src/domain/domain.py`\n\n```python\nDOMAIN = 1\n```\n\n**Result:** the check reports no finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: src/domain\n        to: src/api\n",
           "src/api/__init__.py": "",
@@ -111,7 +111,7 @@
         "exit_code": 0
       },
       "fail": {
-        "markdown": "The forbidden pair is domain to api.\n\n**Result:** the check reports a finding for that edge.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/__init__.py\nsrc/api/api.py\nsrc/domain/__init__.py\nsrc/domain/domain.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: src/domain\n        to: src/api\n```\n\n`src/api/__init__.py`\n\n```python\n\n```\n\n`src/domain/__init__.py`\n\n```python\n\n```\n\n`src/api/api.py`\n\n```python\nAPI = 1\n```\n\n`src/domain/domain.py`\n\n```python\nimport api.api\nDOMAIN = 1\n```\n",
+        "markdown": "The forbidden pair is domain to api.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/__init__.py\nsrc/api/api.py\nsrc/domain/__init__.py\nsrc/domain/domain.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: src/domain\n        to: src/api\n```\n\n`src/api/__init__.py`\n\n```python\n\n```\n\n`src/domain/__init__.py`\n\n```python\n\n```\n\n`src/api/api.py`\n\n```python\nAPI = 1\n```\n\n`src/domain/domain.py`\n\n```python\nimport api.api\nDOMAIN = 1\n```\n\n**Result:** the check reports a finding for that edge.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: src/domain\n        to: src/api\n",
           "src/api/__init__.py": "",
@@ -127,7 +127,7 @@
     },
     "c": {
       "pass": {
-        "markdown": "The forbidden pair is domain to api. The passing tree depends the other way.\n\n**Result:** the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.c\nsrc/domain/domain.h\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: src/domain\n        to: src/api\n```\n\n`src/api/api.c`\n\n```c\n#include \"../domain/domain.h\"\nint api(void) { return 1; }\n```\n\n`src/domain/domain.h`\n\n```c\nint domain(void);\n```\n",
+        "markdown": "The forbidden pair is domain to api. The passing tree depends the other way.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.c\nsrc/domain/domain.h\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: src/domain\n        to: src/api\n```\n\n`src/api/api.c`\n\n```c\n#include \"../domain/domain.h\"\nint api(void) { return 1; }\n```\n\n`src/domain/domain.h`\n\n```c\nint domain(void);\n```\n\n**Result:** the check reports no finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: src/domain\n        to: src/api\n",
           "src/api/api.c": "#include \"../domain/domain.h\"\nint api(void) { return 1; }\n",
@@ -137,7 +137,7 @@
         "exit_code": 0
       },
       "fail": {
-        "markdown": "The forbidden pair is domain to api.\n\n**Result:** the check reports a finding for that edge.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.c\nsrc/api/api.h\nsrc/domain/domain.c\nsrc/domain/domain.h\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: src/domain\n        to: src/api\n```\n\n`src/api/api.c`\n\n```c\n#include \"../domain/domain.h\"\nint api(void) { return 1; }\n```\n\n`src/domain/domain.h`\n\n```c\nint domain(void);\n```\n\n`src/api/api.h`\n\n```c\nint api(void);\n```\n\n`src/domain/domain.c`\n\n```c\n#include \"../api/api.h\"\nint domain(void) { return api(); }\n```\n",
+        "markdown": "The forbidden pair is domain to api.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.c\nsrc/api/api.h\nsrc/domain/domain.c\nsrc/domain/domain.h\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: src/domain\n        to: src/api\n```\n\n`src/api/api.c`\n\n```c\n#include \"../domain/domain.h\"\nint api(void) { return 1; }\n```\n\n`src/domain/domain.h`\n\n```c\nint domain(void);\n```\n\n`src/api/api.h`\n\n```c\nint api(void);\n```\n\n`src/domain/domain.c`\n\n```c\n#include \"../api/api.h\"\nint domain(void) { return api(); }\n```\n\n**Result:** the check reports a finding for that edge.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: src/domain\n        to: src/api\n",
           "src/api/api.c": "#include \"../domain/domain.h\"\nint api(void) { return 1; }\n",
@@ -153,7 +153,7 @@
     },
     "cpp": {
       "pass": {
-        "markdown": "The forbidden pair is domain to api. The passing tree depends the other way.\n\n**Result:** the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.cpp\nsrc/domain/domain.hpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: src/domain\n        to: src/api\n```\n\n`src/api/api.cpp`\n\n```cpp\n#include \"../domain/domain.hpp\"\nint api() { return 1; }\n```\n\n`src/domain/domain.hpp`\n\n```cpp\nint domain();\n```\n",
+        "markdown": "The forbidden pair is domain to api. The passing tree depends the other way.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.cpp\nsrc/domain/domain.hpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: src/domain\n        to: src/api\n```\n\n`src/api/api.cpp`\n\n```cpp\n#include \"../domain/domain.hpp\"\nint api() { return 1; }\n```\n\n`src/domain/domain.hpp`\n\n```cpp\nint domain();\n```\n\n**Result:** the check reports no finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: src/domain\n        to: src/api\n",
           "src/api/api.cpp": "#include \"../domain/domain.hpp\"\nint api() { return 1; }\n",
@@ -163,7 +163,7 @@
         "exit_code": 0
       },
       "fail": {
-        "markdown": "The forbidden pair is domain to api.\n\n**Result:** the check reports a finding for that edge.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.cpp\nsrc/api/api.hpp\nsrc/domain/domain.cpp\nsrc/domain/domain.hpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: src/domain\n        to: src/api\n```\n\n`src/api/api.cpp`\n\n```cpp\n#include \"../domain/domain.hpp\"\nint api() { return 1; }\n```\n\n`src/domain/domain.hpp`\n\n```cpp\nint domain();\n```\n\n`src/api/api.hpp`\n\n```cpp\nint api();\n```\n\n`src/domain/domain.cpp`\n\n```cpp\n#include \"../api/api.hpp\"\nint domain() { return api(); }\n```\n",
+        "markdown": "The forbidden pair is domain to api.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.cpp\nsrc/api/api.hpp\nsrc/domain/domain.cpp\nsrc/domain/domain.hpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: src/domain\n        to: src/api\n```\n\n`src/api/api.cpp`\n\n```cpp\n#include \"../domain/domain.hpp\"\nint api() { return 1; }\n```\n\n`src/domain/domain.hpp`\n\n```cpp\nint domain();\n```\n\n`src/api/api.hpp`\n\n```cpp\nint api();\n```\n\n`src/domain/domain.cpp`\n\n```cpp\n#include \"../api/api.hpp\"\nint domain() { return api(); }\n```\n\n**Result:** the check reports a finding for that edge.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: src/domain\n        to: src/api\n",
           "src/api/api.cpp": "#include \"../domain/domain.hpp\"\nint api() { return 1; }\n",
@@ -179,7 +179,7 @@
     },
     "rust": {
       "pass": {
-        "markdown": "The forbidden pair is domain to api. The passing tree depends the other way.\n\n**Result:** the check reports no finding.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/api.rs\nsrc/domain.rs\nsrc/lib.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: demo::domain\n        to: demo::api\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\nmod api;\nmod domain;\n```\n\n`src/api.rs`\n\n```rust\nuse crate::domain::domain;\npub fn api() { domain(); }\n```\n\n`src/domain.rs`\n\n```rust\npub fn domain() {}\n```\n",
+        "markdown": "The forbidden pair is domain to api. The passing tree depends the other way.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/api.rs\nsrc/domain.rs\nsrc/lib.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: demo::domain\n        to: demo::api\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\nmod api;\nmod domain;\n```\n\n`src/api.rs`\n\n```rust\nuse crate::domain::domain;\npub fn api() { domain(); }\n```\n\n`src/domain.rs`\n\n```rust\npub fn domain() {}\n```\n\n**Result:** the check reports no finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: demo::domain\n        to: demo::api\n",
           "src/lib.rs": "mod api;\nmod domain;\n",
@@ -191,7 +191,7 @@
         "exit_code": 0
       },
       "fail": {
-        "markdown": "The forbidden pair is domain to api.\n\n**Result:** the check reports a finding for that edge.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/api.rs\nsrc/domain.rs\nsrc/lib.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: demo::domain\n        to: demo::api\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\nmod api;\nmod domain;\n```\n\n`src/api.rs`\n\n```rust\nuse crate::domain::domain;\npub fn api() { domain(); }\n```\n\n`src/domain.rs`\n\n```rust\nuse crate::api::api;\npub fn domain() { api(); }\n```\n",
+        "markdown": "The forbidden pair is domain to api.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/api.rs\nsrc/domain.rs\nsrc/lib.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: demo::domain\n        to: demo::api\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\nmod api;\nmod domain;\n```\n\n`src/api.rs`\n\n```rust\nuse crate::domain::domain;\npub fn api() { domain(); }\n```\n\n`src/domain.rs`\n\n```rust\nuse crate::api::api;\npub fn domain() { api(); }\n```\n\n**Result:** the check reports a finding for that edge.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: demo::domain\n        to: demo::api\n",
           "src/lib.rs": "mod api;\nmod domain;\n",
@@ -207,9 +207,9 @@
     },
     "go": {
       "pass": {
-        "markdown": "The forbidden pair is domain to api. The passing tree depends the other way.\n\n**Result:** the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/api/api.go\nsrc/domain/domain.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: \"**domain\"\n        to: \"**api\"\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/api/api.go`\n\n```go\npackage api\n\nimport \"example.com/demo/src/domain\"\n\nfunc Run() {\n\tdomain.Run()\n}\n```\n\n`src/domain/domain.go`\n\n```go\npackage domain\n\nfunc Run() {}\n```\n",
+        "markdown": "The forbidden pair is domain to api. The passing tree depends the other way.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/api/api.go\nsrc/domain/domain.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: domain\n        to: api\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/api/api.go`\n\n```go\npackage api\n\nimport \"example.com/demo/src/domain\"\n\nfunc Run() {\n\tdomain.Run()\n}\n```\n\n`src/domain/domain.go`\n\n```go\npackage domain\n\nfunc Run() {}\n```\n\n**Result:** the check reports no finding.\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: \"**domain\"\n        to: \"**api\"\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: domain\n        to: api\n",
           "go.mod": "module example.com/demo\n\ngo 1.21\n",
           "src/api/api.go": "package api\n\nimport \"example.com/demo/src/domain\"\n\nfunc Run() {\n\tdomain.Run()\n}\n",
           "src/domain/domain.go": "package domain\n\nfunc Run() {}\n"
@@ -218,14 +218,14 @@
         "exit_code": 0
       },
       "fail": {
-        "markdown": "The forbidden pair is domain to api.\n\n**Result:** the check reports a finding.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/api/api.go\nsrc/domain/domain.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: \"**domain\"\n        to: \"**api\"\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/api/api.go`\n\n```go\npackage api\n\nfunc Run() {}\n```\n\n`src/domain/domain.go`\n\n```go\npackage domain\n\nimport \"example.com/demo/src/api\"\n\nfunc Run() {\n\tapi.Run()\n}\n```\n",
+        "markdown": "The forbidden pair is domain to api.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/api/api.go\nsrc/domain/domain.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: domain\n        to: api\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/api/api.go`\n\n```go\npackage api\n\nfunc Run() {}\n```\n\n`src/domain/domain.go`\n\n```go\npackage domain\n\nimport \"example.com/demo/src/api\"\n\nfunc Run() {\n\tapi.Run()\n}\n```\n\n**Result:** the check reports a finding.\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: \"**domain\"\n        to: \"**api\"\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: domain\n        to: api\n",
           "go.mod": "module example.com/demo\n\ngo 1.21\n",
           "src/api/api.go": "package api\n\nfunc Run() {}\n",
           "src/domain/domain.go": "package domain\n\nimport \"example.com/demo/src/api\"\n\nfunc Run() {\n\tapi.Run()\n}\n"
         },
-        "output": "error forbidden_dependencies src/domain/domain.go:3 package src/domain: package src/domain is forbidden from depending on package src/api (**domain -> **api)\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "output": "error forbidden_dependencies src/domain/domain.go:3 package src/domain: package src/domain is forbidden from depending on package src/api (domain -> api)\n1 error(s), 0 warning(s) in 2 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -233,9 +233,9 @@
     },
     "kotlin": {
       "pass": {
-        "markdown": "The forbidden pair is domain to api. The passing tree depends the other way.\n\n**Result:** the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.kt\nsrc/domain/Domain.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: \"**domain\"\n        to: \"**api\"\n```\n\n`src/api/Api.kt`\n\n```kotlin\npackage api\n\nimport domain.Domain\n\nclass Api {\n    val domain = Domain()\n}\n```\n\n`src/domain/Domain.kt`\n\n```kotlin\npackage domain\n\nclass Domain\n```\n",
+        "markdown": "The forbidden pair is domain to api. The passing tree depends the other way.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.kt\nsrc/domain/Domain.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: domain\n        to: api\n```\n\n`src/api/Api.kt`\n\n```kotlin\npackage api\n\nimport domain.Domain\n\nclass Api {\n    val domain = Domain()\n}\n```\n\n`src/domain/Domain.kt`\n\n```kotlin\npackage domain\n\nclass Domain\n```\n\n**Result:** the check reports no finding.\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: \"**domain\"\n        to: \"**api\"\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: domain\n        to: api\n",
           "src/api/Api.kt": "package api\n\nimport domain.Domain\n\nclass Api {\n    val domain = Domain()\n}\n",
           "src/domain/Domain.kt": "package domain\n\nclass Domain\n"
         },
@@ -243,13 +243,13 @@
         "exit_code": 0
       },
       "fail": {
-        "markdown": "The forbidden pair is domain to api.\n\n**Result:** the check reports a finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.kt\nsrc/domain/Domain.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: \"**domain\"\n        to: \"**api\"\n```\n\n`src/api/Api.kt`\n\n```kotlin\npackage api\n\nclass Api\n```\n\n`src/domain/Domain.kt`\n\n```kotlin\npackage domain\n\nimport api.Api\n\nclass Domain {\n    val api = Api()\n}\n```\n",
+        "markdown": "The forbidden pair is domain to api.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.kt\nsrc/domain/Domain.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: domain\n        to: api\n```\n\n`src/api/Api.kt`\n\n```kotlin\npackage api\n\nclass Api\n```\n\n`src/domain/Domain.kt`\n\n```kotlin\npackage domain\n\nimport api.Api\n\nclass Domain {\n    val api = Api()\n}\n```\n\n**Result:** the check reports a finding.\n",
         "files": {
-          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: \"**domain\"\n        to: \"**api\"\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: domain\n        to: api\n",
           "src/api/Api.kt": "package api\n\nclass Api\n",
           "src/domain/Domain.kt": "package domain\n\nimport api.Api\n\nclass Domain {\n    val api = Api()\n}\n"
         },
-        "output": "error forbidden_dependencies src/domain/Domain.kt:3 package domain: package domain is forbidden from depending on package api (**domain -> **api)\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "output": "error forbidden_dependencies src/domain/Domain.kt:3 package domain: package domain is forbidden from depending on package api (domain -> api)\n1 error(s), 0 warning(s) in 2 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -257,7 +257,7 @@
     },
     "stub": {
       "pass": {
-        "markdown": "Stub emits no dependency edges.\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.stub\nsrc/domain/domain.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: src/domain\n        to: src/api\n```\n\n`src/api/api.stub`\n\n```text\napi\n```\n\n`src/domain/domain.stub`\n\n```text\ndomain\n```\n",
+        "markdown": "Stub emits no dependency edges.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.stub\nsrc/domain/domain.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: src/domain\n        to: src/api\n```\n\n`src/api/api.stub`\n\n```text\napi\n```\n\n`src/domain/domain.stub`\n\n```text\ndomain\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: src/domain\n        to: src/api\n",
           "src/api/api.stub": "api\n",
@@ -267,7 +267,7 @@
         "exit_code": 0
       },
       "fail": {
-        "markdown": "Stub emits no dependency edges, so a forbidden pair cannot match.\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.stub\nsrc/domain/domain.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: src/domain\n        to: src/api\n```\n\n`src/api/api.stub`\n\n```text\napi\n```\n\n`src/domain/domain.stub`\n\n```text\ndomain\n```\n",
+        "markdown": "Stub emits no dependency edges, so a forbidden pair cannot match.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.stub\nsrc/domain/domain.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: src/domain\n        to: src/api\n```\n\n`src/api/api.stub`\n\n```text\napi\n```\n\n`src/domain/domain.stub`\n\n```text\ndomain\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden:\n      - from: src/domain\n        to: src/api\n",
           "src/api/api.stub": "api\n",

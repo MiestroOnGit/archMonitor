@@ -57,7 +57,7 @@ def config(rules: str, roots: str = "[src]", extra: str = "") -> str:
 
 
 def render(files: dict[str, str], note: str, result: str, lang: str) -> str:
-	parts = [note, "", result, "", "Layout:", "", fence("text", "\n".join(sorted(files))), ""]
+	parts = [note, "", "Layout:", "", fence("text", "\n".join(sorted(files))), ""]
 	if "archmonitor.yaml" in files:
 		parts += ["`archmonitor.yaml`", "", fence("yaml", files["archmonitor.yaml"]), ""]
 	if "Cargo.toml" in files:
@@ -68,6 +68,7 @@ def render(files: dict[str, str], note: str, result: str, lang: str) -> str:
 		if path in {"archmonitor.yaml", "Cargo.toml", "go.mod"}:
 			continue
 		parts += [f"`{path}`", "", fence(lang, content), ""]
+	parts.append(result)
 	return "\n".join(parts).strip() + "\n"
 
 
@@ -1131,12 +1132,12 @@ def pair_for(rule: str, lang: str) -> dict:
 	note = "This example lowers the limit so the files stay short."
 	if rule == "max_package_width":
 		pass_note = (
-			"A Rust crate with no child modules stays within width 2. Child modules count toward the crate package."
+			"`src/lib.rs` is the only child of the crate, so its width is 1."
 			if lang == "rust"
 			else note
 		)
 		fail_note = (
-			"Child modules count toward the crate package width."
+			"The crate has three child modules and `src/lib.rs`, so its width is 4."
 			if lang == "rust"
 			else note
 		)
@@ -1147,6 +1148,8 @@ def pair_for(rule: str, lang: str) -> dict:
 			"expect_fail": True,
 		}
 	if rule == "max_package_depth":
+		if lang not in {"java", "csharp", "rust"}:
+			note += " The project directory has depth 0 and `src` has depth 1."
 		return {
 			"pass": example(lang, depth_files(lang, False), note, "**Result:** the check reports no finding."),
 			"fail": example(lang, depth_files(lang, True), note, "**Result:** the check reports a finding because the package is deeper than the limit."),
@@ -1237,7 +1240,7 @@ def pair_for(rule: str, lang: str) -> dict:
 			else "The failing import targets an internal unit."
 		)
 		return {
-			"pass": example(lang, internal_files(lang, False), "The passing import targets the package entry.", "**Result:** the check reports no finding."),
+			"pass": example(lang, internal_files(lang, False), "The passing import targets the package entry." if lang in {"typescript", "javascript", "python"} else "The passing import targets the public package.", "**Result:** the check reports no finding."),
 			"fail": example(lang, internal_files(lang, True), internal_fail, "**Result:** the check reports a finding."),
 			"expect_pass": True,
 			"expect_fail": True,

@@ -43,7 +43,7 @@ jobs:
 <h2>Preinstalled binary</h2>
 <pre><code>      - name: Architecture check
         run: archmonitor check --format sarif</code></pre>
-<p>Put <code>archmonitor</code> on <code>PATH</code>, or call the binary by path. Adapter jobs can set <code>ARCHMONITOR_BIN</code>. The CLI itself reads the binary from <code>PATH</code>.</p>
+<p>Put <code>archmonitor</code> on <code>PATH</code>, or call the binary by path. Only the build-tool adapters read <code>ARCHMONITOR_BIN</code>.</p>
 
 <h2>Make target</h2>
 <pre><code>      - name: Architecture check

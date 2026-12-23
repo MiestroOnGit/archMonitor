@@ -18,8 +18,9 @@ overrides:
       max_package_width: 12
   - paths: ["frontend/src/legacy/**"]
     rules:
-      max_package_width: 20
-      severity: warn</code></pre>
+      max_package_width:
+        max: 20
+        severity: warn</code></pre>
 
 <h2>Know the resolution order</h2>
 <ol>
@@ -28,6 +29,7 @@ overrides:
 	<li>When two overrides have the same specificity, the later one wins.</li>
 	<li>Keys the override omits keep the current resolved value.</li>
 </ol>
+<p><code>severity</code> in an override applies to every rule for the matching code, including rules that set their own severity at the top level. To change one rule, set <code>severity</code> in the table of that rule.</p>
 <p>A Java package uses the Java-resolved limits. A C# namespace uses the C#-resolved limits. A TypeScript directory uses the TypeScript-resolved limits. Type-level rules such as <code>max_injected_dependencies</code> resolve against the type language and file path.</p>
 
 <h2>Override encapsulation</h2>

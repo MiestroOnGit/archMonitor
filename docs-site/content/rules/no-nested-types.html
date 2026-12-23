@@ -13,23 +13,23 @@
     allow_static_nested: false
     exclude: ["**/*Test.java", "**/*Builder*"]</code></pre>
 <p><code>init</code> leaves this rule off so existing nested types do not fail the first run.</p>
+<p><code>allow_static_nested</code> works in Java, C#, Kotlin, C, and C++. The other languages have no static nested types, so it changes nothing there. <code>exclude</code> matches file paths, not type names.</p>
 
 <h2>Language notes</h2>
 <ul>
-	<li>Java: member, inner, local, and anonymous classes, plus nested interfaces and enums</li>
+	<li>Java: member, inner, local, and anonymous classes, plus nested interfaces, enums, records, and annotation types</li>
 	<li>C#: nested classes, interfaces, structs, records, and enums. Nested C# types count as static nested unless they appear inside a function.</li>
 	<li>Go: types inside a function</li>
 	<li>Kotlin: nested, inner, local, and anonymous types. A companion object is not a type of its own.</li>
-	<li>TypeScript and JavaScript: classes or interfaces declared inside another class, namespace, or function.</li>
+	<li>TypeScript and JavaScript: classes, interfaces, or enums declared inside another class, namespace, or function.</li>
 	<li>Python: classes declared inside another class or function</li>
-	<li>C: nested structs and unions</li>
-	<li>C++: nested classes, structs, and unions</li>
+	<li>C: nested structs, unions, and enums, and types inside a function</li>
+	<li>C++: nested classes, structs, unions, and enums, and types inside a function</li>
 	<li>Rust: types declared inside another type, function, or impl block</li>
 </ul>
 
 <h2>Finding</h2>
-<p>The failing Java example on this page prints:</p>
-{{RESULT no_nested_types java fail}}
+{{FINDING no_nested_types}}
 
 <h2>Diagram</h2>
 <div class="rule-diagram">

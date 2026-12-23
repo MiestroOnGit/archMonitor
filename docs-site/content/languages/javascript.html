@@ -5,7 +5,7 @@
 	<li>Directory packages</li>
 	<li>ES imports and CommonJS <code>require</code> calls</li>
 	<li>Constructor parameters as injection</li>
-	<li>Classes declared inside another class, namespace, or function</li>
+	<li>Classes declared inside another class or function</li>
 	<li>Functions, methods, and arrow functions for function metrics</li>
 </ul>
 
@@ -19,4 +19,4 @@
 <p>Relative imports resolve against the file tree. <code>jsconfig</code> or <code>tsconfig</code> aliases are used when those files exist.</p>
 
 <h2>Encapsulation</h2>
-<p>Default public entries are <code>index.ts</code>, <code>index.js</code>, and <code>index.tsx</code>.</p>
+<p>Default public entries are <code>index.ts</code>, <code>index.js</code>, and <code>index.tsx</code>. A package without one is public. A path or package with a name from <code>encapsulation.internal_names</code>, by default <code>internal</code> and <code>impl</code>, is internal.</p>

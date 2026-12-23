@@ -10,7 +10,7 @@
 		<tr><td><a href="java.html">Java</a></td><td>Named package from <code>package</code> declarations</td></tr>
 		<tr><td><a href="csharp.html">C#</a></td><td>Named namespace from <code>namespace</code> declarations, including file-scoped namespaces</td></tr>
 		<tr><td><a href="typescript.html">TypeScript</a> and <a href="javascript.html">JavaScript</a></td><td>Directory</td></tr>
-		<tr><td><a href="python.html">Python</a></td><td>Directory and module</td></tr>
+		<tr><td><a href="python.html">Python</a></td><td>Directory</td></tr>
 		<tr><td><a href="c.html">C</a> and <a href="cpp.html">C++</a></td><td>Directory. C++ namespaces are optional.</td></tr>
 		<tr><td><a href="rust.html">Rust</a></td><td>Module, with crate roots from <code>Cargo.toml</code></td></tr>
 		<tr><td><a href="go.html">Go</a></td><td>Directory, with import paths from <code>go.mod</code></td></tr>
@@ -20,7 +20,7 @@
 </table>
 
 <h2>Capability matrix</h2>
-<p>Each language page lists what that frontend extracts. These tables keep the same facts readable for every supported language.</p>
+<p>Each language page lists what that frontend extracts. These tables summarize them.</p>
 
 <h3>Java</h3>
 <table>
@@ -31,7 +31,7 @@
 		<tr><td>Implementations</td><td><code>implements</code> / <code>extends</code></td></tr>
 		<tr><td>Injection</td><td>constructors, <code>@Inject</code> / <code>@Autowired</code> / <code>@Resource</code> fields and methods, Lombok constructors</td></tr>
 		<tr><td>Nested types</td><td>member, inner, local, anonymous</td></tr>
-		<tr><td>Functions</td><td>methods, constructors</td></tr>
+		<tr><td>Functions</td><td>methods, constructors, lambdas</td></tr>
 		<tr><td>Dependencies</td><td><code>import</code>, qualified names</td></tr>
 		<tr><td>File extensions</td><td><code>.java</code></td></tr>
 	</tbody>
@@ -43,10 +43,10 @@
 	<tbody>
 		<tr><td>Packages</td><td>namespaces</td></tr>
 		<tr><td>Contracts</td><td>interfaces, abstract classes and records</td></tr>
-		<tr><td>Implementations</td><td><code>base_list</code></td></tr>
+		<tr><td>Implementations</td><td>base list after <code>:</code></td></tr>
 		<tr><td>Injection</td><td>constructors, primary constructors, <code>[Inject]</code> fields, properties, and methods</td></tr>
 		<tr><td>Nested types</td><td>nested class, interface, struct, record, enum</td></tr>
-		<tr><td>Functions</td><td>methods, constructors, local functions, lambdas</td></tr>
+		<tr><td>Functions</td><td>methods, constructors, local functions, lambdas, accessors, operators, finalizers</td></tr>
 		<tr><td>Dependencies</td><td><code>using</code>, <code>using static</code>, alias <code>using</code>, <code>global using</code>, qualified names</td></tr>
 		<tr><td>File extensions</td><td><code>.cs</code></td></tr>
 	</tbody>
@@ -60,8 +60,8 @@
 		<tr><td>Contracts</td><td>interfaces with methods, abstract classes</td></tr>
 		<tr><td>Implementations</td><td><code>implements</code> / <code>extends</code>, typed object literals</td></tr>
 		<tr><td>Injection</td><td>constructor params, <code>@Inject()</code> properties, <code>inject()</code> fields</td></tr>
-		<tr><td>Nested types</td><td>class/interface in class, namespace, or function</td></tr>
-		<tr><td>Functions</td><td>functions, methods</td></tr>
+		<tr><td>Nested types</td><td>class/interface/enum in class, namespace, or function</td></tr>
+		<tr><td>Functions</td><td>functions, methods, arrow functions</td></tr>
 		<tr><td>Dependencies</td><td>ES imports, <code>tsconfig</code> paths</td></tr>
 		<tr><td>File extensions</td><td><code>.ts</code>, <code>.tsx</code>, <code>.mts</code>, <code>.cts</code>, <code>.vue</code>, <code>.svelte</code></td></tr>
 	</tbody>
@@ -75,8 +75,8 @@
 		<tr><td>Contracts</td><td>not applicable</td></tr>
 		<tr><td>Implementations</td><td>not applicable</td></tr>
 		<tr><td>Injection</td><td>constructor params</td></tr>
-		<tr><td>Nested types</td><td>same as TypeScript</td></tr>
-		<tr><td>Functions</td><td>functions, methods</td></tr>
+		<tr><td>Nested types</td><td>class in class or function</td></tr>
+		<tr><td>Functions</td><td>functions, methods, arrow functions</td></tr>
 		<tr><td>Dependencies</td><td>ES and CJS imports</td></tr>
 		<tr><td>File extensions</td><td><code>.js</code>, <code>.jsx</code>, <code>.mjs</code>, <code>.cjs</code></td></tr>
 	</tbody>
@@ -91,7 +91,7 @@
 		<tr><td>Implementations</td><td>class bases, <code>register</code>, matching <code>Protocol</code> methods</td></tr>
 		<tr><td>Injection</td><td><code>__init__</code> params, <code>@dataclass</code> fields</td></tr>
 		<tr><td>Nested types</td><td>class in class or function</td></tr>
-		<tr><td>Functions</td><td>functions</td></tr>
+		<tr><td>Functions</td><td>functions, lambdas</td></tr>
 		<tr><td>Dependencies</td><td><code>import</code> / <code>from</code></td></tr>
 		<tr><td>File extensions</td><td><code>.py</code></td></tr>
 	</tbody>
@@ -105,7 +105,7 @@
 		<tr><td>Contracts</td><td>not applicable</td></tr>
 		<tr><td>Implementations</td><td>not applicable</td></tr>
 		<tr><td>Injection</td><td>not applicable</td></tr>
-		<tr><td>Nested types</td><td>nested struct/union</td></tr>
+		<tr><td>Nested types</td><td>nested struct/union/enum</td></tr>
 		<tr><td>Functions</td><td>functions</td></tr>
 		<tr><td>Dependencies</td><td><code>#include</code></td></tr>
 		<tr><td>File extensions</td><td><code>.c</code>, <code>.h</code></td></tr>
@@ -118,10 +118,10 @@
 	<tbody>
 		<tr><td>Packages</td><td>directories</td></tr>
 		<tr><td>Contracts</td><td>abstract classes</td></tr>
-		<tr><td>Implementations</td><td><code>base_class_clause</code></td></tr>
+		<tr><td>Implementations</td><td>base list after <code>:</code></td></tr>
 		<tr><td>Injection</td><td>constructors</td></tr>
-		<tr><td>Nested types</td><td>nested class/struct/union</td></tr>
-		<tr><td>Functions</td><td>functions, methods</td></tr>
+		<tr><td>Nested types</td><td>nested class/struct/union/enum</td></tr>
+		<tr><td>Functions</td><td>functions, methods, lambdas</td></tr>
 		<tr><td>Dependencies</td><td><code>#include</code></td></tr>
 		<tr><td>File extensions</td><td><code>.cc</code>, <code>.cpp</code>, <code>.cxx</code>, <code>.hpp</code>, <code>.hh</code>, <code>.hxx</code>, <code>.h</code></td></tr>
 	</tbody>
@@ -133,11 +133,11 @@
 	<tbody>
 		<tr><td>Packages</td><td>modules</td></tr>
 		<tr><td>Contracts</td><td>traits</td></tr>
-		<tr><td>Implementations</td><td><code>impl Trait for Type</code></td></tr>
+		<tr><td>Implementations</td><td><code>impl Trait for Type</code>, <code>#[derive(Trait)]</code></td></tr>
 		<tr><td>Injection</td><td><code>new</code> / <code>from_*</code> params</td></tr>
 		<tr><td>Nested types</td><td>type in type, function, or impl</td></tr>
 		<tr><td>Functions</td><td>functions, closures</td></tr>
-		<tr><td>Dependencies</td><td><code>use</code> / <code>mod</code></td></tr>
+		<tr><td>Dependencies</td><td><code>use</code> / <code>mod</code>, inline paths</td></tr>
 		<tr><td>File extensions</td><td><code>.rs</code></td></tr>
 	</tbody>
 </table>
@@ -165,13 +165,13 @@
 		<tr><td>Implementations</td><td>supertypes</td></tr>
 		<tr><td>Injection</td><td>constructors, <code>@Inject</code> / <code>@Autowired</code> / <code>@Resource</code> properties and functions</td></tr>
 		<tr><td>Nested types</td><td>nested, inner, local, anonymous</td></tr>
-		<tr><td>Functions</td><td>functions</td></tr>
+		<tr><td>Functions</td><td>functions, constructors, <code>init</code> blocks, property accessors</td></tr>
 		<tr><td>Dependencies</td><td><code>import</code>, qualified names</td></tr>
 		<tr><td>File extensions</td><td><code>.kt</code></td></tr>
 	</tbody>
 </table>
 <p>Plain JavaScript and C have no contracts, so <code>min_interface_implementations</code> never reports anything for them.</p>
-<p>The stub language emits directory packages, including parent directories, so package width and depth still apply. File-limit rules still run on stub files. Function-limit rules skip stub.</p>
+<p>The stub language emits directory packages, including parent directories, so package width and depth still apply. Only <code>max_package_width</code>, <code>max_package_depth</code>, and <code>max_lines_per_file</code> can report anything for stub. The other rules need facts that stub does not have.</p>
 
 <h2>File assignment</h2>
 <p>Discovery assigns each file to one frontend by extension. <code>.h</code> is claimed by both C and C++. If the discovered set contains a C++ source or header extension, <code>.h</code> files go to the C++ frontend. Otherwise they go to C. Prefer <code>.hpp</code> for C++ headers.</p>

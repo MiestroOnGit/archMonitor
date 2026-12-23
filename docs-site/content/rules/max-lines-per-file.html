@@ -4,22 +4,17 @@
 <p>The rule reads discovered files and their line counts.</p>
 
 <h2>How the value is calculated</h2>
-<p>An empty file has 0 lines. Otherwise the default count omits comment-only lines and still counts blank lines. A line that mixes code and a comment still counts. Set <code>skip_comments: false</code> to count every physical line. See <a href="../metrics.html">how metrics are calculated</a>.</p>
-<div class="dimension">
-	<div class="dimension-line"><span class="dimension-value">file lines, maximum 400</span></div>
-	<p class="dimension-subject">one source file</p>
-</div>
+<p>An empty file has 0 lines. Otherwise the default count omits comment-only lines and still counts blank lines. A line that mixes code and a comment still counts. Python docstrings are strings, not comments, so they count. Set <code>skip_comments: false</code> to count every physical line. See <a href="../metrics.html">how metrics are calculated</a>.</p>
 
 <h2>Configuration</h2>
 <pre><code>rules:
   max_lines_per_file:
     max: 400
     skip_comments: true</code></pre>
-<p><code>init</code> leaves this rule commented with <code>400</code>. If an enabled entry omits <code>max</code>, the default is 400. <code>skip_comments</code> defaults to <code>true</code>. This repository enables the rule as an error.</p>
+<p><code>init</code> leaves this rule commented with <code>400</code>. If an enabled entry omits <code>max</code>, the default is 400. <code>skip_comments</code> defaults to <code>true</code>.</p>
 
 <h2>Finding</h2>
-<p>The failing Java example on this page prints:</p>
-{{RESULT max_lines_per_file java fail}}
+{{FINDING max_lines_per_file}}
 
 <h2>Examples</h2>
 <p>Use the language menu in the header. The page then shows a passing tree and a failing tree for that language. These trees lower the limit so the files stay short.</p>

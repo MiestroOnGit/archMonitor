@@ -6,7 +6,7 @@
 		<tr><th>Command</th><th>Result</th></tr>
 	</thead>
 	<tbody>
-		<tr><td><code>archmonitor init</code></td><td>Detect languages and write <code>archmonitor.yaml</code> plus <code>archmonitor.exclude</code>.</td></tr>
+		<tr><td><code>archmonitor init</code></td><td>Detect languages and write <code>archmonitor.yaml</code> plus <code>archmonitor.exclude</code>. For Gradle and CMake projects, also write a build hook.</td></tr>
 		<tr><td><code>archmonitor init --format toml</code></td><td>Write <code>archmonitor.toml</code> instead.</td></tr>
 		<tr><td><code>archmonitor init --no-hooks</code></td><td>Write the config and exclude files without Gradle or CMake hooks.</td></tr>
 		<tr><td><code>archmonitor check</code></td><td>Run enabled rules against the current project.</td></tr>
@@ -25,7 +25,7 @@
 	</thead>
 	<tbody>
 		<tr><td><code>--format</code></td><td><code>text</code>, <code>json</code>, or <code>sarif</code>. Default is <code>text</code>.</td></tr>
-		<tr><td><code>--config</code></td><td>Explicit config path. Without this flag, discovery looks in the current directory and its parents.</td></tr>
+		<tr><td><code>--config</code></td><td>Explicit config path. The current directory stays the project root. Without this flag, discovery looks in the current directory and its parents.</td></tr>
 		<tr><td><code>--output</code></td><td>Write the report to a file and print the text report as well.</td></tr>
 		<tr><td><code>--fail-on</code></td><td><code>error</code>, <code>warn</code>, or <code>never</code>. Default is <code>error</code>.</td></tr>
 		<tr><td><code>--no-baseline</code></td><td>Report findings that the baseline accepts.</td></tr>
@@ -59,7 +59,7 @@
 	</thead>
 	<tbody>
 		<tr><td><code>0</code></td><td>The check completed with no error-severity findings, or <code>--fail-on</code> allowed them.</td></tr>
-		<tr><td><code>1</code></td><td>One or more findings have <code>severity: error</code>.</td></tr>
+		<tr><td><code>1</code></td><td>One or more findings have <code>severity: error</code>, or <code>--fail-on warn</code> is set and there is any finding or parse diagnostic.</td></tr>
 		<tr><td><code>2</code></td><td>A config or tool error occurred, including a missing binary in adapters.</td></tr>
 	</tbody>
 </table>

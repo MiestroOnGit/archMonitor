@@ -185,9 +185,9 @@
 			backdrop.hidden = false;
 		}
 		document.body.classList.add("nav-open");
-		var items = focusable(nav);
-		if (items[0]) {
-			items[0].focus();
+		var target = nav.querySelector('[aria-current="page"]') || focusable(nav)[0];
+		if (target) {
+			target.focus();
 		}
 	}
 
@@ -562,6 +562,25 @@
 		showResult(failBody, pair, "fail");
 	}
 
+	function fillFinding() {
+		var mount = document.querySelector(".rule-finding");
+		var lang = selectedLanguage();
+		var pair = exampleData && exampleData.languages[lang];
+		if (!mount || !pair) {
+			return;
+		}
+		var name = LANGUAGES.filter(function (item) { return item[0] === lang; })[0][1];
+		var intro = document.createElement("p");
+		mount.innerHTML = "";
+		mount.appendChild(intro);
+		if (pair.expect_fail) {
+			intro.textContent = "The failing " + name + " example on this page prints:";
+			mount.appendChild(resultPanel(pair, "fail"));
+		} else {
+			intro.textContent = name + " has nothing for this check to report, so it never fails.";
+		}
+	}
+
 	function showExampleError(message) {
 		if (!exampleMount) {
 			return;
@@ -587,31 +606,36 @@
 		return librariesReady;
 	}
 
+	function loadExamples() {
+		if (!exampleMount) {
+			return Promise.resolve();
+		}
+		var rule = exampleMount.getAttribute("data-rule");
+		var root = document.body.getAttribute("data-root") || "";
+		return fetch(root + "examples/" + rule + ".json")
+			.then(function (response) {
+				if (!response.ok) {
+					throw new Error("Could not load examples for " + rule);
+				}
+				return response.json();
+			})
+			.then(function (payload) {
+				exampleData = payload;
+				fillFinding();
+			});
+	}
+
 	window.ARCHMONITOR_REFRESH_RENDER = function () {
+		fillFinding();
 		fillExamples();
 		renderDiagrams();
 	};
 
 	rememberDiagrams();
-	loadLibraries()
+	Promise.all([loadExamples(), loadLibraries()])
 		.then(function () {
-			if (!exampleMount) {
-				return renderDiagrams();
-			}
-			var rule = exampleMount.getAttribute("data-rule");
-			var root = document.body.getAttribute("data-root") || "";
-			return fetch(root + "examples/" + rule + ".json")
-				.then(function (response) {
-					if (!response.ok) {
-						throw new Error("Could not load examples for " + rule);
-					}
-					return response.json();
-				})
-				.then(function (payload) {
-					exampleData = payload;
-					fillExamples();
-					return renderDiagrams();
-				});
+			fillExamples();
+			return renderDiagrams();
 		})
 		.catch(function (error) {
 			showExampleError(error.message || "Examples could not be rendered.");

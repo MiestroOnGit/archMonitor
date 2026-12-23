@@ -4,7 +4,7 @@
 <p>The rule reads resolved package edges and finds strongly connected components with more than one package.</p>
 
 <h2>How the value is calculated</h2>
-<p>The rule builds a package adjacency list from resolved edges. Unresolved and external targets are skipped. Rust <code>mod</code> edges and parent or child module uses are the module tree, not a package cycle. Imports in <a href="no-production-depends-on-test.html">test code</a> do not count.</p>
+<p>The rule builds a package adjacency list from resolved edges. Unresolved and external targets are skipped. Rust <code>mod</code> edges and uses between a module and any module above or below it are the module tree, not a package cycle. In the other languages, a parent and a child package can form a cycle. Imports in <a href="no-production-depends-on-test.html">test code</a> do not count.</p>
 <p>The finding follows real dependencies from one package back to itself and lists the import behind each step. When more packages are tangled together, it reports the shortest cycle and says how many packages are involved.</p>
 
 <h2>Configuration</h2>
@@ -20,8 +20,7 @@
 <p>These are <code>import type</code>, <code>import { type X }</code>, and <code>export type</code> in TypeScript, and imports under <code>if TYPE_CHECKING:</code> in Python. An import inside a Python function still runs, so it always counts. The setting of the package that has the import decides.</p>
 
 <h2>Finding</h2>
-<p>The failing Java example on this page prints:</p>
-{{RESULT no_package_cycles java fail}}
+{{FINDING no_package_cycles}}
 
 <h2>Diagram</h2>
 <div class="rule-diagram">

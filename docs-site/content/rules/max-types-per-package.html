@@ -4,20 +4,15 @@
 <p>The rule counts every type on the package, including nested types.</p>
 
 <h2>How the value is calculated</h2>
-<p>The count is the number of types whose <code>package_id</code> matches the package.</p>
-<div class="dimension">
-	<div class="dimension-line"><span class="dimension-value">type count, maximum 12</span></div>
-	<p class="dimension-subject">one package</p>
-</div>
+<p>Classes, interfaces, traits, enums, records, structs, unions, and Kotlin objects count as types. So do Go defined types such as <code>type Level int</code>. Type aliases and C# delegates do not count. The count includes nested types and types in test files. Types in child packages count for the child.</p>
 
 <h2>Configuration</h2>
 <pre><code>rules:
-  max_types_per_package: 20</code></pre>
-<p><code>init</code> leaves this rule commented with <code>20</code>. If an enabled entry omits <code>max</code>, the rule default is 12.</p>
+  max_types_per_package: 12</code></pre>
+<p><code>init</code> leaves this rule commented with <code>12</code>. If an enabled entry omits <code>max</code>, the default is 12.</p>
 
 <h2>Finding</h2>
-<p>The failing Java example on this page prints:</p>
-{{RESULT max_types_per_package java fail}}
+{{FINDING max_types_per_package}}
 
 <h2>Examples</h2>
 <p>Use the language menu in the header. The page then shows a passing tree and a failing tree for that language. These trees lower the limit so the files stay short.</p>

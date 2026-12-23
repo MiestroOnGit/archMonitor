@@ -8,22 +8,22 @@
 	<li>Implementations from <code>implements</code>, <code>extends</code>, and object literals with a declared type, such as <code>const store: Store = { … }</code></li>
 	<li>ES imports, including <code>tsconfig</code> path aliases</li>
 	<li>Constructor parameters, <code>@Inject()</code> properties, and fields such as <code>store = inject(Store)</code> as injection</li>
-	<li>Classes or interfaces declared inside another class, namespace, or function</li>
+	<li>Classes, interfaces, or enums declared inside another class, namespace, or function</li>
 	<li>Functions, methods, and arrow functions for function metrics</li>
 </ul>
 
 <h2>Injection count</h2>
-<p>Plain values such as <code>string</code>, <code>number</code>, <code>Date</code>, <code>string[]</code>, and <code>'on' | 'off'</code> are not counted, and neither are enums. The same goes for an interface or type alias that holds nothing but such types. One with a method or a function may be a service, so it counts. Without a type, the default value tells it, as in <code>retries = 3</code>. A parameter of type <code>any</code> counts.</p>
+<p>Plain values such as <code>string</code>, <code>number</code>, <code>Date</code>, <code>string[]</code>, and <code>'on' | 'off'</code> are not counted, and neither are enums. The same goes for an interface or type alias that holds nothing but such types. One with a method or a function may be a service, so it counts. So does an interface that is empty or extends another one. Without a type, the default value tells it, as in <code>retries = 3</code>. A parameter of type <code>any</code> counts.</p>
 <p>Each <code>inject()</code> call in the value of a field adds one collaborator, also inside another call. A call in a function of its own is not counted.</p>
 
 <h2>Resolution</h2>
-<p>Relative imports resolve against the file tree. <code>./user.service</code> finds <code>user.service.ts</code>, and <code>./app.js</code> finds <code>app.ts</code>. An import may also resolve to a JavaScript file. Path aliases such as <code>$lib</code> need <code>tsconfig</code> or <code>jsconfig</code> <code>paths</code> and <code>baseUrl</code>. Framework imports such as <code>$app/*</code> stay external when they do not resolve to a project unit.</p>
+<p>Relative imports resolve against the file tree. <code>./user.service</code> finds <code>user.service.ts</code>, and <code>./app.js</code> finds <code>app.ts</code>. An import may also resolve to a JavaScript file. Path aliases such as <code>$lib</code> need <code>paths</code> in <code>tsconfig</code> or <code>jsconfig</code>. <code>baseUrl</code> is optional. Framework imports such as <code>$app/*</code> stay external when they do not resolve to a project unit.</p>
 
 <h2>Type imports</h2>
 <p><code>import type</code>, <code>import { type X }</code>, and <code>export type</code> are marked as type imports. <a href="../rules/no-package-cycles.html"><code>no_package_cycles</code></a> can skip them. An import without <code>type</code> is not marked, even when it only names types. With <code>verbatimModuleSyntax</code>, <code>import { type X }</code> still loads the module, so use <code>import type</code> there.</p>
 
 <h2>Encapsulation</h2>
-<p>Default public entries are <code>index.ts</code>, <code>index.js</code>, and <code>index.tsx</code>.</p>
+<p>Default public entries are <code>index.ts</code>, <code>index.js</code>, and <code>index.tsx</code>. A package without one is public. A path or package with a name from <code>encapsulation.internal_names</code>, by default <code>internal</code> and <code>impl</code>, is internal.</p>
 
 <h2>Limits</h2>
-<p>A component whose script is written in TSX may report syntax errors. A computed <code>import()</code> specifier stays unresolved. See <a href="../limits.html">source-level limits</a>.</p>
+<p>A component whose script is written in TSX may report syntax errors. An <code>import()</code> with a computed specifier or a template string is ignored. See <a href="../limits.html">source-level limits</a>.</p>

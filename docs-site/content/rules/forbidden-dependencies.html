@@ -4,8 +4,8 @@
 <p>The rule reads dependencies between packages, imports of libraries, and the <code>forbidden</code> list on the source package policy.</p>
 
 <h2>How the value is calculated</h2>
-<p>Each pair has a <code>from</code> glob and a <code>to</code> glob. A glob matches a package name, path, or id. An edge fails when both ends match one pair. Unresolved targets and imports in <a href="no-production-depends-on-test.html">test code</a> are skipped.</p>
-<p>A plain name such as <code>domain</code> covers every package with that name and the packages inside it: <code>com.example.domain</code>, <code>com.example.domain.order</code>, <code>src/domain</code>, and <code>app::domain</code>. A glob covers exactly what it matches, so write <code>**/domain{,/**}</code> to include the packages inside.</p>
+<p>Each pair has a <code>from</code> glob and a <code>to</code> glob. A glob matches a package name, path, or id. An edge fails when both ends match one pair. A <code>to</code> pair is compared only with imports that resolve to another project package. A Rust <code>mod</code> declaration is not an import. Imports in <a href="no-production-depends-on-test.html">test code</a> are skipped.</p>
+<p>A plain name such as <code>domain</code> covers every package with that name and the packages inside it: <code>com.example.domain</code>, <code>com.example.domain.order</code>, <code>src/domain</code>, and <code>app::domain</code>. A glob must match the whole name, so <code>**/domain</code> leaves out the packages inside. Write <code>**/domain/**</code> to cover <code>domain</code> and everything in it. A <code>*</code> also matches across dots and slashes.</p>
 <p>A pair with <code>external</code> instead of <code>to</code> names a library outside the project. It is compared with the imports that do not resolve to a project package. It covers the library and everything inside it, so <code>org.springframework</code> covers <code>org.springframework.web.Controller</code>. Globs work too, such as <code>@angular/*</code>. Either spelling works for Rust crates (<code>async-trait</code> or <code>async_trait</code>) and Node built-ins (<code>fs</code> or <code>node:fs</code>).</p>
 <p>In Java, C#, and Kotlin, only <code>import</code> and <code>using</code> lines count as library use. A fully qualified library name inside the code is not seen.</p>
 
@@ -26,11 +26,10 @@
     skip_tests: false
     forbidden:
       - from: "**"
-        external: org.junit.Test</code></pre>
+        external: org.mockito</code></pre>
 
 <h2>Finding</h2>
-<p>The failing Java example on this page prints:</p>
-{{RESULT forbidden_dependencies java fail}}
+{{FINDING forbidden_dependencies}}
 
 <h2>Diagram</h2>
 <div class="rule-diagram">

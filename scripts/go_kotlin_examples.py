@@ -195,7 +195,7 @@ CASES = {
 	"max_package_fan_out": {
 		"config": "  max_package_fan_out: 1",
 		"pass": lambda lang: tree(lang, ("api", "billing"), ("billing",)),
-		"fail": lambda lang: tree(lang, ("api", "billing", "catalog"), ("billing",), ("catalog",)),
+		"fail": lambda lang: tree(lang, ("api", "billing", "catalog", "shipping"), ("billing",), ("catalog",), ("shipping",)),
 	},
 	"no_internal_imports": {
 		"config": "  no_internal_imports: true",
@@ -220,7 +220,7 @@ CASES = {
 		"fail": lambda lang: tree(lang, ("api",), ("test",), ("app", "test")),
 	},
 	"forbidden_dependencies": {
-		"config": '  forbidden_dependencies:\n    forbidden:\n      - from: "**domain"\n        to: "**api"',
+		"config": '  forbidden_dependencies:\n    forbidden:\n      - from: domain\n        to: api',
 		"notes": (
 			"The forbidden pair is domain to api. The passing tree depends the other way.",
 			"The forbidden pair is domain to api.",
@@ -248,7 +248,10 @@ CASES = {
 	"max_cyclomatic_complexity": function_rule("max_cyclomatic_complexity", 1, "branch"),
 }
 
+DEPTH_NOTE = " The project directory has depth 0 and `src` has depth 1."
 GO_NOTES = {
+	("max_package_depth", "pass"): DEPTH_NOTE,
+	("max_package_depth", "fail"): DEPTH_NOTE,
 	("no_package_cycles", "fail"): " The Go compiler rejects this tree too. The check finds it without a build.",
 }
 

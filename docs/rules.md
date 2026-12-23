@@ -6,7 +6,7 @@ Each rule has `severity: error|warn|off` and optional path excludes. If a rule o
 
 `archmonitor rules` lists the built-in rule ids.
 
-## Requested rules
+## Rules
 
 ### `min_interface_implementations`
 
@@ -36,7 +36,7 @@ Plain JavaScript and C have no contracts, so this rule never reports anything fo
 
 ### `max_package_width`
 
-A package or directory may have at most N immediate children. Children are subpackages plus source modules.
+A package or directory may have at most N immediate children. Children are subpackages plus source modules. When a Java or Kotlin package or a C# namespace lies in several directories, the one with the most files counts.
 
 `init` default: `20`.
 
@@ -66,9 +66,9 @@ Only a dependency on something that can act as a service counts. In every langua
 
 - strings, numbers, booleans, and times such as `Duration`
 - types of the project that carry data: enums, records, data classes, and the like
-- arrays, collections, and optionals of these. `List<String>` and `List<Order>` with a record `Order` are not counted, and `List<Handler>` counts as one.
+- arrays, collections, and optionals of these. `List<String>` and `List<Order>` with a record `Order` are not counted, and `List<Handler>` counts as one, except in Go, where slices and maps are never counted.
 
-A record, a data class, or a Java enum is no service itself, so its constructor is not counted.
+A record, a Kotlin data class, or a Java enum is no service itself, so its constructor is not counted. A Python `@dataclass` is counted, because services use it, too.
 
 What carries data depends on the language:
 
@@ -83,7 +83,7 @@ What carries data depends on the language:
 
 Other classes and structs count, because their declaration does not tell. So does a type that shares its simple name with one that is not data. A type of another language, such as a Java record in Kotlin code, counts, too.
 
-A JavaScript or Python parameter without a type may be anything, so it counts. It does not when its default value is a string, a number, or a boolean, as in `retries=3`.
+A JavaScript, TypeScript, or Python parameter without a type may be anything, so it counts. It does not when its default value is a string, a number, or a boolean, as in `retries=3`. A destructured object counts as one. Python's `*args` and `**kwargs` count as one each.
 
 Ordinary Rust struct fields are outside this count. Injected fields and methods count toward the same budget as constructor parameters.
 
@@ -91,7 +91,7 @@ Ordinary Rust struct fields are outside this count. Injected fields and methods 
 
 ### `package_dependency_direction`
 
-Named layers or packages may depend only in the configured direction. The rule accepts ordered `layers` and explicit `may_depend_on` lists.
+Named layers or packages may depend only in the configured direction. The rule accepts ordered `layers` and explicit `may_depend_on` lists. Packages of the same layer, or of the same `may_depend_on` key, may use each other. Rust `mod` declarations do not count.
 
 `init` leaves this rule commented until layers are named.
 
@@ -111,15 +111,13 @@ package_dependency_direction:
 
 Imports in [test code](#no_production_depends_on_test) are skipped. Set `skip_tests: false` to check them, too.
 
-## Additional v1 rules
-
 ### `no_package_cycles`
 
 Package dependency cycles fail the rule. `init` enables this rule.
 
 The finding follows real dependencies from one package back to itself and lists the import behind each step. When more packages are tangled together, it reports the shortest cycle and says how many packages are involved.
 
-Unresolved and external targets are skipped and reported as unresolved. Imports in [test code](#no_production_depends_on_test) do not count.
+Unresolved and external targets are skipped. Unresolved ones are counted in the report. Imports in [test code](#no_production_depends_on_test) do not count.
 
 Imports that only serve type checks can be part of a cycle, although they are gone at run time. Set `skip_type_imports` to ignore them:
 
@@ -132,11 +130,23 @@ These are `import type`, `import { type X }`, and `export type` in TypeScript, a
 
 ### `max_package_fan_out`
 
-A package may depend on at most N other project packages. Imports in [test code](#no_production_depends_on_test) do not count.
+A package may depend on at most N other project packages. Imports in [test code](#no_production_depends_on_test) do not count. In Rust, `mod child;` counts as a dependency on the child module.
+
+`init` default: `12`. The rule starts commented out.
 
 ### `no_internal_imports`
 
 Other packages may depend only on a package’s public entry points. Internal modules stay inside the package.
+
+The parent of an internal package may import it: `api` may import `api/internal`, but `app` and `api/web` may not. Packages inside one internal package may import each other, as `api/internal/a` and `api/internal/b`. Two settings close internal packages to both:
+
+```yaml
+no_internal_imports:
+  allow_parent: false
+  allow_within: false
+```
+
+Go also opens `x/internal` to everything below `x`, whatever these settings say.
 
 This is architectural encapsulation. Language visibility already enforced by compilers stays out of scope.
 
@@ -146,14 +156,14 @@ Types may not be declared inside another type or function. Nested modules in Rus
 
 What counts as nested:
 
-- Java: member, inner, local, and anonymous classes; nested interfaces and enums
+- Java: member, inner, local, and anonymous classes; nested interfaces, enums, records, and annotation types
 - C#: nested classes, interfaces, structs, records, and enums
 - Go: types inside a function
 - Kotlin: nested, inner, local, and anonymous types. A companion object is not a type of its own.
-- TypeScript/JavaScript: classes or interfaces declared inside another class, namespace, or function
+- TypeScript/JavaScript: classes, interfaces, or enums declared inside another class, namespace, or function
 - Python: classes declared inside another class or function
-- C: nested structs and unions
-- C++: nested classes, structs, and unions
+- C: nested structs, unions, and enums, and types inside a function
+- C++: nested classes, structs, unions, and enums, and types inside a function
 - Rust: types declared inside another type, function, or impl block
 
 ```yaml
@@ -169,7 +179,7 @@ no_nested_types:
 
 Production packages may not depend on test packages.
 
-A path is a test path when a directory is `test`, `tests`, `__tests__`, or `__mocks__`, when a .NET project directory ends with `.Test`, `.Tests`, `.UnitTests`, or `.IntegrationTests`, or when the file name follows the habit of its language: `*.test.ts` and `*.spec.ts`, `test_*.py`, `*Test.java`, `*Tests.cs`, or `*_test`.
+A path is a test path when a directory is `test`, `tests`, `__tests__`, or `__mocks__`, when a .NET project directory ends with `.Test`, `.Tests`, `.UnitTests`, or `.IntegrationTests`, or when the file name follows the habit of its language: `*.test.ts` and `*.spec.ts` in TypeScript and JavaScript; `test_*.py`, `*_test.py`, and `conftest.py` in Python; `*Test`, `*Tests`, `*TestCase`, and `Test*` in Java, Kotlin, and C#; and `*_test` in every language. Gradle source sets such as `src/integrationTest` count, too. `*IT.java`, `src/testFixtures`, and a Python `tests.py` are not recognized.
 
 In Rust, code that only a test build compiles is test code as well: an item under `#[cfg(test)]`, `#[cfg(all(test, …))]`, or `#[test]`, and every file below a `mod` with such an attribute. `#[cfg(any(test, feature = "mocks"))]` is production code, because other builds compile it, too.
 
@@ -194,7 +204,7 @@ forbidden_dependencies:
       external: org.springframework
 ```
 
-A plain name such as `domain` covers every package with that name and the packages inside it: `com.example.domain`, `com.example.domain.order`, `src/domain`, and `app::domain`. A glob covers exactly what it matches, so write `**/domain{,/**}` to include the packages inside.
+A plain name such as `domain` covers every package with that name and the packages inside it: `com.example.domain`, `com.example.domain.order`, `src/domain`, and `app::domain`. A glob must match the whole name, so `**/domain` leaves out the packages inside. Write `**/domain/**` to cover `domain` and everything in it. A `*` also matches across dots and slashes.
 
 `external` covers the library and everything inside it. Either spelling works for Rust crates (`async-trait` or `async_trait`) and Node built-ins (`fs` or `node:fs`). Globs work too, such as `@angular/*`. In Java, C#, and Kotlin, only `import` and `using` lines count as library use.
 
@@ -205,12 +215,14 @@ forbidden_dependencies:
   skip_tests: false
   forbidden:
     - from: "**"
-      external: org.junit.Test
+      external: org.mockito
 ```
 
 ### `max_types_per_package`
 
-A package may declare at most N types.
+A package may declare at most N types. Nested types count. Classes, interfaces, traits, enums, records, structs, unions, and Kotlin objects count as types. So do Go defined types such as `type Level int`. Type aliases and C# delegates do not count.
+
+`init` default: `12`. The rule starts commented out.
 
 ### `max_types_per_file`
 
@@ -234,19 +246,19 @@ Set `skip_comments: false` to count every physical line, including comments. Ext
 
 ### `max_function_lines`
 
-A function or method may have at most N lines.
+A function or method may have at most N lines. The count runs from the first line of the declaration through its last line, including comments, blank lines, and nested functions. Java annotations are included. Python decorators and Rust attributes are not.
 
 `init` default: `80`. The rule starts commented out. The stub language skips this rule.
 
 ### `max_nesting_depth`
 
-Control-flow nesting inside a function or method may be at most N. The count uses `if`, loops, `match`/`switch`, and `try` bodies. An `else if` or `elif` stays at the depth of its `if`, so a flat chain is one level however long it is. An `if` inside `else { }` is one level deeper. Module and `impl` wrappers are not counted.
+Control-flow nesting inside a function or method may be at most N. The count uses `if`, loops, `match`/`switch`, and `try` statements, including their `catch` blocks. An `else if` or `elif` stays at the depth of its `if`, so a flat chain is one level however long it is. An `if` inside `else { }` is one level deeper. Module and `impl` wrappers are not counted. Nested functions, including lambdas and closures, are scored on their own. A Kotlin lambda inside a function counts toward that function.
 
 `init` default: `4`. The rule starts commented out. The stub language skips this rule.
 
 ### `max_cyclomatic_complexity`
 
-A function or method may have at most N McCabe cyclomatic complexity. The count starts at 1 and adds one for each `if`, `else if`, loop, extra `match`/`switch` arm, `catch`, `&&`, `||`, and language ternary or `?` conditional.
+A function or method may have at most N McCabe cyclomatic complexity. The count starts at 1 and adds one for each `if`, `else if`, loop, extra `match`/`switch` arm, `catch`, `&&`, `||`, `and`, `or`, ternary, and Rust `?`. Nested functions, including lambdas and closures, are scored on their own. A Kotlin lambda inside a function counts toward that function.
 
 `init` default: `15`. The rule starts commented out. The stub language skips this rule.
 

@@ -1,16 +1,19 @@
 <p>Named layers or packages may depend only in the configured direction.</p>
 
 <h2>What it reads</h2>
-<p>The rule reads resolved edges between packages. It skips self-edges, unresolved targets, and imports in <a href="no-production-depends-on-test.html">test code</a>.</p>
+<p>The rule reads resolved edges between packages. It skips self-edges, unresolved targets, Rust <code>mod</code> declarations, and imports in <a href="no-production-depends-on-test.html">test code</a>.</p>
 
 <h2>How the value is calculated</h2>
-<p>With ordered <code>layers</code>, a package may depend on its own layer or a later layer. Layers are ordered highest to lowest. With <code>may_depend_on</code>, a package may depend only on the listed targets. A package that matches no layer is allowed.</p>
+<p>With ordered <code>layers</code>, a package may depend on its own layer or a later layer. Layers are ordered highest to lowest. A package that matches no layer is allowed.</p>
+<p>With <code>may_depend_on</code>, a package that matches a key may depend only on the listed targets. Any other project package is rejected, even one that no key names. Libraries are not checked. If a package matches a key, <code>layers</code> does not apply to it. Packages that match the same key may use each other.</p>
+<p>A one-word name such as <code>domain</code> matches a package when any part of its name or path is <code>domain</code>, so it covers <code>com.example.domain.order</code>. A longer name such as <code>com.example.domain</code> or <code>src/domain</code> matches only that package, not the packages inside it. Globs do not work here. When several names match, the longest one wins.</p>
 
 <h2>Configuration</h2>
 <pre><code>rules:
   package_dependency_direction:
     severity: error
     layers: [api, domain, infrastructure]</code></pre>
+<p>Or list the allowed targets. Here, infrastructure depends on the domain:</p>
 <pre><code>rules:
   package_dependency_direction:
     may_depend_on:
@@ -21,8 +24,7 @@
 <p>Set <code>skip_tests: false</code> to check test code, too.</p>
 
 <h2>Finding</h2>
-<p>The failing Java example on this page prints:</p>
-{{RESULT package_dependency_direction java fail}}
+{{FINDING package_dependency_direction}}
 
 <h2>Diagram</h2>
 <div class="rule-diagram">

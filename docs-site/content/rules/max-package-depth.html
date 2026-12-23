@@ -5,10 +5,6 @@
 
 <h2>How the value is calculated</h2>
 <p>Depth is the number of packages above the package. The topmost package has depth 0. That is the first part of the name in Java, C#, and Kotlin, the crate in Rust, and the project directory in the other languages, so there <code>src</code> has depth 1. See <a href="../metrics.html">how metrics are calculated</a>.</p>
-<div class="dimension">
-	<div class="dimension-line"><span class="dimension-value">depth = packages above this one</span></div>
-	<p class="dimension-subject">one package</p>
-</div>
 
 <h2>Configuration</h2>
 <pre><code>rules:
@@ -16,16 +12,15 @@
 <p><code>init</code> enables this rule with <code>8</code>. If an enabled entry omits <code>max</code>, the default is 8.</p>
 
 <h2>Finding</h2>
-<p>The failing Java example on this page prints:</p>
-{{RESULT max_package_depth java fail}}
+{{FINDING max_package_depth}}
 
 <h2>Diagram</h2>
 <div class="rule-diagram">
 <pre class="mermaid">
 flowchart TD
-  a["a (depth 0)"] --> b["a.b (depth 1)"]
-  b --> c["a.b.c (depth 2)"]
-  c --> d["a.b.c.d (depth 3)"]
+  a["topmost package (depth 0)"] --> b["its child (depth 1)"]
+  b --> c["next level (depth 2)"]
+  c --> d["next level (depth 3)"]
 </pre>
 </div>
 

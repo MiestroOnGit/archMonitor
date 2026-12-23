@@ -2,7 +2,10 @@
 
 <h2>Install the CLI</h2>
 <pre><code>curl -fsSL https://raw.githubusercontent.com/MiestroOnGit/archMonitor/main/install.sh | sh</code></pre>
-<p>The script checks the archive against <code>SHA256SUMS</code> and installs into <code>~/.local/bin</code>. Set <code>ARCHMONITOR_VERSION</code> to a version such as <code>0.3.0</code> or to <code>nightly</code>, and <code>ARCHMONITOR_INSTALL_DIR</code> to another directory.</p>
+<p>The script checks the archive against <code>SHA256SUMS</code> and installs into <code>~/.local/bin</code>. Set <code>ARCHMONITOR_VERSION</code> to a version such as <code>0.3.0</code> or to <code>nightly</code>, and <code>ARCHMONITOR_INSTALL_DIR</code> to another directory:</p>
+<pre><code>curl -fsSL https://raw.githubusercontent.com/MiestroOnGit/archMonitor/main/install.sh | ARCHMONITOR_VERSION=0.3.0 sh</code></pre>
+<p>If <code>~/.local/bin</code> is not on your <code>PATH</code>, add it:</p>
+<pre><code>export PATH="$HOME/.local/bin:$PATH"</code></pre>
 <p>To install by hand, download the archive for your platform from GitHub Releases: Linux x86_64 or ARM64, macOS Apple Silicon or Intel, and Windows x86_64 or ARM64. Check the file against <code>SHA256SUMS</code>, extract it, and put <code>archmonitor</code> on <code>PATH</code>.</p>
 <p>To build with Cargo, you need Rust 1.90 or later and a C compiler:</p>
 <pre><code>cargo install --locked --git https://github.com/MiestroOnGit/archMonitor archmonitor-cli</code></pre>
@@ -19,7 +22,7 @@ archmonitor --help</code></pre>
 <h2>Write a config</h2>
 <p>From the project you want to check:</p>
 <pre><code>archmonitor init</code></pre>
-<p><code>init</code> detects languages and build files. It writes <code>archmonitor.yaml</code> and <code>archmonitor.exclude</code>. When <code>build.gradle</code>, <code>build.gradle.kts</code>, or <code>CMakeLists.txt</code> is at the project root, it also writes the matching hook. Cargo projects run <code>cargo archmonitor</code> or <code>archmonitor check</code> after the CLI is installed. .NET projects run <code>archmonitor check</code> once the CLI is on <code>PATH</code>. Pass <code>--no-hooks</code> to write only the config and exclude files.</p>
+<p><code>init</code> detects languages and build files. It writes <code>archmonitor.yaml</code> and <code>archmonitor.exclude</code>. When <code>build.gradle</code>, <code>build.gradle.kts</code>, or <code>CMakeLists.txt</code> is at the project root, it also writes the matching hook and adds a few lines to that build file. Cargo projects run <code>cargo archmonitor</code> or <code>archmonitor check</code> after the CLI is installed. .NET projects run <code>archmonitor check</code> once the CLI is on <code>PATH</code>. Pass <code>--no-hooks</code> to write only the config and exclude files.</p>
 <p>The generated config enables <code>min_interface_implementations</code>, <code>max_package_width</code>, <code>max_package_depth</code>, <code>max_injected_dependencies</code>, and <code>no_package_cycles</code>. Top-level severity is <code>warn</code>.</p>
 
 <h2>Run the check</h2>
@@ -27,7 +30,7 @@ archmonitor --help</code></pre>
 <p>A clean run prints a summary such as:</p>
 <pre><code>0 error(s), 0 warning(s) in 12 file(s)</code></pre>
 <p>A package that exceeds <code>max_package_width</code> prints a line like this:</p>
-<pre class="finding finding-warn"><code>warn max_package_width src/api/One.java package api: package api has width 9 (subpackages + source modules); maximum is 8</code></pre>
+<pre class="finding finding-warn"><code>warn max_package_width src/api/One.java package api: package api has width 21 (subpackages + source modules); maximum is 20</code></pre>
 <p>With the default <code>severity: warn</code>, that finding leaves the exit code at <code>0</code>. Set the rule or the top-level severity to <code>error</code> when a finding should fail the build.</p>
 
 <h2>Read the exit code</h2>

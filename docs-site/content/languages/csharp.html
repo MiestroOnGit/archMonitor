@@ -5,11 +5,11 @@
 	<li>Packages from <code>namespace</code> declarations</li>
 	<li>Classes, interfaces, structs, records, and enums</li>
 	<li>Contracts: interfaces, abstract classes, and abstract records. A <code>[ComImport]</code> interface is not one, because COM implements it.</li>
-	<li>Implementations from <code>base_list</code></li>
+	<li>Implementations from the base list after <code>:</code></li>
 	<li><code>using</code>, <code>using static</code>, alias <code>using</code>, and <code>global using</code></li>
 	<li>Constructor injection, primary constructors, and <code>[Inject]</code> fields, properties, and methods</li>
 	<li>Nested classes, interfaces, structs, records, and enums</li>
-	<li>Methods, constructors, local functions, and lambdas for function metrics</li>
+	<li>Methods, constructors, local functions, lambdas, accessors, operators, and finalizers for function metrics.</li>
 </ul>
 
 <h2>Resolution</h2>
@@ -20,7 +20,7 @@
 <p>Plain values such as <code>int</code>, <code>string</code>, <code>TimeSpan</code>, and <code>List&lt;string&gt;</code> are not counted, and neither are records and enums of the project. The constructor of a record lists the parts of a value, so it is not counted either. Each <code>[Inject]</code> field or property adds one collaborator, and so does each parameter of an <code>[Inject]</code> method.</p>
 
 <h2>Encapsulation</h2>
-<p>A C# type is public when it lives directly in the package root. A type in a nested directory is internal.</p>
+<p>A C# type is internal when its namespace has an internal name, by default <code>Internal</code>, <code>internal</code>, or <code>impl</code>, in its name or path. So is a type in a directory below other files of the same namespace. This is only checked where code names the type in full, in <code>using static</code>, or in an alias. A plain <code>using Shop.Store;</code> names no type.</p>
 
 <h2>Limits</h2>
-<p>Analysis is source-level. Roslyn, MSBuild, <code>#if</code> evaluation, source generators, implicit SDK usings, <code>.csproj</code> project references, Razor, <code>.csx</code>, F#, and VB are outside this slice. Only the first branch of an <code>#if</code> is read, so types and dependencies in <code>#elif</code> and <code>#else</code> are not checked. Delegates and top-level statements as a synthetic type are outside this slice. Reflective lookups such as <code>Type.GetType</code> do not become graph edges. See <a href="../limits.html">source-level limits</a>.</p>
+<p>Analysis is source-level. Roslyn, MSBuild, <code>#if</code> evaluation, source generators, implicit SDK usings, <code>.csproj</code> project references, Razor, <code>.csx</code>, F#, and VB are not supported. Only the first branch of an <code>#if</code> is read, so types and dependencies in <code>#elif</code> and <code>#else</code> are not checked. Delegates and top-level statements as a synthetic type are not supported. Reflective lookups such as <code>Type.GetType</code> do not become graph edges. See <a href="../limits.html">source-level limits</a>.</p>

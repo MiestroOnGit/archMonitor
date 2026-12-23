@@ -12,16 +12,16 @@
 </ul>
 
 <h2>Resolution</h2>
-<p><code>crate::</code>, <code>super::</code>, and <code>self::</code> paths resolve inside the current crate, both in <code>use</code> and inline in code such as <code>crate::store::open()</code>. Workspace members come from <code>Cargo.toml</code>.</p>
+<p><code>crate::</code>, <code>super::</code>, and <code>self::</code> paths resolve inside the current crate, both in <code>use</code> and inline in code such as <code>crate::store::open()</code>. Workspace members come from <code>Cargo.toml</code>. A crate without a checked file, such as one outside the <code>roots</code>, is an external library.</p>
 
 <h2>Test code</h2>
 <p>Code under <code>#[cfg(test)]</code>, <code>#[cfg(all(test, …))]</code>, or <code>#[test]</code> is <a href="../rules/no-production-depends-on-test.html">test code</a>, and so are the files below a gated <code>mod</code>. Attributes in macro input are not read.</p>
 
 <h2>Cycles</h2>
-<p><code>no_package_cycles</code> ignores Rust <code>mod</code> edges and parent or child module uses. Those edges are the module tree. <code>no_internal_imports</code> ignores <code>mod</code> edges too, so <code>mod internal;</code> is fine.</p>
+<p><code>no_package_cycles</code> ignores Rust <code>mod</code> edges and uses between a module and any module above or below it. Those edges are the module tree. <code>no_internal_imports</code> ignores <code>mod</code> edges too, so <code>mod internal;</code> is fine.</p>
 
 <h2>Encapsulation</h2>
-<p>Default public entries are <code>lib.rs</code>, <code>mod.rs</code>, and <code>main.rs</code>.</p>
+<p>Each module is a package of its own, so a module is public unless its path has a name from <code>encapsulation.internal_names</code>, by default <code>internal</code> and <code>impl</code>. An import of <code>crate::api::internal</code> from outside <code>crate::api</code>, or from a module beside <code>internal</code>, is reported.</p>
 
 <h2>Injection</h2>
 <p>Ordinary struct fields are outside the injection count. Only constructor-style functions named <code>new</code> or starting with <code>from_</code> count.</p>

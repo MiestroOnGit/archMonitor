@@ -4,27 +4,37 @@
 <p>The rule reads resolved edges that cross package boundaries. Core classifies the target as public or internal from <code>encapsulation</code> config.</p>
 
 <h2>How the value is calculated</h2>
-<p>An import fails when it targets an internal package name, an internal path, or a non-entry file in a package that has a public entry. A package with no declared or default entry point is treated as fully public. This is architectural encapsulation. Language visibility already enforced by compilers stays out of scope.</p>
+<p>An import fails when a part of the target's package name or path, or its file name without the extension, is one of the <code>internal_names</code>. By default these are <code>internal</code> and <code>impl</code>, and in C# also <code>Internal</code>. The parent of an internal package may import every file of it: <code>api</code> may import <code>api/internal</code>, but <code>app</code> and <code>api/web</code> may not. Packages inside one internal package may import each other, as <code>api/internal/a</code> and <code>api/internal/b</code>. Go also opens <code>x/internal</code> to everything below <code>x</code>.</p>
+<p>Some languages have more internal files:</p>
+<ul>
+	<li>TypeScript, JavaScript, and Python: when a package has an entry file (<code>index.ts</code>, <code>index.tsx</code>, <code>index.js</code>, or <code>__init__.py</code>), an import of any other file in it fails. In Python this includes <code>from package.module import x</code>.</li>
+	<li>C and C++: an include of a file that is not a header fails.</li>
+	<li>Java and C#: a type in a directory below other files of its package or namespace is internal.</li>
+</ul>
+<p>A package without an entry file is public, apart from the internal names. This is architectural encapsulation. Language visibility already enforced by compilers stays out of scope.</p>
 
 <h2>Configuration</h2>
 <pre><code>rules:
-  no_internal_imports: true
+  no_internal_imports:
+    allow_parent: true
+    allow_within: true
 encapsulation:
   internal_names: [internal, impl]
   public_entries:
     typescript: [index.ts, index.tsx]</code></pre>
 <p><code>init</code> leaves this rule commented. See <a href="../config.html">configuration reference</a> for default entry points.</p>
+<p>Both settings default to <code>true</code>. Set <code>allow_parent: false</code> to close internal packages to their parents, and <code>allow_within: false</code> to close the packages inside them to each other. An <a href="../overrides.html">override</a> can set them for one language or path. They do not change the Go rule for <code>x/internal</code>.</p>
 
 <h2>Finding</h2>
-<p>The failing Java example on this page prints:</p>
-{{RESULT no_internal_imports java fail}}
+{{FINDING no_internal_imports}}
 
 <h2>Diagram</h2>
 <div class="rule-diagram">
 <pre class="mermaid">
 flowchart LR
-  app -->|public entry| index[api/index]
-  app -->|internal unit| secret[api/secret]
+  app -->|allowed| api
+  api -->|allowed| internal
+  app -.->|not allowed| internal["api/internal"]
 </pre>
 </div>
 
