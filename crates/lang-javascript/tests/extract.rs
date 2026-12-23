@@ -143,6 +143,32 @@ fn resolves_jsconfig_aliases_and_keeps_missing_relative_unresolved() {
 }
 
 #[test]
+fn a_comment_before_the_module_name_keeps_the_import() {
+    let project = TempProject::new();
+    let facts = project.extract(&[
+        (
+            "src/router.js",
+            "const about = () => import(/* webpackChunkName: \"about\" */ './views/about');\nconst old = require(/* not bundled */ './views/old');\nconst home = () => import(\n  // The start page.\n  './views/home'\n);\nconst named = (name) => require(/* by name */ name);\n",
+        ),
+        ("src/views/about.js", "export default {};\n"),
+        ("src/views/old.js", "module.exports = {};\n"),
+        ("src/views/home.js", "export default {};\n"),
+    ]);
+    assert!(facts.unresolved.is_empty(), "{:?}", facts.unresolved);
+    let targets: Vec<_> = facts
+        .edges
+        .iter()
+        .map(|edge| (edge.line, edge.raw_target.as_str()))
+        .collect();
+    let expected = [
+        (1, "./views/about"),
+        (2, "./views/old"),
+        (5, "./views/home"),
+    ];
+    assert_eq!(targets, expected);
+}
+
+#[test]
 fn a_jsconfig_with_a_byte_order_mark_is_read() {
     let project = TempProject::new();
     project.write(

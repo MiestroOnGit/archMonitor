@@ -4,7 +4,7 @@
 <p>Reflective lookups in Java, C#, and Kotlin, and similar runtime wiring, are not resolved. A class loaded by name, a service locator, <code>Class.forName</code>, or C# <code>Type.GetType</code> does not become a graph edge.</p>
 
 <h2>Dynamic import</h2>
-<p>TypeScript and JavaScript <code>import()</code> expressions are dynamic. An <code>import()</code> with a quoted string counts as an import. A computed specifier or a template string is ignored and not reported.</p>
+<p>TypeScript and JavaScript <code>import()</code> expressions are dynamic. An <code>import()</code> with a quoted string counts as an import, also with a comment before the string, as in <code>import(/* webpackChunkName: &quot;about&quot; */ './About')</code>. A computed specifier or a template string is ignored and not reported.</p>
 
 <h2>Python importlib</h2>
 <p><code>importlib.import_module</code>, <code>__import__</code>, and other runtime imports do not become graph edges, even when the module name is a literal.</p>

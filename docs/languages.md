@@ -65,7 +65,7 @@ Reflective lookups in Java, C#, and Kotlin, and similar runtime wiring, are not 
 
 ### Dynamic `import()`
 
-TypeScript and JavaScript `import()` expressions are dynamic. An `import()` with a quoted string counts as an import. A computed specifier or a template string is ignored and not reported.
+TypeScript and JavaScript `import()` expressions are dynamic. An `import()` with a quoted string counts as an import, also with a comment before the string, as in `import(/* webpackChunkName: "about" */ './About')`. A computed specifier or a template string is ignored and not reported.
 
 ### Python `importlib`
 

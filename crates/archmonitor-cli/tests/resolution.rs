@@ -62,6 +62,15 @@ fn typescript_and_javascript_depend_on_each_other() {
 }
 
 #[test]
+fn a_comment_before_the_module_name_keeps_the_import() {
+    let import = "import(/* webpackChunkName: \"db\" */ '../store/db');\n";
+    assert_flagged("src/domain/a.ts", import, "src/store/db.ts");
+    assert_flagged("src/domain/a.js", import, "src/store/db.js");
+    let require = "require(/* not bundled */ '../store/db');\n";
+    assert_flagged("src/domain/a.js", require, "src/store/db.js");
+}
+
+#[test]
 fn aliases_of_a_referenced_tsconfig_resolve() {
     // The root config of a Vite project only names the configs with the aliases.
     for importer in ["src/domain/a.ts", "src/domain/a.js"] {
