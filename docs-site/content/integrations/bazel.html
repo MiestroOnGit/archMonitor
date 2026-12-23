@@ -1,5 +1,5 @@
 <p><code>archmonitor_test</code> is a Bazel test rule that runs <code>archmonitor check</code> over declared sources. The declared <code>srcs</code> and optional <code>config</code> invalidate the test when they change. Analysis stays in the CLI.</p>
-<p>v1 does not publish this rule to Bazel Central. Vendor <code>archmonitor.bzl</code> into the consuming workspace.</p>
+<p>v1 does not publish this rule to Bazel Central. Vendor <code>archmonitor.bzl</code> into the consuming workspace. The directory that holds it, such as <code>tools</code>, needs a <code>BUILD.bazel</code> file, which can be empty.</p>
 
 <h2>Rule</h2>
 <pre><code>load("//tools:archmonitor.bzl", "archmonitor_test")
@@ -22,6 +22,7 @@ archmonitor_test(
 </table>
 <p>List <a href="../nested.html">nested configs</a> and the <code>exclude_from</code> file, such as <code>archmonitor.exclude</code>, in <code>srcs</code>. Bazel hides files that are not declared.</p>
 <pre><code>bazel test //:architecture</code></pre>
+<p>Bazel does not see when the <code>archmonitor</code> binary changes, so it may keep a cached result of the old version. After an upgrade, run the test once with <code>--nocache_test_results</code>.</p>
 
 <h2>Binary lookup</h2>
 <ol>

@@ -4,9 +4,9 @@
 
 Rule files and a fixture workspace live in [`integrations/bazel`](../../integrations/bazel).
 
-Bazel is not installed on the v1 development machine. The rule, runner script, and fixture are still part of the tree. When Bazel is available, run the fixture. Until then, [`integrations/bazel/run_archmonitor.sh`](../../integrations/bazel/run_archmonitor.sh) can be checked with a fake or real binary.
+CI does not run Bazel. After a change to the rule, run the fixture. The fixture has its own copy of the rule, so change both.
 
-v1 does not publish this rule to Bazel Central. Vendor `archmonitor.bzl` into the consuming workspace.
+v1 does not publish this rule to Bazel Central. Vendor `archmonitor.bzl` into the consuming workspace. The directory that holds it, such as `tools`, needs a `BUILD.bazel` file, which can be empty.
 
 ## Rule
 
@@ -34,6 +34,8 @@ List [nested configs](../configuration.md#nested-configs) and the `exclude_from`
 ```bash
 bazel test //:architecture
 ```
+
+Bazel does not see when the `archmonitor` binary changes, so it may keep a cached result of the old version. After an upgrade, run the test once with `--nocache_test_results`.
 
 ## Binary lookup
 
