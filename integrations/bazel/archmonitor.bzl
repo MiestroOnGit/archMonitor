@@ -8,7 +8,8 @@ def _archmonitor_test_impl(ctx):
     runner = ctx.actions.declare_file(ctx.label.name + ".sh")
     binary = ctx.attr.binary if ctx.attr.binary else "archmonitor"
     format = ctx.attr.format if ctx.attr.format else "text"
-    config = ctx.file.config.path if ctx.file.config else ""
+    # The test runs in its runfiles, where a file lies at its short path.
+    config = ctx.file.config.short_path if ctx.file.config else ""
 
     src_paths = " ".join([f.path for f in ctx.files.srcs])
     script = """#!/bin/sh
@@ -45,7 +46,11 @@ exec "$binary" "$@"
     ctx.actions.write(output = runner, content = script, is_executable = True)
 
     runfiles = ctx.runfiles(files = ctx.files.srcs + ([ctx.file.config] if ctx.file.config else []))
-    return [DefaultInfo(executable = runner, runfiles = runfiles)]
+    return [
+        DefaultInfo(executable = runner, runfiles = runfiles),
+        # Bazel hides both from tests, and the runner looks for the binary there.
+        RunEnvironmentInfo(inherited_environment = ["ARCHMONITOR_BIN", "PATH"]),
+    ]
 
 archmonitor_test = rule(
     implementation = _archmonitor_test_impl,
