@@ -1,6 +1,7 @@
 //! Which files on `PATH` count as plugins.
 
 use crate::harness::{answering, Plugins};
+use predicates::prelude::*;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 
@@ -18,4 +19,22 @@ fn a_file_that_cannot_run_does_not_hide_a_plugin_later_on_path() {
         .assert()
         .success()
         .stdout(predicates::str::contains(listed));
+}
+
+#[test]
+fn a_plugin_for_a_built_in_language_is_never_started() {
+    let mut plugins = Plugins::new();
+    let marker = plugins.root().join("started");
+    let body = format!(": >'{}'\n{}", marker.display(), answering("stub"));
+    plugins.add("bin", "stub", &body);
+    fs::write(plugins.project().join("a.stub"), "stub package a\n").unwrap();
+
+    for command in ["languages", "check", "graph", "baseline"] {
+        let ran = plugins.command().arg(command).assert().success();
+        if command == "languages" {
+            ran.stdout(predicates::str::contains("stub\tstub\tbuilt-in\n"))
+                .stdout(predicates::str::contains("plugin").not());
+        }
+        assert!(!marker.exists(), "`{command}` started the plugin");
+    }
 }

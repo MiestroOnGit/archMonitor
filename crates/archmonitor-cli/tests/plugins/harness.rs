@@ -3,7 +3,7 @@
 use assert_cmd::cargo::cargo_bin_cmd;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use tempfile::TempDir;
 
 /// A valid answer of the plugin for `language`, which reads files of that name.
@@ -33,6 +33,11 @@ impl Plugins {
             root,
             path: Vec::new(),
         }
+    }
+
+    /// The directory above the project and the plugin directories.
+    pub fn root(&self) -> &Path {
+        self.root.path()
     }
 
     pub fn project(&self) -> PathBuf {
