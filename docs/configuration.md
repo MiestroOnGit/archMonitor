@@ -100,6 +100,24 @@ Table fields:
 | `may_depend_on` | Explicit allowed edges for `package_dependency_direction`. |
 | `forbidden` | `{from, to}` or `{from, external}` pairs for `forbidden_dependencies`. |
 
+Every rule starts disabled. `true`, a number, or a table enables it, unless the table sets `enabled: false`. `severity: off` disables it.
+
+An enabled rule that sets no `min` or `max` gets this one:
+
+| Rule | Default |
+| --- | --- |
+| `min_interface_implementations` | `min: 1` |
+| `max_package_width` | `max: 20` |
+| `max_package_depth` | `max: 8` |
+| `max_injected_dependencies` | `max: 8` |
+| `max_package_fan_out` | `max: 12` |
+| `max_types_per_package` | `max: 12` |
+| `max_types_per_file` | `max: 8` |
+| `max_lines_per_file` | `max: 400` |
+| `max_function_lines` | `max: 80` |
+| `max_nesting_depth` | `max: 4` |
+| `max_cyclomatic_complexity` | `max: 15` |
+
 ## Overrides
 
 Top-level `rules` are the default policy. `overrides` replace selected values for matching languages and/or paths.
