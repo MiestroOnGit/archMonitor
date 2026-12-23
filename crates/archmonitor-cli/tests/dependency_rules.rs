@@ -356,3 +356,23 @@ fn an_override_can_close_internal_packages_to_their_parents() {
     assert_eq!(found.len(), 1, "{found:#?}");
     assert!(found[0].starts_with("package b "), "{found:#?}");
 }
+
+/// Two modules of a build may hold the same class.
+#[test]
+fn an_import_of_a_type_in_two_source_trees_is_a_dependency() {
+    let port = "package com.acme.api;\npublic interface Port {}\n";
+    let files = [
+        ("modA/com/acme/api/Port.java", port),
+        ("modB/com/acme/api/Port.java", port),
+        (
+            "modB/com/acme/impl/PortImpl.java",
+            "package com.acme.impl;\nimport com.acme.api.Port;\npublic class PortImpl implements Port {}\n",
+        ),
+    ];
+    let found = rule(
+        "forbidden_dependencies: {forbidden: [{from: com.acme.impl, to: com.acme.api}]}",
+        &files,
+    );
+    assert_eq!(found.len(), 1, "{found:#?}");
+    assert!(found[0].contains("com.acme.api"), "{found:#?}");
+}

@@ -206,8 +206,8 @@ fn push_resolved_contract(
     line: u32,
     walker: &mut ImplWalker<'_>,
 ) {
-    let own = resolve_type_name(raw, implementor, walker);
-    if own.as_ref().is_some_and(|own| own.id == implementor.id) {
+    let own = resolve_type_name(raw, implementor, walker).unwrap_or_default();
+    if own.iter().any(|own| own.id == implementor.id) {
         return;
     }
     let fact = SupertypeFact {
@@ -216,9 +216,7 @@ fn push_resolved_contract(
         file: walker.file.to_path_buf(),
         line,
     };
-    walker
-        .kotlin
-        .record_supertype(fact, own.as_ref(), walker.facts);
+    walker.kotlin.record_supertype(fact, &own, walker.facts);
 }
 
 fn first_type_name(node: Node<'_>, source: &str) -> Option<String> {

@@ -1,5 +1,6 @@
 use crate::syntax::is_jdk_or_external_prefix;
 use archmonitor_plugin_api::{LanguageFacts, TypeFact};
+use extract_common::TypeLookup;
 use std::collections::{HashMap, HashSet};
 
 pub(crate) struct TypeIndex {
@@ -38,12 +39,15 @@ impl TypeIndex {
         }
     }
 
-    pub(crate) fn unique_qualified(&self, name: &str) -> Option<&TypeFact> {
-        let matches = self.by_qualified.get(name)?;
-        if matches.len() == 1 {
-            Some(&self.types[matches[0]])
+    /// The copies of the type with this name: several when two source trees
+    /// declare it. A name that several packages declare gives none.
+    pub(crate) fn copies(&self, name: &str) -> Vec<&TypeFact> {
+        let found = self.by_qualified.get(name).into_iter().flatten();
+        let found: Vec<&TypeFact> = found.map(|idx| &self.types[*idx]).collect();
+        if TypeLookup::share_a_package(&found) {
+            found
         } else {
-            None
+            Vec::new()
         }
     }
 

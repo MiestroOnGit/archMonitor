@@ -66,34 +66,35 @@ impl JvmPeers {
         })
     }
 
-    /// Record a supertype. `own` is what this language found for it. The other
-    /// language decides when it may declare a name that comes before that.
-    pub fn record_supertype(
+    /// Record a supertype. `own` is what this language found for it: a type, or
+    /// the copies of one that several source trees declare. The other language
+    /// decides when it may declare a name that comes before that.
+    pub fn record_supertype<'a>(
         &self,
         mut supertype: SupertypeFact,
-        own: Option<&TypeFact>,
+        own: impl IntoIterator<Item = &'a TypeFact>,
         facts: &mut LanguageFacts,
     ) {
-        if let Some(own) = own {
+        let own: Vec<&TypeFact> = own.into_iter().collect();
+        // Copies share their name.
+        let own_name = own.first().map(|own| &own.qualified_name);
+        if let Some(own_name) = own_name {
             let names = &mut supertype.names;
-            let known = names.iter().position(|name| *name == own.qualified_name);
+            let known = names.iter().position(|name| name == own_name);
             names.truncate(known.unwrap_or(0));
         }
-        let is_shared = supertype.names.iter().any(|name| self.may_declare(name));
-        match own {
-            Some(own) if !is_shared => facts.implementations.push(ImplementationFact {
-                implementor: supertype.implementor,
-                contract: own.id.clone(),
-                file: supertype.file,
-                line: supertype.line,
-            }),
-            own if is_shared => {
-                let own = own.map(|own| own.qualified_name.clone());
-                supertype.names.extend(own);
-                facts.supertypes.push(supertype);
-            }
-            _ => {}
+        if supertype.names.iter().any(|name| self.may_declare(name)) {
+            supertype.names.extend(own_name.cloned());
+            facts.supertypes.push(supertype);
+            return;
         }
+        let implemented = own.iter().map(|own| ImplementationFact {
+            implementor: supertype.implementor.clone(),
+            contract: own.id.clone(),
+            file: supertype.file.clone(),
+            line: supertype.line,
+        });
+        facts.implementations.extend(implemented);
     }
 
     fn may_declare(&self, name: &str) -> bool {

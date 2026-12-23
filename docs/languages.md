@@ -51,6 +51,7 @@ The stub language emits directory packages, including parent directories, so pac
 - Vue and Svelte components are read as TypeScript, from their `<script>` blocks only.
 - Go import paths resolve through every `go.mod` in the project. A type implements an interface when it has all its methods by name, number of parameters, and number of results. `package store_test` is a package of its own.
 - Kotlin and Java files of one project import each other, and a class of one language can implement an interface of the other. An import is an edge when it names a package of the other language or a class in it. An import of a package that no file declares, such as the generated `com.shop.databinding`, stays unresolved and is not an edge to `com.shop`.
+- Two source trees of a Java project, such as two modules or build flavors, may declare the same type. An import of it is an edge to its package. A class that extends or implements it does so for every copy, because the source does not show which one a build uses. A copy in the directory of the class is the one that it means.
 - External libraries stay external and do not become project edges.
 - A file with tree-sitter `ERROR` nodes still yields recovered facts. The run records a parse diagnostic for that file.
 

@@ -3,17 +3,20 @@ use crate::syntax::qualify;
 use crate::walker::ImplWalker;
 use archmonitor_plugin_api::TypeFact;
 
+/// The type that `raw` names. Two source trees may declare the same type, and
+/// the source does not show which one a build uses, so the result holds every
+/// copy of it.
 pub(crate) fn resolve_type_name(
     raw: &str,
     current: &TypeFact,
     walker: &ImplWalker<'_>,
-) -> Option<TypeFact> {
+) -> Option<Vec<TypeFact>> {
     let name = raw.trim();
     if name.is_empty() {
         return None;
     }
 
-    if let Some(found) = walker.types.unique_qualified(name) {
+    if let Some(found) = declared(name, walker) {
         return Some(found);
     }
 
@@ -28,20 +31,44 @@ fn resolve_simple_type_name(
     name: &str,
     current: &TypeFact,
     walker: &ImplWalker<'_>,
-) -> Option<TypeFact> {
+) -> Option<Vec<TypeFact>> {
     if let Some(found) = resolve_enclosing_nested(name, current, walker) {
         return Some(found);
     }
     if let Some(import) = explicit_import(name, walker) {
-        return walker.types.unique_qualified(import);
+        return declared(import, walker);
     }
     if let Some(found) = unique_same_file(name, walker) {
-        return Some(found);
+        return Some(vec![found]);
     }
-    if let Some(found) = unique_same_package(name, walker) {
+    if let Some(found) = same_package(name, walker) {
         return Some(found);
     }
     resolve_from_wildcards(name, walker)
+}
+
+fn declared(name: &str, walker: &ImplWalker<'_>) -> Option<Vec<TypeFact>> {
+    meant(walker.types.copies(name), walker)
+}
+
+/// Which copies of a type the code means. A copy in its own file or directory
+/// lies in its own source tree, so a build takes that one. Of the copies in
+/// other trees the source does not show which one a build uses, so each counts.
+fn meant(copies: &[&TypeFact], walker: &ImplWalker<'_>) -> Option<Vec<TypeFact>> {
+    let in_file = |ty: &&&TypeFact| ty.file == walker.file;
+    let in_directory = |ty: &&&TypeFact| ty.file.parent() == walker.file.parent();
+    let nearest: Vec<&TypeFact> = match copies.iter().filter(in_file).count() {
+        0 if copies.iter().any(|ty| in_directory(&ty)) => {
+            copies.iter().filter(in_directory).copied().collect()
+        }
+        0 => copies.to_vec(),
+        1 => copies.iter().filter(in_file).copied().collect(),
+        // Local classes of two methods share their name, and nothing tells
+        // them apart.
+        _ => Vec::new(),
+    };
+    let nearest: Vec<TypeFact> = nearest.into_iter().cloned().collect();
+    (!nearest.is_empty()).then_some(nearest)
 }
 
 /// The qualified names that `raw` can stand for, in the order Java tries them:
@@ -79,15 +106,15 @@ fn resolve_enclosing_nested(
     name: &str,
     current: &TypeFact,
     walker: &ImplWalker<'_>,
-) -> Option<TypeFact> {
+) -> Option<Vec<TypeFact>> {
     for ancestor in walker.stack.iter().rev() {
         let nested = format!("{}.{}", ancestor.qualified_name, name);
-        if let Some(found) = walker.types.unique_qualified(&nested) {
+        if let Some(found) = declared(&nested, walker) {
             return Some(found);
         }
     }
     let nested_here = format!("{}.{}", current.qualified_name, name);
-    walker.types.unique_qualified(&nested_here)
+    declared(&nested_here, walker)
 }
 
 fn unique_same_file(name: &str, walker: &ImplWalker<'_>) -> Option<TypeFact> {
@@ -104,26 +131,25 @@ fn unique_same_file(name: &str, walker: &ImplWalker<'_>) -> Option<TypeFact> {
     }
 }
 
-fn unique_same_package(name: &str, walker: &ImplWalker<'_>) -> Option<TypeFact> {
+/// The top-level types of the package with this name. One package and one
+/// name make one type, so several of them are its copies.
+fn same_package(name: &str, walker: &ImplWalker<'_>) -> Option<Vec<TypeFact>> {
     let package = walker.package;
     let same_package: Vec<_> = walker
         .types
         .named(name)
         .iter()
         .filter(|ty| ty.parent_type.is_none() && package_of_type(ty) == package)
+        .copied()
         .collect();
-    if same_package.len() == 1 {
-        Some((*same_package[0]).clone())
-    } else {
-        None
-    }
+    meant(&same_package, walker)
 }
 
-fn resolve_from_wildcards(name: &str, walker: &ImplWalker<'_>) -> Option<TypeFact> {
+fn resolve_from_wildcards(name: &str, walker: &ImplWalker<'_>) -> Option<Vec<TypeFact>> {
     let mut wildcards = walker.imports.iter().filter(|it| it.ends_with(".*"));
     wildcards.find_map(|import| {
         let candidate = wildcard_candidate(import, name);
-        walker.types.unique_qualified(&candidate)
+        declared(&candidate, walker)
     })
 }
 
@@ -141,9 +167,10 @@ fn resolve_nested_or_qualified(
     name: &str,
     current: &TypeFact,
     walker: &ImplWalker<'_>,
-) -> Option<TypeFact> {
+) -> Option<Vec<TypeFact>> {
     let (head, tail) = name.split_once('.')?;
     let outer = resolve_type_name(head, current, walker)?;
-    let nested = format!("{}.{}", outer.qualified_name, tail);
-    walker.types.unique_qualified(&nested)
+    // Copies share their name.
+    let nested = format!("{}.{}", outer.first()?.qualified_name, tail);
+    declared(&nested, walker)
 }
