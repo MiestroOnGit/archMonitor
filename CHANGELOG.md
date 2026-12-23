@@ -24,6 +24,7 @@
 - TypeScript and JavaScript path aliases are also read from the configs that a `tsconfig.json` or `jsconfig.json` names in `references`, as in a Vite project. Imports through them used to count as external libraries, so an existing project can get new findings. Use a baseline to accept them.
 - An `import()` or `require()` with a comment before the module name, such as `import(/* webpackChunkName: "about" */ './About')`, counts as an import in TypeScript and JavaScript. It used to be passed over, so an existing project can get new findings. Use a baseline to accept them.
 - A C or C++ type with a macro before its name, such as `class MYLIB_EXPORT Sink` or `struct PACKED point`, is read as a type, with its bases and members. It used to be reported as a function, with syntax errors. An existing project can get new findings about these types. Use a baseline to accept them.
+- A Python relative import that climbs to the project root finds its module, such as `from .. import shared` in `pkg/a.py`. It used to stay unresolved, so a project whose packages lie in the project root can get new findings. Use a baseline to accept them.
 
 ### Added
 

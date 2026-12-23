@@ -141,3 +141,22 @@ fn an_include_path_of_the_build_finds_a_header_with_a_system_name() {
     let stdout = check(NO_CYCLES, &[&UTIL_USES_APP[..], &files].concat());
     assert!(stdout.contains("error no_package_cycles"), "{stdout}");
 }
+
+#[test]
+fn python_relative_imports_reach_the_project_root() {
+    let config = "severity: error\nrules:\n  forbidden_dependencies:\n    forbidden: [{from: domain, to: store}]\n";
+    let store = [
+        ("store/__init__.py", ""),
+        ("store/db.py", "class Db:\n    pass\n"),
+    ];
+    for import in [
+        "from .. import store\n",
+        "from ..store import db\n",
+        "from ..store.db import Db\n",
+    ] {
+        let files = [&[("domain/a.py", import)], &store[..]].concat();
+        let stdout = check(config, &files);
+        let expected = "error forbidden_dependencies domain/a.py:1";
+        assert!(stdout.contains(expected), "{import}\n{stdout}");
+    }
+}

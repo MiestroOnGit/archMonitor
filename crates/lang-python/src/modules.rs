@@ -88,7 +88,7 @@ impl ModuleIndex {
         let Some(dir) = relative_dir(&import.from_file, import.relative_level) else {
             return Vec::new();
         };
-        let module_dir = module_dir_for(&dir, &import.module);
+        let module_dir = module_dir_for(dir, &import.module);
         if !import.from_import {
             return self.lookup_path(&module_dir).into_iter().collect();
         }
@@ -216,13 +216,12 @@ fn module_py_path(path: &Path) -> PathBuf {
     }
 }
 
-fn relative_dir(from_file: &Path, level: usize) -> Option<PathBuf> {
-    let mut dir = from_file.parent()?.to_path_buf();
+/// The directory that the dots of a relative import stand for. The project
+/// root is the empty path, and no import leads above it.
+fn relative_dir(from_file: &Path, level: usize) -> Option<&Path> {
+    let mut dir = from_file.parent()?;
     for _ in 1..level {
-        dir = match dir.parent() {
-            Some(parent) if !parent.as_os_str().is_empty() => parent.to_path_buf(),
-            _ => PathBuf::from("."),
-        };
+        dir = dir.parent()?;
     }
     Some(dir)
 }
