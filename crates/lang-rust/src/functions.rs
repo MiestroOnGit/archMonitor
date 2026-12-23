@@ -22,5 +22,5 @@ pub const FUNCTION_SYNTAX: FunctionSyntax = FunctionSyntax {
     catch_kinds: &[],
     ternary_kinds: &[],
     try_kinds: &["try_expression"],
-    boolean_kinds: &["binary_expression"],
+    boolean_kinds: &["binary_expression", "let_chain"],
 };

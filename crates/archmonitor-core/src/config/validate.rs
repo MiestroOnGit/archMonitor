@@ -80,14 +80,17 @@ fn validate_table(scope: &str, id: &str, table: &RuleTable) -> Result<(), String
             return Err(format!("{scope} does not use '{field}'"));
         }
     }
-    validate_globs(&format!("{scope}.exclude"), &table.exclude)?;
+    validate_globs(
+        &format!("{scope}.exclude"),
+        table.exclude.as_deref().unwrap_or_default(),
+    )?;
     if let Some(test_paths) = &table.test_paths {
         if test_paths.is_empty() {
             return Err(format!("{scope}.test_paths needs at least one glob"));
         }
         validate_globs(&format!("{scope}.test_paths"), test_paths)?;
     }
-    for pair in &table.forbidden {
+    for pair in table.forbidden.iter().flatten() {
         if pair.to.is_some() == pair.external.is_some() {
             return Err(format!(
                 "{scope}.forbidden entries need either 'to' or 'external'"
@@ -106,6 +109,7 @@ pub(super) fn rule_fields(id: &str) -> &'static [&'static str] {
     match id {
         "max_lines_per_file" => &["max", "skip_comments"],
         "no_nested_types" => &["allow_static_nested"],
+        "no_internal_imports" => &["allow_parent", "allow_within"],
         "no_package_cycles" => &["skip_type_imports"],
         "no_production_depends_on_test" => &["test_paths"],
         "package_dependency_direction" => &["layers", "may_depend_on", "skip_tests"],
@@ -117,18 +121,20 @@ pub(super) fn rule_fields(id: &str) -> &'static [&'static str] {
 }
 
 /// Every rule-specific setting and whether the config sets it.
-fn set_fields(table: &RuleTable) -> [(&'static str, bool); 10] {
+fn set_fields(table: &RuleTable) -> [(&'static str, bool); 12] {
     [
         ("min", table.min.is_some()),
         ("max", table.max.is_some()),
         ("allow_static_nested", table.allow_static_nested.is_some()),
+        ("allow_parent", table.allow_parent.is_some()),
+        ("allow_within", table.allow_within.is_some()),
         ("skip_comments", table.skip_comments.is_some()),
         ("skip_tests", table.skip_tests.is_some()),
         ("skip_type_imports", table.skip_type_imports.is_some()),
         ("test_paths", table.test_paths.is_some()),
-        ("layers", !table.layers.is_empty()),
-        ("may_depend_on", !table.may_depend_on.is_empty()),
-        ("forbidden", !table.forbidden.is_empty()),
+        ("layers", table.layers.is_some()),
+        ("may_depend_on", table.may_depend_on.is_some()),
+        ("forbidden", table.forbidden.is_some()),
     ]
 }
 

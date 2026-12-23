@@ -145,7 +145,7 @@ fn init_writes_commented_config_with_warn_defaults() {
     assert!(yaml.contains("  # max_package_fan_out: 12"));
     assert!(yaml.contains("  # no_production_depends_on_test: true"));
     assert!(yaml.contains("  # forbidden_dependencies:"));
-    assert!(yaml.contains("  # max_types_per_package: 20"));
+    assert!(yaml.contains("  # max_types_per_package: 12"));
     assert!(yaml.contains("  # max_types_per_file: 8"));
     assert!(yaml.contains("  # max_lines_per_file: 400"));
     assert!(yaml.contains("  # max_function_lines: 80"));

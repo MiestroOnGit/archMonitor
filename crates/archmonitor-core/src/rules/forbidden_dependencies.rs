@@ -1,4 +1,4 @@
-use super::support::{edge_is_resolved, finding, package_rule, subject_matches_glob};
+use super::support::{edge_is_resolved, finding, import_rule, subject_matches_glob};
 use super::test_paths::InTestCode;
 use super::Rule;
 use crate::graph::{ArchGraph, GraphPackage};
@@ -44,7 +44,11 @@ fn forbidden_edge_finding(
     }
     let from = graph.packages.get(&edge.from_package)?;
     let to = graph.packages.get(&edge.to_package)?;
-    let rule = package_rule(policies, from, rule_id)?;
+    let is_same_package = graph.is_same_package(&edge.from_package, &edge.to_package);
+    if is_same_package || edge.is_rust_mod_declaration(from) {
+        return None;
+    }
+    let rule = import_rule(policies, from, &edge.from_file, rule_id)?;
     if rule.params.forbidden.value.is_empty() {
         return None;
     }
@@ -95,7 +99,7 @@ fn forbidden_library_finding(
     globs: &mut LibraryGlobs,
 ) -> Option<Finding> {
     let from = graph.packages.get(item.from_package.as_ref()?)?;
-    let rule = package_rule(policies, from, rule_id)?;
+    let rule = import_rule(policies, from, &item.from_file, rule_id)?;
     let target = item
         .target
         .strip_prefix("extern crate ")

@@ -6,6 +6,8 @@ pub(crate) struct TypeIndex {
     types: Vec<TypeFact>,
     by_qualified: HashMap<String, Vec<usize>>,
     pub(crate) packages: HashSet<String>,
+    /// Packages that hold types, unlike `com` above `com.example`.
+    declared: HashSet<String>,
 }
 
 impl TypeIndex {
@@ -22,10 +24,17 @@ impl TypeIndex {
             .iter()
             .map(|package| package.name.clone())
             .collect();
+        let declared = facts
+            .packages
+            .iter()
+            .filter(|package| !package.files.is_empty())
+            .map(|package| package.name.clone())
+            .collect();
         Self {
             types: facts.types.clone(),
             by_qualified,
             packages,
+            declared,
         }
     }
 
@@ -72,7 +81,7 @@ pub(crate) fn is_external_import(path: &str, index: &TypeIndex) -> bool {
 }
 
 fn is_project_looking(path: &str, index: &TypeIndex) -> bool {
-    if index.packages.iter().any(|package| {
+    if index.declared.iter().any(|package| {
         !package.is_empty()
             && (path == package
                 || path.starts_with(&format!("{package}."))
@@ -80,13 +89,13 @@ fn is_project_looking(path: &str, index: &TypeIndex) -> bool {
     }) {
         return true;
     }
-    let import_root = path.split('.').next().unwrap_or(path);
-    index.packages.iter().any(|package| {
-        package
-            .split('.')
-            .next()
-            .is_some_and(|root| !root.is_empty() && root == import_root)
-    })
+    // One shared part, such as `com`, says nothing.
+    let root = |name: &str| {
+        let mut parts = name.split('.');
+        Some((parts.next()?.to_string(), parts.next()?.to_string()))
+    };
+    let wanted = root(path);
+    wanted.is_some() && index.declared.iter().any(|package| root(package) == wanted)
 }
 
 pub(crate) fn package_of_type(ty: &TypeFact) -> &str {

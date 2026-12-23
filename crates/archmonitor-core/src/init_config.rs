@@ -39,7 +39,7 @@ const RULES: &[Entry] = &[
     Off("max_package_fan_out", Value("12")),
     Off("no_production_depends_on_test", Value("true")),
     Off("forbidden_dependencies", Field("forbidden", "[]")),
-    Off("max_types_per_package", Value("20")),
+    Off("max_types_per_package", Value("12")),
     Off("max_types_per_file", Value("8")),
     Off("max_lines_per_file", Value("400")),
     Off("max_function_lines", Value("80")),

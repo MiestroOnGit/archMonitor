@@ -1,5 +1,5 @@
 use super::support::{
-    edge_is_resolved, finding, matching_layer, name_or_path_matches_layer, package_rule,
+    edge_is_resolved, finding, import_rule, matching_layer, name_or_path_matches_layer,
 };
 use super::test_paths::InTestCode;
 use super::Rule;
@@ -31,7 +31,10 @@ impl Rule for PackageDependencyDirection {
             let Some(to) = graph.packages.get(&edge.to_package) else {
                 continue;
             };
-            let Some(rule) = package_rule(policies, from, self.id()) else {
+            if edge.is_rust_mod_declaration(from) {
+                continue;
+            }
+            let Some(rule) = import_rule(policies, from, &edge.from_file, self.id()) else {
                 continue;
             };
             if rule.params.layers.value.is_empty() && rule.params.may_depend_on.value.is_empty() {
@@ -60,11 +63,16 @@ impl Rule for PackageDependencyDirection {
 
 fn dependency_allowed(from: &GraphPackage, to: &GraphPackage, params: &RuleParams) -> bool {
     let names = |package| PackageNames::new(&params.may_depend_on.directory, package);
-    if let Some(allowed) = matching_may_depend_on(&names(from), &params.may_depend_on.value) {
+    let may_depend_on = &params.may_depend_on.value;
+    if let Some((layer, allowed)) = matching_may_depend_on(&names(from), may_depend_on) {
         let to = names(to);
-        return allowed
-            .iter()
-            .any(|target| name_or_path_matches_layer(&to, target));
+        // As with `layers`, the packages of one entry may use each other.
+        let is_same_layer =
+            matching_may_depend_on(&to, may_depend_on).is_some_and(|(other, _)| other == layer);
+        return is_same_layer
+            || allowed
+                .iter()
+                .any(|target| name_or_path_matches_layer(&to, target));
     }
 
     let layers = &params.layers.value;
@@ -90,10 +98,9 @@ fn dependency_allowed(from: &GraphPackage, to: &GraphPackage, params: &RuleParam
 fn matching_may_depend_on<'a>(
     package: &PackageNames<'_>,
     may_depend_on: &'a BTreeMap<String, Vec<String>>,
-) -> Option<&'a Vec<String>> {
+) -> Option<(&'a String, &'a Vec<String>)> {
     may_depend_on
         .iter()
         .filter(|(key, _)| name_or_path_matches_layer(package, key))
         .max_by_key(|(key, _)| key.len())
-        .map(|(_, allowed)| allowed)
 }

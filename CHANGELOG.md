@@ -14,9 +14,19 @@
   - TypeScript `@Inject()` properties, and Angular fields such as `store = inject(Store)`
   - Python `@dataclass` fields
 - `max_injected_dependencies` no longer counts the constructors of Java and C# records and of Java enums. They list the parts of a value.
+- `max_cyclomatic_complexity` and `max_nesting_depth` score lambdas whose body is one expression, C# accessors, operators, and finalizers, and each `&&` of a Rust `let` chain, so an existing project can get new findings. Use a baseline to accept them.
+- `max_package_width` counts the fullest directory of a Java or Kotlin package or a C# namespace that lies in several.
+- Links to source files are checked, so the Bazel rule sees its sources.
+- Findings about functions no longer name the function as a type: `type_name` is `null` in JSON, and SARIF has no `type`. An existing baseline still accepts them.
+- A lambda takes the name of the variable, field, or key that holds it. A baseline that accepts findings about such lambdas needs a new run of `archmonitor baseline`.
+- Rust crates without a checked file, such as other checkouts or crates outside the `roots`, are external libraries and no longer packages.
+- `no_internal_imports` lets a package import the internal packages right below it, such as `api` and `api.internal`. Set `allow_parent: false` to report these imports, as before.
+- `no_internal_imports` lets packages inside one internal package import each other, such as `api.internal.a` and `api.internal.b`. Set `allow_within: false` to report these imports, as before.
+- `Internal` is an internal name in C# by default, so an existing project can get new findings from `no_internal_imports`.
+- `archmonitor init` suggests `max_types_per_package: 12`, the default of the rule, instead of 20.
 - `Option` and `Option<T>` are two types in C#, so `max_types_per_file` counts both.
 - `package_dependency_direction` and `forbidden_dependencies` skip imports in test code. Set `skip_tests: false` to check them, too.
-- In the `archmonitor-plugin-api` crate, `LanguageFacts` has a new field, `supertypes`, `EdgeFact` has `in_test` and `type_only`, and `UnresolvedDependency` has `in_test`. In the `archmonitor-core` crate, `RuleParams`, `RuleTable`, and `ResolvedEdge` have new fields.
+- In the `archmonitor-plugin-api` crate, `LanguageFacts` has a new field, `supertypes`, `EdgeFact` has `in_test` and `type_only`, and `UnresolvedDependency` has `in_test`. In the `archmonitor-core` crate, `RuleParams`, `RuleTable`, and `ResolvedEdge` have new fields. The lists of `RuleTable` are optional.
 
 ### Added
 
@@ -27,6 +37,26 @@
 
 - `max_nesting_depth` no longer adds a level for each `else if`. A flat chain is one level, as it already was in Python.
 - `max_cyclomatic_complexity` counts the branches of a Java `switch` once. It used to count them twice.
+- `package_dependency_direction` lets packages that match the same `may_depend_on` key use each other, as `layers` does.
+- `forbidden_dependencies` no longer reports a package for depending on itself.
+- A Rust `mod` declaration no longer counts for `package_dependency_direction` and `forbidden_dependencies`.
+- An empty list in an override or a nested config, such as `layers: []`, clears the inherited one. `internal_names: []` turns the default names off.
+- Files below two overlapping `roots` are checked once.
+- A nested config that `.gitignore` names no longer applies when it lies above a source root.
+- `max_cyclomatic_complexity` counts a `match` or `switch` in the selector of another one once.
+- The Gradle plugin works with the configuration cache.
+- A C++ lambda is no longer named after its first parameter.
+- `max_package_depth` no longer says that it counts from the source root. It counts from the topmost package.
+- `archmonitor init` names only the files that it writes.
+- A config whose `severity: off` turns every rule off gets a note. `--config` no longer gives a note about a TOML config.
+- An external plugin that reports the id of another language is skipped with a warning.
+- Java libraries that share only `com` or `org` with the project are listed as external, not as unresolved.
+- `no_internal_imports` no longer reports public types of a C# project with a root namespace, or of a Java package that lies in several source roots.
+- Path overrides and excludes reach Java packages and C# namespaces whose name differs from their directory.
+- `exclude` of `forbidden_dependencies`, `package_dependency_direction`, and `no_package_cycles` skips imports in the files that it names.
+- A C file's `#include` of a header counts in a project that also has C++ files.
+- Kotlin classes with a member on the line of the closing brace, such as `class A { val x = 1 }`, are read without syntax errors.
+- A function that returns a lambda no longer gets the complexity of that lambda.
 - `no_production_depends_on_test` no longer takes Rust code under `#[cfg(test)]` for production code.
 - `no_package_cycles` and `max_package_fan_out` no longer blame a package for the imports of its tests.
 - A C# `using` directive inside an `#if` counts as a dependency.

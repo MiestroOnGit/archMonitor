@@ -1,10 +1,11 @@
 //! Configs in directories below the project root.
 
-use super::{compile_globs, path_excluded, Candidate};
+use super::{compile_globs, is_in_repository, path_excluded, relative_to, Candidate};
 use crate::config::{
     config_in, load_nested_config, ConfigError, LoadedConfig, NestedConfig, CONFIG_FILES,
 };
 use globset::GlobSet;
+use ignore::WalkBuilder;
 use std::collections::BTreeSet;
 use std::ffi::OsStr;
 use std::fs;
@@ -63,6 +64,7 @@ pub(super) fn config_directories(
     project_root: &Path,
     roots: &[PathBuf],
     candidates: &[Candidate],
+    shows_config: impl Fn(&Path) -> bool,
 ) -> BTreeSet<PathBuf> {
     let walked = candidates
         .iter()
@@ -72,12 +74,27 @@ pub(super) fn config_directories(
     let above_roots = roots
         .iter()
         .filter_map(|root| root.strip_prefix(project_root).ok())
-        .flat_map(|root| root.ancestors().skip(1));
+        .flat_map(|root| root.ancestors().skip(1))
+        .filter(|directory| is_below_project_root(directory) && shows_config(directory));
     walked
         .chain(above_roots)
         .filter(|directory| is_below_project_root(directory))
         .map(Path::to_path_buf)
         .collect()
+}
+
+/// Whether a walk of `directory` finds a config in it. One that `.gitignore`
+/// names stays out.
+pub(super) fn shows_config(mut walker: WalkBuilder, project_root: &Path, directory: &Path) -> bool {
+    // Outside a repository the walk starts at the project root.
+    let depth = if is_in_repository(directory) {
+        1
+    } else {
+        relative_to(project_root, directory).components().count() + 1
+    };
+    let mut entries = walker.max_depth(Some(depth)).build().flatten();
+    entries
+        .any(|entry| entry.path().parent() == Some(directory) && is_config_name(entry.file_name()))
 }
 
 fn is_config_name(name: &OsStr) -> bool {

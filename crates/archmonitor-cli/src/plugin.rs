@@ -93,7 +93,9 @@ pub fn discover_external_plugins(builtin_ids: &HashSet<String>) -> ExternalPlugi
             if !is_executable(&path) {
                 continue;
             }
-            match load_plugin(&path, &language) {
+            let loaded = load_plugin(&path, &language)
+                .and_then(|plugin| with_free_id(plugin, builtin_ids, &plugins.loaded));
+            match loaded {
                 Ok(plugin) => plugins.loaded.push(plugin),
                 Err(error) => plugins.broken.push(BrokenPlugin {
                     language,
@@ -108,6 +110,22 @@ pub fn discover_external_plugins(builtin_ids: &HashSet<String>) -> ExternalPlugi
         .loaded
         .sort_by(|left, right| left.language.as_str().cmp(right.language.as_str()));
     plugins
+}
+
+/// The plugin, unless a built-in language or another plugin has its id.
+fn with_free_id(
+    plugin: ExternalPluginFrontend,
+    builtin_ids: &HashSet<String>,
+    loaded: &[ExternalPluginFrontend],
+) -> Result<ExternalPluginFrontend, FrontendError> {
+    let id = plugin.language.as_str();
+    if builtin_ids.contains(id) || loaded.iter().any(|other| other.language.as_str() == id) {
+        let path = plugin.path.display();
+        return Err(FrontendError::msg(format!(
+            "plugin {path} reports the language id '{id}', which is taken"
+        )));
+    }
+    Ok(plugin)
 }
 
 fn load_plugin(path: &Path, language: &str) -> Result<ExternalPluginFrontend, FrontendError> {

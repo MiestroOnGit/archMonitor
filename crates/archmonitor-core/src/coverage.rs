@@ -11,7 +11,11 @@ use std::path::Path;
 
 pub(crate) fn unmatched_setting_notes(config: &LoadedConfig, graph: &ArchGraph) -> Vec<String> {
     let mut notes = unmatched_paths(Path::new(""), &config.raw, graph);
-    if !config.rule_maps().any(enables_a_rule) {
+    let is_off = is_off_everywhere(config);
+    if !config
+        .rule_maps()
+        .any(|rules| enables_a_rule(rules, is_off))
+    {
         notes.push("the config enables no rule; nothing was checked".into());
     }
     let forbidden: Vec<&RuleValue> = config
@@ -72,18 +76,31 @@ fn subjects(graph: &ArchGraph) -> impl Iterator<Item = &Path> {
     })
 }
 
-fn enables_a_rule(rules: &BTreeMap<String, RuleValue>) -> bool {
+/// Whether rules without a severity of their own are off in the whole project.
+fn is_off_everywhere(config: &LoadedConfig) -> bool {
+    let nested = config.nested.iter().map(|nested| &nested.config.raw);
+    let overrides = [&config.raw]
+        .into_iter()
+        .chain(nested.clone())
+        .flat_map(|raw| raw.overrides.iter().map(|item| item.severity));
+    let mut others = nested.map(|raw| raw.severity).chain(overrides).flatten();
+    config.raw.severity == Some(Severity::Off) && others.all(|it| it == Severity::Off)
+}
+
+/// `is_off` is about rules without a severity of their own.
+fn enables_a_rule(rules: &BTreeMap<String, RuleValue>, is_off: bool) -> bool {
     rules.values().any(|value| match value {
-        RuleValue::Bool(enabled) => *enabled,
-        RuleValue::Number(_) => true,
+        RuleValue::Bool(enabled) => *enabled && !is_off,
+        RuleValue::Number(_) => !is_off,
         RuleValue::Table(table) => {
-            table.enabled != Some(false) && table.severity != Some(Severity::Off)
+            let is_off = table.severity.map_or(is_off, |it| it == Severity::Off);
+            table.enabled != Some(false) && !is_off
         }
     })
 }
 
 fn names_a_pair(value: &RuleValue) -> bool {
-    matches!(value, RuleValue::Table(table) if !table.forbidden.is_empty())
+    matches!(value, RuleValue::Table(table) if table.forbidden.iter().flatten().next().is_some())
 }
 
 /// Test globs replace the built-in names, so globs that match no file leave
@@ -115,7 +132,9 @@ fn table_notes(
         let packages = graph.packages.values();
         packages.map(|package| PackageNames::new(directory, package))
     };
-    for layer in table.layers.iter().chain(table.may_depend_on.keys()) {
+    let layers = table.layers.iter().flatten();
+    let keys = table.may_depend_on.iter().flat_map(BTreeMap::keys);
+    for layer in layers.chain(keys) {
         if !packages().any(|package| package_is_in_layer(&package, layer)) {
             notes.push(format!("'{layer}' in {scope} matches no package"));
         }
@@ -123,6 +142,7 @@ fn table_notes(
     let globs = table
         .forbidden
         .iter()
+        .flatten()
         .flat_map(|pair| [Some(&pair.from), pair.to.as_ref()])
         .flatten();
     for glob in globs {

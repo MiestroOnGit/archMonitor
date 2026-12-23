@@ -70,3 +70,15 @@ fn large_requests_and_early_output_do_not_deadlock() {
         .assert()
         .success();
 }
+
+#[test]
+fn a_plugin_cannot_take_the_id_of_a_builtin_language() {
+    let dir = TempDir::new().unwrap();
+    let answer = ANSWER.replace("\"language\":\"demo\"", "\"language\":\"java\"");
+    with_plugin(&dir, &format!("cat >/dev/null\nprintf '%s\\n' '{answer}'"))
+        .arg("languages")
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("broken plugin "))
+        .stdout(predicates::str::contains("'java', which is taken"));
+}

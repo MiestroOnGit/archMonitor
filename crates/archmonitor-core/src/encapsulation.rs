@@ -32,6 +32,16 @@ pub fn default_internal_names() -> Vec<String> {
     vec!["internal".into(), "impl".into()]
 }
 
+/// The internal names for one language. The default ones are lowercase, but C#
+/// namespaces start with a capital letter.
+pub(crate) fn internal_names_in(language: &LanguageId, names: &[String]) -> Vec<String> {
+    let mut names = names.to_vec();
+    if *language == LanguageId::csharp() && names == default_internal_names() {
+        names.push("Internal".into());
+    }
+    names
+}
+
 pub fn default_public_entries(language: &LanguageId) -> Vec<String> {
     match language.as_str() {
         "typescript" | "javascript" => {
@@ -67,7 +77,8 @@ pub fn classify_visibility(
     package: &GraphPackage,
     encapsulation: &ResolvedEncapsulation,
 ) -> Visibility {
-    if package_matches_internal_name(package, &encapsulation.internal_names) {
+    let names = internal_names_in(&package.language, &encapsulation.internal_names);
+    if package_matches_internal_name(package, &names) {
         return Visibility::Internal;
     }
     let entries = public_entries_for(package.language.as_str(), encapsulation);

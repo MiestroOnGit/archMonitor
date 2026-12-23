@@ -5,8 +5,9 @@
 //!   grammar takes the word for a modifier and gives up on the whole class.
 //! - `suspend { … }` as a value.
 //! - `is A if x ->`, a guard in a `when`.
-//! - `interface Clock { fun now(): Long }` on one line.
+//! - `class A { val x = 1 }` on one line, in `type_bodies`.
 
+use crate::type_bodies::end_last_members;
 use archmonitor_plugin_api::SourceFile;
 
 const MODIFIERS: &[&str] = &[
@@ -37,7 +38,7 @@ pub(crate) fn readable(files: &[SourceFile]) -> Vec<SourceFile> {
     let rewrite = |file: &SourceFile| {
         let lines = file.contents.split_inclusive('\n');
         SourceFile {
-            contents: lines.map(readable_line).collect(),
+            contents: end_last_members(&lines.map(readable_line).collect::<String>()),
             ..file.clone()
         }
     };
@@ -56,9 +57,6 @@ fn readable_line(line: &str) -> String {
     }
     if let Some((start, end)) = guard(&out) {
         out.replace_range(start..end, &" ".repeat(end - start));
-    }
-    if let Some(at) = end_of_one_line_body(&out) {
-        out.replace_range(at..at + 1, ";");
     }
     out
 }
@@ -85,17 +83,6 @@ fn guard(line: &str) -> Option<(usize, usize)> {
     (is_condition && end > start).then_some((start, end))
 }
 
-/// The space before the last `}` of a type whose last member has no body.
-fn end_of_one_line_body(line: &str) -> Option<usize> {
-    let body = line.trim_end().strip_suffix(" }")?;
-    let is_type = ["interface ", "abstract class ", "sealed class "]
-        .iter()
-        .any(|keyword| body.contains(keyword));
-    let member = body.rsplit_once('{')?.1.rsplit(';').next()?;
-    let is_open = member.contains("fun ") && !member.contains(['=', '}']);
-    (is_type && is_open).then_some(body.len())
-}
-
 #[cfg(test)]
 mod tests {
     use super::readable_line;
@@ -111,10 +98,6 @@ mod tests {
             ("else -> open()", "else -> ope_()"),
             ("val f = suspend { 1 }", "val f = suspen_ { 1 }"),
             ("    is A if x.y -> 1", "    is A        -> 1"),
-            (
-                "interface Clock { fun now(): Long }\n",
-                "interface Clock { fun now(): Long;}\n",
-            ),
         ] {
             assert_eq!(readable_line(line), expected);
         }
@@ -134,9 +117,6 @@ mod tests {
             "val x = if (a) 1 else 2",
             "x -> if (a) 1 else 2",
             "else -> 1",
-            "interface A { fun f() = 1 }",
-            "interface A { }",
-            "class A { fun f() { g() } }",
         ] {
             assert_eq!(readable_line(line), line);
         }

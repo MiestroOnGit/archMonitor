@@ -1,4 +1,4 @@
-use super::support::{edge_is_resolved, finding, package_rule, path_excluded};
+use super::support::{edge_is_resolved, finding, import_rule};
 use super::test_paths::is_test_path;
 use super::Rule;
 use crate::graph::{ArchGraph, GraphPackage};
@@ -22,14 +22,11 @@ impl Rule for NoProductionDependsOnTest {
             let Some(from) = graph.packages.get(&edge.from_package) else {
                 continue;
             };
-            let Some(rule) = package_rule(policies, from, self.id()) else {
+            let Some(rule) = import_rule(policies, from, &edge.from_file, self.id()) else {
                 continue;
             };
             let is_test = |path: &Path| is_test_path(path, &rule.params.test_paths);
             if is_test(&edge.from_file) {
-                continue;
-            }
-            if path_excluded(&edge.from_file, &rule.params.exclude) {
                 continue;
             }
             let target_is_test = match &edge.to_file {

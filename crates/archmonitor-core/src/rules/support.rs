@@ -20,6 +20,18 @@ pub(crate) fn package_rule(
     active_rule(&policy, rule_id, &package.path)
 }
 
+/// The rule for a dependency: that of the package with the import, unless it
+/// excludes the importing file.
+pub(crate) fn import_rule(
+    policies: &PolicyIndex,
+    from: &GraphPackage,
+    from_file: &Path,
+    rule_id: &str,
+) -> Option<ResolvedRule> {
+    package_rule(policies, from, rule_id)
+        .filter(|rule| !path_excluded(from_file, &rule.params.exclude))
+}
+
 /// The rule for a package that several languages may share: the first of them
 /// that has it enabled.
 pub(crate) fn shared_package_rule<'a>(
@@ -245,20 +257,6 @@ pub(crate) fn file_lives_directly_in_package(package: &GraphPackage, file: &Path
     }
 }
 
-pub(crate) fn package_width(package: &GraphPackage) -> u64 {
-    let direct_files = package
-        .files
-        .iter()
-        .filter(|file| file_lives_directly_in_package(package, file))
-        .count();
-    let file_count = if direct_files == 0 && !package.files.is_empty() {
-        package.files.len()
-    } else {
-        direct_files
-    };
-    (package.children.len() + file_count) as u64
-}
-
 pub(crate) fn skip_contract_language(language: &LanguageId) -> bool {
     matches!(language.as_str(), "javascript" | "c")
 }
@@ -331,12 +329,8 @@ pub(crate) fn matching_layer<'a>(
         .map(String::as_str)
 }
 
-pub(crate) fn internal_names_for(policy: &ResolvedPolicy) -> Vec<String> {
-    if policy.encapsulation.internal_names.is_empty() {
-        crate::encapsulation::default_internal_names()
-    } else {
-        policy.encapsulation.internal_names.clone()
-    }
+pub(crate) fn internal_names_for(language: &LanguageId, policy: &ResolvedPolicy) -> Vec<String> {
+    crate::encapsulation::internal_names_in(language, &policy.encapsulation.internal_names)
 }
 
 pub(crate) fn public_entries_for(language: &LanguageId, policy: &ResolvedPolicy) -> Vec<String> {

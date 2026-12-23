@@ -68,7 +68,10 @@ fn score_function(node: Node<'_>, file: &SourceFile, syntax: &FunctionSyntax) ->
     let mut metrics = FunctionMetrics::new();
     // An outermost lambda is its own body.
     let body = function_body(node).unwrap_or(node);
-    score_node(body, 0, file.contents.as_str(), syntax, &mut metrics);
+    // The body of a lambda can be one expression, or another lambda.
+    if !is_scored_function(body, syntax) {
+        score_child(body, 0, file.contents.as_str(), syntax, &mut metrics);
+    }
     FunctionFact {
         name: function_name(node, file.contents.as_str()),
         file: file.relative_path.clone(),
@@ -168,9 +171,7 @@ fn add_decision(
     if kind_in(node.kind(), syntax.branch_group_kinds) {
         metrics.cyclomatic += extra_branches(node, syntax);
     }
-    if is_boolean_decision(node, source, syntax) {
-        metrics.cyclomatic += 1;
-    }
+    metrics.cyclomatic += boolean_operators(node, source, syntax);
 }
 
 fn extra_branches(node: Node<'_>, syntax: &FunctionSyntax) -> u32 {
@@ -184,34 +185,41 @@ fn count_branches(node: Node<'_>, syntax: &FunctionSyntax, count: &mut u32) {
     for child in node.children(&mut cursor) {
         if kind_in(child.kind(), syntax.branch_kinds) {
             *count += 1;
-        } else {
+        } else if !kind_in(child.kind(), syntax.branch_group_kinds) {
+            // A `match` in the selector counts its own branches.
             count_branches(child, syntax, count);
         }
     }
 }
 
-/// Whether the node itself joins two conditions. Its operands may hold strings
-/// that say "or", and operators of their own that are counted there.
-fn is_boolean_decision(node: Node<'_>, source: &str, syntax: &FunctionSyntax) -> bool {
+/// The operators with which the node itself joins conditions. A Rust `let` chain
+/// has several. Its operands may hold strings that say "or", and operators of
+/// their own that are counted there.
+fn boolean_operators(node: Node<'_>, source: &str, syntax: &FunctionSyntax) -> u32 {
     if !kind_in(node.kind(), syntax.boolean_kinds) {
-        return false;
+        return 0;
     }
     let mut cursor = node.walk();
-    let found = node
+    let operators = node
         .children(&mut cursor)
         .filter(|child| !child.is_named())
-        .any(|child| matches!(node_text(child, source), "&&" | "||" | "and" | "or"));
-    found
+        .filter(|child| matches!(node_text(*child, source), "&&" | "||" | "and" | "or"));
+    operators.count() as u32
 }
 
 fn function_name(node: Node<'_>, source: &str) -> String {
     if let Some(name) = node.child_by_field_name("name") {
         return node_text(name, source).to_string();
     }
-    if let Some(declarator) = node.child_by_field_name("declarator") {
-        if let Some(name) = declarator_name(declarator, source) {
-            return name;
-        }
+    // The declarator of a C++ lambda holds nothing but its parameters.
+    let declarator = node
+        .child_by_field_name("declarator")
+        .filter(|_| node.kind() != "lambda_expression");
+    if let Some(name) = declarator.and_then(|it| declarator_name(it, source)) {
+        return name;
+    }
+    if let Some(operator) = node.child_by_field_name("operator") {
+        return format!("operator {}", node_text(operator, source));
     }
     // Kotlin nodes without a name field.
     let name = match node.kind() {
@@ -219,9 +227,51 @@ fn function_name(node: Node<'_>, source: &str) -> String {
         "anonymous_initializer" => "init",
         "getter" => "get",
         "setter" => "set",
-        _ => "<anonymous>",
+        // C#
+        "conversion_operator_declaration" => "operator",
+        "arrow_expression_clause" => "get",
+        _ => return assigned_name(node, source).unwrap_or_else(|| "<anonymous>".into()),
     };
     name.to_string()
+}
+
+/// The name of the variable, field, or key that a function is assigned to.
+fn assigned_name(node: Node<'_>, source: &str) -> Option<String> {
+    let mut parent = node.parent()?;
+    while matches!(
+        parent.kind(),
+        "parenthesized_expression" | "as_expression" | "satisfies_expression" | "expression_list"
+    ) && parent.named_child(0).map(|child| child.start_byte()) <= Some(node.start_byte())
+    {
+        parent = parent.parent()?;
+    }
+    let name = match parent.kind() {
+        "variable_declarator"
+        | "public_field_definition"
+        | "const_item"
+        | "static_item"
+        | "var_spec" => parent.child_by_field_name("name"),
+        "field_definition" => parent.child_by_field_name("property"),
+        "pair" => parent.child_by_field_name("key"),
+        "assignment_expression" | "assignment" | "short_var_declaration" => {
+            parent.child_by_field_name("left")
+        }
+        "let_declaration" => parent.child_by_field_name("pattern"),
+        "init_declarator" => parent.child_by_field_name("declarator"),
+        // Kotlin
+        "property_declaration" => {
+            let mut cursor = parent.walk();
+            let variable = parent
+                .named_children(&mut cursor)
+                .find(|child| child.kind() == "variable_declaration");
+            variable.and_then(|variable| variable.named_child(0))
+        }
+        _ => None,
+    }?;
+    let name = node_text(name, source).trim_matches(['"', '\'']);
+    // Patterns such as `{ a, b }` name no single thing.
+    let is_name = |ch: char| ch.is_alphanumeric() || "_$#.-".contains(ch);
+    (!name.is_empty() && name.chars().all(is_name)).then(|| name.to_string())
 }
 
 fn declarator_name(node: Node<'_>, source: &str) -> Option<String> {

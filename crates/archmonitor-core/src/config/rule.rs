@@ -86,6 +86,7 @@ impl<'de> Visitor<'de> for RuleValueVisitor {
     }
 }
 
+/// An empty list replaces an inherited one. A list that is not set keeps it.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RuleTable {
@@ -94,13 +95,17 @@ pub struct RuleTable {
     #[serde(default)]
     pub severity: Option<Severity>,
     #[serde(default)]
-    pub exclude: Vec<String>,
+    pub exclude: Option<Vec<String>>,
     #[serde(default)]
     pub min: Option<u64>,
     #[serde(default)]
     pub max: Option<u64>,
     #[serde(default)]
     pub allow_static_nested: Option<bool>,
+    #[serde(default)]
+    pub allow_parent: Option<bool>,
+    #[serde(default)]
+    pub allow_within: Option<bool>,
     #[serde(default)]
     pub skip_comments: Option<bool>,
     #[serde(default)]
@@ -110,11 +115,11 @@ pub struct RuleTable {
     #[serde(default)]
     pub test_paths: Option<Vec<String>>,
     #[serde(default)]
-    pub layers: Vec<String>,
-    #[serde(default, deserialize_with = "unique_keys::deserialize")]
-    pub may_depend_on: BTreeMap<String, Vec<String>>,
+    pub layers: Option<Vec<String>>,
+    #[serde(default, deserialize_with = "unique_keys::deserialize_option")]
+    pub may_depend_on: Option<BTreeMap<String, Vec<String>>>,
     #[serde(default)]
-    pub forbidden: Vec<ForbiddenDependency>,
+    pub forbidden: Option<Vec<ForbiddenDependency>>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

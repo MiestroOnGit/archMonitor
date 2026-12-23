@@ -114,7 +114,7 @@ fn resolve_config_path(
     let toml_exists = toml_path.is_file();
 
     if let Some(explicit) = explicit {
-        return resolve_explicit_config(project_root, explicit, toml_path, toml_exists);
+        return resolve_explicit_config(project_root, explicit);
     }
 
     if let Some((path, format)) = config_in(project_root) {
@@ -127,8 +127,6 @@ fn resolve_config_path(
 fn resolve_explicit_config(
     project_root: &Path,
     explicit: &Path,
-    toml_path: PathBuf,
-    toml_exists: bool,
 ) -> Result<ConfigFile, ConfigError> {
     let path = if explicit.is_absolute() {
         explicit.to_path_buf()
@@ -139,12 +137,8 @@ fn resolve_explicit_config(
         return Err(ConfigError::NotFound(path));
     }
     let format = format_from_path(&path);
-    let ignored_toml = if format == ConfigFormat::Yaml && toml_exists {
-        Some(toml_path)
-    } else {
-        None
-    };
-    Ok((path, format, ignored_toml))
+    // Naming a config is a choice, so another one beside it needs no note.
+    Ok((path, format, None))
 }
 
 fn format_from_path(path: &Path) -> ConfigFormat {

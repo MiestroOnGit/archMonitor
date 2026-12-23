@@ -48,7 +48,12 @@ fn record_include_resolution(
     facts: &mut LanguageFacts,
 ) {
     match resolve_one(index, commands, include) {
-        Some(target) => record_resolved_include(language, include, target, facts),
+        Some(target) => {
+            // Headers go to C++ when the project has any, and package ids name the
+            // language, so an edge must point at the language of the target file.
+            let language = index.language_of(&target).unwrap_or(language);
+            record_resolved_include(language, include, target, facts);
+        }
         None => facts.unresolved.push(UnresolvedDependency {
             from_package: Some(include.from_package.clone()),
             from_file: include.from_file.clone(),
@@ -114,6 +119,7 @@ fn resolve_with_commands(
 }
 
 struct FileIndex {
+    languages: HashMap<PathBuf, LanguageId>,
     by_relative: HashMap<String, PathBuf>,
     relatives: Vec<PathBuf>,
     project_root: PathBuf,
@@ -124,14 +130,21 @@ impl FileIndex {
         let mut by_relative = HashMap::new();
         let mut relatives = Vec::new();
         let mut seen = HashSet::new();
+        let mut languages = HashMap::new();
         for file in cx.files.iter().chain(files.iter()) {
             remember_file(file, &mut by_relative, &mut relatives, &mut seen);
+            languages.insert(file.relative_path.clone(), file.language.clone());
         }
         Self {
+            languages,
             by_relative,
             relatives,
             project_root: cx.project_root.clone(),
         }
+    }
+
+    fn language_of(&self, path: &Path) -> Option<&LanguageId> {
+        self.languages.get(path)
     }
 
     fn relative_to_file(&self, from_file: &Path, include: &str) -> Option<PathBuf> {

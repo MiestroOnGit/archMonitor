@@ -7,8 +7,13 @@ pub const FUNCTION_SYNTAX: FunctionSyntax = FunctionSyntax {
         "local_function_statement",
         "lambda_expression",
         "anonymous_method_expression",
+        "accessor_declaration",
+        "operator_declaration",
+        "conversion_operator_declaration",
+        "destructor_declaration",
     ],
-    outermost_kinds: &[],
+    // The value of a property or an indexer, as in `int Size => a ? 1 : 2;`.
+    outermost_kinds: &["arrow_expression_clause"],
     nest_kinds: &[
         "if_statement",
         "for_statement",

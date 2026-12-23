@@ -2,8 +2,11 @@ package dev.archmonitor;
 
 import java.io.File;
 import java.util.List;
+import org.gradle.api.Action;
 import org.gradle.api.Plugin;
 import org.gradle.api.Project;
+import org.gradle.api.Task;
+import org.gradle.api.provider.Provider;
 import org.gradle.api.tasks.Exec;
 
 /**
@@ -29,19 +32,37 @@ public class ArchMonitorPlugin implements Plugin<Project> {
             task.setGroup("verification");
             task.setDescription("Run archmonitor check");
             task.getOutputs().upToDateWhen(t -> false);
-            task.doFirst(ignored -> {
-                String binary = ArchMonitorBinary.resolve(
-                        extension.getBinary().get(),
-                        System.getenv("ARCHMONITOR_BIN"),
-                        System.getenv("PATH"),
-                        project.getRootDir());
-                List<String> command = ArchMonitorBinary.checkCommand(
-                        binary, extension.getConfig().get(), extension.getFormat().get());
-                task.setWorkingDir(new File(extension.getWorkingDirectory().get()));
-                task.commandLine(command);
-            });
+            task.doFirst(new BuildCommand(
+                    extension.getBinary(),
+                    extension.getConfig(),
+                    extension.getFormat(),
+                    extension.getWorkingDirectory(),
+                    project.getRootDir()));
         });
 
         project.getTasks().named("check").configure(check -> check.dependsOn("archMonitorCheck"));
+    }
+
+    /**
+     * Sets the command when the task runs. The configuration cache stores this action,
+     * so it holds values and no {@link Project}.
+     */
+    private record BuildCommand(
+            Provider<String> binary,
+            Provider<String> config,
+            Provider<String> format,
+            Provider<String> workingDirectory,
+            File rootDir)
+            implements Action<Task> {
+        @Override
+        public void execute(Task task) {
+            String resolved = ArchMonitorBinary.resolve(
+                    binary.get(), System.getenv("ARCHMONITOR_BIN"), System.getenv("PATH"), rootDir);
+            List<String> command =
+                    ArchMonitorBinary.checkCommand(resolved, config.get(), format.get());
+            Exec exec = (Exec) task;
+            exec.setWorkingDir(new File(workingDirectory.get()));
+            exec.commandLine(command);
+        }
     }
 }

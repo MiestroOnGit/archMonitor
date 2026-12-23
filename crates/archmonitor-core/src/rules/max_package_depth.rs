@@ -24,7 +24,7 @@ impl Rule for MaxPackageDepth {
                     &rule,
                     package,
                     format!(
-                        "package {} has nesting depth {depth} from its source root; maximum is {max}",
+                        "package {} has nesting depth {depth}; maximum is {max}",
                         package.name
                     ),
                 ));

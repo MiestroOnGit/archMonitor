@@ -55,7 +55,7 @@ pub(crate) fn function_limit_findings(
                 Some(function.file.clone()),
                 Some(function.line),
                 None,
-                Some(function.name.clone()),
+                None,
             ));
         }
     }

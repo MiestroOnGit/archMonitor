@@ -56,26 +56,24 @@ fn write_gradle_hook(root: &Path) -> Result<Vec<PathBuf>, InitError> {
         return Ok(Vec::new());
     }
 
-    let hook = root.join("archmonitor.gradle");
-    if !hook.exists() {
-        write_file(&hook, GRADLE_HOOK)?;
-    }
-    let mut written = vec![hook];
+    let mut written = Vec::new();
+    written.extend(write_if_missing(
+        root.join("archmonitor.gradle"),
+        GRADLE_HOOK,
+    )?);
     if root.join("build.gradle").is_file() {
-        append_once(
-            &root.join("build.gradle"),
+        written.extend(append_once(
+            root.join("build.gradle"),
             "archmonitor.gradle",
             "\n// archMonitor\napply from: \"archmonitor.gradle\"\n",
-        )?;
-        written.push(root.join("build.gradle"));
+        )?);
     }
     if root.join("build.gradle.kts").is_file() {
-        append_once(
-            &root.join("build.gradle.kts"),
+        written.extend(append_once(
+            root.join("build.gradle.kts"),
             "archmonitor.gradle",
             "\n// archMonitor\napply(from = \"archmonitor.gradle\")\n",
-        )?;
-        written.push(root.join("build.gradle.kts"));
+        )?);
     }
     Ok(written)
 }
@@ -103,39 +101,47 @@ fn write_cmake_hook(root: &Path) -> Result<Vec<PathBuf>, InitError> {
         path: dir.clone(),
         source,
     })?;
-    let module = dir.join("ArchMonitor.cmake");
-    let runner = dir.join("archmonitor_run.cmake");
-    if !module.exists() {
-        write_file(&module, CMAKE_MODULE)?;
-    }
-    if !runner.exists() {
-        write_file(&runner, CMAKE_RUNNER)?;
-    }
-    append_once(
-        &root.join("CMakeLists.txt"),
+    let module = write_if_missing(dir.join("ArchMonitor.cmake"), CMAKE_MODULE)?;
+    let runner = write_if_missing(dir.join("archmonitor_run.cmake"), CMAKE_RUNNER)?;
+    let lists = append_once(
+        root.join("CMakeLists.txt"),
         "archmonitor_check(",
         &format!("\n{CMAKE_SNIPPET}"),
     )?;
-    Ok(vec![module, runner, root.join("CMakeLists.txt")])
+    Ok([module, runner, lists].into_iter().flatten().collect())
 }
 
-fn append_once(path: &Path, needle: &str, addition: &str) -> Result<(), InitError> {
-    let existing = fs::read_to_string(path).map_err(|source| InitError::Io {
-        path: path.to_path_buf(),
+/// The path, if the file did not exist and is now written.
+pub(crate) fn write_if_missing(
+    path: PathBuf,
+    contents: &str,
+) -> Result<Option<PathBuf>, InitError> {
+    if path.exists() {
+        return Ok(None);
+    }
+    write_file(&path, contents)?;
+    Ok(Some(path))
+}
+
+/// The path, if the file did not hold `needle` and now does.
+fn append_once(path: PathBuf, needle: &str, addition: &str) -> Result<Option<PathBuf>, InitError> {
+    let existing = fs::read_to_string(&path).map_err(|source| InitError::Io {
+        path: path.clone(),
         source,
     })?;
     if existing.contains(needle) {
-        return Ok(());
+        return Ok(None);
     }
     let mut merged = existing;
     if !merged.ends_with('\n') {
         merged.push('\n');
     }
     merged.push_str(addition);
-    write_file(path, &merged)
+    write_file(&path, &merged)?;
+    Ok(Some(path))
 }
 
-fn write_file(path: &Path, contents: &str) -> Result<(), InitError> {
+pub(crate) fn write_file(path: &Path, contents: &str) -> Result<(), InitError> {
     fs::write(path, contents).map_err(|source| InitError::Io {
         path: path.to_path_buf(),
         source,

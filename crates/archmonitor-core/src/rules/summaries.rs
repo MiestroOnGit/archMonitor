@@ -9,7 +9,7 @@ const RULE_SUMMARIES: &[(&str, &str)] = &[
     ),
     (
         "max_package_depth",
-        "package nesting from each source root may be at most N",
+        "a package may be nested at most N levels deep",
     ),
     (
         "max_injected_dependencies",
