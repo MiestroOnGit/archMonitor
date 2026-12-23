@@ -37,3 +37,14 @@ fn sources_in_a_bin_directory_are_checked() {
     );
     assert_eq!(report(&dir)["files_checked"], 3);
 }
+
+#[test]
+fn an_empty_exclude_list_turns_the_defaults_off() {
+    let files = [("src/a.py", "x = 1\n"), ("build/b.py", "x = 1\n")];
+    let checked = |config: &str| report(&project(config, &files))["files_checked"].clone();
+    assert_eq!(checked(""), 1);
+    assert_eq!(checked("exclude: []\n"), 2);
+    // A key whose entries are all commented out counts as not set.
+    assert_eq!(checked("exclude:\n#  - gen\n"), 1);
+    assert_eq!(checked("exclude: [gen]\n"), 2);
+}

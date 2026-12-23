@@ -86,6 +86,29 @@ fn omitted_roots_and_exclude_still_load() {
 }
 
 #[test]
+fn an_empty_exclude_list_turns_the_defaults_off() {
+    for (file, config) in [
+        ("archmonitor.yaml", "exclude: []\n"),
+        ("archmonitor.toml", "exclude = []\n"),
+    ] {
+        let dir = TempDir::new().unwrap();
+        write(&dir, file, config);
+        let loaded = load_config(dir.path(), None).unwrap();
+        assert_eq!(loaded.exclude_patterns, [""; 0], "{file}");
+    }
+    // The file adds to an empty list, as it does to any other.
+    let dir = TempDir::new().unwrap();
+    write(
+        &dir,
+        "archmonitor.yaml",
+        "exclude: []\nexclude_from: archmonitor.exclude\n",
+    );
+    write(&dir, "archmonitor.exclude", "gen\n");
+    let loaded = load_config(dir.path(), None).unwrap();
+    assert_eq!(loaded.exclude_patterns, ["gen"]);
+}
+
+#[test]
 fn exclude_from_ignores_blank_lines_and_comments() {
     let dir = TempDir::new().unwrap();
     write(

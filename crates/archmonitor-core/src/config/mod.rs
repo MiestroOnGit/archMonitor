@@ -216,11 +216,8 @@ fn collect_exclude_patterns(
     raw: &RawConfig,
     default_exclude: Vec<String>,
 ) -> Result<Vec<String>, ConfigError> {
-    let mut patterns = if raw.exclude.is_empty() {
-        default_exclude
-    } else {
-        raw.exclude.clone()
-    };
+    // An empty list is a choice, so only a config without the key gets the defaults.
+    let mut patterns = raw.exclude.clone().unwrap_or(default_exclude);
     if let Some(exclude_from) = &raw.exclude_from {
         append_exclude_file(project_root, config_path, exclude_from, &mut patterns)?;
     }

@@ -221,6 +221,8 @@ exclude: ["**/node_modules/**", "**/generated/**"]
 exclude_from: archmonitor.exclude
 ```
 
+If `exclude` is not set, discovery uses `**/node_modules/**`, `**/target/**`, `**/build/**`, `**/dist/**`, `**/obj/**`, `**/.venv/**`, and `**/venv/**`. Your own `exclude` list replaces these defaults, so repeat the ones you need. An empty list, `exclude: []`, turns them off. Globs in `exclude_from` are added to the list.
+
 Files that `.gitignore` names are skipped too. Like Git, archMonitor reads each `.gitignore` from the file up to the root of its repository, and none above that. Global ignore files do not count, so every machine checks the same files. Set `respect_gitignore: false` to check ignored files.
 
 A link to a file is checked like the file, unless the file itself is in the project too. Links to directories are not followed.

@@ -28,6 +28,27 @@ fn a_nested_exclude_adds_to_the_one_of_the_root() {
 }
 
 #[test]
+fn an_empty_nested_exclude_keeps_the_one_of_the_root() {
+    let files = [
+        ("modules/billing/build/gen.py", "x = 1\n"),
+        ("modules/legacy/build/gen.py", "x = 1\n"),
+    ];
+    let checked = |root: &str, nested: &str| {
+        let configs = [
+            ("archmonitor.yaml", root),
+            ("modules/billing/archmonitor.yaml", nested),
+        ];
+        let project = Project::new(&[&files[..], &configs[..]].concat());
+        project.check("", &[]).files_checked()
+    };
+    // Nine files without the two in `build`, which is a default exclude.
+    assert_eq!(checked("", "exclude: []\n"), 9);
+    assert_eq!(checked("", "exclude: [db]\n"), 6);
+    assert_eq!(checked("exclude: []\n", "exclude: []\n"), 11);
+    assert_eq!(checked("exclude: []\n", "exclude: [build]\n"), 10);
+}
+
+#[test]
 fn excluded_and_ignored_configs_do_not_apply() {
     let strict = (
         "modules/billing/archmonitor.yaml",
