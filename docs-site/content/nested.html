@@ -14,7 +14,7 @@ rules:
 <ol>
 	<li>The root config applies first, with all its overrides.</li>
 	<li>Each nested config on the way down to the file applies next, so the one closest to the file wins. Its top-level settings come before its own <code>overrides</code>.</li>
-	<li>Unmentioned rules and settings inherit the current resolved value. A list such as <code>layers</code> or <code>forbidden</code> replaces the inherited one. An empty list, as in <code>layers: []</code>, clears it.</li>
+	<li>Unmentioned rules and settings inherit the current resolved value. So does <code>encapsulation</code>: a nested config without <code>internal_names</code> of its own keeps the names from above. A list such as <code>layers</code> or <code>forbidden</code> replaces the inherited one. An empty list, as in <code>layers: []</code>, clears it.</li>
 </ol>
 <p>A nested config can therefore relax a rule of the root config, or turn it off. Its <code>severity</code> applies to every rule in the directory, inherited ones included.</p>
 

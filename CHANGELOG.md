@@ -5,6 +5,7 @@
 ### Fixed
 
 - A check that finds `archmonitor.yaml` beside `archmonitor.toml` names the ignored TOML config again. 0.5.0 had dropped that note for every check, not only for `--config`.
+- A nested config that does not set `encapsulation.internal_names` keeps the names from the configs above it. It used to put `internal` and `impl` back for its directory. In the `archmonitor-core` crate, `EncapsulationConfig::default()` sets no names.
 
 ## 0.5.0
 

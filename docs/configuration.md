@@ -158,7 +158,7 @@ A check of the project applies it to `modules/billing` and everything below. It 
 
 1. The root config applies first, with all its overrides.
 2. Each nested config on the way down to the file applies next, so the one closest to the file wins. Its top-level settings come before its own `overrides`.
-3. Unmentioned rules and settings inherit the current resolved value. A list such as `layers` or `forbidden` replaces the inherited one. An empty list, as in `layers: []`, clears it.
+3. Unmentioned rules and settings inherit the current resolved value. So does `encapsulation`: a nested config without `internal_names` of its own keeps the names from above. A list such as `layers` or `forbidden` replaces the inherited one. An empty list, as in `layers: []`, clears it.
 
 A nested config can therefore relax a rule of the root config, or turn it off. Its `severity` applies to every rule in the directory, inherited ones included.
 

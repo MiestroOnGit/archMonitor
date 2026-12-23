@@ -215,3 +215,43 @@ fn a_module_says_what_is_internal() {
         "{findings:?}"
     );
 }
+
+/// The config of `billing` leaves `internal_names` out, in two ways.
+#[test]
+fn a_module_inherits_what_is_internal() {
+    let import_in =
+        |module: &str| format!("error no_internal_imports modules/{module}/app/main.ts");
+    for nested in [
+        "rules: {max_types_per_file: 5}\n",
+        "encapsulation: {public_entries: {python: [web.py]}}\n",
+    ] {
+        let check = |names: &str, directory: &str| {
+            let root = format!(
+                "severity: error\nrules: {{no_internal_imports: true}}\nencapsulation: {{internal_names: {names}}}\n"
+            );
+            let project = Project::new(&[
+                ("archmonitor.yaml", &root),
+                ("modules/billing/archmonitor.yaml", nested),
+            ]);
+            for module in ["billing", "legacy"] {
+                let file = |path: &str| format!("modules/{module}/{path}");
+                project.write(
+                    &file(&format!("{directory}/store.ts")),
+                    "export const s = 1;\n",
+                );
+                let import =
+                    format!("import {{ s }} from '../{directory}/store';\nexport const x = s;\n");
+                project.write(&file("app/main.ts"), &import);
+            }
+            let mut found = project.check("", &[]).findings();
+            found.retain(|finding| finding.ends_with("main.ts"));
+            found
+        };
+        assert_eq!(
+            check("[hidden]", "hidden"),
+            [import_in("billing"), import_in("legacy")],
+            "{nested}"
+        );
+        assert_eq!(check("[]", "internal"), [""; 0], "{nested}");
+    }
+}
