@@ -1,6 +1,7 @@
 //! The walk of one source root.
 
 use super::{path_excluded, relative_to};
+use archmonitor_plugin_api::slash_path;
 use globset::GlobSet;
 use ignore::WalkBuilder;
 use std::fs;
@@ -34,6 +35,28 @@ pub(super) fn walk_root(
                     || is_dir && path_excluded(&relative_to(&project_root, path), &globs))
         });
     walker
+}
+
+/// The note about a directory that the walk could not read. Its files stay
+/// unchecked, so the report has to name it.
+pub(super) fn unreadable_note(project_root: &Path, error: &ignore::Error) -> String {
+    let reason = match error.io_error() {
+        Some(error) => error.kind().to_string(),
+        None => error.to_string(),
+    };
+    let Some(path) = error_path(error) else {
+        return format!("could not read every directory: {reason}; some files were not checked");
+    };
+    let path = slash_path(&relative_to(project_root, path));
+    format!("could not read {path}: {reason}; its files were not checked")
+}
+
+fn error_path(error: &ignore::Error) -> Option<&Path> {
+    match error {
+        ignore::Error::WithPath { path, .. } => Some(path),
+        ignore::Error::WithDepth { err, .. } => error_path(err),
+        _ => None,
+    }
 }
 
 /// Where the walk of `root` starts. Like Git, it looks above the project only up

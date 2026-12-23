@@ -53,7 +53,7 @@ rules:
 | `overrides` | Language and/or path replacements for selected rules and encapsulation. |
 | `encapsulation` | Public entry points and internal names used by `no_internal_imports`. |
 
-The config is checked before anything runs. An unknown field, an unknown rule id, a setting that a rule does not read, a glob that does not compile, or a root that does not exist is a config error with exit code `2`. A run that finds no source files, or an override for a language that no frontend provides, still completes and prints a note.
+The config is checked before anything runs. An unknown field, an unknown rule id, a setting that a rule does not read, a glob that does not compile, or a root that does not exist is a config error with exit code `2`. A run that finds no source files, or an override for a language that no frontend provides, still completes and prints a note. So does a run that cannot read a directory: the note names the directory, and its files are not checked.
 
 `init` writes every built-in rule. Enabled rules are uncommented. Rules that start off stay commented with their defaults.
 

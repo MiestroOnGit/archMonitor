@@ -17,6 +17,7 @@
 - A root outside the project, such as `../shared`, is checked when the project is not in a Git repository. It used to be passed over without a note.
 - A root outside the repository of the project reads its own `.gitignore` files, as a project without a repository does.
 - A root that is a link to a directory, or lies below one, is walked when the project is not in a Git repository, as it already was inside one. The `.gitignore` files of the directory that the link points to count for it. Links to directories inside a root are still not followed.
+- A directory that cannot be read gets a note that names it. Its files used to be left out without a word.
 
 ## 0.5.0
 

@@ -89,3 +89,32 @@ fn a_root_that_is_a_link_to_a_directory_is_walked() {
     fs::create_dir(dir.path().join(".git")).unwrap();
     assert_eq!(checked(dir.path()), files);
 }
+
+#[cfg(unix)]
+#[test]
+fn a_directory_that_cannot_be_read_gets_a_note() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let dir = tree(&[
+        ("archmonitor.yaml", &format!("roots: [src]\n{RULES}")),
+        ("src/open/a.py", "x = 1\n"),
+        ("src/locked/b.py", "x = 1\n"),
+    ]);
+    let locked = dir.path().join("src/locked");
+    let allow = |mode| fs::set_permissions(&locked, fs::Permissions::from_mode(mode)).unwrap();
+    allow(0o000);
+    // Root reads every directory, so it has nothing to report.
+    let is_root = fs::read_dir(&locked).is_ok();
+    let report = report(dir.path());
+    allow(0o755);
+    if is_root {
+        return;
+    }
+    assert_eq!(
+        report["notes"],
+        serde_json::json!([
+            "could not read src/locked: permission denied; its files were not checked"
+        ])
+    );
+    assert_eq!(report["files_checked"], 1);
+}

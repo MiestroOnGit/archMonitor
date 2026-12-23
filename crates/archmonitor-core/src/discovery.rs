@@ -5,17 +5,20 @@ mod walk;
 use crate::config::{ConfigError, LoadedConfig, NestedConfig};
 use archmonitor_plugin_api::{slash_path, LanguageFrontend, SourceFile};
 use globset::{Glob, GlobSet, GlobSetBuilder};
+use ignore::DirEntry;
 use language::{assign_language, extension_of, is_cpp_source_ext};
 use nested::{config_directories, load_nested_configs, shows_config};
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
-use walk::{walk_root, walk_start};
+use walk::{unreadable_note, walk_root, walk_start};
 
 #[derive(Clone, Debug, Default)]
 pub struct DiscoveryResult {
     pub files: Vec<SourceFile>,
     pub skipped: Vec<PathBuf>,
+    /// A note for each directory that could not be read.
+    pub unreadable: Vec<String>,
     /// Configs below the project root, parents first.
     pub nested: Vec<NestedConfig>,
 }
@@ -39,7 +42,12 @@ pub fn discover_files(
     let globs = compile_globs(config)?;
     let roots = discovery_roots(project_root, config)?;
 
-    let (mut candidates, mut skipped) = find_candidates(project_root, config, &roots, &globs);
+    let Found {
+        mut candidates,
+        mut skipped,
+        unreadable,
+        ..
+    } = find_candidates(project_root, config, &roots, &globs);
     let shows_config = |directory: &Path| {
         let directory = project_root.join(directory);
         let walker = walk_root(
@@ -67,56 +75,72 @@ pub fn discover_files(
     Ok(DiscoveryResult {
         files,
         skipped,
+        unreadable,
         nested,
     })
 }
 
-/// Walk the roots. The second list holds the excluded files.
+/// What the walk of the roots found.
+#[derive(Default)]
+struct Found {
+    candidates: Vec<Candidate>,
+    /// The excluded files, relative to the project root.
+    skipped: Vec<PathBuf>,
+    unreadable: Vec<String>,
+    /// Roots can overlap, as `src` and `src/api` do.
+    seen: HashSet<PathBuf>,
+}
+
+impl Found {
+    fn add(&mut self, project_root: &Path, globs: &GlobSet, entry: &DirEntry) {
+        let is_link = entry.path_is_symlink();
+        // Bazel lays out the sources of a rule as links to files.
+        let is_file = entry.file_type().is_some_and(|kind| kind.is_file());
+        if !is_file && !(is_link && entry.path().is_file()) {
+            return;
+        }
+        let abs = entry.path().to_path_buf();
+        let rel = relative_to(project_root, &abs);
+        if !self.seen.insert(rel.clone()) {
+            return;
+        }
+        if path_excluded(&rel, globs) {
+            self.skipped.push(rel);
+            return;
+        }
+        let Some(ext) = extension_of(&abs) else {
+            return;
+        };
+        self.candidates.push(Candidate {
+            path: abs,
+            relative: rel,
+            extension: ext,
+            is_link,
+        });
+    }
+}
+
+/// Walk the roots.
 fn find_candidates(
     project_root: &Path,
     config: &LoadedConfig,
     roots: &[PathBuf],
     globs: &GlobSet,
-) -> (Vec<Candidate>, Vec<PathBuf>) {
-    let mut candidates: Vec<Candidate> = Vec::new();
-    let mut skipped = Vec::new();
-    // Roots can overlap, as `src` and `src/api` do.
-    let mut seen = HashSet::new();
-
+) -> Found {
+    let mut found = Found::default();
     for root in roots {
         let walker = walk_root(project_root, root, globs, config.raw.respect_gitignore);
         for entry in walker.build() {
-            let entry = match entry {
-                Ok(entry) => entry,
-                Err(_) => continue,
-            };
-            let is_link = entry.path_is_symlink();
-            // Bazel lays out the sources of a rule as links to files.
-            let is_file = entry.file_type().is_some_and(|kind| kind.is_file());
-            if !is_file && !(is_link && entry.path().is_file()) {
-                continue;
+            match entry {
+                Ok(entry) => found.add(project_root, globs, &entry),
+                Err(error) => found.unreadable.push(unreadable_note(project_root, &error)),
             }
-            let abs = entry.path().to_path_buf();
-            let rel = relative_to(project_root, &abs);
-            if !seen.insert(rel.clone()) {
-                continue;
-            }
-            if path_excluded(&rel, globs) {
-                skipped.push(rel);
-                continue;
-            }
-            let Some(ext) = extension_of(&abs) else {
-                continue;
-            };
-            candidates.push(Candidate {
-                path: abs,
-                relative: rel,
-                extension: ext,
-                is_link,
-            });
         }
     }
-    (candidates, skipped)
+    // Overlapping roots meet the same directory twice.
+    found.unreadable.sort();
+    found.unreadable.dedup();
+    found
 }
 
 /// Assign each file to a language and read it.

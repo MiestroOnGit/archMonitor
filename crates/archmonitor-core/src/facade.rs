@@ -97,6 +97,7 @@ impl CheckFacade {
         let discovery = discover_files(&options.project_root, &config, &frontend_refs)?;
         config.nested = discovery.nested;
         let mut notes = ignored_config_notes(&config);
+        notes.extend(discovery.unreadable);
         notes.extend(coverage_notes(&config, &frontend_refs, &discovery.files));
 
         let roots = extract_roots(&options.project_root, &config);
