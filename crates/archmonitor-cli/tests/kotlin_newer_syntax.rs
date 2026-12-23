@@ -38,3 +38,44 @@ fn text_outside_ascii_before_an_arrow_is_read() {
     assert_eq!(found.len(), 1, "{found:#?}");
     assert!(found[0].contains("contains 2 type(s)"), "{found:#?}");
 }
+
+/// A class that implements `Port` and holds these functions.
+fn implementor(functions: &str) -> String {
+    format!(
+        "package p\n\ninterface Port {{ fun run() }}\n\nclass Guard(val items: List<Int>, val ok: Boolean) : Port {{\n    override fun run() {{}}\n{functions}\n}}\n"
+    )
+}
+
+#[test]
+fn an_if_expression_with_an_arrow_behind_it_keeps_its_class() {
+    for function in [
+        "    fun ids(): List<Int> {\n        return if (ok) items.map { item -> item + 1 } else emptyList()\n    }",
+        "    fun ids(): List<Int> {\n        return if (ok) items.map { item ->\n            item + 1\n        } else emptyList()\n    }",
+        "    fun ids(x: Any): List<Int> = when (x) {\n        is String -> if (ok) items.map { item -> item + 1 } else emptyList()\n        else -> emptyList()\n    }",
+        "    fun add(): (Int) -> Int {\n        return if (ok) { x -> x + 1 } else { x -> x }\n    }",
+        "    fun name(n: Int): String {\n        return if (n > 1) when (n) { 2 -> \"two\"; else -> \"many\" } else \"one\"\n    }",
+    ] {
+        let files = [("src/p/Guard.kt", &*implementor(function))];
+        let found = findings("min_interface_implementations: 1", &files);
+        assert_eq!(found, [""; 0], "{function}");
+    }
+}
+
+#[test]
+fn when_guards_are_read() {
+    for entry in [
+        "is Int if x > 3 -> 1",
+        "!is String if ok -> 1",
+        "0 if ok -> 1",
+        "\"a\" if ok && items.any { item -> item > 1 } -> 1",
+        "in items if ok -> 1",
+        "else if ok -> 1",
+    ] {
+        let function = format!(
+            "    fun pick(x: Any): Int = when (x) {{\n        {entry}\n        else -> 2\n    }}"
+        );
+        let files = [("src/p/Guard.kt", &*implementor(&function))];
+        let found = findings("min_interface_implementations: 1", &files);
+        assert_eq!(found, [""; 0], "{entry}");
+    }
+}

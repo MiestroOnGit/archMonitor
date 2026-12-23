@@ -45,6 +45,8 @@
 - `min_interface_implementations` no longer reports a Go interface that a struct implements with the methods of an embedded `sync.Mutex`, `sync.RWMutex`, `sync.Once`, or `sync.WaitGroup`, such as `Lock` and `Unlock` for `type Guard struct{ sync.Mutex }`.
 - A letter outside ASCII right before a `->` in a Kotlin file, as in `maß-> 1`, no longer stops the whole check.
 - A Kotlin `when` guard without a blank before its arrow, such as `is Int if ok-> 1`, is read without a syntax error.
+- A Kotlin line with an `if` before a lambda, such as `return if (ok) items.map { item -> item + 1 } else emptyList()`, no longer gets a syntax error that hid the class around it from `min_interface_implementations` and other rules.
+- Kotlin `when` guards after `else` or after a condition that is more than a name, such as `else if ok ->` and `"a" if ok ->`, are read without a syntax error.
 
 ## 0.5.0
 

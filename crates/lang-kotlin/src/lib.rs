@@ -16,6 +16,7 @@ mod syntax;
 mod tokens;
 mod type_bodies;
 mod types;
+mod when_guards;
 
 use crate::collect::{collect_file, PendingFile};
 use crate::newer_syntax::readable;
