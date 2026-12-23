@@ -1,4 +1,5 @@
-//! Which file an import leads to.
+//! Which file an import leads to, with several source roots and at the
+//! project root.
 
 use archmonitor_plugin_api::{
     ExtractContext, LanguageFacts, LanguageFrontend, LanguageId, PackageId, SourceFile,
@@ -47,6 +48,93 @@ fn unresolved(facts: &LanguageFacts) -> Vec<String> {
     imports
         .map(|import| format!("{}:{}", import.from_file.display(), import.line))
         .collect()
+}
+
+#[test]
+fn an_absolute_import_finds_the_module_below_another_root() {
+    let facts = extract(
+        &["src", "tests"],
+        vec![
+            source("src/pkg/__init__.py", ""),
+            source("src/pkg/a.py", "class A:\n    pass\n"),
+            source("src/pkg/b.py", "import conftest\n"),
+            source("tests/conftest.py", "VALUE = 1\n"),
+            source(
+                "tests/test_a.py",
+                "from pkg.a import A\nimport pkg.a\nfrom pkg import a\n",
+            ),
+            source("tests/unit/test_deep.py", "from pkg.a import A\n"),
+        ],
+    );
+    assert_eq!(
+        imports(&facts),
+        [
+            "src/pkg/b.py:1 -> tests/conftest.py",
+            "tests/test_a.py:1 -> src/pkg/a.py",
+            "tests/test_a.py:2 -> src/pkg/a.py",
+            "tests/test_a.py:3 -> src/pkg/a.py",
+            "tests/unit/test_deep.py:1 -> src/pkg/a.py",
+        ]
+    );
+    assert_eq!(unresolved(&facts), [""; 0]);
+}
+
+#[test]
+fn a_package_of_one_name_in_two_roots_gives_the_modules_of_both() {
+    let facts = extract(
+        &["app", "libs"],
+        vec![
+            source("app/common/__init__.py", ""),
+            source("app/common/only_app.py", "class OnlyApp:\n    pass\n"),
+            source(
+                "app/main.py",
+                "from common.only_lib import OnlyLib\nfrom common import only_lib, only_app\n",
+            ),
+            source("libs/common/__init__.py", ""),
+            source("libs/common/only_lib.py", "class OnlyLib:\n    pass\n"),
+            source(
+                "libs/tools/deep/job.py",
+                "from common.only_app import OnlyApp\nimport common.only_lib\n",
+            ),
+        ],
+    );
+    assert_eq!(
+        imports(&facts),
+        [
+            "app/main.py:1 -> libs/common/only_lib.py",
+            "app/main.py:2 -> libs/common/only_lib.py",
+            "app/main.py:2 -> app/common/only_app.py",
+            "libs/tools/deep/job.py:1 -> app/common/only_app.py",
+            "libs/tools/deep/job.py:2 -> libs/common/only_lib.py",
+        ]
+    );
+    assert_eq!(unresolved(&facts), [""; 0]);
+}
+
+/// Two roots hold `common/util.py`, so `common.util` has no single answer. This
+/// records the choice: the module below the directory of the importing file,
+/// or else the first one by path, also for a file below the other root.
+#[test]
+fn a_module_in_two_roots_is_the_one_below_the_importing_file_or_the_first() {
+    let import = "from common.util import Util\n";
+    let facts = extract(
+        &["app", "libs"],
+        vec![
+            source("app/common/util.py", "class Util:\n    pass\n"),
+            source("app/web/views.py", import),
+            source("libs/common/util.py", "class Util:\n    pass\n"),
+            source("libs/tools/deep/job.py", import),
+            source("libs/top.py", import),
+        ],
+    );
+    assert_eq!(
+        imports(&facts),
+        [
+            "app/web/views.py:1 -> app/common/util.py",
+            "libs/tools/deep/job.py:1 -> app/common/util.py",
+            "libs/top.py:1 -> libs/common/util.py",
+        ]
+    );
 }
 
 #[test]

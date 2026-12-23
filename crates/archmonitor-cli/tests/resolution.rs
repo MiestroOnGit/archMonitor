@@ -160,3 +160,35 @@ fn python_relative_imports_reach_the_project_root() {
         assert!(stdout.contains(expected), "{import}\n{stdout}");
     }
 }
+
+#[test]
+fn python_imports_find_modules_below_another_source_root() {
+    let to_source = "roots: [src, tests]\nseverity: error\nrules:\n  forbidden_dependencies:\n    skip_tests: false\n    forbidden: [{from: tests, to: src/pkg}]\n";
+    let stdout = check(
+        to_source,
+        &[
+            ("src/pkg/a.py", "class A:\n    pass\n"),
+            ("tests/test_a.py", "from pkg.a import A\n"),
+        ],
+    );
+    let expected = "error forbidden_dependencies tests/test_a.py:1";
+    assert!(stdout.contains(expected), "{stdout}");
+
+    // Both roots have a package `common`, and only one has its module `db`.
+    let to_library = "roots: [app, libs]\nseverity: error\nrules:\n  forbidden_dependencies:\n    forbidden: [{from: app, to: libs/common}]\n";
+    for import in [
+        "import common.db\n",
+        "from common.db import Db\n",
+        "from common import db\n",
+    ] {
+        let files = [
+            ("app/common/__init__.py", ""),
+            ("app/domain/a.py", import),
+            ("libs/common/__init__.py", ""),
+            ("libs/common/db.py", "class Db:\n    pass\n"),
+        ];
+        let stdout = check(to_library, &files);
+        let expected = "error forbidden_dependencies app/domain/a.py:1";
+        assert!(stdout.contains(expected), "{import}\n{stdout}");
+    }
+}
