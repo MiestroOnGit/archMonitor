@@ -12,6 +12,9 @@
 	<li>Methods, constructors, and lambdas for function metrics</li>
 </ul>
 
+<h2>Resolution</h2>
+<p>In a project that mixes Java and Kotlin, imports resolve in both directions, and a class of one language can implement an interface of the other. An import is an edge when it names a package of the other language or a class in it. An import of a package that no file declares, such as the generated <code>com.shop.databinding</code>, stays unresolved and is not an edge to <code>com.shop</code>.</p>
+
 <h2>Injection count</h2>
 <p>Plain values such as <code>int</code>, <code>Integer</code>, <code>String</code>, <code>Duration</code>, and <code>List&lt;String&gt;</code> are not counted, and neither are records and enums of the project. Each injected field adds one collaborator, and so does each parameter of an injected setter or other method. The constructors of records and enums list the parts of a value, so they are not counted.</p>
 <p>Lombok’s <code>@RequiredArgsConstructor</code> and <code>@AllArgsConstructor</code> count as constructors that take the fields of the class. A class with <code>@Data</code> or <code>@Value</code> is treated like a record.</p>

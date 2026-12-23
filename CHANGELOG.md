@@ -38,6 +38,7 @@
 - External plugins in one directory are started in the order of their names, so the same one gets a language id that two of them report.
 - A check of a Rust project no longer hangs when two or more links in it lead to a directory above them. The search for `Cargo.toml` files followed links to directories and does not anymore.
 - `min_interface_implementations` no longer reports a C# contract whose implementations name it from an enclosing namespace, such as `class OrderRepository : IRepository` in `Shop.Orders` for `Shop.IRepository`, or `Api.IPort` in `Shop.Web` for `Shop.Api.IPort`.
+- In a project with Java and Kotlin, an import of a package that no file declares is no longer an edge to the package above it. An import of the generated `com.shop.databinding.Views` made `com.shop` a dependency, which `no_package_cycles` could report as a cycle.
 
 ## 0.5.0
 
