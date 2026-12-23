@@ -64,5 +64,15 @@
 	</tbody>
 </table>
 
+<h2>Environment</h2>
+<table>
+	<thead>
+		<tr><th>Variable</th><th>Effect</th></tr>
+	</thead>
+	<tbody>
+		<tr><td><code>ARCHMONITOR_PLUGIN_TIMEOUT</code></td><td>Whole seconds that an <a href="plugin.html">external plugin</a> may take to answer. Without it, a plugin has 10 seconds at startup and 300 seconds for a request with files. <code>0</code> turns the limits off.</td></tr>
+	</tbody>
+</table>
+
 <h2>Cargo subcommand</h2>
 <p><code>cargo-archmonitor</code> ships beside <code>archmonitor</code>. <code>cargo archmonitor</code> execs <code>archmonitor check</code>. See <a href="integrations/cargo.html">Cargo</a>.</p>

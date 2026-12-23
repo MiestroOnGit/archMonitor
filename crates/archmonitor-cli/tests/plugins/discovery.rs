@@ -38,3 +38,22 @@ fn a_plugin_for_a_built_in_language_is_never_started() {
         assert!(!marker.exists(), "`{command}` started the plugin");
     }
 }
+
+#[test]
+fn plugins_in_one_directory_are_started_in_the_order_of_their_names() {
+    let mut plugins = Plugins::new();
+    for name in ["zzz", "mmm", "aaa", "bbb"] {
+        plugins.add("bin", name, &answering("shared"));
+    }
+    let first = plugins.root().join("bin/archmonitor-plugin-aaa");
+
+    // The first one gets the language id that all of them report.
+    let listed = format!("shared\tshared\tplugin {}\n", first.display());
+    plugins
+        .command()
+        .arg("languages")
+        .assert()
+        .success()
+        .stdout(predicates::str::contains(listed))
+        .stdout(predicates::str::contains("'shared', which is taken").count(3));
+}

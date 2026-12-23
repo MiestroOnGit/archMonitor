@@ -1,9 +1,15 @@
 #![cfg(unix)]
 
+#[path = "plugins/concurrency.rs"]
+mod concurrency;
 #[path = "plugins/discovery.rs"]
 mod discovery;
 #[path = "plugins/harness.rs"]
 mod harness;
+#[path = "plugins/pipes.rs"]
+mod pipes;
+#[path = "plugins/time_limits.rs"]
+mod time_limits;
 
 use assert_cmd::cargo::cargo_bin_cmd;
 use std::fs;

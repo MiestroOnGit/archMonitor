@@ -9,6 +9,7 @@
 - `exclude: []` turns the default excludes off. It used to count as not set, so the defaults still applied. Remove the line to keep them.
 - `--fail-on warn` exits with code 1 when no source file matched, so a check that read nothing does not pass. The default `--fail-on error` and `--fail-on never` are unchanged.
 - In the `archmonitor-core` crate, `exclude` of `RawConfig` is optional, and `CheckReport` and `DiscoveryResult` have new fields. `excluded` of `DiscoveryResult` replaces `skipped`. It holds the excluded directories, and of the excluded files only the source files.
+- External plugins have a time limit: 10 seconds to answer the start-up request and 300 seconds to answer a request with files. A plugin that takes longer is stopped. At startup it is skipped with a warning, and with files the run fails. `ARCHMONITOR_PLUGIN_TIMEOUT` sets both limits in whole seconds, and `0` turns them off.
 
 ### Added
 
@@ -27,6 +28,8 @@
 - A directory that cannot be read gets a note that names it. Its files used to be left out without a word.
 - `archmonitor init` looks at the sources in a `bin` directory when it detects the languages of a project. It used to pass them over, so a project with `bin/cli.ts` and a `package.json` was taken for JavaScript.
 - A file named like an external plugin that is not executable no longer hides a plugin of the same name later on `PATH`.
+- A run waits for the slowest external plugin at startup, and no longer for one after the other. A plugin that never answers no longer hangs the CLI.
+- External plugins in one directory are started in the order of their names, so the same one gets a language id that two of them report.
 
 ## 0.5.0
 

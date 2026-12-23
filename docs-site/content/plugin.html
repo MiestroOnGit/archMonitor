@@ -78,7 +78,10 @@
   }
 }</code></pre>
 <p><code>file_extensions</code> defaults to the language id. Every list in <code>facts</code> is required, except <code>functions</code>. Without one of them, the plugin counts as broken. An external plugin cannot report comment lines, so <code>skip_comments</code> has no effect on its files.</p>
-<p>At startup the CLI sends each plugin a request with no files. The answer sets the language id and <code>file_extensions</code>. A plugin that fails this request, or that reports the id of another language, is skipped with a warning, and <code>archmonitor languages</code> lists it as broken. The teaching binary is <code>fixtures/stub/archmonitor-plugin-stub</code>. It shows the protocol only. The CLI ignores it, because <code>stub</code> is built in. To try it, copy it to another name and change the language id that it reports.</p>
+<p>At startup the CLI sends each plugin a request with no files. All plugins get it at the same time, so the CLI waits as long as the slowest one takes. The answer sets the language id and <code>file_extensions</code>. A plugin that fails this request, or that reports the id of another language, is skipped with a warning, and <code>archmonitor languages</code> lists it as broken.</p>
+<p>A plugin has 10 seconds to answer the start-up request, and 300 seconds to answer a request with files. The CLI stops a plugin that takes longer. At startup, that plugin counts as broken. With files, the run ends with exit code <code>2</code>. Set <code>ARCHMONITOR_PLUGIN_TIMEOUT</code> to a whole number of seconds to change both limits. <code>0</code> turns them off, and an empty value is the same as none. Any other value is an error.</p>
+<p>The CLI stops only the process that it started. A wrapper script should <code>exec</code> the real plugin, so that no second process stays behind.</p>
+<p>The teaching binary is <code>fixtures/stub/archmonitor-plugin-stub</code>. It shows the protocol only. The CLI ignores it, because <code>stub</code> is built in. To try it, copy it to another name and change the language id that it reports.</p>
 
 <h2>Add the language</h2>
 <ol>

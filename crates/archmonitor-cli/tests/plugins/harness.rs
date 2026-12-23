@@ -4,10 +4,14 @@ use assert_cmd::cargo::cargo_bin_cmd;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 use tempfile::TempDir;
 
+/// Whole seconds that a plugin may take to answer. `0` is no limit.
+pub const TIMEOUT: &str = "ARCHMONITOR_PLUGIN_TIMEOUT";
+
 /// A valid answer of the plugin for `language`, which reads files of that name.
-fn answer(language: &str) -> String {
+pub fn answer(language: &str) -> String {
     format!(
         r#"{{"protocol_version":1,"file_extensions":["{language}"],"facts":{{"language":"{language}","packages":[],"types":[],"edges":[],"implementations":[],"injections":[],"unresolved":[],"diagnostics":[]}}}}"#
     )
@@ -59,6 +63,7 @@ impl Plugins {
     }
 
     /// The CLI, run in the project with the plugin directories first on `PATH`.
+    /// The time limit is long enough for a machine that is busy with other work.
     pub fn command(&self) -> assert_cmd::Command {
         let mut entries = self.path.clone();
         if let Some(existing) = std::env::var_os("PATH") {
@@ -68,7 +73,22 @@ impl Plugins {
         command
             .current_dir(self.project())
             .env("PATH", std::env::join_paths(entries).unwrap())
-            .env_remove("ARCHMONITOR_PLUGIN_TIMEOUT");
+            .env(TIMEOUT, "120");
         command
     }
+}
+
+/// A shell body that never answers. The loop keeps the plugin itself running,
+/// where `sleep 600` would be another process that outlives it.
+pub const HANGING: &str = "while :; do sleep 1; done";
+
+/// Whether a process of this fake plugin exists. Its command line is the shell
+/// with the path of the plugin, from the moment that it is started.
+pub fn is_running(plugin: &Path) -> bool {
+    let processes = Command::new("ps")
+        .args(["-A", "-ww", "-o", "args="])
+        .output();
+    let processes = String::from_utf8_lossy(&processes.unwrap().stdout).into_owned();
+    assert!(processes.contains("ps -A"), "ps lists no command lines");
+    processes.contains(&plugin.display().to_string())
 }
