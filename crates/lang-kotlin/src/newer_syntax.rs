@@ -2,7 +2,8 @@
 //! that it can read, so that lines and columns stay right.
 //!
 //! - `open()` and other calls of a function that is named like a modifier. The
-//!   grammar takes the word for a modifier and gives up on the whole class.
+//!   grammar takes the word for a modifier and gives up on the whole class. It
+//!   reads `suspend() -> Unit`, the type of a function, as it is.
 //! - `suspend { … }` as a value.
 //! - `is A if x ->`, a guard in a `when`, in `when_guards`.
 //! - `class A { val x = 1 }` on one line, in `type_bodies`.
@@ -69,7 +70,27 @@ fn is_call(before: &str, after: &str, word: &str) -> bool {
     let before = before.trim_end();
     let is_declared = before.ends_with("fun") || before.ends_with('>') && !before.ends_with("->");
     let is_lambda = word == "suspend" && after.trim_start().starts_with('{');
-    is_whole_word && !is_declared && (after.starts_with('(') || is_lambda)
+    // `suspend() -> Unit` is the type of a function.
+    let behind = behind_parentheses(after).map(str::trim_start);
+    let is_type = word == "suspend" && behind.is_some_and(|behind| behind.starts_with("->"));
+    is_whole_word && !is_declared && !is_type && (after.starts_with('(') || is_lambda)
+}
+
+/// What follows the parentheses that `text` starts with, when they close on its
+/// line.
+fn behind_parentheses(text: &str) -> Option<&str> {
+    let mut depth = 0;
+    for (at, ch) in text.char_indices() {
+        match ch {
+            '(' => depth += 1,
+            ')' => depth -= 1,
+            _ => {}
+        }
+        if depth == 0 {
+            return (ch == ')').then(|| &text[at + 1..]);
+        }
+    }
+    None
 }
 
 #[cfg(test)]
@@ -86,6 +107,8 @@ mod tests {
             ),
             ("else -> open()", "else -> ope_()"),
             ("val f = suspend { 1 }", "val f = suspen_ { 1 }"),
+            ("val x = suspend(f()) + 1", "val x = suspen_(f()) + 1"),
+            ("run(suspend(1), { x -> x })", "run(suspen_(1), { x -> x })"),
             (
                 "when (a) {\n    is A if x.y -> 1\n}",
                 "when (a) {\n    is A        -> 1\n}",
@@ -125,6 +148,10 @@ mod tests {
             "reopen()",
             "class A internal constructor(b: B)",
             "suspend fun f() {}",
+            "class A(val block: suspend() -> Unit, val port: Port) : Port",
+            "fun f(block: suspend(Int) -> Unit) {}",
+            "val f: (suspend(Int, (Int) -> Int) -> Unit)? = null",
+            "val all: List<suspend()->Unit> = emptyList()",
             "val x = if (a) 1 else 2",
             "x -> if (a) 1 else 2",
             "else -> 1",

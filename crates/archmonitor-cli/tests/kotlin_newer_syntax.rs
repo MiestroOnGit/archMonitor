@@ -79,3 +79,21 @@ fn when_guards_are_read() {
         assert_eq!(found, [""; 0], "{entry}");
     }
 }
+
+#[test]
+fn a_suspend_type_without_a_blank_is_read() {
+    let files = [
+        ("src/p/Port.kt", "package p\n\ninterface Port { fun run() }\n"),
+        (
+            "src/p/A.kt",
+            "package p\n\nclass A(val block: suspend() -> Unit, val port: Port) : Port {\n    override fun run() {}\n}\n",
+        ),
+        (
+            "src/p/B.kt",
+            "package p\n\nclass B : Port {\n    override fun run() {}\n    fun go(block: suspend(Int) -> Unit) {}\n}\n",
+        ),
+    ];
+    let found = findings("min_interface_implementations: 3", &files);
+    assert_eq!(found.len(), 1, "{found:#?}");
+    assert!(found[0].contains("has 2 concrete"), "{found:#?}");
+}

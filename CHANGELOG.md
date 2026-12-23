@@ -47,6 +47,7 @@
 - A Kotlin `when` guard without a blank before its arrow, such as `is Int if ok-> 1`, is read without a syntax error.
 - A Kotlin line with an `if` before a lambda, such as `return if (ok) items.map { item -> item + 1 } else emptyList()`, no longer gets a syntax error that hid the class around it from `min_interface_implementations` and other rules.
 - Kotlin `when` guards after `else` or after a condition that is more than a name, such as `else if ok ->` and `"a" if ok ->`, are read without a syntax error.
+- A Kotlin function type without a blank after `suspend`, such as `suspend() -> Unit`, no longer gets a syntax error.
 
 ## 0.5.0
 
