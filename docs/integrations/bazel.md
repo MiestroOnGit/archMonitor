@@ -6,7 +6,7 @@ Rule files and a fixture workspace live in [`integrations/bazel`](../../integrat
 
 CI does not run Bazel. After a change to the rule, run the fixture. The fixture has its own copy of the rule, so change both.
 
-v1 does not publish this rule to Bazel Central. Vendor `archmonitor.bzl` into the consuming workspace. The directory that holds it, such as `tools`, needs a `BUILD.bazel` file, which can be empty.
+The rule is not in the Bazel Central Registry. Vendor `archmonitor.bzl` into the consuming workspace. The directory that holds it, such as `tools`, needs a `BUILD.bazel` file, which can be empty.
 
 ## Rule
 

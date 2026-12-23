@@ -2,7 +2,7 @@
 
 The plugin id is `dev.archmonitor`. It registers `archMonitorCheck` and wires that task into `check`. The task execs `archmonitor check`.
 
-Plugin sources and a fixture project live in [`integrations/gradle`](../../integrations/gradle). v1 does not publish the plugin to the Gradle Plugin Portal. Consume it as an included build.
+Plugin sources and a fixture project live in [`integrations/gradle`](../../integrations/gradle). The plugin is not on the Gradle Plugin Portal. Consume it as an included build.
 
 ## Apply the plugin
 

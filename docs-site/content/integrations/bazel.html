@@ -1,5 +1,5 @@
 <p><code>archmonitor_test</code> is a Bazel test rule that runs <code>archmonitor check</code> over declared sources. The declared <code>srcs</code> and optional <code>config</code> invalidate the test when they change. Analysis stays in the CLI.</p>
-<p>v1 does not publish this rule to Bazel Central. Vendor <code>archmonitor.bzl</code> into the consuming workspace. The directory that holds it, such as <code>tools</code>, needs a <code>BUILD.bazel</code> file, which can be empty.</p>
+<p>The rule is not in the Bazel Central Registry. Vendor <code>archmonitor.bzl</code> into the consuming workspace. The directory that holds it, such as <code>tools</code>, needs a <code>BUILD.bazel</code> file, which can be empty.</p>
 
 <h2>Rule</h2>
 <pre><code>load("//tools:archmonitor.bzl", "archmonitor_test")

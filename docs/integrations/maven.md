@@ -4,7 +4,7 @@ The plugin artifact is `archmonitor-maven-plugin`. Goal `check` is bound to the 
 
 Sources and a fixture POM live in [`integrations/maven`](../../integrations/maven).
 
-v1 does not publish this plugin to Maven Central.
+The plugin is not on Maven Central.
 
 ## POM
 

@@ -1,6 +1,6 @@
 # .NET
 
-.NET projects invoke the same CLI. There is no MSBuild adapter in v1. Put `archmonitor` on `PATH`, then run `archmonitor check` from the project root.
+.NET projects invoke the same CLI. There is no MSBuild adapter. Put `archmonitor` on `PATH`, then run `archmonitor check` from the project root.
 
 ## Run the check
 
