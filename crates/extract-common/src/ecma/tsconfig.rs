@@ -1,7 +1,7 @@
 //! tsconfig/jsconfig compiler options and path-alias mapping.
 
 use crate::ecma::jsonc::strip_jsonc;
-use crate::ecma::paths::{is_bare_specifier, looks_like_framework_alias, parent_dir, without_dots};
+use crate::ecma::paths::{is_bare_specifier, looks_like_framework_alias, without_dots};
 use serde_json::Value;
 use std::collections::{BTreeMap, HashSet};
 use std::fs;
@@ -15,17 +15,29 @@ pub struct CompilerOptions {
     /// The directory of the config that declares `paths`. Without a `baseUrl`,
     /// the targets start here, also in a config that inherits them.
     pub paths_dir: PathBuf,
+    /// The directory of the config itself.
+    pub config_dir: PathBuf,
 }
 
-pub fn load_compiler_options(
+impl CompilerOptions {
+    /// Whether a `paths` pattern matches the specifier.
+    pub fn names(&self, specifier: &str) -> bool {
+        let mut patterns = self.paths.keys();
+        patterns.any(|pattern| match_pattern(pattern, specifier).is_some())
+    }
+}
+
+/// The first config in the directory of the file or above it, up to the
+/// project root, and the path of that config.
+pub fn nearest_config(
     project_root: &Path,
-    from_file: &Path,
+    file_dir: &Path,
     config_names: &[&str],
-) -> CompilerOptions {
-    let mut dir = project_root.join(parent_dir(from_file));
+) -> Option<(PathBuf, CompilerOptions)> {
+    let mut dir = file_dir.to_path_buf();
     loop {
-        if let Some(options) = read_first_config(&dir, project_root, config_names) {
-            return options;
+        if let Some(found) = read_first_config(&dir, project_root, config_names) {
+            return Some(found);
         }
         if dir == project_root || !dir.starts_with(project_root) {
             break;
@@ -34,20 +46,17 @@ pub fn load_compiler_options(
             break;
         }
     }
-    CompilerOptions {
-        paths_dir: project_root.to_path_buf(),
-        ..CompilerOptions::default()
-    }
+    None
 }
 
 fn read_first_config(
     dir: &Path,
     project_root: &Path,
     config_names: &[&str],
-) -> Option<CompilerOptions> {
+) -> Option<(PathBuf, CompilerOptions)> {
     for name in config_names {
         if let Some(options) = read_named_config(dir, name, project_root) {
-            return Some(options);
+            return Some((dir.join(name), options));
         }
     }
     None
@@ -61,7 +70,7 @@ fn read_named_config(dir: &Path, name: &str, project_root: &Path) -> Option<Comp
     read_compiler_options(&candidate, project_root)
 }
 
-fn read_compiler_options(config_path: &Path, project_root: &Path) -> Option<CompilerOptions> {
+pub fn read_compiler_options(config_path: &Path, project_root: &Path) -> Option<CompilerOptions> {
     let mut visited = HashSet::new();
     read_compiler_options_inner(config_path, project_root, &mut visited)
 }
@@ -78,17 +87,18 @@ fn read_compiler_options_inner(
         return None;
     }
     let value = read_config_value(config_path)?;
-    let config_dir = config_path.parent().unwrap_or(project_root).to_path_buf();
+    let config_dir = without_dots(config_path.parent().unwrap_or(project_root));
     let mut merged = CompilerOptions {
         paths_dir: config_dir.clone(),
         ..CompilerOptions::default()
     };
     apply_extends(&value, &config_dir, project_root, visited, &mut merged);
     apply_compiler_options(&value, &config_dir, &mut merged);
+    merged.config_dir = config_dir;
     Some(merged)
 }
 
-fn read_config_value(config_path: &Path) -> Option<Value> {
+pub fn read_config_value(config_path: &Path) -> Option<Value> {
     let raw = fs::read_to_string(config_path).ok()?;
     // Some editors on Windows start the file with a byte order mark.
     let text = raw.strip_prefix('\u{feff}').unwrap_or(&raw);
@@ -198,7 +208,18 @@ fn resolve_extends_path(config_dir: &Path, extends: &str) -> PathBuf {
     PathBuf::from(name)
 }
 
+/// The files that the specifier may name through `paths`, or else `baseUrl`.
 pub fn map_alias(specifier: &str, options: &CompilerOptions, project_root: &Path) -> Vec<PathBuf> {
+    map_paths(specifier, options, project_root)
+        .unwrap_or_else(|| base_url_candidate(specifier, options, project_root))
+}
+
+/// The targets of the longest `paths` pattern that matches, if one does.
+pub fn map_paths(
+    specifier: &str,
+    options: &CompilerOptions,
+    project_root: &Path,
+) -> Option<Vec<PathBuf>> {
     let mut matches: Vec<(usize, Vec<PathBuf>)> = Vec::new();
     for (pattern, targets) in &options.paths {
         if let Some(mapped) = map_pattern(pattern, targets, specifier, options, project_root) {
@@ -206,10 +227,7 @@ pub fn map_alias(specifier: &str, options: &CompilerOptions, project_root: &Path
         }
     }
     matches.sort_by_key(|a| std::cmp::Reverse(a.0));
-    if let Some((_, mapped)) = matches.into_iter().next() {
-        return mapped;
-    }
-    base_url_candidate(specifier, options, project_root)
+    matches.into_iter().next().map(|(_, mapped)| mapped)
 }
 
 fn map_pattern(

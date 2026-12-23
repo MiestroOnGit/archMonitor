@@ -40,7 +40,7 @@ The stub language emits directory packages, including parent directories, so pac
 
 ## Resolution notes
 
-- TypeScript path aliases such as `$lib` need `tsconfig` `paths`. A config inherits the aliases of the one that it `extends`. Their targets start at `baseUrl`, or else at the config that declares them. Framework imports such as `$app/*` stay external.
+- TypeScript path aliases such as `$lib` need `tsconfig` `paths`. A config inherits the aliases of the one that it `extends`. Their targets start at `baseUrl`, or else at the config that declares them. When a config names others in `references`, as the root `tsconfig.json` of a Vite project does, their aliases are used too. `include` and `files` are not read. Where two configs declare the same alias, the one nearest to the importing file comes first. Framework imports such as `$app/*` stay external.
 - A dot in an import does not mean that the extension is present: `./user.service` finds `user.service.ts`. An import of a compiled name such as `./app.js` finds `app.ts`. TypeScript and JavaScript files may depend on each other.
 - A qualified name in code counts as a dependency without an import: `app.store.Table` in Java, `Shop.Store.Table` or `Store.Table` in C#, and `crate::store::open()` in Rust. A dotted name that is not a project type is ignored.
 - C/C++ includes resolve relative paths first. If `compile_commands.json` exists, its include paths are used. Otherwise project headers are matched by suffix.

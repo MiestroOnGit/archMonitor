@@ -62,6 +62,28 @@ fn typescript_and_javascript_depend_on_each_other() {
 }
 
 #[test]
+fn aliases_of_a_referenced_tsconfig_resolve() {
+    // The root config of a Vite project only names the configs with the aliases.
+    for importer in ["src/domain/a.ts", "src/domain/a.js"] {
+        let files = [
+            (
+                "tsconfig.json",
+                r#"{ "files": [], "references": [{ "path": "./tsconfig.app.json" }] }"#,
+            ),
+            (
+                "tsconfig.app.json",
+                r#"{ "compilerOptions": { "paths": { "@store/*": ["src/store/*"] } } }"#,
+            ),
+            (importer, "import '@store/db';\n"),
+            ("src/store/db.ts", ""),
+        ];
+        let stdout = check(DOMAIN_TO_STORE, &files);
+        let expected = format!("error forbidden_dependencies {importer}:1");
+        assert!(stdout.contains(&expected), "{stdout}");
+    }
+}
+
+#[test]
 fn importing_a_spec_file_counts_as_a_test_dependency() {
     let stdout = check(
         "roots: [src]\nseverity: error\nrules:\n  no_production_depends_on_test: true\n",

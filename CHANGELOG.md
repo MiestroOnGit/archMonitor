@@ -21,6 +21,7 @@
 - A `tsconfig.json` or `jsconfig.json` that starts with a byte order mark is read. Its path aliases used to count as external libraries, so an existing project can get new findings. Use a baseline to accept them.
 - `"extends": "./tsconfig.base"` in a `tsconfig.json` or `jsconfig.json` finds `tsconfig.base.json`, as it does in TypeScript. The path aliases of that file used to count as external libraries, so an existing project can get new findings. Use a baseline to accept them.
 - Path aliases that a `tsconfig.json` or `jsconfig.json` inherits through `extends` start at `baseUrl`, or else at the directory of the config that declares them, as in TypeScript. They used to start at the directory of the inheriting config and to stay unresolved, as `$lib` did in a SvelteKit app below the project root, so an existing project can get new findings. Use a baseline to accept them.
+- TypeScript and JavaScript path aliases are also read from the configs that a `tsconfig.json` or `jsconfig.json` names in `references`, as in a Vite project. Imports through them used to count as external libraries, so an existing project can get new findings. Use a baseline to accept them.
 
 ### Added
 

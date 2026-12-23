@@ -199,3 +199,113 @@ fn an_alias_that_leaves_the_project_finds_no_file_inside() {
     ]);
     assert_eq!(imports(&facts), [pair("@shared/s", "unresolved")]);
 }
+
+#[test]
+fn aliases_of_a_referenced_config_resolve() {
+    // What `npm create vite` writes: the root config only names two others.
+    let facts = extract(&[
+        (
+            "tsconfig.json",
+            r#"{ "files": [], "references": [
+                { "path": "./tsconfig.node.json" }, { "path": "./tsconfig.app.json" }
+            ] }"#,
+        ),
+        (
+            "tsconfig.node.json",
+            r#"{ "compilerOptions": {}, "include": ["vite.config.ts"] }"#,
+        ),
+        (
+            "tsconfig.app.json",
+            r#"{ "compilerOptions": { "baseUrl": ".", "paths": { "@lib/*": ["src/lib/*"] } },
+                "include": ["src"] }"#,
+        ),
+        (
+            "src/app/a.ts",
+            "import { x } from '@lib/x';\nimport { y } from 'src/lib/y';\nimport { gone } from '@lib/gone';\nimport React from 'react';\n",
+        ),
+        ("src/lib/x.ts", "export const x = 1;\n"),
+        ("src/lib/y.ts", "export const y = 1;\n"),
+    ]);
+    let expected = [
+        pair("@lib/gone", "unresolved"),
+        pair("@lib/x", "src/lib/x.ts"),
+        pair("react", "external"),
+        pair("src/lib/y", "src/lib/y.ts"),
+    ];
+    assert_eq!(imports(&facts), expected);
+}
+
+#[test]
+fn a_reference_may_name_a_directory() {
+    let facts = extract(&[
+        (
+            "tsconfig.json",
+            r#"{ "references": [{ "path": "./config" }] }"#,
+        ),
+        (
+            "config/tsconfig.json",
+            r#"{ "extends": "./base", "include": ["../src"] }"#,
+        ),
+        (
+            "config/base.json",
+            r#"{ "compilerOptions": { "paths": { "@lib/*": ["../src/lib/*"] } } }"#,
+        ),
+        ("src/app/a.ts", "import { x } from '@lib/x';\n"),
+        ("src/lib/x.ts", "export const x = 1;\n"),
+    ]);
+    assert_eq!(imports(&facts), [pair("@lib/x", "src/lib/x.ts")]);
+}
+
+#[test]
+fn the_nearest_referenced_config_comes_first() {
+    let facts = extract(&[
+        (
+            "tsconfig.json",
+            r#"{ "files": [], "references": [
+                { "path": "./tsconfig.site.json" }, { "path": "./admin/tsconfig.admin.json" }
+            ] }"#,
+        ),
+        (
+            "tsconfig.site.json",
+            r#"{ "compilerOptions": { "paths": { "@/*": ["./src/*"] } } }"#,
+        ),
+        (
+            "admin/tsconfig.admin.json",
+            r#"{ "compilerOptions": { "paths": { "@/*": ["./src/*"], "@admin/*": ["./src/*"] } } }"#,
+        ),
+        ("admin/src/a.ts", "import { x } from '@/x';\n"),
+        ("admin/src/x.ts", "export const x = 1;\n"),
+        (
+            "src/b.ts",
+            "import { x } from '@/x';\nimport { only } from '@/only';\nimport { o } from '@admin/only';\n",
+        ),
+        ("src/x.ts", "export const x = 2;\n"),
+        ("admin/src/only.ts", "export const only = 1;\n"),
+    ]);
+    let expected = [
+        // A config in another directory does not replace an alias of this one.
+        pair("@/only", "unresolved"),
+        pair("@/x", "admin/src/x.ts"),
+        pair("@/x", "src/x.ts"),
+        pair("@admin/only", "admin/src/only.ts"),
+    ];
+    assert_eq!(imports(&facts), expected);
+}
+
+#[test]
+fn references_in_a_loop_are_read_once() {
+    let facts = extract(&[
+        (
+            "tsconfig.json",
+            r#"{ "references": [{ "path": "./tsconfig.app.json" }, { "path": "." }] }"#,
+        ),
+        (
+            "tsconfig.app.json",
+            r#"{ "compilerOptions": { "paths": { "@lib/*": ["src/lib/*"] } },
+                "references": [{ "path": "./tsconfig.json" }, { "path": "./tsconfig.app.json" }] }"#,
+        ),
+        ("src/app/a.ts", "import { x } from '@lib/x';\n"),
+        ("src/lib/x.ts", "export const x = 1;\n"),
+    ]);
+    assert_eq!(imports(&facts), [pair("@lib/x", "src/lib/x.ts")]);
+}
