@@ -61,9 +61,9 @@ Each archive contains `archmonitor` and `cargo-archmonitor` (`.exe` on Windows).
 
 1. Set the version in `Cargo.toml` and in the files that `.github/scripts/check-version.sh` lists, run `cargo update --workspace`, and add a section to `CHANGELOG.md`.
 2. Merge that change.
-3. In GitHub, open **Actions → Release → Run workflow** and enter the version, such as `0.3.0`.
+3. In GitHub, open **Actions → Release → Run workflow**, leave the branch on the default branch, and enter the version, such as `0.3.0`.
 
-The workflow stops before building if the version is malformed, differs from `Cargo.toml`, or already has a tag. It then tests and builds again, and publishes `v0.3.0` with GitHub's generated release notes and the same archives. Full releases are marked latest. A version with a suffix, such as `0.4.0-rc.1`, becomes a prerelease instead, so the install script and the action do not pick it up. npm gets it under the tag `next`, and the Homebrew tap does not get it.
+The workflow stops before building if it was started from another branch, or if the version is malformed, differs from `Cargo.toml`, or already has a tag. It then tests and builds again, checks that every crate packages, and publishes `v0.3.0` with GitHub's generated release notes and the same archives. Full releases are marked latest. A version with a suffix, such as `0.4.0-rc.1`, becomes a prerelease instead, so the install script and the action do not pick it up. npm gets it under the tag `next`, and the Homebrew tap does not get it.
 
 ## Package registries
 
