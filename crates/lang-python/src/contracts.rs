@@ -1,6 +1,6 @@
 //! Which classes are contracts, and which classes implement them.
 
-use crate::lookup::lookup_type;
+use crate::lookup::TypeLookup;
 use crate::pending::{ClassMeta, Pending};
 use archmonitor_plugin_api::{
     slash_path, ImplementationFact, LanguageFacts, LanguageId, TypeFact, TypeId, TypeKind,
@@ -9,7 +9,9 @@ use extract_common::keep_first_declarations;
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 pub(crate) fn resolve_contracts(pending: &Pending, facts: &mut LanguageFacts) {
-    let explicit = explicit_implementations(pending, facts);
+    let lookup = TypeLookup::new(facts, pending);
+    let explicit = explicit_implementations(pending, &lookup);
+    let registered = registered_implementations(pending, &lookup);
     let hierarchy = Hierarchy::new(pending, &explicit);
     let below_own_protocol = below_own_protocol(&explicit, &facts.types);
     for ty in &mut facts.types {
@@ -29,7 +31,6 @@ pub(crate) fn resolve_contracts(pending: &Pending, facts: &mut LanguageFacts) {
         };
     }
     let structural = structural_implementations(&hierarchy, &facts.types);
-    let registered = registered_implementations(pending, facts);
     keep_first_declarations(&mut facts.types);
     let mut seen = HashSet::new();
     facts.implementations = explicit
@@ -56,13 +57,13 @@ fn is_shape(methods: &BTreeSet<String>) -> bool {
     methods.iter().all(|name| name == "__call__")
 }
 
-fn explicit_implementations(pending: &Pending, facts: &LanguageFacts) -> Vec<ImplementationFact> {
+fn explicit_implementations(pending: &Pending, lookup: &TypeLookup) -> Vec<ImplementationFact> {
     let bases = pending.bases.iter();
     bases
         .filter_map(|base| {
             Some(ImplementationFact {
                 implementor: base.implementor.clone(),
-                contract: lookup_type(facts, &base.file, &base.base, pending)?,
+                contract: lookup.lookup_type(&base.file, &base.base)?,
                 file: base.file.clone(),
                 line: base.line,
             })
@@ -71,12 +72,12 @@ fn explicit_implementations(pending: &Pending, facts: &LanguageFacts) -> Vec<Imp
 }
 
 /// `Port.register(Adapter)`. The adapter may be a library type.
-fn registered_implementations(pending: &Pending, facts: &LanguageFacts) -> Vec<ImplementationFact> {
+fn registered_implementations(pending: &Pending, lookup: &TypeLookup) -> Vec<ImplementationFact> {
     let registrations = pending.registrations.iter();
     registrations
         .filter_map(|item| {
-            let contract = lookup_type(facts, &item.file, &item.contract, pending)?;
-            let own = lookup_type(facts, &item.file, &item.implementor, pending);
+            let contract = lookup.lookup_type(&item.file, &item.contract)?;
+            let own = lookup.lookup_type(&item.file, &item.implementor);
             let file = slash_path(&item.file);
             let foreign =
                 || TypeId::new(&LanguageId::python(), &file, &item.implementor, item.line);

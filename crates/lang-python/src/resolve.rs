@@ -8,6 +8,7 @@ use archmonitor_plugin_api::{
     UnresolvedDependency,
 };
 use std::collections::HashSet;
+use std::path::Path;
 
 pub(crate) fn resolve(
     cx: &ExtractContext,
@@ -53,22 +54,22 @@ fn record_import(
         return;
     }
     for target in resolved {
-        push_import_edge(import, &target, facts, seen_edges);
+        push_import_edge(import, target, facts, seen_edges);
     }
 }
 
 fn push_import_edge(
     import: &PendingImport,
-    target: &SourceFile,
+    target: &Path,
     facts: &mut LanguageFacts,
     seen_edges: &mut HashSet<(String, String, u32, String)>,
 ) {
-    if target.relative_path == import.from_file {
+    if target == import.from_file {
         return;
     }
     let key = (
         slash_path(&import.from_file),
-        slash_path(&target.relative_path),
+        slash_path(target),
         import.line,
         import_target_label(import),
     );
@@ -78,8 +79,8 @@ fn push_import_edge(
     facts.edges.push(EdgeFact {
         from_package: import.from_package.clone(),
         from_file: import.from_file.clone(),
-        to_package: package_id_for_file(&target.relative_path),
-        to_file: Some(target.relative_path.clone()),
+        to_package: package_id_for_file(target),
+        to_file: Some(target.to_path_buf()),
         line: import.line,
         raw_target: import_target_label(import),
         in_test: false,

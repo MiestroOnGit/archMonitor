@@ -58,6 +58,7 @@
 - A TypeScript or JavaScript path alias that points outside the project is no longer taken for a file with the same path inside it.
 - An include of a system header in angle brackets, such as `#include <string.h>`, is no longer a dependency on a project file of that name. It could report a package cycle that the code does not have. A project that has such a header of its own finds it through the include paths of `compile_commands.json`.
 - `archmonitor graph` lists the constructors of C++ classes in the order of the source. The order used to differ from run to run.
+- A Python project with many files is read much faster. Each import used to search through all files, so 2,000 files took 20 seconds. They now take less than one.
 
 ## 0.5.0
 

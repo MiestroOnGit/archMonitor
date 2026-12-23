@@ -1,75 +1,109 @@
 //! The project class that a name in a file stands for.
+//!
+//! Classes are found by name and imports by file through tables that are
+//! filled once, so a lookup does not read every class and import of the project.
 
 use crate::pending::Pending;
 use crate::syntax::resolve_alias;
-use archmonitor_plugin_api::{LanguageFacts, TypeFact, TypeId};
+use archmonitor_plugin_api::{EdgeFact, LanguageFacts, TypeFact, TypeId};
+use std::collections::HashMap;
 use std::path::Path;
 
-pub(crate) fn lookup_type(
-    facts: &LanguageFacts,
-    file: &Path,
-    base: &str,
-    pending: &Pending,
-) -> Option<TypeId> {
-    let aliases = pending.aliases.get(file);
-    let resolved = aliases
-        .map(|map| resolve_alias(base, map))
-        .unwrap_or_else(|| base.to_string());
-    let simple = resolved.rsplit('.').next().unwrap_or(&resolved);
-    let candidates = matching_types(facts, simple, &resolved, base);
-    if candidates.is_empty() {
-        return None;
-    }
-    if let Some(same_file) = candidates.iter().find(|ty| ty.file == file) {
-        return Some(same_file.id.clone());
-    }
-    if let Some(id) = lookup_via_edge(facts, file, &resolved, base, simple, &candidates) {
-        return Some(id);
-    }
-    unique_or_same_dir(candidates, file)
+pub(crate) struct TypeLookup<'a> {
+    types: &'a [TypeFact],
+    pending: &'a Pending,
+    /// Positions in `types`, in rising order.
+    by_name: HashMap<&'a str, Vec<usize>>,
+    by_qualified_name: HashMap<&'a str, Vec<usize>>,
+    /// The imports of each file, in the order of the file.
+    edges_from: HashMap<&'a Path, Vec<&'a EdgeFact>>,
 }
 
-fn matching_types<'a>(
-    facts: &'a LanguageFacts,
-    simple: &str,
-    resolved: &str,
-    base: &str,
-) -> Vec<&'a TypeFact> {
-    facts
-        .types
-        .iter()
-        .filter(|ty| {
-            ty.name == simple || ty.qualified_name == resolved || ty.qualified_name == base
-        })
-        .collect()
+impl<'a> TypeLookup<'a> {
+    pub(crate) fn new(facts: &'a LanguageFacts, pending: &'a Pending) -> Self {
+        let mut lookup = Self {
+            types: &facts.types,
+            pending,
+            by_name: HashMap::new(),
+            by_qualified_name: HashMap::new(),
+            edges_from: HashMap::new(),
+        };
+        for (position, ty) in facts.types.iter().enumerate() {
+            let named = lookup.by_name.entry(&ty.name).or_default();
+            named.push(position);
+            let qualified = lookup.by_qualified_name.entry(&ty.qualified_name);
+            qualified.or_default().push(position);
+        }
+        for edge in &facts.edges {
+            let imports = lookup.edges_from.entry(&edge.from_file).or_default();
+            imports.push(edge);
+        }
+        lookup
+    }
+
+    pub(crate) fn lookup_type(&self, file: &Path, base: &str) -> Option<TypeId> {
+        let aliases = self.pending.aliases.get(file);
+        let resolved = aliases
+            .map(|map| resolve_alias(base, map))
+            .unwrap_or_else(|| base.to_string());
+        let simple = resolved.rsplit('.').next().unwrap_or(&resolved);
+        let candidates = self.matching_types(simple, &resolved, base);
+        if candidates.is_empty() {
+            return None;
+        }
+        if let Some(same_file) = candidates.iter().find(|ty| ty.file == file) {
+            return Some(same_file.id.clone());
+        }
+        let name = BaseName {
+            resolved: &resolved,
+            base,
+            simple,
+        };
+        if let Some(id) = self.lookup_via_edge(file, &name, &candidates) {
+            return Some(id);
+        }
+        unique_or_same_dir(candidates, file)
+    }
+
+    /// The classes with this name, in the order of their declarations.
+    fn matching_types(&self, simple: &str, resolved: &str, base: &str) -> Vec<&'a TypeFact> {
+        let mut positions: Vec<usize> = Vec::new();
+        positions.extend(self.by_name.get(simple).into_iter().flatten());
+        positions.extend(self.by_qualified_name.get(resolved).into_iter().flatten());
+        positions.extend(self.by_qualified_name.get(base).into_iter().flatten());
+        positions.sort_unstable();
+        positions.dedup();
+        let types = self.types;
+        positions.into_iter().map(|at| &types[at]).collect()
+    }
+
+    fn lookup_via_edge(
+        &self,
+        file: &Path,
+        name: &BaseName<'_>,
+        candidates: &[&TypeFact],
+    ) -> Option<TypeId> {
+        let imports = self.edges_from.get(file)?;
+        let edge = imports
+            .iter()
+            .find(|edge| edge_matches_base(edge, name, candidates))?;
+        let path = edge.to_file.as_ref()?;
+        candidates
+            .iter()
+            .find(|ty| ty.file == *path)
+            .map(|ty| ty.id.clone())
+    }
 }
 
-fn lookup_via_edge(
-    facts: &LanguageFacts,
-    file: &Path,
-    resolved: &str,
-    base: &str,
-    simple: &str,
-    candidates: &[&TypeFact],
-) -> Option<TypeId> {
-    let edge_file = facts.edges.iter().find(|edge| {
-        edge.from_file == file && edge_matches_base(edge, resolved, base, simple, candidates)
-    })?;
-    let path = edge_file.to_file.as_ref()?;
-    candidates
-        .iter()
-        .find(|ty| ty.file == *path)
-        .map(|ty| ty.id.clone())
+/// A base as it is written, without its alias, and its last part.
+struct BaseName<'a> {
+    resolved: &'a str,
+    base: &'a str,
+    simple: &'a str,
 }
 
-fn edge_matches_base(
-    edge: &archmonitor_plugin_api::EdgeFact,
-    resolved: &str,
-    base: &str,
-    simple: &str,
-    candidates: &[&TypeFact],
-) -> bool {
-    if edge.raw_target == resolved || edge.raw_target == base {
+fn edge_matches_base(edge: &EdgeFact, name: &BaseName<'_>, candidates: &[&TypeFact]) -> bool {
+    if edge.raw_target == name.resolved || edge.raw_target == name.base {
         return true;
     }
     edge.to_file
@@ -77,7 +111,7 @@ fn edge_matches_base(
         .map(|path| {
             candidates
                 .iter()
-                .any(|ty| ty.file == *path && ty.name == simple)
+                .any(|ty| ty.file == *path && ty.name == name.simple)
         })
         .unwrap_or(false)
 }
