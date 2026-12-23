@@ -1,7 +1,9 @@
 mod glob;
 mod members;
+mod path_deps;
 
 use self::members::member_dirs;
+use self::path_deps::{path_dependency_dirs, Inherited};
 use crate::manifest::{read_manifest, WorkspaceSection};
 use std::collections::BTreeSet;
 use std::path::{Component, Path, PathBuf};
@@ -36,7 +38,8 @@ fn is_workspace_manifest(manifest: &Path) -> bool {
         .is_some_and(|parsed| parsed.workspace.is_some())
 }
 
-/// Select the directories that `members` names, as Cargo finds them.
+/// Select the members as Cargo finds them: the root package, each directory
+/// that `members` names, and the path dependencies of all of these.
 fn add_workspace_members(
     project_root: &Path,
     workspace_manifest: &Path,
@@ -49,14 +52,21 @@ fn add_workspace_members(
         return;
     };
     let workspace_dir = workspace_manifest.parent().unwrap_or(project_root);
+    let inherited = Inherited::read(workspace_manifest);
     let excluded = Excluded::of(&workspace);
-    let patterns = workspace.members.iter();
-    // Directories relative to that of the workspace.
-    for dir in patterns.flat_map(|pattern| member_dirs(workspace_dir, pattern)) {
+    // Directories relative to that of the workspace. The root package is first.
+    let mut open = vec![PathBuf::new()];
+    for pattern in &workspace.members {
+        open.extend(member_dirs(workspace_dir, pattern));
+    }
+    let mut seen = BTreeSet::new();
+    while let Some(dir) = open.pop() {
         let manifest = workspace_dir.join(&dir).join("Cargo.toml");
-        if !excluded.holds(&dir) && manifest.is_file() {
-            selected.insert(manifest);
+        if !seen.insert(dir.clone()) || excluded.holds(&dir) || !manifest.is_file() {
+            continue;
         }
+        open.extend(path_dependency_dirs(&manifest, &dir, &inherited));
+        selected.insert(manifest);
     }
 }
 

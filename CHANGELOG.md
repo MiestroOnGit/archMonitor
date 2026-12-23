@@ -13,6 +13,7 @@
 - In a Rust binary beside a library, such as `src/main.rs` beside `src/lib.rs`, `crate::` and `super::` stay inside the binary. They used to lead into the library, so dependencies between the modules of the binary were missed. An existing project can get new findings. Use a baseline to accept them.
 - `src/bin/tool/main.rs` is the root of the Rust binary `tool`, as `src/bin/tool.rs` is. Its modules are packages such as `tool::args`, so an existing project can get new package names and new findings. Use a baseline to accept them.
 - A glob in the `members` of a Rust workspace matches each directory name on its own, as in Cargo, so `shop-*` and `plugins/*/core` work. Only patterns that end in `/*` or `/**` did. Crates that were skipped are checked now, so an existing project can get new findings. Use a baseline to accept them.
+- Path dependencies inside a Rust workspace are members of it, as in Cargo, whether `members` names them or not. Their crates were skipped and are checked now, so an existing project can get new findings. Use a baseline to accept them.
 - `exclude` of a Rust workspace is read as Cargo reads it. An entry is a directory and no glob, covers all crates below it, and does not take out a crate that `members` names in full.
 
 ### Added

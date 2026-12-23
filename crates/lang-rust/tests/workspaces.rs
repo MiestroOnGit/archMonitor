@@ -96,3 +96,60 @@ exclude = ["crates/old", "crates/deep", "tools", "crates/n*"]
     member(root, "tools/gen", "gen", "");
     assert_eq!(crates(&extract_root(root)), ["api", "gen", "new"]);
 }
+
+#[test]
+fn path_dependencies_below_the_workspace_are_members() {
+    let project = TempProject::new();
+    let root = &project.root;
+    write_crate(
+        root,
+        "app",
+        &[(
+            "src/main.rs",
+            "fn main() { helper::f(); ext::f(); unlisted::f(); }\n",
+        )],
+    );
+    let package = "[package]\nname = \"app\"\nversion = \"0.1.0\"\n";
+    let rest = r#"
+[workspace]
+exclude = ["vendor"]
+
+[workspace.dependencies]
+shared = { path = "libs/shared" }
+
+[dependencies]
+helper = { path = "helper" }
+ext = { path = "vendor/ext" }
+serde = "1"
+"#;
+    write_file(root, "Cargo.toml", &format!("{package}{rest}"));
+    member(root, "helper", "helper", "my_core::f(); shared::f();");
+    let package = "[package]\nname = \"helper\"\nversion = \"0.1.0\"\n";
+    let rest = r#"
+[dependencies]
+my-core = { path = "../libs/core" }
+shared = { workspace = true }
+serde = { workspace = true }
+
+[dev-dependencies.testkit]
+path = "../libs/testkit"
+
+[target.'cfg(unix)'.build-dependencies]
+gen = { path = "../tools/gen" }
+"#;
+    write_file(root, "helper/Cargo.toml", &format!("{package}{rest}"));
+    member(root, "libs/core", "my-core", "");
+    member(root, "libs/shared", "shared", "");
+    member(root, "libs/testkit", "testkit", "");
+    member(root, "tools/gen", "gen", "");
+    member(root, "vendor/ext", "ext", "");
+    member(root, "unlisted", "unlisted", "");
+    let facts = extract_root(root);
+    assert_eq!(
+        crates(&facts),
+        ["app", "gen", "helper", "my_core", "shared", "testkit"]
+    );
+    assert!(depends_on(&facts, "rust:app", "rust:helper"));
+    assert!(depends_on(&facts, "rust:helper", "rust:my_core"));
+    assert!(depends_on(&facts, "rust:helper", "rust:shared"));
+}
