@@ -17,6 +17,7 @@
 
 <h2>Implementations</h2>
 <p>Go has no <code>implements</code>. A type implements an interface when it has all its methods, by name, number of parameters, and number of results. Methods of embedded project types count. Parameter types are not compared.</p>
+<p>The methods of <code>sync.Mutex</code>, <code>sync.RWMutex</code>, <code>sync.Once</code>, and <code>sync.WaitGroup</code> are known. A struct with a mutex gets <code>Lock</code> and <code>Unlock</code> and nothing else, so <code>type Guard struct{ sync.Mutex }</code> implements an interface with these two.</p>
 <p>An assertion such as <code>var _ Querier = (*DB)(nil)</code> counts too, also when <code>DB</code> gets the methods from an embedded library type.</p>
 <p>An interface is a contract when it has at least one known method. <code>any</code>, type constraints, and interfaces that only embed an interface of a library are not contracts. Neither is an interface that is only asserted for library types.</p>
 <p>Library code is not read. When only a library type implements an interface, add an assertion such as <code>var _ HTTPClient = (*http.Client)(nil)</code>. Without one, <code>min_interface_implementations</code> reports the interface.</p>

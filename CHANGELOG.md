@@ -41,6 +41,7 @@
 - `min_interface_implementations` no longer reports a C# contract whose implementations name it from an enclosing namespace, such as `class OrderRepository : IRepository` in `Shop.Orders` for `Shop.IRepository`, or `Api.IPort` in `Shop.Web` for `Shop.Api.IPort`.
 - In a project with Java and Kotlin, an import of a package that no file declares is no longer an edge to the package above it. An import of the generated `com.shop.databinding.Views` made `com.shop` a dependency, which `no_package_cycles` could report as a cycle.
 - `min_interface_implementations` no longer reports a Java contract that two source trees declare when a class implements it. The class counts for every copy.
+- `min_interface_implementations` no longer reports a Go interface that a struct implements with the methods of an embedded `sync.Mutex`, `sync.RWMutex`, `sync.Once`, or `sync.WaitGroup`, such as `Lock` and `Unlock` for `type Guard struct{ sync.Mutex }`.
 
 ## 0.5.0
 

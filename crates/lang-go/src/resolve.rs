@@ -1,7 +1,7 @@
 //! Turn pending declarations into facts once every file is known.
 
 use crate::collect::{Import, Pending, PendingFile};
-use crate::methods::{EmbeddedType, Method, MethodSets, TypeKey, TypeShape};
+use crate::methods::{library_methods, EmbeddedType, Method, MethodSets, TypeKey, TypeShape};
 use crate::modules::{ImportTarget, Modules};
 use crate::packages::package_id;
 use crate::syntax::TypeRef;
@@ -101,8 +101,7 @@ impl ImportResolver<'_> {
                     .methods
                     .extend(methods.map(|method| method.declared_in(&file.package)));
                 let embedded = shape.embedded.iter();
-                let known = embedded.filter_map(|item| self.known_type(file, item));
-                entry.embedded.extend(known);
+                embedded.for_each(|item| self.embed(file, item, entry));
                 entry.has_type_set |= shape.has_type_set;
             }
             for (receiver, method) in &file.methods {
@@ -113,11 +112,23 @@ impl ImportResolver<'_> {
         shapes
     }
 
-    fn known_type(&self, file: &PendingFile, item: &EmbeddedType) -> Option<EmbeddedType> {
-        match item {
-            EmbeddedType::Written(ty) => self.project_type(file, ty).map(EmbeddedType::Project),
-            EmbeddedType::Project(_) => Some(item.clone()),
+    /// Add what an embedded type gives to the type around it: the methods of a
+    /// project type, and those of a library type where they are known.
+    fn embed(&self, file: &PendingFile, item: &EmbeddedType, shape: &mut TypeShape) {
+        let ty = match item {
+            EmbeddedType::Written(ty) => ty,
+            EmbeddedType::Project(_) => {
+                shape.embedded.push(item.clone());
+                return;
+            }
+        };
+        if let Some(key) = self.project_type(file, ty) {
+            shape.embedded.push(EmbeddedType::Project(key));
+            return;
         }
+        let library = ty.qualifier.as_ref().and_then(|name| file.library(name));
+        let methods = library.and_then(|path| library_methods(path, &ty.name));
+        shape.methods.extend(methods.into_iter().flatten());
     }
 
     fn project_type(&self, file: &PendingFile, ty: &TypeRef) -> Option<TypeKey> {

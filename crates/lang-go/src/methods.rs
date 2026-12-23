@@ -45,6 +45,51 @@ pub(crate) enum EmbeddedType {
     Project(TypeKey),
 }
 
+/// A method by name, number of parameters, and number of results.
+type KnownMethod = (&'static str, usize, usize);
+
+/// The types of `sync` that a struct embeds to lock itself or to wait, with
+/// their methods. Such a struct is common, and it gets no other method from
+/// them.
+const SYNC_TYPES: &[(&str, &[KnownMethod])] = &[
+    (
+        "Mutex",
+        &[("Lock", 0, 0), ("TryLock", 0, 1), ("Unlock", 0, 0)],
+    ),
+    (
+        "RWMutex",
+        &[
+            ("Lock", 0, 0),
+            ("RLock", 0, 0),
+            ("RLocker", 0, 1),
+            ("RUnlock", 0, 0),
+            ("TryLock", 0, 1),
+            ("TryRLock", 0, 1),
+            ("Unlock", 0, 0),
+        ],
+    ),
+    ("Once", &[("Do", 1, 0)]),
+    (
+        "WaitGroup",
+        &[("Add", 1, 0), ("Done", 0, 0), ("Go", 1, 0), ("Wait", 0, 0)],
+    ),
+];
+
+/// The methods of a library type, for the few types whose methods are known.
+pub(crate) fn library_methods(import_path: &str, name: &str) -> Option<Vec<Method>> {
+    if import_path != "sync" {
+        return None;
+    }
+    let (_, methods) = SYNC_TYPES.iter().find(|(known, _)| *known == name)?;
+    let method = |&(name, parameters, results): &KnownMethod| Method {
+        name: name.to_string(),
+        parameters,
+        results,
+        declared_in: None,
+    };
+    Some(methods.iter().map(method).collect())
+}
+
 pub(crate) struct MethodSets<'a> {
     pub(crate) shapes: &'a HashMap<TypeKey, TypeShape>,
 }

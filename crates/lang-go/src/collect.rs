@@ -103,6 +103,16 @@ impl PendingFile {
     pub(crate) fn key(&self, name: &str) -> TypeKey {
         (self.package.clone(), name.to_string())
     }
+
+    /// The import path that the file refers to as `name`, read as a library
+    /// goes: by the last part of its path, unless the import renames it.
+    pub(crate) fn library(&self, name: &str) -> Option<&str> {
+        self.imports.iter().find_map(|import| {
+            let last = import.path.rsplit('/').next();
+            let local = import.alias.as_deref().or(last)?;
+            (local == name).then_some(import.path.as_str())
+        })
+    }
 }
 
 pub(crate) fn collect_file(file: &SourceFile, tree: &Tree, pending: &mut Pending) {
