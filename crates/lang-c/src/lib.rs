@@ -5,7 +5,8 @@
 //!
 //! Include resolution: relative to the including file first; then
 //! `compile_commands.json` include paths when that file exists; otherwise a
-//! unique project-header suffix match. Unresolved includes stay unresolved.
+//! unique project-header suffix match, which `<string.h>` and other system
+//! headers in angle brackets never take. Unresolved includes stay unresolved.
 //! Macros are not expanded.
 
 mod collect;

@@ -22,6 +22,16 @@ fn check(config: &str, files: &[(&str, &str)]) -> String {
     String::from_utf8(output.stdout).unwrap()
 }
 
+const NO_CYCLES: &str = "roots: [src]\nseverity: error\nrules: {no_package_cycles: true}\n";
+
+/// `src/util` uses `src/app` and has headers with the names of system headers.
+const UTIL_USES_APP: [(&str, &str); 4] = [
+    ("src/app/app.h", "int app(void);\n"),
+    ("src/util/util.c", "#include \"../app/app.h\"\n"),
+    ("src/util/string.h", "int util_len(const char *s);\n"),
+    ("src/util/time.h", "long util_now(void);\n"),
+];
+
 #[track_caller]
 fn assert_flagged(importer: &str, import: &str, target: &str) {
     let stdout = check(DOMAIN_TO_STORE, &[(importer, import), (target, "")]);
@@ -105,4 +115,29 @@ fn importing_a_spec_file_counts_as_a_test_dependency() {
         stdout.contains("error no_production_depends_on_test src/app/a.ts:1"),
         "{stdout}"
     );
+}
+
+#[test]
+fn an_angle_include_of_a_system_header_is_no_project_include() {
+    for app in ["src/app/app.c", "src/app/app.cpp"] {
+        let with = |includes| [&UTIL_USES_APP[..], &[(app, includes)]].concat();
+        let system = check(NO_CYCLES, &with("#include <string.h>\n#include <time.h>\n"));
+        assert!(system.contains("0 error(s)"), "{app}\n{system}");
+        let project = check(NO_CYCLES, &with("#include \"../util/string.h\"\n"));
+        assert!(
+            project.contains("error no_package_cycles"),
+            "{app}\n{project}"
+        );
+    }
+}
+
+#[test]
+fn an_include_path_of_the_build_finds_a_header_with_a_system_name() {
+    let commands = r#"[{"directory": ".", "file": "src/app/app.c", "arguments": ["cc", "-Isrc/util", "-c", "src/app/app.c"]}]"#;
+    let files = [
+        ("compile_commands.json", commands),
+        ("src/app/app.c", "#include <string.h>\n"),
+    ];
+    let stdout = check(NO_CYCLES, &[&UTIL_USES_APP[..], &files].concat());
+    assert!(stdout.contains("error no_package_cycles"), "{stdout}");
 }

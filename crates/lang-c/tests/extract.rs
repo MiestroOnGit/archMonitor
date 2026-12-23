@@ -108,6 +108,61 @@ fn suffix_match_when_compile_commands_absent() {
     }));
 }
 
+fn targets_of(facts: &archmonitor_plugin_api::LanguageFacts, from: &str) -> Vec<String> {
+    let edges = facts
+        .edges
+        .iter()
+        .filter(|e| e.from_file == Path::new(from));
+    edges
+        .map(|e| e.to_file.as_ref().unwrap().display().to_string())
+        .collect()
+}
+
+#[test]
+fn angle_include_of_a_system_header_is_not_a_project_file() {
+    let facts = extract(vec![
+        source(
+            "src/app/app.c",
+            "#include <string.h>\n#include <time.h>\n#include <sys/stat.h>\n",
+        ),
+        source("src/util/string.h", "int util_len(const char *s);\n"),
+        source("src/util/time.h", "long util_now(void);\n"),
+        source("src/compat/sys/stat.h", "int compat_stat(void);\n"),
+    ]);
+    assert_eq!(targets_of(&facts, "src/app/app.c"), [""; 0]);
+    let external: Vec<_> = facts.unresolved.iter().filter(|u| u.external).collect();
+    let names: Vec<_> = external.iter().map(|u| u.target.as_str()).collect();
+    assert_eq!(names, ["string.h", "time.h", "sys/stat.h"]);
+}
+
+#[test]
+fn quoted_include_of_a_system_name_is_the_project_file() {
+    let facts = extract(vec![
+        source("src/util/util.c", "#include \"string.h\"\n"),
+        source("src/app/app.c", "#include \"util/string.h\"\n"),
+        source("src/util/string.h", "int util_len(const char *s);\n"),
+    ]);
+    assert_eq!(targets_of(&facts, "src/util/util.c"), ["src/util/string.h"]);
+    assert_eq!(targets_of(&facts, "src/app/app.c"), ["src/util/string.h"]);
+}
+
+#[test]
+fn angle_include_of_a_project_header_resolves_by_suffix() {
+    let facts = extract(vec![
+        source(
+            "src/app/app.c",
+            "#include <mylib/api.h>\n#include <config.h>\n#include <mylib/string.h>\n",
+        ),
+        source("include/mylib/api.h", "void api(void);\n"),
+        source("include/mylib/string.h", "void str(void);\n"),
+        source("config.h", "#define HAVE_API 1\n"),
+    ]);
+    assert_eq!(
+        targets_of(&facts, "src/app/app.c"),
+        ["include/mylib/api.h", "config.h", "include/mylib/string.h"]
+    );
+}
+
 #[test]
 fn nested_structs_and_unions() {
     let facts = extract(vec![source(

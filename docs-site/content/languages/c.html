@@ -17,6 +17,7 @@
 	<li>If <code>compile_commands.json</code> exists, use its include paths. archMonitor looks for it in the project root and in <code>build/</code>. A file without an entry uses the include paths of all entries.</li>
 	<li>Without that file, match a unique project-header suffix.</li>
 </ol>
+<p>An include in angle brackets of a header of the C standard library or of POSIX, such as <code>&lt;string.h&gt;</code>, is the system header and is not matched by suffix. A project file of that name is found by <code>#include "string.h"</code> beside it, or through an include path of <code>compile_commands.json</code>.</p>
 <p>Unresolved includes stay unresolved. Macros are not expanded.</p>
 
 <h2>Encapsulation</h2>
