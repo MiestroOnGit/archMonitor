@@ -143,6 +143,21 @@ fn resolves_jsconfig_aliases_and_keeps_missing_relative_unresolved() {
 }
 
 #[test]
+fn a_jsconfig_with_a_byte_order_mark_is_read() {
+    let project = TempProject::new();
+    project.write(
+        "jsconfig.json",
+        "\u{feff}{ \"compilerOptions\": { \"paths\": { \"@lib/*\": [\"src/lib/*\"] } } }",
+    );
+    let facts = project.extract(&[
+        ("src/app.js", "import { helper } from '@lib/util';\n"),
+        ("src/lib/util.js", "export function helper() {}\n"),
+    ]);
+    assert!(facts.unresolved.is_empty(), "{:?}", facts.unresolved);
+    assert_eq!(facts.edges[0].raw_target, "@lib/util");
+}
+
+#[test]
 fn framework_aliases_are_external() {
     let project = TempProject::new();
     let facts = project.extract(&[(

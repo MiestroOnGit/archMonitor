@@ -90,7 +90,9 @@ fn read_compiler_options_inner(
 
 fn read_config_value(config_path: &Path) -> Option<Value> {
     let raw = fs::read_to_string(config_path).ok()?;
-    serde_json::from_str(&strip_jsonc(&raw)).ok()
+    // Some editors on Windows start the file with a byte order mark.
+    let text = raw.strip_prefix('\u{feff}').unwrap_or(&raw);
+    serde_json::from_str(&strip_jsonc(text)).ok()
 }
 
 fn apply_extends(
