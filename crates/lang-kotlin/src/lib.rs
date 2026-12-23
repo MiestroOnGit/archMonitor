@@ -13,6 +13,7 @@ mod packages;
 mod references;
 mod resolve;
 mod syntax;
+mod tokens;
 mod type_bodies;
 mod types;
 
