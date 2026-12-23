@@ -44,7 +44,8 @@ pub(crate) fn readable(files: &[SourceFile]) -> Vec<SourceFile> {
     files.iter().map(rewrite).collect()
 }
 
-fn readable_text(source: &str) -> String {
+/// The source in that form. Each line and column stays where it is.
+pub(crate) fn readable_text(source: &str) -> String {
     let lines = source.split_inclusive('\n').map(rename_calls);
     end_last_members(&blank_guards(&lines.collect::<String>()))
 }

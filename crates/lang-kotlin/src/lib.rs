@@ -19,7 +19,7 @@ mod types;
 mod when_guards;
 
 use crate::collect::{collect_file, PendingFile};
-use crate::newer_syntax::readable;
+use crate::newer_syntax::{readable, readable_text};
 use archmonitor_plugin_api::{
     ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
     SourceComment, SourceFile,
@@ -49,15 +49,16 @@ impl LanguageFrontend for KotlinFrontend {
         run_frontend_pipeline(&KotlinHooks::default(), cx, &readable(files))
     }
 
+    // The grammar loses the comments behind code that it cannot read, so both of
+    // these read the text that `extract` reads.
     fn file_metrics(&self, file: &SourceFile) -> FileMetrics {
-        metrics_for_parsed_file(tree_sitter_kotlin_ng::LANGUAGE.into(), &file.contents)
+        let source = readable_text(&file.contents);
+        metrics_for_parsed_file(tree_sitter_kotlin_ng::LANGUAGE.into(), &source)
     }
 
     fn comments(&self, file: &SourceFile) -> Option<Vec<SourceComment>> {
-        Some(comments_in(
-            tree_sitter_kotlin_ng::LANGUAGE.into(),
-            &file.contents,
-        ))
+        let source = readable_text(&file.contents);
+        Some(comments_in(tree_sitter_kotlin_ng::LANGUAGE.into(), &source))
     }
 }
 

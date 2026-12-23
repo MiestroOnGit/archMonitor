@@ -97,3 +97,23 @@ fn a_suspend_type_without_a_blank_is_read() {
     assert_eq!(found.len(), 1, "{found:#?}");
     assert!(found[0].contains("has 2 concrete"), "{found:#?}");
 }
+
+#[test]
+fn comments_behind_rewritten_code_are_read() {
+    let rest = "\n// archmonitor:ignore min_interface_implementations -- implemented elsewhere\ninterface Unused {\n    fun x()\n}\n// c1\n// c2\n// c3\n";
+    for code in [
+        "class A {\n    fun go() { open() }\n    fun open() {}\n}\n",
+        "class A {\n    fun f(x: Any) = when (x) {\n        is Int if x > 3 -> 1\n        else -> 2\n    }\n}\n",
+        "class A {\n    val f = suspend { 1 }\n}\n",
+        "class A {\n    // archmonitor:ignore min_interface_implementations -- elsewhere\n    interface Lock { fun turn() }\n}\n// archmonitor:ignore min_interface_implementations -- elsewhere\ninterface Key { fun turn() }\n",
+    ] {
+        let source = format!("package p\n\n{code}{rest}");
+        let rules = "min_interface_implementations: 1, max_lines_per_file: 1";
+        let found = findings(rules, &[("src/p/A.kt", &source)]);
+        // The comments are obeyed, and their lines do not count.
+        let is_comment = |line: &&str| line.trim_start().starts_with("//");
+        let lines = source.lines().count() - source.lines().filter(is_comment).count();
+        let expected = format!("file src/p/A.kt has {lines} line(s); maximum is 1");
+        assert_eq!(found, [expected], "{code}");
+    }
+}
