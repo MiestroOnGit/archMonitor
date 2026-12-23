@@ -298,3 +298,25 @@ fn a_rust_binary_beside_a_library_keeps_its_cycles() {
     assert_eq!(found.len(), 1, "{found:#?}");
     assert!(found[0].contains("tool::a -> tool::b"), "{found:#?}");
 }
+
+#[test]
+fn rust_workspace_members_are_found_as_cargo_finds_them() {
+    let package = |name: &str| format!("[package]\nname = \"{name}\"\nversion = \"0.1.0\"\n");
+    let (api, db, xtask) = (package("shop-api"), package("shop-db"), package("xtask"));
+    let files = [
+        (
+            "Cargo.toml",
+            "[workspace]\nmembers = [\"shop-*\", \"xtask\"]\n",
+        ),
+        ("shop-api/Cargo.toml", api.as_str()),
+        ("shop-api/src/lib.rs", "pub fn a() { shop_db::d(); }\n"),
+        ("shop-db/Cargo.toml", db.as_str()),
+        ("shop-db/src/lib.rs", "pub fn d() { shop_api::a(); }\n"),
+        ("xtask/Cargo.toml", xtask.as_str()),
+        ("xtask/src/main.rs", "fn main() {}\n"),
+    ];
+    let found = findings("rules: {no_package_cycles: true}\n", &files);
+    assert_eq!(found.len(), 1, "{found:#?}");
+    let cycle = "shop_api -> shop_db -> shop_api";
+    assert!(found[0].contains(cycle), "{found:#?}");
+}
