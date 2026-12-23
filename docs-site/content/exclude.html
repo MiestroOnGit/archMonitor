@@ -25,5 +25,13 @@
     exclude: ["**/generated/**"]</code></pre>
 <p>A rule exclude skips that subject for that rule. Discovery still walks the file unless a top-level exclude also matches.</p>
 
+<h2>See what is excluded</h2>
+<p>A source file is a file that one of the languages reads. <code>archmonitor check --verbose</code> lists every excluded one:</p>
+<pre><code>note excluded_file build/lib/client.py</code></pre>
+<p>The JSON report has their number as <code>files_excluded</code>. A file that <code>.gitignore</code> names does not count.</p>
+<p>The default excludes can hide code that you want checked, such as a Python package named <code>build</code>. When <code>exclude</code> is not set and they hide source files, the report says so:</p>
+<pre><code>note 3 source file(s) matched the default excludes and were not checked; list them with --verbose</code></pre>
+<p>Set <code>exclude</code> to make the choice your own. The note is then gone.</p>
+
 <h2>What exclusion changes</h2>
 <p>A finding in an excluded file is omitted. Package metrics ignore excluded files. See <a href="config.html">configuration reference</a> for the field list.</p>

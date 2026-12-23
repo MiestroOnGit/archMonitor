@@ -35,6 +35,11 @@ pub(super) fn extension_of(path: &Path) -> Option<String> {
         .map(|ext| ext.to_ascii_lowercase())
 }
 
+/// Whether a frontend reads files with the extension of `path`.
+pub(super) fn is_source(path: &Path, frontends: &[&dyn LanguageFrontend]) -> bool {
+    extension_of(path).is_some_and(|ext| assign_language(&ext, false, frontends).is_some())
+}
+
 pub(super) fn is_cpp_source_ext(ext: &str) -> bool {
     matches!(ext, "cc" | "cpp" | "cxx" | "hpp" | "hh" | "hxx")
 }

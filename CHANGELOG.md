@@ -7,6 +7,12 @@
 - In `package_dependency_direction`, a layer or a `may_depend_on` name that is a path, such as `src/api`, covers the packages below it too. It used to match `src/api` alone, so `src/api/web` was in no layer and could depend on anything. An existing project can get new findings. Use a baseline to accept them.
 - `**/bin/**` is no longer a default exclude, so Cargo's `src/bin/*.rs` and Node's `bin/*.js` are checked. An existing project can get new findings. `archmonitor init` no longer writes the glob. A config that an earlier `init` wrote still lists it, so remove it there.
 - `exclude: []` turns the default excludes off. It used to count as not set, so the defaults still applied. Remove the line to keep them.
+- In the `archmonitor-core` crate, `exclude` of `RawConfig` is optional, and `CheckReport` and `DiscoveryResult` have new fields. `skipped` of `DiscoveryResult` holds source files only, and those in excluded directories as well.
+
+### Added
+
+- The JSON report has `files_excluded`, the number of source files that `exclude` kept out of the check. `--verbose` lists them in the text report as `note excluded_file`.
+- A note gives the number of source files that the default excludes hide, when the config sets no `exclude` of its own.
 
 ### Fixed
 

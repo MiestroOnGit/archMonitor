@@ -4,11 +4,11 @@
 <pre><code>archmonitor check --format text</code></pre>
 <p>Each finding is one line. A cycle adds one indented line for each import behind it.</p>
 <pre class="finding finding-warn"><code>warn max_package_width src/api/One.java package api: package api has width 21 (subpackages + source modules); maximum is 20</code></pre>
-<p>The report also prints parse diagnostics, the number of imports that did not resolve, and a final count of errors, warnings, and checked files. <code>--verbose</code> lists every unresolved and external import.</p>
+<p>The report also prints parse diagnostics, the number of imports that did not resolve, and a final count of errors, warnings, and checked files. When the default excludes hide source files, a note gives their number. <code>--verbose</code> lists every unresolved and external import, and every <a href="exclude.html#see-what-is-excluded">excluded source file</a>.</p>
 
 <h2>JSON</h2>
 <pre><code>archmonitor check --format json</code></pre>
-<p>The JSON report contains <code>files_checked</code>, <code>baselined</code>, <code>suppressed</code>, <code>findings</code>, <code>diagnostics</code>, <code>unresolved</code>, and <code>notes</code>. Each finding has <code>rule_id</code>, <code>severity</code>, <code>message</code>, <code>file</code>, <code>line</code>, <code>package</code>, and <code>type_name</code>. A finding with supporting locations also has <code>related</code>, and a cycle has <code>dependencies</code>. <code>type_name</code> is <code>null</code> when a finding is about a function, file, or package. <code>line</code> is <code>null</code> when a finding has no single line, such as a package that is too wide. <code>unresolved</code> also lists external imports, with <code>external: true</code>.</p>
+<p>The JSON report contains <code>files_checked</code>, <code>files_excluded</code>, <code>baselined</code>, <code>suppressed</code>, <code>findings</code>, <code>diagnostics</code>, <code>unresolved</code>, and <code>notes</code>. <code>files_excluded</code> is the number of source files that <code>exclude</code> kept out of the check. Each finding has <code>rule_id</code>, <code>severity</code>, <code>message</code>, <code>file</code>, <code>line</code>, <code>package</code>, and <code>type_name</code>. A finding with supporting locations also has <code>related</code>, and a cycle has <code>dependencies</code>. <code>type_name</code> is <code>null</code> when a finding is about a function, file, or package. <code>line</code> is <code>null</code> when a finding has no single line, such as a package that is too wide. <code>unresolved</code> also lists external imports, with <code>external: true</code>.</p>
 
 <h2>SARIF</h2>
 <pre><code>archmonitor check --format sarif</code></pre>

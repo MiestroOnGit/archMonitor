@@ -231,6 +231,20 @@ A link to a file is checked like the file, unless the file itself is in the proj
 
 A finding in an excluded file is omitted. Package metrics ignore excluded files.
 
+A source file is a file that one of the languages reads. `archmonitor check --verbose` lists every excluded one, and the JSON report has their number as `files_excluded`. A file that `.gitignore` names does not count.
+
+```text
+note excluded_file build/lib/client.py
+```
+
+The default excludes can hide code that you want checked, such as a Python package named `build`. When `exclude` is not set and they hide source files, the report says so:
+
+```text
+note 3 source file(s) matched the default excludes and were not checked; list them with --verbose
+```
+
+Set `exclude` to make the choice your own. The note is then gone.
+
 ## Editor completion
 
 The config has a JSON Schema. `init` writes this comment, which the YAML language server reads:

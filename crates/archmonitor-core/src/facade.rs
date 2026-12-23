@@ -66,6 +66,9 @@ impl CheckFacade {
 
         let mut report = CheckReport {
             files_checked: graph.files.len(),
+            files_excluded: pipeline.excluded.len(),
+            excluded: pipeline.excluded,
+            excluded_by_default: pipeline.excluded_by_default,
             findings,
             diagnostics: std::mem::take(&mut graph.diagnostics),
             unresolved: std::mem::take(&mut graph.unresolved),
@@ -140,6 +143,8 @@ impl CheckFacade {
             graph,
             notes,
             files: discovery.files,
+            excluded: discovery.skipped,
+            excluded_by_default: discovery.skipped_by_default,
         })
     }
 
@@ -156,6 +161,9 @@ struct Pipeline {
     graph: ArchGraph,
     notes: Vec<String>,
     files: Vec<SourceFile>,
+    /// The source files that `exclude` kept out of the check.
+    excluded: Vec<PathBuf>,
+    excluded_by_default: usize,
 }
 
 /// Name the configs and settings that a nested or a YAML config leaves without effect.

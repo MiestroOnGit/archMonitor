@@ -2,11 +2,11 @@ mod language;
 mod nested;
 mod walk;
 
-use crate::config::{ConfigError, LoadedConfig, NestedConfig};
+use crate::config::{default_exclude_patterns, ConfigError, LoadedConfig, NestedConfig};
 use archmonitor_plugin_api::{slash_path, LanguageFrontend, SourceFile};
 use globset::{Glob, GlobSet, GlobSetBuilder};
 use ignore::DirEntry;
-use language::{assign_language, extension_of, is_cpp_source_ext};
+use language::{assign_language, extension_of, is_cpp_source_ext, is_source};
 use nested::{config_directories, load_nested_configs, shows_config};
 use std::collections::HashSet;
 use std::fs;
@@ -16,7 +16,12 @@ use walk::{unreadable_note, walk_root, walk_start};
 #[derive(Clone, Debug, Default)]
 pub struct DiscoveryResult {
     pub files: Vec<SourceFile>,
+    /// Source files that `exclude` kept out of the check, relative to the project
+    /// root and sorted.
     pub skipped: Vec<PathBuf>,
+    /// How many of them the built-in excludes name. A config with its own
+    /// `exclude` has none.
+    pub skipped_by_default: usize,
     /// A note for each directory that could not be read.
     pub unreadable: Vec<String>,
     /// Configs below the project root, parents first.
@@ -41,21 +46,23 @@ pub fn discover_files(
 ) -> Result<DiscoveryResult, ConfigError> {
     let globs = compile_globs(config)?;
     let roots = discovery_roots(project_root, config)?;
+    let sieve = Sieve {
+        project_root,
+        globs: &globs,
+        defaults: default_globs(config)?,
+        frontends,
+    };
 
     let Found {
         mut candidates,
         mut skipped,
+        skipped_by_default,
         unreadable,
         ..
-    } = find_candidates(project_root, config, &roots, &globs);
+    } = find_candidates(&sieve, config, &roots);
     let shows_config = |directory: &Path| {
         let directory = project_root.join(directory);
-        let walker = walk_root(
-            project_root,
-            &directory,
-            &globs,
-            config.raw.respect_gitignore,
-        );
+        let walker = walk_root(project_root, &directory, config.raw.respect_gitignore);
         shows_config(walker, project_root, &directory)
     };
     let directories = config_directories(project_root, &roots, &candidates, shows_config);
@@ -70,29 +77,46 @@ pub fn discover_files(
     drop_links_to_found_files(&mut candidates);
 
     let files = read_files(candidates, frontends)?;
+    // A nested config can exclude a file that no frontend reads.
+    skipped.retain(|path| is_source(path, frontends));
+    // The report prints these paths, so they get `/` on Windows as well.
+    let slashed = |path: &PathBuf| PathBuf::from(slash_path(path));
+    let mut skipped: Vec<PathBuf> = skipped.iter().map(slashed).collect();
     skipped.sort();
     skipped.dedup();
     Ok(DiscoveryResult {
         files,
         skipped,
+        skipped_by_default,
         unreadable,
         nested,
     })
+}
+
+/// What decides whether the walk keeps a file.
+struct Sieve<'a> {
+    project_root: &'a Path,
+    /// The excludes of the root config.
+    globs: &'a GlobSet,
+    /// The built-in excludes, if the root config leaves the choice to them.
+    defaults: GlobSet,
+    frontends: &'a [&'a dyn LanguageFrontend],
 }
 
 /// What the walk of the roots found.
 #[derive(Default)]
 struct Found {
     candidates: Vec<Candidate>,
-    /// The excluded files, relative to the project root.
+    /// The excluded source files, relative to the project root.
     skipped: Vec<PathBuf>,
+    skipped_by_default: usize,
     unreadable: Vec<String>,
     /// Roots can overlap, as `src` and `src/api` do.
     seen: HashSet<PathBuf>,
 }
 
 impl Found {
-    fn add(&mut self, project_root: &Path, globs: &GlobSet, entry: &DirEntry) {
+    fn add(&mut self, sieve: &Sieve, entry: &DirEntry) {
         let is_link = entry.path_is_symlink();
         // Bazel lays out the sources of a rule as links to files.
         let is_file = entry.file_type().is_some_and(|kind| kind.is_file());
@@ -100,12 +124,16 @@ impl Found {
             return;
         }
         let abs = entry.path().to_path_buf();
-        let rel = relative_to(project_root, &abs);
+        let rel = relative_to(sieve.project_root, &abs);
         if !self.seen.insert(rel.clone()) {
             return;
         }
-        if path_excluded(&rel, globs) {
-            self.skipped.push(rel);
+        if path_excluded(&rel, sieve.globs) {
+            // The report counts the files that an exclude hides from the rules.
+            if is_source(&rel, sieve.frontends) {
+                self.skipped_by_default += usize::from(path_excluded(&rel, &sieve.defaults));
+                self.skipped.push(rel);
+            }
             return;
         }
         let Some(ext) = extension_of(&abs) else {
@@ -120,20 +148,15 @@ impl Found {
     }
 }
 
-/// Walk the roots.
-fn find_candidates(
-    project_root: &Path,
-    config: &LoadedConfig,
-    roots: &[PathBuf],
-    globs: &GlobSet,
-) -> Found {
+/// Walk the roots. Excluded directories are walked too, for their source files.
+fn find_candidates(sieve: &Sieve, config: &LoadedConfig, roots: &[PathBuf]) -> Found {
     let mut found = Found::default();
     for root in roots {
-        let walker = walk_root(project_root, root, globs, config.raw.respect_gitignore);
+        let walker = walk_root(sieve.project_root, root, config.raw.respect_gitignore);
         for entry in walker.build() {
             match entry {
-                Ok(entry) => found.add(project_root, globs, &entry),
-                Err(error) => found.unreadable.push(unreadable_note(project_root, &error)),
+                Ok(entry) => found.add(sieve, &entry),
+                Err(error) => found.unreadable.extend(unreadable_note(sieve, &error)),
             }
         }
     }
@@ -222,9 +245,22 @@ fn existing_root(
     }
 }
 
+/// The built-in excludes. They are empty for a config that sets `exclude`: what
+/// such a config hides is its own choice.
+fn default_globs(config: &LoadedConfig) -> Result<GlobSet, ConfigError> {
+    match config.raw.exclude {
+        Some(_) => Ok(GlobSet::empty()),
+        None => compile_patterns(config, &default_exclude_patterns()),
+    }
+}
+
 fn compile_globs(config: &LoadedConfig) -> Result<GlobSet, ConfigError> {
+    compile_patterns(config, &config.exclude_patterns)
+}
+
+fn compile_patterns(config: &LoadedConfig, patterns: &[String]) -> Result<GlobSet, ConfigError> {
     let mut builder = GlobSetBuilder::new();
-    for pattern in &config.exclude_patterns {
+    for pattern in patterns {
         for expanded in expand_exclude_pattern(pattern) {
             let glob = Glob::new(&expanded).map_err(|err| ConfigError::Parse {
                 path: config.path.clone(),

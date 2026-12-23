@@ -1,24 +1,18 @@
 //! The walk of one source root.
 
-use super::{path_excluded, relative_to};
+use super::{path_excluded, relative_to, Sieve};
 use archmonitor_plugin_api::slash_path;
-use globset::GlobSet;
 use ignore::WalkBuilder;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 
 /// Walk one root. Only `.gitignore` files take part, not a user's global ignore
-/// file, so every machine checks the same files.
-pub(super) fn walk_root(
-    project_root: &Path,
-    root: &Path,
-    globs: &GlobSet,
-    gitignore: bool,
-) -> WalkBuilder {
-    let globs = globs.clone();
+/// file, so every machine checks the same files. Excluded directories are not
+/// left out here, because the report counts the source files in them.
+pub(super) fn walk_root(project_root: &Path, root: &Path, gitignore: bool) -> WalkBuilder {
     let in_repository = is_in_repository(root);
     let mut walker = WalkBuilder::new(walk_start(project_root, root));
-    let (project_root, root) = (project_root.to_path_buf(), root.to_path_buf());
+    let root = root.to_path_buf();
     walker
         .standard_filters(false)
         .git_ignore(gitignore)
@@ -26,29 +20,28 @@ pub(super) fn walk_root(
         .require_git(in_repository)
         .filter_entry(move |entry| {
             let path = entry.path();
-            if root.starts_with(path) {
-                return true;
-            }
-            let is_dir = entry.file_type().is_some_and(|kind| kind.is_dir());
-            path.starts_with(&root)
-                && !(is_git_dir(path)
-                    || is_dir && path_excluded(&relative_to(&project_root, path), &globs))
+            root.starts_with(path) || path.starts_with(&root) && !is_git_dir(path)
         });
     walker
 }
 
 /// The note about a directory that the walk could not read. Its files stay
-/// unchecked, so the report has to name it.
-pub(super) fn unreadable_note(project_root: &Path, error: &ignore::Error) -> String {
+/// unchecked, so the report has to name it, unless it is excluded anyway.
+pub(super) fn unreadable_note(sieve: &Sieve, error: &ignore::Error) -> Option<String> {
     let reason = match error.io_error() {
         Some(error) => error.kind().to_string(),
         None => error.to_string(),
     };
     let Some(path) = error_path(error) else {
-        return format!("could not read every directory: {reason}; some files were not checked");
+        let note = "could not read every directory";
+        return Some(format!("{note}: {reason}; some files were not checked"));
     };
-    let path = slash_path(&relative_to(project_root, path));
-    format!("could not read {path}: {reason}; its files were not checked")
+    let path = relative_to(sieve.project_root, path);
+    let note = format!(
+        "could not read {}: {reason}; its files were not checked",
+        slash_path(&path)
+    );
+    (!path_excluded(&path, sieve.globs)).then_some(note)
 }
 
 fn error_path(error: &ignore::Error) -> Option<&Path> {

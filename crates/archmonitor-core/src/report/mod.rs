@@ -51,6 +51,9 @@ pub struct CheckReport {
     /// Number of source files the rules looked at.
     #[serde(default)]
     pub files_checked: usize,
+    /// Number of source files that `exclude` kept out of the check.
+    #[serde(default)]
+    pub files_excluded: usize,
     /// Findings accepted by the baseline.
     #[serde(default)]
     pub baselined: usize,
@@ -61,6 +64,13 @@ pub struct CheckReport {
     pub diagnostics: Vec<ParseDiagnostic>,
     pub unresolved: Vec<UnresolvedDependency>,
     pub notes: Vec<String>,
+    /// The excluded source files, which only the verbose text report lists.
+    #[serde(skip)]
+    pub excluded: Vec<PathBuf>,
+    /// How many of them the built-in excludes name. A config with its own
+    /// `exclude` has none.
+    #[serde(skip)]
+    pub excluded_by_default: usize,
 }
 
 impl CheckReport {
@@ -85,7 +95,7 @@ impl CheckReport {
 pub enum TextDetail {
     #[default]
     Findings,
-    /// Also list every external and unresolved import.
+    /// Also list every external and unresolved import, and every excluded source file.
     Verbose,
 }
 

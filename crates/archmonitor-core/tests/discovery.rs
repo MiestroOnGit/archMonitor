@@ -205,6 +205,28 @@ fn inline_exclude_and_exclude_from_skip_files() {
 }
 
 #[test]
+fn skipped_holds_the_excluded_source_files() {
+    let dir = TempDir::new().unwrap();
+    write(
+        dir.path(),
+        "archmonitor.yaml",
+        "version: 1\nexclude_from: archmonitor.exclude\n",
+    );
+    write(dir.path(), "archmonitor.exclude", "src/legacy\n");
+    write(dir.path(), "src/Main.java", "class Main {}");
+    write(dir.path(), "src/legacy/Old.java", "class Old {}");
+    write(dir.path(), "src/legacy/notes.txt", "no source file");
+    write(dir.path(), "node_modules/pkg/lib/index.js", "export {}");
+    write(dir.path(), "node_modules/pkg/package.json", "{}");
+
+    let result = discover(&dir);
+    let skipped = ["node_modules/pkg/lib/index.js", "src/legacy/Old.java"];
+    assert_eq!(result.skipped, skipped.map(Path::new));
+    // Only the first one is the work of the default excludes.
+    assert_eq!(result.skipped_by_default, 1);
+}
+
+#[test]
 fn long_exclude_from_file_skips_listed_paths() {
     let dir = TempDir::new().unwrap();
     write(

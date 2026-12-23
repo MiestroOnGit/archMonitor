@@ -99,12 +99,18 @@ fn a_directory_that_cannot_be_read_gets_a_note() {
         ("archmonitor.yaml", &format!("roots: [src]\n{RULES}")),
         ("src/open/a.py", "x = 1\n"),
         ("src/locked/b.py", "x = 1\n"),
+        // An excluded directory is not checked anyway, so it needs no note.
+        ("src/build/c.py", "x = 1\n"),
     ]);
-    let locked = dir.path().join("src/locked");
-    let allow = |mode| fs::set_permissions(&locked, fs::Permissions::from_mode(mode)).unwrap();
+    let locked = ["src/locked", "src/build"].map(|path| dir.path().join(path));
+    let allow = |mode| {
+        for path in &locked {
+            fs::set_permissions(path, fs::Permissions::from_mode(mode)).unwrap();
+        }
+    };
     allow(0o000);
     // Root reads every directory, so it has nothing to report.
-    let is_root = fs::read_dir(&locked).is_ok();
+    let is_root = fs::read_dir(&locked[0]).is_ok();
     let report = report(dir.path());
     allow(0o755);
     if is_root {

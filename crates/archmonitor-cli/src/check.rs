@@ -44,7 +44,8 @@ pub struct CheckArgs {
     /// Report findings that the baseline accepts
     #[arg(long)]
     no_baseline: bool,
-    /// List every external and unresolved import in the text report
+    /// List every external and unresolved import, and every excluded source file,
+    /// in the text report
     #[arg(long, short)]
     verbose: bool,
 }
