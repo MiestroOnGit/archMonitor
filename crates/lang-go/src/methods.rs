@@ -33,6 +33,9 @@ impl Method {
 pub(crate) struct TypeShape {
     pub(crate) methods: BTreeSet<Method>,
     pub(crate) embedded: Vec<EmbeddedType>,
+    /// Whether it embeds a type of a library, whose methods the source does not
+    /// show.
+    pub(crate) embeds_library: bool,
     /// `~int | string` in an interface. Only type parameters can use it.
     pub(crate) has_type_set: bool,
 }
@@ -101,6 +104,13 @@ impl MethodSets<'_> {
         shapes
             .flat_map(|shape| shape.methods.iter().cloned())
             .collect()
+    }
+
+    /// Whether the type embeds a library type, by itself or through a project
+    /// type. Such a type may have methods that the source does not show.
+    pub(crate) fn embeds_library(&self, key: &TypeKey) -> bool {
+        let shapes = self.with_embedded(key);
+        shapes.iter().any(|shape| shape.embeds_library)
     }
 
     /// Whether an interface can only constrain type parameters.

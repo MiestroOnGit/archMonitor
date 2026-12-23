@@ -113,7 +113,8 @@ impl ImportResolver<'_> {
     }
 
     /// Add what an embedded type gives to the type around it: the methods of a
-    /// project type, and those of a library type where they are known.
+    /// project type, those of a library type where they are known, and otherwise
+    /// methods that the source does not show.
     fn embed(&self, file: &PendingFile, item: &EmbeddedType, shape: &mut TypeShape) {
         let ty = match item {
             EmbeddedType::Written(ty) => ty,
@@ -127,8 +128,10 @@ impl ImportResolver<'_> {
             return;
         }
         let library = ty.qualifier.as_ref().and_then(|name| file.library(name));
-        let methods = library.and_then(|path| library_methods(path, &ty.name));
-        shape.methods.extend(methods.into_iter().flatten());
+        match library.and_then(|path| library_methods(path, &ty.name)) {
+            Some(methods) => shape.methods.extend(methods),
+            None => shape.embeds_library = true,
+        }
     }
 
     fn project_type(&self, file: &PendingFile, ty: &TypeRef) -> Option<TypeKey> {
@@ -192,6 +195,28 @@ struct Candidate<'a> {
     key: TypeKey,
     ty: &'a TypeFact,
     methods: BTreeSet<Method>,
+    embeds_library: bool,
+}
+
+impl Candidate<'_> {
+    fn implements(&self, contract: &Candidate<'_>, asserted: Option<&BTreeSet<TypeKey>>) -> bool {
+        self.ty.is_concrete
+            && (self.methods.is_superset(&contract.methods)
+                || asserted.is_some_and(|types| types.contains(&self.key)))
+    }
+
+    /// Whether an embedded library type may give this type the methods of
+    /// `contract` that it lacks. A library has no unexported method of the
+    /// project, and a method of the type hides one of the same name.
+    fn may_implement(&self, contract: &Candidate<'_>) -> bool {
+        let mut missing = contract.methods.difference(&self.methods);
+        self.ty.is_concrete
+            && self.embeds_library
+            && missing.all(|method| {
+                method.declared_in.is_none()
+                    && !self.methods.iter().any(|own| own.name == method.name)
+            })
+    }
 }
 
 fn add_implementations(
@@ -208,15 +233,22 @@ fn add_implementations(
             key: file.key(&ty.name),
             ty,
             methods: sets.of(&file.key(&ty.name)),
+            embeds_library: sets.embeds_library(&file.key(&ty.name)),
         })
         .collect();
     for contract in candidates.iter().filter(|item| item.ty.is_contract) {
         let asserted = asserted.get(&contract.key);
-        let implementors = candidates.iter().filter(|item| {
-            item.ty.is_concrete
-                && (item.methods.is_superset(&contract.methods)
-                    || asserted.is_some_and(|types| types.contains(&item.key)))
-        });
+        let known = candidates.iter();
+        let mut implementors: Vec<_> = known
+            .filter(|item| item.implements(contract, asserted))
+            .collect();
+        // Whether a library type gives a struct the methods that it lacks is a
+        // guess. It is made only for a contract that nothing is known to implement.
+        if implementors.is_empty() {
+            let guessed = candidates.iter();
+            implementors.extend(guessed.filter(|item| item.may_implement(contract)));
+        }
+        let implementors = implementors.into_iter();
         facts
             .implementations
             .extend(implementors.map(|item| ImplementationFact {

@@ -40,6 +40,43 @@ fn pairs(expected: &[(&str, &str)]) -> Vec<(String, String)> {
 
 const SINK: &str = "type Sink interface { Write(p []byte) (int, error) }\n";
 
+#[test]
+fn methods_of_an_embedded_library_type_may_implement_an_interface() {
+    let found = implementations(
+        "import (\n\t\"bytes\"\n\t\"sync\"\n)\n\ntype Locker interface { Lock(); Unlock() }\ntype Guard struct { sync.Mutex }\ntype Sink interface { Write(p []byte) (int, error) }\ntype Buffer struct { *bytes.Buffer }\n",
+    );
+    assert_eq!(found, pairs(&[("Buffer", "Sink"), ("Guard", "Locker")]));
+}
+
+#[test]
+fn a_library_type_may_come_through_an_embedded_project_type() {
+    let code = "import \"database/sql\"\n\ntype Querier interface { Query(q string) error }\ntype Base struct { *sql.DB }\ntype Repo struct { Base }\ntype Plain struct { name string }\n";
+    let found = implementations(code);
+    assert_eq!(found, pairs(&[("Base", "Querier"), ("Repo", "Querier")]));
+}
+
+/// Only an interface that no type is known to implement gets such a guess.
+#[test]
+fn a_known_implementation_leaves_no_room_for_a_guess() {
+    let code = format!(
+        "import \"bytes\"\n\n{SINK}type Buffer struct {{ *bytes.Buffer }}\ntype File struct{{}}\nfunc (File) Write(p []byte) (int, error) {{ return 0, nil }}\n"
+    );
+    assert_eq!(implementations(&code), pairs(&[("File", "Sink")]));
+
+    // An assertion says what the methods do not show.
+    let code = format!("{code}var _ Sink = Buffer{{}}\n");
+    let both = pairs(&[("Buffer", "Sink"), ("File", "Sink")]);
+    assert_eq!(implementations(&code), both);
+}
+
+#[test]
+fn a_library_type_gives_no_unexported_method_and_none_that_the_struct_declares() {
+    let code = format!(
+        "import \"bytes\"\n\n{SINK}type Sealed interface {{ seal() }}\ntype Mixed interface {{ Len() int; seal() }}\ntype Buffer struct {{ *bytes.Buffer }}\nfunc (Buffer) Write(text string) {{}}\n"
+    );
+    assert_eq!(implementations(&code), []);
+}
+
 /// A struct embeds a mutex to lock itself. The methods of the mutex are known,
 /// so it does not seem to have every method that an interface asks for.
 #[test]

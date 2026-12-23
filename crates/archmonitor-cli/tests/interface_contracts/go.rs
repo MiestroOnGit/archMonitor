@@ -108,11 +108,14 @@ go 1.22
                 r#"package p
 
 import (
+	"bytes"
 	"sync"
 )
 
 type Locker interface { Lock(); Unlock() }
 type Guard struct { sync.Mutex }
+type Sink interface { Write(p []byte) (int, error) }
+type Buffer struct { *bytes.Buffer }
 "#,
             ),
         ],

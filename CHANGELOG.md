@@ -17,6 +17,7 @@
 - `exclude` of a Rust workspace is read as Cargo reads it. An entry is a directory and no glob, covers all crates below it, and does not take out a crate that `members` names in full.
 - In C#, a `using` inside a namespace may start at an enclosing one, as `using Api;` does for `Shop.Api` in `Shop.Web`. It used to be listed as an external library. It is an edge now, so an existing project can get new findings. Use a baseline to accept them.
 - An import of a Java type that two source trees declare, such as two modules or build flavors, is an edge to its package. It used to be listed as unresolved, so an existing project can get new findings. Use a baseline to accept them.
+- A Go struct that embeds a library type counts as an implementation of each interface that no other type implements, because library code is not read and the type may have the missing methods. An interface whose methods are all exported is therefore no longer reported as unimplemented once any struct in the project embeds a library type that archMonitor cannot read, so findings of `min_interface_implementations` can disappear. To state an implementation exactly, write an assertion such as `var _ I = (*T)(nil)`.
 
 ### Added
 

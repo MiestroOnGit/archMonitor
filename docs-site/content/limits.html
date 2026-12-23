@@ -19,6 +19,8 @@
 	<li>A C# type used by its simple name from a parent namespace, without a <code>using</code>, does not become an edge. As a base type it still counts as an implementation.</li>
 	<li>A Java <code>interface</code> without <code>@FunctionalInterface</code> needs a class, even when lambdas implement it.</li>
 	<li>Go build tags are not evaluated, so files for every platform contribute facts.</li>
+	<li>A Go struct that embeds a library type may have any exported method. It counts as an implementation of each interface that no other type implements, unless the struct has a method of that name already. So one such struct can keep <code>min_interface_implementations</code> from reporting an interface that nothing implements.</li>
+	<li>A Go interface that embeds a library interface, such as <code>io.Closer</code>, is checked for its own methods only. A type without <code>Close</code> counts as an implementation.</li>
 	<li>Kotlin <code>.kts</code> scripts are not read.</li>
 	<li>C# delegates and top-level statements as a synthetic type are not supported.</li>
 	<li>Python <code>ABC</code> and <code>Protocol</code> detection can miss dynamic bases.</li>

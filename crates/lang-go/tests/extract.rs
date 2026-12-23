@@ -287,7 +287,11 @@ var (
         "only a library type has it"
     );
     assert!(is_contract(&facts, "Closer"));
-    assert_eq!(implementations(&facts), [("app.DB", "app.Querier")]);
+    // Nothing else implements `Closer`, and `DB` may get `Close` from `*sql.DB`.
+    assert_eq!(
+        implementations(&facts),
+        [("app.DB", "app.Closer"), ("app.DB", "app.Querier")]
+    );
 }
 
 #[test]
