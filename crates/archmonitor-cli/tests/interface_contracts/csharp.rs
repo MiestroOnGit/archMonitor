@@ -177,4 +177,56 @@ public class C : Ids { }
         ],
         reported: &[],
     },
+    Case {
+        name: "base types in an enclosing namespace",
+        min: 1,
+        files: &[
+            (
+                "src/Shop/IRepository.cs",
+                r"namespace Shop;
+public interface IRepository { void Save(); }
+public interface IRepository<T> { void Save(T item); }
+public abstract record Event(string Id);
+",
+            ),
+            (
+                "src/Shop/Orders/OrderRepository.cs",
+                r"namespace Shop.Orders;
+public class OrderRepository : IRepository { public void Save() { } }
+public class TypedRepository : IRepository<string> { public void Save(string item) { } }
+public record OrderPlaced(string Id) : Event(Id);
+",
+            ),
+        ],
+        reported: &[],
+    },
+    Case {
+        name: "using and base type that start at an enclosing namespace",
+        min: 1,
+        files: &[
+            (
+                "src/Shop/Api/IPort.cs",
+                r"namespace Shop.Api
+{
+    public interface IPort { }
+    public class Outer { public abstract class Tool { } }
+}
+",
+            ),
+            (
+                "src/Shop/Web/W.cs",
+                r"namespace Shop
+{
+    namespace Web
+    {
+        using Api;
+        public class W : Outer.Tool { }
+        public class V : Api.IPort { }
+    }
+}
+",
+            ),
+        ],
+        reported: &[],
+    },
 ];

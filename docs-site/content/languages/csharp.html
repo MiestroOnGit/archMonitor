@@ -14,6 +14,7 @@
 
 <h2>Resolution</h2>
 <p>A file may declare more than one namespace. Compilation-unit <code>using</code> directives apply to every namespace that owns types in that file. <code>global using</code> emits an edge from the declaring file’s package, and name lookup for implementations sees global usings on every C# file. Partial types merge by qualified name, and one <code>abstract</code> part makes the type abstract. <code>Option</code> and <code>Option&lt;T&gt;</code> are two types.</p>
+<p>A base type is looked up as C# does it: in the namespace of the code, then in each namespace around it, innermost first. So <code>class OrderRepository : IRepository</code> in <code>Shop.Orders</code> implements <code>Shop.IRepository</code> without a <code>using</code>, and <code>Api.IPort</code> in <code>Shop.Web</code> names <code>Shop.Api.IPort</code>. A <code>using</code> inside a namespace may start at an enclosing one in the same way: <code>using Api;</code> in <code>Shop.Web</code> is an edge to <code>Shop.Api</code>. A type that is only used by its simple name from a parent namespace does not become an edge.</p>
 <p>Unresolved usings whose names start with <code>System</code>, <code>Microsoft</code>, or <code>Windows</code> stay external. Other unresolved usings stay unresolved. The frontend does not guess edges.</p>
 
 <h2>Injection count</h2>

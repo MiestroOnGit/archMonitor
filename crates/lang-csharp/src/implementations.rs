@@ -1,5 +1,5 @@
 use crate::arity::{argument_count, metadata_name, WantedType};
-use crate::imports::{file_usings, UsingDirective};
+use crate::imports::{file_usings, resolve_scoped_usings, UsingDirective};
 use crate::index::TypeIndex;
 use crate::names::resolve_type_name;
 use crate::references::ReferenceScan;
@@ -49,6 +49,7 @@ fn resolve_file_implementations(
 ) {
     let source = file.contents.as_str();
     let mut usings = file_usings(tree.root_node(), source);
+    resolve_scoped_usings(&mut usings, &file.relative_path, index, facts);
     for item in global_usings {
         if !usings
             .iter()

@@ -5,17 +5,20 @@ use std::collections::{HashMap, HashSet};
 pub(crate) struct TypeIndex {
     types: Vec<TypeFact>,
     by_qualified: HashMap<String, Vec<usize>>,
+    by_name: HashMap<String, Vec<usize>>,
     pub(crate) packages: HashSet<String>,
 }
 
 impl TypeIndex {
     pub(crate) fn new(facts: &LanguageFacts) -> Self {
         let mut by_qualified: HashMap<String, Vec<usize>> = HashMap::new();
+        let mut by_name: HashMap<String, Vec<usize>> = HashMap::new();
         for (idx, ty) in facts.types.iter().enumerate() {
             by_qualified
                 .entry(ty.qualified_name.clone())
                 .or_default()
                 .push(idx);
+            by_name.entry(ty.name.clone()).or_default().push(idx);
         }
         let packages = facts
             .packages
@@ -25,6 +28,7 @@ impl TypeIndex {
         Self {
             types: facts.types.clone(),
             by_qualified,
+            by_name,
             packages,
         }
     }
@@ -53,11 +57,10 @@ impl TypeIndex {
     }
 
     pub(crate) fn types_in_package(&self, package: &str, simple: &str) -> Vec<&TypeFact> {
-        self.types
-            .iter()
-            .filter(|ty| {
-                ty.name == simple && ty.parent_type.is_none() && package_of_type(ty) == package
-            })
+        let named = self.by_name.get(simple).into_iter().flatten();
+        named
+            .map(|idx| &self.types[*idx])
+            .filter(|ty| ty.parent_type.is_none() && package_of_type(ty) == package)
             .collect()
     }
 }

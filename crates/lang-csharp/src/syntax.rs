@@ -240,6 +240,18 @@ pub fn parent_package_name(package: &str) -> Option<String> {
         .map(|(parent, _)| parent.to_string())
 }
 
+/// Where C# looks for a name: the namespace of the code, then each one around
+/// it, and last the global one, which is empty.
+pub fn enclosing_namespaces(namespace: &str) -> impl Iterator<Item = &str> {
+    let mut next = Some(namespace);
+    std::iter::from_fn(move || {
+        let current = next?;
+        let parent = current.rsplit_once('.').map_or("", |(parent, _)| parent);
+        next = (!current.is_empty()).then_some(parent);
+        Some(current)
+    })
+}
+
 /// A type as written, unless it carries a value, as `int` and `List<string>` do.
 pub fn collaborator_type(ty: Node<'_>, source: &str) -> Option<String> {
     let text = node_text(ty, source);

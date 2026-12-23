@@ -1,6 +1,7 @@
 use crate::arity::WantedType;
 use crate::imports::UsingDirective;
 use crate::index::package_of_type;
+use crate::syntax::{enclosing_namespaces, qualify};
 use crate::walker::ImplWalker;
 use archmonitor_plugin_api::TypeFact;
 use extract_common::TypeLookup;
@@ -37,10 +38,16 @@ fn resolve_simple_type_name(
     if let Some(found) = unique_same_file(wanted, walker) {
         return Some(found);
     }
-    if let Some(found) = unique_same_package(wanted, walker) {
-        return Some(found);
-    }
-    resolve_from_usings(wanted, walker)
+    resolve_from_namespaces(wanted, walker)
+}
+
+/// C# looks in the namespace of the code and then in each one around it. In
+/// each it tries the types first, and then the usings that the namespace holds.
+fn resolve_from_namespaces(wanted: WantedType<'_>, walker: &ImplWalker<'_>) -> Option<TypeFact> {
+    enclosing_namespaces(&walker.package).find_map(|namespace| {
+        unique_in_namespace(wanted, namespace, walker)
+            .or_else(|| resolve_from_usings(wanted, namespace, walker))
+    })
 }
 
 fn resolve_enclosing_nested(
@@ -72,29 +79,33 @@ fn unique_same_file(wanted: WantedType<'_>, walker: &ImplWalker<'_>) -> Option<T
     }
 }
 
-fn unique_same_package(wanted: WantedType<'_>, walker: &ImplWalker<'_>) -> Option<TypeFact> {
-    let package = walker.package.as_str();
-    let same_package: Vec<_> = walker
+fn unique_in_namespace(
+    wanted: WantedType<'_>,
+    namespace: &str,
+    walker: &ImplWalker<'_>,
+) -> Option<TypeFact> {
+    let declared: Vec<_> = walker
         .types
         .named(wanted.name)
         .iter()
-        .filter(|ty| ty.parent_type.is_none() && package_of_type(ty) == package)
+        .filter(|ty| ty.parent_type.is_none() && package_of_type(ty) == namespace)
         .filter(|ty| wanted.matches(ty))
         .collect();
-    if same_package.len() == 1 {
-        Some((*same_package[0]).clone())
+    if declared.len() == 1 {
+        Some((*declared[0]).clone())
     } else {
         None
     }
 }
 
-fn resolve_from_usings(wanted: WantedType<'_>, walker: &ImplWalker<'_>) -> Option<TypeFact> {
-    for item in walker.usings {
-        if let Some(found) = resolve_using_candidate(item, wanted, walker.types) {
-            return Some(found);
-        }
-    }
-    None
+fn resolve_from_usings(
+    wanted: WantedType<'_>,
+    namespace: &str,
+    walker: &ImplWalker<'_>,
+) -> Option<TypeFact> {
+    let held = walker.usings.iter();
+    held.filter(|item| item.namespace == namespace)
+        .find_map(|item| resolve_using_candidate(item, wanted, walker.types))
 }
 
 fn resolve_using_candidate(
@@ -112,7 +123,8 @@ fn resolve_using_candidate(
     wanted.qualified(&format!("{}.{}", item.target, wanted.name), types)
 }
 
-/// `Outer.Inner.Deep`, where only `Outer` is known by its short name.
+/// `Outer.Inner.Deep`, where only `Outer` is known by its short name, or
+/// `Api.IPort`, where `Api` is a namespace beside the one of the code.
 fn resolve_nested_or_qualified(
     wanted: WantedType<'_>,
     current: &TypeFact,
@@ -123,7 +135,10 @@ fn resolve_nested_or_qualified(
         name: head,
         arity: None,
     };
-    let outer = resolve_type_name(head, current, walker)?;
-    let nested = format!("{}.{}", outer.qualified_name, tail);
-    wanted.qualified(&nested, walker.types)
+    if let Some(outer) = resolve_type_name(head, current, walker) {
+        let nested = format!("{}.{}", outer.qualified_name, tail);
+        return wanted.qualified(&nested, walker.types);
+    }
+    enclosing_namespaces(&walker.package)
+        .find_map(|namespace| wanted.qualified(&qualify(namespace, wanted.name), walker.types))
 }

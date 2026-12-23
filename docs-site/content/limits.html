@@ -16,7 +16,7 @@
 <ul>
 	<li>Java annotation processors are invisible to source parsing. Of the code that Lombok generates, only the constructors of <code>@RequiredArgsConstructor</code> and <code>@AllArgsConstructor</code> are known.</li>
 	<li>C# analysis is source-level. Roslyn, MSBuild, <code>#if</code> evaluation, source generators, implicit SDK usings, <code>.csproj</code> project references, Razor, <code>.csx</code>, F#, and VB are not supported. Only the first branch of an <code>#if</code> is read, so types and dependencies in <code>#elif</code> and <code>#else</code> are not checked.</li>
-	<li>A C# type used by its simple name from a parent namespace, without a <code>using</code>, does not become an edge.</li>
+	<li>A C# type used by its simple name from a parent namespace, without a <code>using</code>, does not become an edge. As a base type it still counts as an implementation.</li>
 	<li>A Java <code>interface</code> without <code>@FunctionalInterface</code> needs a class, even when lambdas implement it.</li>
 	<li>Go build tags are not evaluated, so files for every platform contribute facts.</li>
 	<li>Kotlin <code>.kts</code> scripts are not read.</li>

@@ -15,6 +15,7 @@
 - A glob in the `members` of a Rust workspace matches each directory name on its own, as in Cargo, so `shop-*` and `plugins/*/core` work. Only patterns that end in `/*` or `/**` did. Crates that were skipped are checked now, so an existing project can get new findings. Use a baseline to accept them.
 - Path dependencies inside a Rust workspace are members of it, as in Cargo, whether `members` names them or not. Their crates were skipped and are checked now, so an existing project can get new findings. Use a baseline to accept them.
 - `exclude` of a Rust workspace is read as Cargo reads it. An entry is a directory and no glob, covers all crates below it, and does not take out a crate that `members` names in full.
+- In C#, a `using` inside a namespace may start at an enclosing one, as `using Api;` does for `Shop.Api` in `Shop.Web`. It used to be listed as an external library. It is an edge now, so an existing project can get new findings. Use a baseline to accept them.
 
 ### Added
 
@@ -36,6 +37,7 @@
 - A run waits for the slowest external plugin at startup, and no longer for one after the other. A plugin that never answers no longer hangs the CLI.
 - External plugins in one directory are started in the order of their names, so the same one gets a language id that two of them report.
 - A check of a Rust project no longer hangs when two or more links in it lead to a directory above them. The search for `Cargo.toml` files followed links to directories and does not anymore.
+- `min_interface_implementations` no longer reports a C# contract whose implementations name it from an enclosing namespace, such as `class OrderRepository : IRepository` in `Shop.Orders` for `Shop.IRepository`, or `Api.IPort` in `Shop.Web` for `Shop.Api.IPort`.
 
 ## 0.5.0
 
