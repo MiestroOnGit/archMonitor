@@ -84,6 +84,17 @@ impl FindingKey {
     }
 }
 
+impl FindingKey {
+    /// Read an entry that an earlier version wrote as the current one words it.
+    fn upgrade(&mut self) {
+        // Functions used to be recorded as types.
+        if self.message.starts_with("function ") {
+            self.type_name = None;
+        }
+        self.message = self.message.replace(" from its source root;", ";");
+    }
+}
+
 impl Baseline {
     /// The baseline lives beside the config and shares its name, so each config
     /// has its own: `archmonitor.baseline.json` for `archmonitor.yaml`.
@@ -116,13 +127,16 @@ impl Baseline {
             path: path.to_path_buf(),
             message,
         };
-        let baseline: Self =
+        let mut baseline: Self =
             serde_json::from_str(&text).map_err(|err| parse_error(err.to_string()))?;
         if baseline.version != BASELINE_VERSION {
             return Err(parse_error(format!(
                 "unsupported version {}",
                 baseline.version
             )));
+        }
+        for entry in &mut baseline.findings {
+            entry.key.upgrade();
         }
         Ok(Some(baseline))
     }

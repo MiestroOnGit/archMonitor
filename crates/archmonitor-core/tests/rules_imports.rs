@@ -8,7 +8,7 @@ mod packages;
 mod policy;
 
 use archmonitor_core::{ArchGraph, RuleValue};
-use archmonitor_plugin_api::{LanguageId, PackageId};
+use archmonitor_plugin_api::LanguageId;
 use children::attach_children;
 use edges::edge;
 use packages::{insert_package, package};
@@ -82,7 +82,7 @@ fn no_internal_imports_flags_internal_and_impl_path_segments() {
     let mut graph = ArchGraph::default();
     insert_package(
         &mut graph,
-        package(&java, "com.example", "com/example", None, &["A.java"]),
+        package(&java, "com.other", "com/other", None, &["A.java"]),
     );
     insert_package(
         &mut graph,
@@ -90,14 +90,14 @@ fn no_internal_imports_flags_internal_and_impl_path_segments() {
             &java,
             "com.example.internal",
             "com/example/internal",
-            Some(PackageId::new(&java, "com.example")),
+            None,
             &["Secret.java"],
         ),
     );
     attach_children(&mut graph);
     graph.edges = vec![edge(
         &java,
-        "com.example",
+        "com.other",
         "A.java",
         "com.example.internal",
         Some("Secret.java"),
@@ -106,7 +106,7 @@ fn no_internal_imports_flags_internal_and_impl_path_segments() {
     let policies = policies_from_values(&[("no_internal_imports", RuleValue::Bool(true))]);
     let findings = findings_for(evaluate(&graph, &policies), "no_internal_imports");
     assert_eq!(findings.len(), 1);
-    assert_eq!(findings[0].package.as_deref(), Some("com.example"));
+    assert_eq!(findings[0].package.as_deref(), Some("com.other"));
 }
 
 #[test]

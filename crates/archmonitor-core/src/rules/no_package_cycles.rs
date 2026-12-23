@@ -1,6 +1,6 @@
 mod path;
 
-use super::support::{edge_is_resolved, package_finding, shared_package_rule};
+use super::support::{edge_is_resolved, package_finding, path_excluded, shared_package_rule};
 use super::test_paths::InTestCode;
 use super::Rule;
 use crate::graph::{ArchGraph, ResolvedEdge};
@@ -139,17 +139,19 @@ fn cycle_dependency(
         && edge_is_resolved(graph, &edge.to_package)
         && !rust_module_tree_edge(graph, edge)
         && !edge.is_in_test_code(graph, policies)
-        && !is_skipped_type_import(graph, policies, edge);
+        && !is_skipped_import(graph, policies, edge);
     counts.then_some((from, to))
 }
 
 /// The config of the package that has the import decides.
-fn is_skipped_type_import(graph: &ArchGraph, policies: &PolicyIndex, edge: &ResolvedEdge) -> bool {
+fn is_skipped_import(graph: &ArchGraph, policies: &PolicyIndex, edge: &ResolvedEdge) -> bool {
     let from = graph.packages.get(&edge.from_package);
-    let policy = from.filter(|_| edge.type_only);
-    let policy = policy.map(|package| policies.for_package(package));
+    let policy = from.map(|package| policies.for_package(package));
     let rule = policy.as_ref().and_then(|it| it.rule(NoPackageCycles.id()));
-    rule.is_some_and(|rule| rule.params.skip_type_imports)
+    rule.is_some_and(|rule| {
+        edge.type_only && rule.params.skip_type_imports
+            || path_excluded(&edge.from_file, &rule.params.exclude)
+    })
 }
 
 /// Take the dependencies that a comment accepts out of `adjacency`, so other

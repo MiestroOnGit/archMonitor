@@ -13,6 +13,7 @@ mod packages;
 mod references;
 mod resolve;
 mod syntax;
+mod type_bodies;
 mod types;
 
 use crate::collect::{collect_file, PendingFile};

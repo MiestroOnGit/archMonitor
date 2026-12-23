@@ -12,7 +12,10 @@ pub fn discover_crates(project_root: &Path, rust_files: &[PathBuf]) -> Vec<Crate
     manifests.sort();
     manifests.dedup();
     let selected = select_manifests(project_root, &manifests);
-    let crates = load_selected_crates(project_root, selected, rust_files);
+    let mut crates = load_selected_crates(project_root, selected, rust_files);
+    // Other checkouts, excluded directories, and files outside the source roots
+    // hold crates too, often with the same names.
+    crates.retain(|target| rust_files.iter().any(|file| owns_file(target, file)));
     if crates.is_empty() {
         return infer_crates(project_root, rust_files);
     }
@@ -50,8 +53,10 @@ fn push_unique_targets(
 pub fn crate_for_file<'a>(crates: &'a [CrateTarget], file: &Path) -> Option<&'a CrateTarget> {
     crates
         .iter()
-        .filter(|target| {
-            file.starts_with(&target.manifest_dir) || target.manifest_dir == Path::new(".")
-        })
+        .filter(|target| owns_file(target, file))
         .max_by_key(|target| target.manifest_dir.as_os_str().len())
+}
+
+fn owns_file(target: &CrateTarget, file: &Path) -> bool {
+    file.starts_with(&target.manifest_dir) || target.manifest_dir == Path::new(".")
 }

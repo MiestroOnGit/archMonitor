@@ -18,6 +18,10 @@ pub struct RuleParams {
     pub min: Option<u64>,
     pub max: Option<u64>,
     pub allow_static_nested: bool,
+    /// Let a package import the internal packages right below it.
+    pub allow_parent: bool,
+    /// Let packages inside one internal package import each other.
+    pub allow_within: bool,
     pub skip_comments: bool,
     /// Leave out imports in test code.
     pub skip_tests: bool,
@@ -37,6 +41,8 @@ impl Default for RuleParams {
             min: None,
             max: None,
             allow_static_nested: false,
+            allow_parent: true,
+            allow_within: true,
             skip_comments: true,
             skip_tests: true,
             skip_type_imports: false,
@@ -303,24 +309,16 @@ fn apply_table(
     }
     let params = &mut rule.params;
     overwrite_if_configured(&mut params.allow_static_nested, &table.allow_static_nested);
+    overwrite_if_configured(&mut params.allow_parent, &table.allow_parent);
+    overwrite_if_configured(&mut params.allow_within, &table.allow_within);
     overwrite_if_configured(&mut params.skip_comments, &table.skip_comments);
     overwrite_if_configured(&mut params.skip_tests, &table.skip_tests);
     overwrite_if_configured(&mut params.skip_type_imports, &table.skip_type_imports);
-    if let Some(test_paths) = &table.test_paths {
-        params.test_paths = Scoped::new(directory, test_paths.clone());
-    }
-    if !table.layers.is_empty() {
-        params.layers = Scoped::new(directory, table.layers.clone());
-    }
-    if !table.may_depend_on.is_empty() {
-        params.may_depend_on = Scoped::new(directory, table.may_depend_on.clone());
-    }
-    if !table.forbidden.is_empty() {
-        params.forbidden = Scoped::new(directory, table.forbidden.clone());
-    }
-    if !table.exclude.is_empty() {
-        params.exclude = Scoped::new(directory, table.exclude.clone());
-    }
+    overwrite_scoped(&mut params.test_paths, directory, &table.test_paths);
+    overwrite_scoped(&mut params.layers, directory, &table.layers);
+    overwrite_scoped(&mut params.may_depend_on, directory, &table.may_depend_on);
+    overwrite_scoped(&mut params.forbidden, directory, &table.forbidden);
+    overwrite_scoped(&mut params.exclude, directory, &table.exclude);
 }
 
 fn apply_number(rule: &mut ResolvedRule, id: &str, number: u64) {
@@ -380,5 +378,11 @@ fn disable_off_severity(policy: &mut ResolvedPolicy) {
 fn overwrite_if_configured<T: Clone>(current: &mut T, configured: &Option<T>) {
     if let Some(value) = configured {
         *current = value.clone();
+    }
+}
+
+fn overwrite_scoped<T: Clone>(current: &mut Scoped<T>, directory: &Path, configured: &Option<T>) {
+    if let Some(value) = configured {
+        *current = Scoped::new(directory, value.clone());
     }
 }

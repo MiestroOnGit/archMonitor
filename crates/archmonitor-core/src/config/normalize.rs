@@ -29,19 +29,18 @@ fn normalize_rules(rules: &mut BTreeMap<String, RuleValue>) {
 }
 
 fn normalize_table(table: &mut RuleTable) {
-    normalize_patterns(&mut table.exclude);
-    normalize_patterns(&mut table.layers);
-    if let Some(test_paths) = &mut table.test_paths {
-        normalize_patterns(test_paths);
+    let lists = [&mut table.exclude, &mut table.layers, &mut table.test_paths];
+    for patterns in lists.into_iter().flatten() {
+        normalize_patterns(patterns);
     }
-    table.may_depend_on = std::mem::take(&mut table.may_depend_on)
-        .into_iter()
-        .map(|(package, mut allowed)| {
+    table.may_depend_on = table.may_depend_on.take().map(|entries| {
+        let normalized = entries.into_iter().map(|(package, mut allowed)| {
             normalize_patterns(&mut allowed);
             (normalize_pattern(&package), allowed)
-        })
-        .collect();
-    for pair in &mut table.forbidden {
+        });
+        normalized.collect()
+    });
+    for pair in table.forbidden.iter_mut().flatten() {
         pair.from = normalize_pattern(&pair.from);
         pair.to = pair.to.as_deref().map(normalize_pattern);
     }

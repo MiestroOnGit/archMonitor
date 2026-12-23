@@ -202,12 +202,13 @@ fn paths_may_start_with_a_dot_and_end_with_a_slash() {
         let RuleValue::Table(direction) = &loaded.raw.rules["package_dependency_direction"] else {
             panic!("a table");
         };
-        assert_eq!(direction.layers, ["src/db", "src/api"]);
+        assert_eq!(direction.layers.as_deref().unwrap(), ["src/db", "src/api"]);
         let RuleValue::Table(forbidden) = &loaded.raw.rules["forbidden_dependencies"] else {
             panic!("a table");
         };
-        assert_eq!(forbidden.exclude, ["src/api"]);
-        assert_eq!(forbidden.forbidden[0].from, "src/api");
-        assert_eq!(forbidden.forbidden[0].to.as_deref(), Some("src/db"));
+        assert_eq!(forbidden.exclude.as_deref().unwrap(), ["src/api"]);
+        let pair = &forbidden.forbidden.as_ref().unwrap()[0];
+        assert_eq!(pair.from, "src/api");
+        assert_eq!(pair.to.as_deref(), Some("src/db"));
     }
 }

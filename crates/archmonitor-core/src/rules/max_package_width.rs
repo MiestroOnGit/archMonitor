@@ -1,8 +1,10 @@
-use super::support::{package_finding, package_rule, package_width, resolved_max};
+use super::support::{package_finding, package_rule, resolved_max};
 use super::Rule;
-use crate::graph::ArchGraph;
+use crate::graph::{ArchGraph, GraphPackage};
 use crate::policy::PolicyIndex;
 use crate::report::Finding;
+use std::collections::HashMap;
+use std::path::Path;
 
 pub struct MaxPackageWidth;
 
@@ -32,4 +34,15 @@ impl Rule for MaxPackageWidth {
         }
         findings
     }
+}
+
+/// Child packages plus source files. A Java package or a C# namespace can lie in
+/// several directories, such as `src/main` and `src/test`. The fullest one counts.
+fn package_width(package: &GraphPackage) -> u64 {
+    let mut directories: HashMap<Option<&Path>, usize> = HashMap::new();
+    for file in &package.files {
+        *directories.entry(file.parent()).or_default() += 1;
+    }
+    let widest = directories.into_values().max().unwrap_or(0);
+    (package.children.len() + widest) as u64
 }

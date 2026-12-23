@@ -3,8 +3,9 @@ mod nested;
 use crate::config::{ConfigError, LoadedConfig, NestedConfig};
 use archmonitor_plugin_api::{slash_path, LanguageFrontend, LanguageId, SourceFile};
 use globset::{Glob, GlobSet, GlobSetBuilder};
-use ignore::{Walk, WalkBuilder};
-use nested::{config_directories, load_nested_configs};
+use ignore::WalkBuilder;
+use nested::{config_directories, load_nested_configs, shows_config};
+use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -22,6 +23,7 @@ struct Candidate {
     /// Relative to the project root.
     relative: PathBuf,
     extension: String,
+    is_link: bool,
 }
 
 /// Walk roots, find nested configs, apply excludes, and assign each file to one
@@ -34,22 +36,69 @@ pub fn discover_files(
     let globs = compile_globs(config)?;
     let roots = discovery_roots(project_root, config)?;
 
+    let (mut candidates, mut skipped) = find_candidates(project_root, config, &roots, &globs);
+    let shows_config = |directory: &Path| {
+        let directory = project_root.join(directory);
+        let walker = walk_root(
+            project_root,
+            &directory,
+            &globs,
+            config.raw.respect_gitignore,
+        );
+        shows_config(walker, project_root, &directory)
+    };
+    let directories = config_directories(project_root, &roots, &candidates, shows_config);
+    let nested = load_nested_configs(
+        project_root,
+        config,
+        globs,
+        directories,
+        &mut candidates,
+        &mut skipped,
+    )?;
+    drop_links_to_found_files(&mut candidates);
+
+    let files = read_files(candidates, frontends)?;
+    skipped.sort();
+    skipped.dedup();
+    Ok(DiscoveryResult {
+        files,
+        skipped,
+        nested,
+    })
+}
+
+/// Walk the roots. The second list holds the excluded files.
+fn find_candidates(
+    project_root: &Path,
+    config: &LoadedConfig,
+    roots: &[PathBuf],
+    globs: &GlobSet,
+) -> (Vec<Candidate>, Vec<PathBuf>) {
     let mut candidates: Vec<Candidate> = Vec::new();
     let mut skipped = Vec::new();
+    // Roots can overlap, as `src` and `src/api` do.
+    let mut seen = HashSet::new();
 
-    for root in &roots {
-        let walker = walk_root(project_root, root, &globs, config.raw.respect_gitignore);
-        for entry in walker {
+    for root in roots {
+        let walker = walk_root(project_root, root, globs, config.raw.respect_gitignore);
+        for entry in walker.build() {
             let entry = match entry {
                 Ok(entry) => entry,
                 Err(_) => continue,
             };
-            if !entry.file_type().is_some_and(|kind| kind.is_file()) {
+            let is_link = entry.path_is_symlink();
+            // Bazel lays out the sources of a rule as links to files.
+            let is_file = entry.file_type().is_some_and(|kind| kind.is_file());
+            if !is_file && !(is_link && entry.path().is_file()) {
                 continue;
             }
             let abs = entry.path().to_path_buf();
             let rel = relative_to(project_root, &abs);
-            if path_excluded(&rel, &globs) {
+            if !seen.insert(rel.clone()) {
+                continue;
+            }
+            if path_excluded(&rel, globs) {
                 skipped.push(rel);
                 continue;
             }
@@ -60,18 +109,18 @@ pub fn discover_files(
                 path: abs,
                 relative: rel,
                 extension: ext,
+                is_link,
             });
         }
     }
-    let nested = load_nested_configs(
-        project_root,
-        config,
-        globs,
-        config_directories(project_root, &roots, &candidates),
-        &mut candidates,
-        &mut skipped,
-    )?;
+    (candidates, skipped)
+}
 
+/// Assign each file to a language and read it.
+fn read_files(
+    candidates: Vec<Candidate>,
+    frontends: &[&dyn LanguageFrontend],
+) -> Result<Vec<SourceFile>, ConfigError> {
     let cpp_present = candidates
         .iter()
         .any(|file| is_cpp_source_ext(&file.extension));
@@ -93,13 +142,23 @@ pub fn discover_files(
     }
 
     files.sort_by(|a, b| a.relative_path.cmp(&b.relative_path));
-    skipped.sort();
-    skipped.dedup();
-    Ok(DiscoveryResult {
-        files,
-        skipped,
-        nested,
-    })
+    Ok(files)
+}
+
+/// A link beside the file it points to would check that file twice.
+fn drop_links_to_found_files(candidates: &mut Vec<Candidate>) {
+    if !candidates.iter().any(|file| file.is_link) {
+        return;
+    }
+    let found: HashSet<PathBuf> = candidates
+        .iter()
+        .filter(|file| !file.is_link)
+        .filter_map(|file| fs::canonicalize(&file.path).ok())
+        .collect();
+    candidates.retain(|file| {
+        let target = fs::canonicalize(&file.path);
+        !file.is_link || target.is_ok_and(|target| !found.contains(&target))
+    });
 }
 
 pub fn language_for_extension<'a>(
@@ -130,7 +189,7 @@ pub fn language_for_extension<'a>(
 
 /// Walk one root. Only `.gitignore` files take part, not a user's global ignore
 /// file, so every machine checks the same files.
-fn walk_root(project_root: &Path, root: &Path, globs: &GlobSet, gitignore: bool) -> Walk {
+fn walk_root(project_root: &Path, root: &Path, globs: &GlobSet, gitignore: bool) -> WalkBuilder {
     let globs = globs.clone();
     // Like Git, look above the project only up to the root of the repository.
     // Without one, start at the project root to see its own `.gitignore`.
@@ -141,7 +200,8 @@ fn walk_root(project_root: &Path, root: &Path, globs: &GlobSet, gitignore: bool)
         project_root
     };
     let (project_root, root) = (project_root.to_path_buf(), root.to_path_buf());
-    WalkBuilder::new(start)
+    let mut walker = WalkBuilder::new(start);
+    walker
         .standard_filters(false)
         .git_ignore(gitignore)
         .parents(gitignore && in_repository)
@@ -155,8 +215,8 @@ fn walk_root(project_root: &Path, root: &Path, globs: &GlobSet, gitignore: bool)
             path.starts_with(&root)
                 && !(is_git_dir(path)
                     || is_dir && path_excluded(&relative_to(&project_root, path), &globs))
-        })
-        .build()
+        });
+    walker
 }
 
 fn is_in_repository(path: &Path) -> bool {

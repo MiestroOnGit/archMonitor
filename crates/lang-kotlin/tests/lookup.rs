@@ -137,7 +137,7 @@ class A(x: Int) {
             ("constructor", 4, 2),
             ("get", 5, 2),
             ("set", 7, 2),
-            ("<anonymous>", 8, 2),
+            ("l", 8, 2),
             ("f", 9, 2),
         ]
     );

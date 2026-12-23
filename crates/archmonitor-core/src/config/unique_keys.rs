@@ -16,6 +16,26 @@ where
     deserializer.deserialize_map(UniqueKeys(PhantomData))
 }
 
+/// Like `deserialize`, but a key without a value is the same as no key.
+pub(super) fn deserialize_option<'de, D, V>(
+    deserializer: D,
+) -> Result<Option<BTreeMap<String, V>>, D::Error>
+where
+    D: Deserializer<'de>,
+    V: Deserialize<'de>,
+{
+    let map: Option<UniqueMap<V>> = Option::deserialize(deserializer)?;
+    Ok(map.map(|map| map.0))
+}
+
+struct UniqueMap<V>(BTreeMap<String, V>);
+
+impl<'de, V: Deserialize<'de>> Deserialize<'de> for UniqueMap<V> {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        self::deserialize(deserializer).map(Self)
+    }
+}
+
 struct UniqueKeys<V>(PhantomData<V>);
 
 impl<'de, V: Deserialize<'de>> Visitor<'de> for UniqueKeys<V> {

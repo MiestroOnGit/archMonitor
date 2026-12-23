@@ -1,8 +1,7 @@
 use crate::config::{config_in, ConfigFormat};
 use crate::init_config::{render_config, Detected};
-use crate::init_hooks::write_build_hooks;
+use crate::init_hooks::{write_build_hooks, write_file, write_if_missing};
 use std::collections::BTreeSet;
-use std::fs;
 use std::path::{Path, PathBuf};
 use walkdir::WalkDir;
 
@@ -68,15 +67,11 @@ pub fn init_project(options: &InitOptions) -> Result<InitResult, InitError> {
     let config_path = root.join(options.format.file_name());
     write_file(&config_path, &render_config(options.format, &detected))?;
 
-    let exclude_path = root.join("archmonitor.exclude");
-    if !exclude_path.exists() {
-        write_file(&exclude_path, EXCLUDE_FILE)?;
-    }
-
     let mut written = vec![config_path];
-    if exclude_path.exists() {
-        written.push(exclude_path);
-    }
+    written.extend(write_if_missing(
+        root.join("archmonitor.exclude"),
+        EXCLUDE_FILE,
+    )?);
 
     if options.add_hooks {
         written.extend(write_build_hooks(root, &detected_build_files)?);
@@ -249,13 +244,6 @@ fn record_source_extension(scan: &mut ProjectScan, path: &Path) {
 fn is_dotnet_project_file(name: &str) -> bool {
     let lower = name.to_ascii_lowercase();
     lower.ends_with(".csproj") || lower.ends_with(".sln") || lower.ends_with(".slnx")
-}
-
-fn write_file(path: &Path, contents: &str) -> Result<(), InitError> {
-    fs::write(path, contents).map_err(|source| InitError::Io {
-        path: path.to_path_buf(),
-        source,
-    })
 }
 
 fn detect_roots(root: &Path) -> Vec<String> {

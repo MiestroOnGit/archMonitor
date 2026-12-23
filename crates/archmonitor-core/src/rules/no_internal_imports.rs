@@ -1,13 +1,14 @@
 use super::support::{
-    edge_is_resolved, file_lives_directly_in_package, file_name_is_entry, finding,
-    header_in_include_or_root, internal_names_for, name_matches_internal, package_policy,
-    package_rule, path_has_internal_name, public_entries_for,
+    edge_is_resolved, file_name_is_entry, finding, header_in_include_or_root, import_rule,
+    internal_names_for, name_matches_internal, package_policy, path_has_internal_name,
+    public_entries_for,
 };
 use super::Rule;
 use crate::graph::{ArchGraph, GraphPackage, ResolvedEdge};
-use crate::policy::{PolicyIndex, ResolvedPolicy};
+use crate::policy::{PolicyIndex, ResolvedPolicy, RuleParams};
 use crate::report::Finding;
 use archmonitor_plugin_api::{slash_path, LanguageId};
+use std::path::Path;
 
 const GO_INTERNAL: &str = "internal";
 
@@ -36,14 +37,11 @@ impl Rule for NoInternalImports {
             if edge.is_rust_mod_declaration(from) {
                 continue;
             }
-            let Some(rule) = package_rule(policies, from, self.id()) else {
+            let Some(rule) = import_rule(policies, from, &edge.from_file, self.id()) else {
                 continue;
             };
-            if super::support::path_excluded(&edge.from_file, &rule.params.exclude) {
-                continue;
-            }
             let target_policy = package_policy(policies, target);
-            if import_targets_internal(graph, from, target, edge, &target_policy) {
+            if import_targets_internal(graph, from, target, edge, &target_policy, &rule.params) {
                 findings.push(finding(
                     self.id(),
                     rule.severity,
@@ -68,24 +66,42 @@ fn import_targets_internal(
     target: &GraphPackage,
     edge: &ResolvedEdge,
     policy: &ResolvedPolicy,
+    params: &RuleParams,
 ) -> bool {
     // `package store_test` lies in the directory of `store` and tests it.
     if target.language == LanguageId::go() && from.path == target.path {
         return false;
     }
-    let mut internal_names = internal_names_for(policy);
+    let mut internal_names = internal_names_for(&target.language, policy);
     if shares_go_internal_parent(graph, from, target) {
         internal_names.retain(|name| name != GO_INTERNAL);
     }
-    if name_matches_internal(&target.name, &internal_names)
-        || path_has_internal_name(&target.path, &internal_names)
-    {
-        return true;
-    }
-    if let Some(file) = &edge.to_file {
-        if path_has_internal_name(file, &internal_names) {
+    let place = place_of_importer(from, target, &internal_names);
+    let is_open = match place {
+        Some(Place::Parent) => params.allow_parent,
+        Some(Place::Within) => params.allow_within,
+        None => false,
+    };
+    if is_open {
+        // An `impl.ts` in `api/internal` is internal to that package. A Rust file is
+        // the package itself.
+        let stem = edge.to_file.as_deref().and_then(Path::file_stem);
+        let stem = stem.filter(|_| target.language != LanguageId::rust());
+        if stem.is_some_and(|stem| path_has_internal_name(Path::new(stem), &internal_names)) {
             return true;
         }
+        // The parent may use every file, whatever the entry file.
+        if place == Some(Place::Parent) {
+            return false;
+        }
+    } else if name_matches_internal(&target.name, &internal_names)
+        || path_has_internal_name(&target.path, &internal_names)
+        || edge
+            .to_file
+            .as_deref()
+            .is_some_and(|file| path_has_internal_name(file, &internal_names))
+    {
+        return true;
     }
 
     match target.language.as_str() {
@@ -96,6 +112,47 @@ fn import_targets_internal(
         }
         _ => named_or_fully_public(target, edge, policy),
     }
+}
+
+/// Where an importer stands to an internal package.
+#[derive(Clone, Copy, PartialEq)]
+enum Place {
+    /// `api` holds `api.internal`.
+    Parent,
+    /// `api.internal.store` lies in `api.internal`, as that package itself does.
+    Within,
+}
+
+/// The place of `from` to the innermost internal package that `target` is or lies
+/// in. The names decide. The paths do when only a directory is internal.
+fn place_of_importer(
+    from: &GraphPackage,
+    target: &GraphPackage,
+    internal_names: &[String],
+) -> Option<Place> {
+    let is_internal = |part: &&str| name_matches_internal(part, internal_names);
+    let names = [&*from.name, &*target.name];
+    let paths = [slash_path(&from.path), slash_path(&target.path)];
+    let paths = [paths[0].trim_start_matches('.'), &paths[1]];
+    let [from, target] = [
+        names.map(|name| parts(name, &['.', '/', ':'])),
+        paths.map(|path| parts(path, &['/'])),
+    ]
+    .into_iter()
+    .find(|[_, target]| target.iter().any(is_internal))?;
+    let internal = target.iter().rposition(is_internal)?;
+    if from == target[..internal] {
+        Some(Place::Parent)
+    } else if from.starts_with(&target[..=internal]) {
+        Some(Place::Within)
+    } else {
+        None
+    }
+}
+
+fn parts<'a>(text: &'a str, separators: &[char]) -> Vec<&'a str> {
+    let parts = text.split(separators);
+    parts.filter(|part| !part.is_empty()).collect()
 }
 
 /// Go opens `x/internal/…` to everything below `x`, and only to that. It compares
@@ -122,11 +179,15 @@ fn shares_go_internal_parent(
     })
 }
 
+/// A type is internal in a directory below that of its package. A package can lie
+/// in several places, such as two modules, so any directory above that holds
+/// files of the package makes the difference, not one path.
 fn java_target_is_internal(target: &GraphPackage, edge: &ResolvedEdge) -> bool {
-    match &edge.to_file {
-        Some(file) => !file_lives_directly_in_package(target, file),
-        None => false,
-    }
+    let Some(directory) = edge.to_file.as_deref().and_then(Path::parent) else {
+        return false;
+    };
+    let mut above = directory.ancestors().skip(1);
+    above.any(|above| target.files.iter().any(|file| file.parent() == Some(above)))
 }
 
 fn c_family_target_is_internal(target: &GraphPackage, edge: &ResolvedEdge) -> bool {

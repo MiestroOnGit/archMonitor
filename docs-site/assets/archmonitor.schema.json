@@ -514,7 +514,7 @@
               "type": "object"
             }
           ],
-          "description": "package nesting from each source root may be at most N"
+          "description": "a package may be nested at most N levels deep"
         },
         "max_package_fan_out": {
           "anyOf": [
@@ -764,6 +764,18 @@
             {
               "additionalProperties": false,
               "properties": {
+                "allow_parent": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "allow_within": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
                 "enabled": {
                   "type": [
                     "boolean",
@@ -1423,7 +1435,7 @@
                     "type": "object"
                   }
                 ],
-                "description": "package nesting from each source root may be at most N"
+                "description": "a package may be nested at most N levels deep"
               },
               "max_package_fan_out": {
                 "anyOf": [
@@ -1673,6 +1685,18 @@
                   {
                     "additionalProperties": false,
                     "properties": {
+                      "allow_parent": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      },
+                      "allow_within": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      },
                       "enabled": {
                         "type": [
                           "boolean",
