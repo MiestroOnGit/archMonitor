@@ -75,6 +75,8 @@ TypeScript and JavaScript `import()` expressions are dynamic. An `import()` with
 
 `#include` directives are read from source. Macros are not expanded, so include paths, declarations, bases, and constructors that a macro produces are not seen.
 
+A macro between `class`, `struct`, or `union` and the name of a type, such as the export macro in `class MYLIB_EXPORT Sink : public Base {`, is skipped, so the type, its bases, and its members are read. An empty type with such a macro, `struct MYLIB_EXPORT Tag {};`, reads like a variable and is not seen.
+
 ### Other source-level gaps
 
 - Java annotation processors are invisible to source parsing. Of the code that Lombok generates, only the constructors of `@RequiredArgsConstructor` and `@AllArgsConstructor` are known.

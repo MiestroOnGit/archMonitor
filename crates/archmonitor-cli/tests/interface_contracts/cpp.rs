@@ -150,6 +150,18 @@ struct G : F { int operator()(int x) const override; };
         reported: &[],
     },
     Case {
+        name: "classes with an export macro",
+        min: 1,
+        files: &[(
+            "src/a/a.hpp",
+            r"class MYLIB_EXPORT Sink { public: virtual ~Sink() = default; virtual void write(int x) = 0; };
+class MYLIB_EXPORT FileSink final : public Sink { public: void write(int x) override; };
+struct MYLIB_EXPORT Lonely { virtual int get() = 0; };
+",
+        )],
+        reported: &["Lonely"],
+    },
+    Case {
         name: "one class per #if branch",
         min: 1,
         files: &[(

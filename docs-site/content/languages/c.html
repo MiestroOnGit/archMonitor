@@ -20,5 +20,8 @@
 <p>An include in angle brackets of a header of the C standard library or of POSIX, such as <code>&lt;string.h&gt;</code>, is the system header and is not matched by suffix. A project file of that name is found by <code>#include "string.h"</code> beside it, or through an include path of <code>compile_commands.json</code>.</p>
 <p>Unresolved includes stay unresolved. Macros are not expanded.</p>
 
+<h2>Macros</h2>
+<p>Macros are not expanded. A macro between <code>struct</code> or <code>union</code> and the name of a type, such as <code>struct PACKED point {</code>, is skipped, so the type is read.</p>
+
 <h2>Encapsulation</h2>
 <p>Every header is public, unless its path has a name from <code>encapsulation.internal_names</code>, by default <code>internal</code> and <code>impl</code>. An include of a source file such as <code>other.c</code> from another package is reported.</p>

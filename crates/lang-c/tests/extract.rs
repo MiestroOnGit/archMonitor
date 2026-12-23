@@ -192,6 +192,42 @@ void f(void) {
 }
 
 #[test]
+fn a_struct_with_a_macro_before_its_name_is_a_type() {
+    let facts = extract(vec![source(
+        "src/app/point.h",
+        r"#define PACKED __attribute__((packed))
+struct PACKED point {
+    int x;
+    union PACKED value { int i; float f; } v;
+};
+typedef struct PACKED pair { int a; int b; } pair_t;
+union PACKED word { int i; char c[4]; };
+struct point origin = { 0 };
+struct point make_point(int x) {
+    struct point p = { x };
+    return p;
+}
+",
+    )]);
+    let types = facts.types.iter();
+    let types: Vec<_> = types
+        .map(|t| (&*t.qualified_name, t.kind, t.line))
+        .collect();
+    assert_eq!(
+        types,
+        [
+            ("point", TypeKind::Struct, 2),
+            ("point.value", TypeKind::Union, 4),
+            ("pair", TypeKind::Struct, 6),
+            ("word", TypeKind::Union, 7),
+        ]
+    );
+    let functions: Vec<_> = facts.functions.iter().map(|f| &*f.name).collect();
+    assert_eq!(functions, ["make_point"]);
+    assert_eq!(facts.diagnostics, []);
+}
+
+#[test]
 fn typedef_anonymous_struct_is_recorded() {
     let facts = extract(vec![source(
         "include/app/point.h",

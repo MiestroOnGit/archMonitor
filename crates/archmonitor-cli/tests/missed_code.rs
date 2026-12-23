@@ -67,6 +67,25 @@ fn a_c_file_depends_on_headers_of_a_cpp_project() {
 }
 
 #[test]
+fn a_type_with_a_macro_before_its_name_is_no_function() {
+    let files = [
+        (
+            "src/sink.hpp",
+            "class MYLIB_EXPORT Sink {\npublic:\n    virtual ~Sink() = default;\n    virtual void write(int x) = 0;\n};\n",
+        ),
+        (
+            "src/point.c",
+            "struct PACKED point {\n    int x;\n    int y;\n};\n",
+        ),
+    ];
+    let config = "rules: {max_function_lines: 1, max_types_per_file: 0}\n";
+    let found = findings(config, &files);
+    assert_eq!(found.len(), 2, "{found:#?}");
+    let is_type = |message: &String| message.contains("contains 1 top-level type(s)");
+    assert!(found.iter().all(is_type), "{found:#?}");
+}
+
+#[test]
 fn types_in_every_place_of_their_package_are_public() {
     let config = "rules: {no_internal_imports: true}\n";
     let java = [

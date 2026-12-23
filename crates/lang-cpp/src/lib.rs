@@ -7,7 +7,8 @@
 //!
 //! Include resolution matches the C frontend: relative first, then
 //! `compile_commands.json` include paths, otherwise a unique project-header
-//! suffix match. Macros are not expanded.
+//! suffix match. Macros are not expanded. A macro before the name of a type,
+//! as in `class MYLIB_EXPORT Sink`, is blanked out before the file is parsed.
 
 mod collect;
 mod contracts;
@@ -23,6 +24,7 @@ use archmonitor_plugin_api::{
     ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
     SourceComment, SourceFile,
 };
+use extract_common::c_family::without_type_macros;
 use extract_common::{
     comments_in, metrics_for_parsed_file, run_frontend_pipeline, FrontendHooks, FunctionSyntax,
 };
@@ -45,7 +47,8 @@ impl LanguageFrontend for CppFrontend {
         cx: &ExtractContext,
         files: &[SourceFile],
     ) -> Result<LanguageFacts, FrontendError> {
-        run_frontend_pipeline(&CppHooks::default(), cx, files)
+        let files = without_type_macros(files, &tree_sitter_cpp::LANGUAGE.into());
+        run_frontend_pipeline(&CppHooks::default(), cx, &files)
     }
 
     fn file_metrics(&self, file: &SourceFile) -> FileMetrics {
