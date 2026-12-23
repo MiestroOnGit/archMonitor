@@ -60,3 +60,32 @@ fn a_root_beside_the_project_is_walked() {
     fs::create_dir(dir.path().join(".git")).unwrap();
     assert_eq!(checked(&dir.path().join("app")), files);
 }
+
+#[cfg(unix)]
+#[test]
+fn a_root_that_is_a_link_to_a_directory_is_walked() {
+    use std::os::unix::fs::symlink;
+
+    let sources = tree(&[
+        ("src/com/A.java", "class A {}\n"),
+        ("libs/main/B.java", "class B {}\n"),
+        // The directory that a link points to brings its own `.gitignore`.
+        ("src/.gitignore", "gen/\n"),
+        ("src/gen/G.java", "class G {}\n"),
+    ]);
+    let dir = tree(&[(
+        "archmonitor.yaml",
+        &format!("roots: [src, lib/main]\n{RULES}"),
+    )]);
+    symlink(sources.path().join("src"), dir.path().join("src")).unwrap();
+    // A root can also lie below a link.
+    symlink(sources.path().join("libs"), dir.path().join("lib")).unwrap();
+    // Links inside a root are not followed, so one that leads back up is no loop.
+    symlink(sources.path().join("libs"), sources.path().join("src/more")).unwrap();
+    symlink(sources.path(), sources.path().join("src/com/up")).unwrap();
+
+    let files = ["lib/main/B.java", "src/com/A.java"];
+    assert_eq!(checked(dir.path()), files);
+    fs::create_dir(dir.path().join(".git")).unwrap();
+    assert_eq!(checked(dir.path()), files);
+}

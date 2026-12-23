@@ -225,7 +225,7 @@ If `exclude` is not set, discovery uses `**/node_modules/**`, `**/target/**`, `*
 
 Files that `.gitignore` names are skipped too. Like Git, archMonitor reads each `.gitignore` from the file up to the root of its repository, and none above that. Global ignore files do not count, so every machine checks the same files. Set `respect_gitignore: false` to check ignored files.
 
-A link to a file is checked like the file, unless the file itself is in the project too. Links to directories are not followed.
+A link to a file is checked like the file, unless the file itself is in the project too. Links to directories are not followed. A root is the exception: `roots: [src]` is walked when `src`, or a directory above it, is a link. The `.gitignore` files that count there are those of the directory that the link points to.
 
 `archmonitor.exclude` is a newline-delimited list. Each line is a glob or a concrete path. Blank lines and `#` comments are ignored.
 

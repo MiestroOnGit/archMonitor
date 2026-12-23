@@ -11,7 +11,7 @@
 <p>Files that <code>.gitignore</code> names are skipped too. Like Git, archMonitor reads each <code>.gitignore</code> from the file up to the root of its repository, and none above that. Global ignore files do not count, so every machine checks the same files. Set <code>respect_gitignore: false</code> to check ignored files.</p>
 
 <h2>Links</h2>
-<p>A link to a file is checked like the file, unless the file itself is in the project too. Links to directories are not followed.</p>
+<p>A link to a file is checked like the file, unless the file itself is in the project too. Links to directories are not followed. A root is the exception: <code>roots: [src]</code> is walked when <code>src</code>, or a directory above it, is a link. The <code>.gitignore</code> files that count there are those of the directory that the link points to.</p>
 
 <h2>Keep a long list in a separate file</h2>
 <pre><code>exclude_from: archmonitor.exclude</code></pre>

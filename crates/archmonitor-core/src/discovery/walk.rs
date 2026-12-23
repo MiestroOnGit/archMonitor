@@ -3,6 +3,7 @@
 use super::{path_excluded, relative_to};
 use globset::GlobSet;
 use ignore::WalkBuilder;
+use std::fs;
 use std::path::{Component, Path, PathBuf};
 
 /// Walk one root. Only `.gitignore` files take part, not a user's global ignore
@@ -14,17 +15,9 @@ pub(super) fn walk_root(
     gitignore: bool,
 ) -> WalkBuilder {
     let globs = globs.clone();
-    // Like Git, look above the project only up to the root of the repository.
-    // Without one, start at the project root to see its own `.gitignore`.
     let in_repository = is_in_repository(root);
-    let below_project = lexically_normal(root).starts_with(lexically_normal(project_root));
-    let start = if in_repository || !below_project {
-        root
-    } else {
-        project_root
-    };
+    let mut walker = WalkBuilder::new(walk_start(project_root, root));
     let (project_root, root) = (project_root.to_path_buf(), root.to_path_buf());
-    let mut walker = WalkBuilder::new(start);
     walker
         .standard_filters(false)
         .git_ignore(gitignore)
@@ -43,10 +36,32 @@ pub(super) fn walk_root(
     walker
 }
 
-pub(super) fn is_in_repository(path: &Path) -> bool {
-    let path = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
-    let path = lexically_normal(&path);
-    path.ancestors().any(|dir| dir.join(".git").exists())
+/// Where the walk of `root` starts. Like Git, it looks above the project only up
+/// to the root of the repository. Without one, it starts at the project root to
+/// see the `.gitignore` there, unless it would not reach the root from it.
+pub(super) fn walk_start<'a>(project_root: &'a Path, root: &'a Path) -> &'a Path {
+    let below_project = lexically_normal(root).starts_with(lexically_normal(project_root));
+    if is_in_repository(root) || !below_project || is_behind_link(project_root, root) {
+        root
+    } else {
+        project_root
+    }
+}
+
+/// Whether `root`, or a directory between it and the project root, is a link. A
+/// walk follows no link but the one that it starts at.
+fn is_behind_link(project_root: &Path, root: &Path) -> bool {
+    let below_project = |dir: &&Path| *dir != project_root && dir.starts_with(project_root);
+    let mut directories = root.ancestors().take_while(below_project);
+    directories.any(|dir| dir.is_symlink() && dir.is_dir())
+}
+
+/// Whether a repository holds `path`. For a link, that is the place it points to,
+/// because the walk reads the `.gitignore` files above that place.
+fn is_in_repository(path: &Path) -> bool {
+    let resolved = fs::canonicalize(path).or_else(|_| std::path::absolute(path));
+    let resolved = lexically_normal(&resolved.unwrap_or_else(|_| path.to_path_buf()));
+    resolved.ancestors().any(|dir| dir.join(".git").exists())
 }
 
 /// `path` without its `..` parts. A root such as `app/../shared` only looks as if

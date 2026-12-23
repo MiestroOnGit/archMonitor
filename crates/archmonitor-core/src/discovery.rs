@@ -10,7 +10,7 @@ use nested::{config_directories, load_nested_configs, shows_config};
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
-use walk::{is_in_repository, walk_root};
+use walk::{walk_root, walk_start};
 
 #[derive(Clone, Debug, Default)]
 pub struct DiscoveryResult {
