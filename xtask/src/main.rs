@@ -1,5 +1,8 @@
 //! Thin Cargo launcher. Architecture analysis stays in `archmonitor check`.
 //! This repository also runs rustfmt and Clippy before the self-check.
+//!
+//! The self-check runs the code of this checkout. `ARCHMONITOR_BIN` names
+//! another binary to check with.
 
 use std::env;
 use std::path::PathBuf;
@@ -63,43 +66,31 @@ fn run_cargo(args: &[&str], label: &str) -> Result<(), String> {
 }
 
 fn run_archmonitor() -> Result<u8, String> {
-    if let Some(binary) = resolve_binary() {
-        let status = Command::new(&binary)
-            .args(["check", "--config", "archmonitor.yaml"])
-            .status()
-            .map_err(|err| format!("failed to start {}: {err}", binary.display()))?;
-        return Ok(status.code().unwrap_or(2) as u8);
-    }
-
-    let status = Command::new("cargo")
-        .args([
-            "run",
-            "-p",
-            "archmonitor-cli",
-            "--bin",
-            "archmonitor",
-            "--quiet",
-            "--",
-            "check",
-            "--config",
-            "archmonitor.yaml",
-        ])
+    let check = ["check", "--config", "archmonitor.yaml", "--fail-on", "warn"];
+    let (mut command, label) = match configured_binary() {
+        Some(binary) => {
+            let label = binary.display().to_string();
+            (Command::new(binary), label)
+        }
+        // An installed binary or an old build checks with yesterday's rules, so
+        // Cargo builds the code that is here.
+        None => {
+            let mut cargo = Command::new("cargo");
+            cargo.args(["run", "-p", "archmonitor-cli", "--bin", "archmonitor"]);
+            cargo.args(["--locked", "--quiet", "--"]);
+            (cargo, "cargo".to_string())
+        }
+    };
+    let status = command
+        .args(check)
         .status()
-        .map_err(|err| format!("failed to start cargo: {err}"))?;
-    Ok(status.code().unwrap_or(2) as u8)
+        .map_err(|err| format!("failed to start {label}: {err}"))?;
+    Ok(exit_code(status.code()))
 }
 
-fn resolve_binary() -> Option<PathBuf> {
-    if let Some(configured) = configured_binary() {
-        return Some(configured);
-    }
-    if let Some(from_path) = binary_on_path() {
-        return Some(from_path);
-    }
-    if let Some(from_target) = binary_in_target_dir() {
-        return Some(from_target);
-    }
-    local_binary()
+/// A process that a signal ended has no code. That is a tool error.
+fn exit_code(code: Option<i32>) -> u8 {
+    code.and_then(|code| u8::try_from(code).ok()).unwrap_or(2)
 }
 
 fn configured_binary() -> Option<PathBuf> {
@@ -111,37 +102,16 @@ fn configured_binary() -> Option<PathBuf> {
     }
 }
 
-fn binary_on_path() -> Option<PathBuf> {
-    let path = env::var("PATH").ok()?;
-    env::split_paths(&path)
-        .map(|dir| dir.join(binary_name()))
-        .find(|candidate| candidate.is_file())
-}
+#[cfg(test)]
+mod tests {
+    use super::exit_code;
 
-fn binary_in_target_dir() -> Option<PathBuf> {
-    let target_dir = env::var("CARGO_TARGET_DIR").ok()?;
-    if target_dir.is_empty() {
-        return None;
-    }
-    ["release", "debug"].into_iter().find_map(|profile| {
-        let candidate = PathBuf::from(&target_dir).join(profile).join(binary_name());
-        candidate.is_file().then_some(candidate)
-    })
-}
-
-fn local_binary() -> Option<PathBuf> {
-    [
-        PathBuf::from("target/release").join(binary_name()),
-        PathBuf::from("target/debug").join(binary_name()),
-    ]
-    .into_iter()
-    .find(|path| path.is_file())
-}
-
-fn binary_name() -> &'static str {
-    if cfg!(windows) {
-        "archmonitor.exe"
-    } else {
-        "archmonitor"
+    #[test]
+    fn a_code_that_does_not_fit_is_a_tool_error() {
+        assert_eq!(exit_code(Some(0)), 0);
+        assert_eq!(exit_code(Some(1)), 1);
+        assert_eq!(exit_code(Some(256)), 2);
+        assert_eq!(exit_code(Some(-1)), 2);
+        assert_eq!(exit_code(None), 2);
     }
 }
