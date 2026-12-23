@@ -1,0 +1,42 @@
+# Looks for known vulnerabilities in the crates that Cargo.lock names. A new
+# advisory can turn this red without any change here, so it runs on its own and
+# does not block unrelated pull requests.
+name: Audit dependencies
+
+on:
+  schedule:
+    # GitHub often delays runs that start on the hour.
+    - cron: "41 3 * * 1"
+  pull_request:
+    paths:
+      - "Cargo.lock"
+      - "**/Cargo.toml"
+      - ".github/workflows/audit.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: audit-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Audit Cargo.lock
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install cargo-audit
+        run: cargo install cargo-audit --locked
+
+      - name: Audit
+        run: cargo audit

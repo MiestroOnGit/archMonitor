@@ -46,14 +46,10 @@ def main() -> int:
 							"output": output.strip(),
 						}
 					)
-	report = ROOT / "example-verify.txt"
-	lines = [f"checked {checked}", f"mismatches {len(mismatches)}", ""]
-	for item in mismatches:
-		lines.append(f"{item['rule']} {item['lang']} {item['outcome']} expect_finding={item['expect_finding']}")
-		lines.append(item["output"] or "(no output)")
-		lines.append("")
-	report.write_text("\n".join(lines), encoding="utf-8")
 	print(f"checked {checked}, mismatches {len(mismatches)}")
+	for item in mismatches:
+		print(f"\n=== {item['rule']} {item['lang']} {item['outcome']} expect_finding={item['expect_finding']} ===")
+		print(item["output"] or "(no output)")
 	return 1 if mismatches else 0
 
 

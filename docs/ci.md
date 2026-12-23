@@ -6,12 +6,14 @@ GitHub Actions checks pull requests and merges, rebuilds the nightly release onc
 
 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs on every pull request. The Linux x86_64 job:
 
+- checks that the committed Gradle wrapper is a jar that Gradle released
 - checks that every manifest names the version in `Cargo.toml`
 - checks formatting with `cargo fmt --all -- --check`
 - runs `cargo clippy --workspace --all-targets --locked -- -D warnings`
 - runs `cargo test --workspace --locked`, including the language-by-rule matrix in `crates/archmonitor-cli/tests/language_checks.rs`
 - builds the release binaries
-- runs the repository self-check
+- runs the repository self-check, which fails on warnings as well as errors
+- checks that the rule examples in the docs still print what they record, with `scripts/verify-rule-examples.py`
 - installs Temurin 21 and verifies adapter wrappers, the npm package, and the Gradle, Maven, and CMake fixtures
 - runs the Gradle fixture through the committed wrapper in `integrations/gradle`
 - installs the Maven plugin in `integrations/maven` before it runs the Maven fixture
@@ -28,6 +30,10 @@ Two more jobs build with the oldest supported Rust version (`rust-version` in `C
 
 When a change lands on `main` or `master`, `ci.yml` runs again, and the Linux x86_64 job also builds and packages the static binaries. The macOS checks below run too. Merges that only touch documentation skip both. A merge does not publish a release.
 
+## Dependency audit
+
+[`.github/workflows/audit.yml`](../.github/workflows/audit.yml) runs `cargo audit` once a week, and on pull requests that change `Cargo.lock` or a `Cargo.toml`. It fails when a crate in `Cargo.lock` has a known vulnerability. A new advisory can fail it without any change in the repository, so it is a workflow of its own and other pull requests do not wait for it.
+
 ## macOS
 
 Pull requests do not run on macOS. GitHub gives an account five macOS jobs at once, so several open pull requests would wait on each other.
@@ -40,7 +46,7 @@ Clippy uses [`clippy.toml`](../clippy.toml) for function-length and nesting limi
 
 ## Documentation site
 
-[`.github/workflows/pages.yml`](../.github/workflows/pages.yml) builds the HTML site when a pull request changes `docs-site/`. A push to `main` that changes `docs-site/` builds the site and publishes `docs-site/dist/` to `gh-pages`. See [`docs-site/README.md`](../docs-site/README.md).
+[`.github/workflows/pages.yml`](../.github/workflows/pages.yml) builds the HTML site when a pull request changes `docs-site/` or `scripts/build-docs-site.py`. A push to `main` that changes either builds the site and publishes `docs-site/dist/` to `gh-pages`. See [`docs-site/README.md`](../docs-site/README.md).
 
 ## Nightly release
 
