@@ -303,32 +303,6 @@ pub(crate) fn resolved_min(params: &RuleParams, default: u64) -> u64 {
     params.min.unwrap_or(default)
 }
 
-pub(crate) fn name_or_path_matches_layer(package: &PackageNames<'_>, layer: &str) -> bool {
-    let path = &package.path;
-    if package.name == layer || path == layer || path.ends_with(&format!("/{layer}")) {
-        return true;
-    }
-    if package
-        .name
-        .split(['.', '/', ':'])
-        .any(|segment| segment == layer)
-    {
-        return true;
-    }
-    path.split('/').any(|segment| segment == layer)
-}
-
-pub(crate) fn matching_layer<'a>(
-    package: &PackageNames<'_>,
-    layers: &'a [String],
-) -> Option<&'a str> {
-    layers
-        .iter()
-        .filter(|layer| name_or_path_matches_layer(package, layer))
-        .max_by_key(|layer| layer.len())
-        .map(String::as_str)
-}
-
 pub(crate) fn internal_names_for(language: &LanguageId, policy: &ResolvedPolicy) -> Vec<String> {
     crate::encapsulation::internal_names_in(language, &policy.encapsulation.internal_names)
 }

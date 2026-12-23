@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Behavior changes
+
+- In `package_dependency_direction`, a layer or a `may_depend_on` name that is a path, such as `src/api`, covers the packages below it too. It used to match `src/api` alone, so `src/api/web` was in no layer and could depend on anything. An existing project can get new findings. Use a baseline to accept them.
+
 ### Fixed
 
 - A check that finds `archmonitor.yaml` beside `archmonitor.toml` names the ignored TOML config again. 0.5.0 had dropped that note for every check, not only for `--config`.

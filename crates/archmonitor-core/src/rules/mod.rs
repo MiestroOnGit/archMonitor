@@ -4,6 +4,7 @@ use crate::policy::PolicyIndex;
 use crate::report::Finding;
 
 mod forbidden_dependencies;
+mod layers;
 mod limits;
 mod max_injected_dependencies;
 mod max_package_depth;
@@ -21,11 +22,9 @@ mod summaries;
 mod support;
 mod test_paths;
 
+pub(crate) use layers::package_is_in_layer;
 pub use summaries::rule_summary;
-pub(crate) use support::{
-    name_or_path_matches_layer as package_is_in_layer, path_excluded,
-    subject_matches_glob as package_matches_glob,
-};
+pub(crate) use support::{path_excluded, subject_matches_glob as package_matches_glob};
 
 /// Rule strategy. Core iterates rules and never switches on rule id in the pipeline.
 /// Rules may read the merged graph, resolved policy, and source locations.
