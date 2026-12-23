@@ -8,6 +8,8 @@ bun and pnpm do not run install steps of packages that you have not approved. Th
 
 Behind a proxy, set `HTTPS_PROXY` as usual. The download then goes through `curl`, which has to be installed.
 
+To download from a mirror of the GitHub releases, set `ARCHMONITOR_RELEASES` to its address. The install script reads the same variable.
+
 The package is not on the npm registry yet. Install it from a checkout.
 
 ## npx and bunx

@@ -1,6 +1,7 @@
 <p>The local package lives in <code>integrations/npm</code>. Its name is <code>archmonitor</code>. The <code>bin</code> entry execs the native CLI. The package does not reimplement analysis.</p>
 <p>The install step of the package downloads the release binary of the same version and checks it against <code>SHA256SUMS</code>. Set <code>ARCHMONITOR_SKIP_DOWNLOAD=1</code> to skip the download. If the download fails, the install still succeeds and the wrapper looks for another binary.</p>
 <p>bun and pnpm do not run install steps of packages that you have not approved. The wrapper then downloads the binary on its first run. To download it with the install instead, run <code>bun pm trust archmonitor</code> or <code>pnpm approve-builds</code>. Behind a proxy, set <code>HTTPS_PROXY</code> as usual. The download then goes through <code>curl</code>.</p>
+<p>To download from a mirror of the GitHub releases, set <code>ARCHMONITOR_RELEASES</code> to its address. The install script reads the same variable.</p>
 <p>The package is not on the npm registry yet. Install it from a checkout.</p>
 
 <h2>npx and bunx</h2>

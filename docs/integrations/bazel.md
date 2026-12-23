@@ -60,4 +60,7 @@ bazel test //:architecture
 ```bash
 integrations/bazel/run_archmonitor.sh
 ARCHMONITOR_CONFIG=archmonitor.yaml integrations/bazel/run_archmonitor.sh
+ARCHMONITOR_FORMAT=json integrations/bazel/run_archmonitor.sh
 ```
+
+`ARCHMONITOR_CONFIG` is passed as `--config` and `ARCHMONITOR_FORMAT` as `--format`. The format defaults to `text`.

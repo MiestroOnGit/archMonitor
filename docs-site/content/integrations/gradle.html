@@ -16,7 +16,9 @@ archMonitor {
     binary = "archmonitor"
     format = "text"
     // config = "archmonitor.yaml"
+    // workingDirectory = "/path/to/project"
 }</code></pre>
+<p><code>workingDirectory</code> is the directory that the CLI runs in. It defaults to the directory of the project that applies the plugin.</p>
 <pre><code>./gradlew check
 ./gradlew archMonitorCheck</code></pre>
 

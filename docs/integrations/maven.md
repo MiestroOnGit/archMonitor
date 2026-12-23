@@ -30,6 +30,15 @@ The plugin is not on Maven Central.
 
 In a build with several modules, declare the plugin in the root POM and add `<inherited>false</inherited>` below `<version>`. `archmonitor check` reads the whole project wherever it starts, so a plugin that every module inherits runs the same check once per module.
 
+Each setting is also a property for the command line:
+
+| Setting | Property | Meaning |
+| --- | --- | --- |
+| `<binary>` | `archmonitor.binary` | Path or command name of the native binary. |
+| `<config>` | `archmonitor.config` | Passed as `--config`. |
+| `<format>` | `archmonitor.format` | Passed as `--format`. Default `text`. |
+| `<skip>` | `archmonitor.skip` | `true` skips the check, as in `mvn verify -Darchmonitor.skip=true`. |
+
 Because `check` is bound to `verify`, this also runs:
 
 ```bash

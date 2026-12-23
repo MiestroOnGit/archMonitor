@@ -26,8 +26,11 @@ archMonitor {
     binary = "archmonitor"
     format = "text"
     // config = "archmonitor.yaml"
+    // workingDirectory = "/path/to/project"
 }
 ```
+
+`workingDirectory` is the directory that the CLI runs in. It defaults to the directory of the project that applies the plugin.
 
 Then:
 
