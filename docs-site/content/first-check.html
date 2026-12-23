@@ -2,8 +2,8 @@
 
 <h2>Install the CLI</h2>
 <pre><code>curl -fsSL https://raw.githubusercontent.com/MiestroOnGit/archMonitor/main/install.sh | sh</code></pre>
-<p>The script checks the archive against <code>SHA256SUMS</code> and installs into <code>~/.local/bin</code>. Set <code>ARCHMONITOR_VERSION</code> to a version such as <code>0.3.0</code> or to <code>nightly</code>, and <code>ARCHMONITOR_INSTALL_DIR</code> to another directory:</p>
-<pre><code>curl -fsSL https://raw.githubusercontent.com/MiestroOnGit/archMonitor/main/install.sh | ARCHMONITOR_VERSION=0.3.0 sh</code></pre>
+<p>The script checks the archive against <code>SHA256SUMS</code> and installs into <code>~/.local/bin</code>. Set <code>ARCHMONITOR_VERSION</code> to a version such as <code>0.5.0</code> or to <code>nightly</code>, and <code>ARCHMONITOR_INSTALL_DIR</code> to another directory:</p>
+<pre><code>curl -fsSL https://raw.githubusercontent.com/MiestroOnGit/archMonitor/main/install.sh | ARCHMONITOR_VERSION=0.5.0 sh</code></pre>
 <p>If <code>~/.local/bin</code> is not on your <code>PATH</code>, add it:</p>
 <pre><code>export PATH="$HOME/.local/bin:$PATH"</code></pre>
 <p>To install by hand, download the archive for your platform from GitHub Releases: Linux x86_64 or ARM64, macOS Apple Silicon or Intel, and Windows x86_64 or ARM64. Check the file against <code>SHA256SUMS</code>, extract it, and put <code>archmonitor</code> on <code>PATH</code>.</p>
