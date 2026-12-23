@@ -36,6 +36,8 @@ pub struct ModuleIndex {
     pub mod_edges: Vec<ModEdge>,
     /// Files that only test builds compile, because each `mod` that leads to them is gated.
     pub test_files: BTreeSet<PathBuf>,
+    /// Modules of files that no `mod` names, so that no target is known to hold them.
+    pub unowned: BTreeSet<String>,
 }
 
 impl ModuleIndex {
@@ -77,6 +79,22 @@ impl ModuleIndex {
         if let Some(info) = self.modules.get_mut(module) {
             info.files.insert(file.to_path_buf());
         }
+    }
+
+    /// The root module of the crate that holds `module`. A binary beside a
+    /// library of its name is `foo::bin::foo`, so this is not always the first
+    /// name of `module`. It still is below a file that no `mod` names.
+    pub fn crate_root_of<'a>(&self, module: &'a str) -> &'a str {
+        let first_name = module.split("::").next().unwrap_or(module);
+        let mut candidate = module;
+        while !self.crate_roots.contains_key(candidate) {
+            let parent = candidate.rsplit_once("::").map(|(parent, _)| parent);
+            match parent.filter(|_| !self.unowned.contains(candidate)) {
+                Some(parent) => candidate = parent,
+                None => return first_name,
+            }
+        }
+        candidate
     }
 
     pub fn is_test_file(&self, file: &Path) -> bool {

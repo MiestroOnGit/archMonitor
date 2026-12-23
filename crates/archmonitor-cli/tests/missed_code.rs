@@ -265,3 +265,36 @@ fn only_crates_with_checked_files_are_packages() {
     assert!(graph.contains("app/src/lib.rs"), "{graph}");
     assert!(!graph.contains(".copies"), "{graph}");
 }
+
+#[test]
+fn a_rust_binary_beside_a_library_keeps_its_cycles() {
+    let config = "rules: {no_package_cycles: true}\n";
+    let manifest = "[package]\nname = \"foo\"\nversion = \"0.1.0\"\n";
+    let a = "pub fn run() { crate::b::helper(); }\n";
+    let b = "pub fn helper() { crate::a::run(); }\n";
+    let main = "mod a;\nmod b;\nfn main() { a::run(); }\n";
+    let binary = [
+        ("Cargo.toml", manifest),
+        ("src/main.rs", main),
+        ("src/a.rs", a),
+        ("src/b.rs", b),
+    ];
+    let found = findings(config, &binary);
+    assert_eq!(found.len(), 1, "{found:#?}");
+    // `crate` in `src/a.rs` is still the binary, not the library beside it.
+    let library = ("src/lib.rs", "pub fn lib_fn() {}\n");
+    let found = findings(config, &[&binary[..], &[library]].concat());
+    assert_eq!(found.len(), 1, "{found:#?}");
+    assert!(found[0].contains("foo::bin::foo::b"), "{found:#?}");
+    // A directory in `src/bin` holds a binary, too. By default, `bin` is excluded.
+    let tool = [
+        ("Cargo.toml", manifest),
+        ("src/bin/tool/main.rs", main),
+        ("src/bin/tool/a.rs", a),
+        ("src/bin/tool/b.rs", b),
+        library,
+    ];
+    let found = findings(&format!("exclude: [target]\n{config}"), &tool);
+    assert_eq!(found.len(), 1, "{found:#?}");
+    assert!(found[0].contains("tool::a -> tool::b"), "{found:#?}");
+}

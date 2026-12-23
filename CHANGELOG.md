@@ -10,6 +10,8 @@
 - `--fail-on warn` exits with code 1 when no source file matched, so a check that read nothing does not pass. The default `--fail-on error` and `--fail-on never` are unchanged.
 - In the `archmonitor-core` crate, `exclude` of `RawConfig` is optional, and `CheckReport` and `DiscoveryResult` have new fields. `excluded` of `DiscoveryResult` replaces `skipped`. It holds the excluded directories, and of the excluded files only the source files.
 - External plugins have a time limit: 10 seconds to answer the start-up request and 300 seconds to answer a request with files. A plugin that takes longer is stopped. At startup it is skipped with a warning, and with files the run fails. `ARCHMONITOR_PLUGIN_TIMEOUT` sets both limits in whole seconds, and `0` turns them off.
+- In a Rust binary beside a library, such as `src/main.rs` beside `src/lib.rs`, `crate::` and `super::` stay inside the binary. They used to lead into the library, so dependencies between the modules of the binary were missed. An existing project can get new findings. Use a baseline to accept them.
+- `src/bin/tool/main.rs` is the root of the Rust binary `tool`, as `src/bin/tool.rs` is. Its modules are packages such as `tool::args`, so an existing project can get new package names and new findings. Use a baseline to accept them.
 
 ### Added
 

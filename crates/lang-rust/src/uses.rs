@@ -69,7 +69,7 @@ pub(crate) fn absolutize(
         return None;
     }
     let mut current = split_module_path(from_module);
-    let crate_root = current.first().cloned().unwrap_or_default();
+    let crate_root = split_module_path(index.crate_root_of(from_module));
     match apply_use_prefix(index, from_module, segments, &mut current, &crate_root) {
         UsePrefix::Missing => None,
         UsePrefix::Raw => Some(segments.to_vec()),
@@ -85,23 +85,28 @@ fn apply_use_prefix(
     from_module: &str,
     segments: &[String],
     current: &mut Vec<String>,
-    crate_root: &str,
+    crate_root: &[String],
 ) -> UsePrefix {
     match segments[0].as_str() {
         "crate" => {
-            *current = vec![crate_root.to_string()];
+            *current = crate_root.to_vec();
             UsePrefix::Index(1)
         }
         "self" => UsePrefix::Index(1),
-        "super" => apply_super_prefix(segments, current),
+        "super" => apply_super_prefix(segments, current, crate_root.len()),
         other => apply_named_prefix(index, from_module, other, current),
     }
 }
 
-fn apply_super_prefix(segments: &[String], current: &mut Vec<String>) -> UsePrefix {
+fn apply_super_prefix(
+    segments: &[String],
+    current: &mut Vec<String>,
+    root_len: usize,
+) -> UsePrefix {
     let mut idx = 0;
     while idx < segments.len() && segments[idx] == "super" {
-        if current.len() <= 1 {
+        // Nothing lies above the root of a crate, not even for `foo::bin::foo`.
+        if current.len() <= root_len {
             return UsePrefix::Missing;
         }
         current.pop();

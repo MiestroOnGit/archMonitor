@@ -210,21 +210,24 @@ fn push_bin_from_rust_file(file: &Path, prefix: &str, bins: &mut Vec<BinSection>
     let Some(rest) = slash.strip_prefix(prefix) else {
         return;
     };
-    if !is_direct_bin_file(rest) {
+    let Some(stem) = bin_stem(rest) else {
         return;
-    }
-    let stem = rest.trim_end_matches(".rs").to_string();
-    if bin_name_taken(bins, &stem) {
+    };
+    if bin_name_taken(bins, stem) {
         return;
     }
     bins.push(BinSection {
-        name: Some(stem.clone()),
-        path: Some(format!("src/bin/{stem}.rs")),
+        name: Some(stem.to_string()),
+        path: Some(format!("src/bin/{rest}")),
     });
 }
 
-fn is_direct_bin_file(rest: &str) -> bool {
-    rest.ends_with(".rs") && !rest.contains('/')
+/// The name of the binary with the root `rest` in `src/bin`: `tool` for both
+/// `tool.rs` and `tool/main.rs`. Other files below are modules of a binary.
+fn bin_stem(rest: &str) -> Option<&str> {
+    let stem = rest.strip_suffix("/main.rs");
+    let stem = stem.or_else(|| rest.strip_suffix(".rs"))?;
+    (!stem.contains('/')).then_some(stem)
 }
 
 fn bin_name_taken(bins: &[BinSection], stem: &str) -> bool {
