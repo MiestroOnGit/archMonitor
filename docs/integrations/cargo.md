@@ -34,6 +34,13 @@ fn main() {
 }
 ```
 
+Add the alias to `.cargo/config.toml`:
+
+```toml
+[alias]
+xtask = "run -p xtask --"
+```
+
 ```bash
 cargo xtask
 ```

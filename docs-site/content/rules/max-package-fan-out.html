@@ -4,11 +4,7 @@
 <p>The rule reads resolved edges that leave the package.</p>
 
 <h2>How the value is calculated</h2>
-<p>Fan-out is the number of distinct resolved project packages the package depends on. Self-edges, unresolved targets, external targets, and imports in <a href="no-production-depends-on-test.html">test code</a> are skipped. See <a href="../metrics.html">how metrics are calculated</a>.</p>
-<div class="dimension">
-	<div class="dimension-line"><span class="dimension-value">fan-out, maximum 12</span></div>
-	<p class="dimension-subject">one package</p>
-</div>
+<p>Fan-out is the number of distinct resolved project packages the package depends on. Self-edges, unresolved targets, external targets, and imports in <a href="no-production-depends-on-test.html">test code</a> are skipped. In Rust, <code>mod child;</code> counts as a dependency on the child module. Type-only imports count, too. See <a href="../metrics.html">how metrics are calculated</a>.</p>
 
 <h2>Configuration</h2>
 <pre><code>rules:
@@ -16,8 +12,7 @@
 <p><code>init</code> leaves this rule commented with default <code>12</code>. If an enabled entry omits <code>max</code>, the rule default is 12.</p>
 
 <h2>Finding</h2>
-<p>The failing Java example on this page prints:</p>
-{{RESULT max_package_fan_out java fail}}
+{{FINDING max_package_fan_out}}
 
 <h2>Diagram</h2>
 <div class="rule-diagram">

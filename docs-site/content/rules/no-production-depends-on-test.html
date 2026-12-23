@@ -4,7 +4,7 @@
 <p>The rule reads resolved edges that do not come from test code.</p>
 
 <h2>How the value is calculated</h2>
-<p>A path is a test path when a segment is <code>test</code>, <code>tests</code>, <code>__tests__</code>, or <code>__mocks__</code>, or when a .NET project directory ends with <code>.Test</code>, <code>.Tests</code>, <code>.UnitTests</code>, or <code>.IntegrationTests</code>. It is also a test path when the file name follows the habit of its language: <code>*.test.ts</code> and <code>*.spec.ts</code>, <code>test_*.py</code>, <code>*Test.java</code>, <code>*Tests.cs</code>, or <code>*_test</code>. The target is a test target when its file is a test path. When the edge names a package and no file, every file of the package must be a test path, or its name must be one.</p>
+<p>A path is a test path when a segment is <code>test</code>, <code>tests</code>, <code>__tests__</code>, or <code>__mocks__</code>, or when a .NET project directory ends with <code>.Test</code>, <code>.Tests</code>, <code>.UnitTests</code>, or <code>.IntegrationTests</code>. It is also a test path when the file name follows the habit of its language: <code>*.test.ts</code> and <code>*.spec.ts</code> in TypeScript and JavaScript; <code>test_*.py</code>, <code>*_test.py</code>, and <code>conftest.py</code> in Python; <code>*Test</code>, <code>*Tests</code>, <code>*TestCase</code>, and <code>Test*</code> in Java, Kotlin, and C#; and <code>*_test</code> in every language. Gradle source sets such as <code>src/integrationTest</code> count, too. <code>*IT.java</code>, <code>src/testFixtures</code>, and a Python <code>tests.py</code> are not recognized. The target is a test target when its file is a test path. When the edge names a package and no file, every file of the package must be a test path, or its name must be one.</p>
 <p>In Rust, code that only a test build compiles is test code as well: an item under <code>#[cfg(test)]</code>, <code>#[cfg(all(test, …))]</code>, or <code>#[test]</code>, and every file below a <code>mod</code> with such an attribute. <code>#[cfg(any(test, feature = "mocks"))]</code> is production code, because other builds compile it, too.</p>
 
 <h2>Configuration</h2>
@@ -13,7 +13,7 @@
 <p><code>init</code> leaves this rule commented.</p>
 
 <h3>Use your own test names</h3>
-<p>Set <code>test_paths</code> when your project names its tests differently. The globs replace the built-in names above, so list every pattern that marks a test. A glob without a slash matches a file or directory name at any depth.</p>
+<p>Set <code>test_paths</code> when your project names its tests differently. The globs replace the built-in names above, so list every pattern that marks a test. A glob without a slash matches a file or directory name at any depth. A table turns a rule on, so add <code>enabled: false</code> if you want only the names.</p>
 <pre><code>rules:
   no_production_depends_on_test:
     test_paths: ["qa/**", "check_*.py", "*_test.py"]</code></pre>
@@ -30,8 +30,7 @@ overrides:
 <p>The other rules that skip test code use the same <code>test_paths</code>, even when this rule is off. These are <a href="no-package-cycles.html">no_package_cycles</a>, <a href="max-package-fan-out.html">max_package_fan_out</a>, <a href="package-dependency-direction.html">package_dependency_direction</a>, and <a href="forbidden-dependencies.html">forbidden_dependencies</a>.</p>
 
 <h2>Finding</h2>
-<p>The failing Java example on this page prints:</p>
-{{RESULT no_production_depends_on_test java fail}}
+{{FINDING no_production_depends_on_test}}
 
 <h2>Diagram</h2>
 <div class="rule-diagram">

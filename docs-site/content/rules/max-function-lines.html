@@ -4,20 +4,15 @@
 <p>The rule reads function facts. The stub language skips this rule.</p>
 
 <h2>How the value is calculated</h2>
-<p>The count is the spanned source lines of the function node. See <a href="../metrics.html">how metrics are calculated</a>.</p>
-<div class="dimension">
-	<div class="dimension-line"><span class="dimension-value">function lines, maximum 80</span></div>
-	<p class="dimension-subject">one function</p>
-</div>
+<p>The count runs from the first line of the declaration through its last line, including comments, blank lines, and nested functions. Java annotations are included. Python decorators and Rust attributes are not. See <a href="../metrics.html">how metrics are calculated</a>.</p>
 
 <h2>Configuration</h2>
 <pre><code>rules:
   max_function_lines: 80</code></pre>
-<p><code>init</code> leaves this rule commented with <code>80</code>. If an enabled entry omits <code>max</code>, the default is 80. This repository enables the rule as an error.</p>
+<p><code>init</code> leaves this rule commented with <code>80</code>. If an enabled entry omits <code>max</code>, the default is 80.</p>
 
 <h2>Finding</h2>
-<p>The failing Java example on this page prints:</p>
-{{RESULT max_function_lines java fail}}
+{{FINDING max_function_lines}}
 
 <h2>Examples</h2>
 <p>Use the language menu in the header. The page then shows a passing tree and a failing tree for that language. These trees lower the limit so the files stay short.</p>

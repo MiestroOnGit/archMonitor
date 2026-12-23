@@ -18,6 +18,9 @@ export PATH="$PWD/target/release:$PATH"</code></pre>
         .expect("failed to start archmonitor");
     std::process::exit(status.code().unwrap_or(2));
 }</code></pre>
+<p>Add the alias to <code>.cargo/config.toml</code>:</p>
+<pre><code>[alias]
+xtask = "run -p xtask --"</code></pre>
 <pre><code>cargo xtask</code></pre>
 <p>Keep the xtask as a launcher. Architecture analysis stays in <code>archmonitor check</code>.</p>
 

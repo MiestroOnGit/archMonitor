@@ -3,7 +3,7 @@
   "languages": {
     "java": {
       "pass": {
-        "markdown": "This example lowers the limit so the files stay short.\n\n**Result:** the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/One.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`src/api/One.java`\n\n```java\npackage api;\n\npublic class One {}\n```\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/One.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`src/api/One.java`\n\n```java\npackage api;\n\npublic class One {}\n```\n\n**Result:** the check reports no finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n",
           "src/api/One.java": "package api;\n\npublic class One {}\n"
@@ -12,7 +12,7 @@
         "exit_code": 0
       },
       "fail": {
-        "markdown": "This example lowers the limit so the files stay short.\n\n**Result:** the check reports a finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Types.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`src/api/Types.java`\n\n```java\npackage api;\n\nclass Types {}\n\nclass Extra {}\n```\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Types.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`src/api/Types.java`\n\n```java\npackage api;\n\nclass Types {}\n\nclass Extra {}\n```\n\n**Result:** the check reports a finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n",
           "src/api/Types.java": "package api;\n\nclass Types {}\n\nclass Extra {}\n"
@@ -25,7 +25,7 @@
     },
     "csharp": {
       "pass": {
-        "markdown": "This example lowers the limit so the files stay short.\n\n**Result:** the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/One.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`src/api/One.cs`\n\n```csharp\nnamespace api;\n\npublic class One {}\n```\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/One.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`src/api/One.cs`\n\n```csharp\nnamespace api;\n\npublic class One {}\n```\n\n**Result:** the check reports no finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n",
           "src/api/One.cs": "namespace api;\n\npublic class One {}\n"
@@ -34,7 +34,7 @@
         "exit_code": 0
       },
       "fail": {
-        "markdown": "This example lowers the limit so the files stay short.\n\n**Result:** the check reports a finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Types.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`src/api/Types.cs`\n\n```csharp\nnamespace api;\n\nclass Types {}\n\nclass Extra {}\n```\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Types.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`src/api/Types.cs`\n\n```csharp\nnamespace api;\n\nclass Types {}\n\nclass Extra {}\n```\n\n**Result:** the check reports a finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n",
           "src/api/Types.cs": "namespace api;\n\nclass Types {}\n\nclass Extra {}\n"
@@ -47,7 +47,7 @@
     },
     "typescript": {
       "pass": {
-        "markdown": "This example lowers the limit so the files stay short.\n\n**Result:** the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/types.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`src/api/types.ts`\n\n```ts\nexport interface One { value: number }\n```\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/types.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`src/api/types.ts`\n\n```ts\nexport interface One { value: number }\n```\n\n**Result:** the check reports no finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n",
           "src/api/types.ts": "export interface One { value: number }\n"
@@ -56,7 +56,7 @@
         "exit_code": 0
       },
       "fail": {
-        "markdown": "This example lowers the limit so the files stay short.\n\n**Result:** the check reports a finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/types.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`src/api/types.ts`\n\n```ts\nexport interface One { value: number }\nexport interface Two { value: number }\n```\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/types.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`src/api/types.ts`\n\n```ts\nexport interface One { value: number }\nexport interface Two { value: number }\n```\n\n**Result:** the check reports a finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n",
           "src/api/types.ts": "export interface One { value: number }\nexport interface Two { value: number }\n"
@@ -69,7 +69,7 @@
     },
     "javascript": {
       "pass": {
-        "markdown": "This example lowers the limit so the files stay short.\n\n**Result:** the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/types.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`src/api/types.js`\n\n```js\nexport class One {}\n```\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/types.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`src/api/types.js`\n\n```js\nexport class One {}\n```\n\n**Result:** the check reports no finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n",
           "src/api/types.js": "export class One {}\n"
@@ -78,7 +78,7 @@
         "exit_code": 0
       },
       "fail": {
-        "markdown": "This example lowers the limit so the files stay short.\n\n**Result:** the check reports a finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/types.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`src/api/types.js`\n\n```js\nexport class One {}\nexport class Two {}\n```\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/types.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`src/api/types.js`\n\n```js\nexport class One {}\nexport class Two {}\n```\n\n**Result:** the check reports a finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n",
           "src/api/types.js": "export class One {}\nexport class Two {}\n"
@@ -91,7 +91,7 @@
     },
     "python": {
       "pass": {
-        "markdown": "This example lowers the limit so the files stay short.\n\n**Result:** the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/types.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`src/api/types.py`\n\n```python\nclass One:\n    pass\n```\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/types.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`src/api/types.py`\n\n```python\nclass One:\n    pass\n```\n\n**Result:** the check reports no finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n",
           "src/api/types.py": "class One:\n    pass\n"
@@ -100,7 +100,7 @@
         "exit_code": 0
       },
       "fail": {
-        "markdown": "This example lowers the limit so the files stay short.\n\n**Result:** the check reports a finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/types.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`src/api/types.py`\n\n```python\nclass One:\n    pass\n\nclass Two:\n    pass\n```\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/types.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`src/api/types.py`\n\n```python\nclass One:\n    pass\n\nclass Two:\n    pass\n```\n\n**Result:** the check reports a finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n",
           "src/api/types.py": "class One:\n    pass\n\nclass Two:\n    pass\n"
@@ -113,7 +113,7 @@
     },
     "c": {
       "pass": {
-        "markdown": "This example lowers the limit so the files stay short.\n\n**Result:** the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/types.c\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`src/api/types.c`\n\n```c\nstruct One { int n; };\n```\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/types.c\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`src/api/types.c`\n\n```c\nstruct One { int n; };\n```\n\n**Result:** the check reports no finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n",
           "src/api/types.c": "struct One { int n; };\n"
@@ -122,7 +122,7 @@
         "exit_code": 0
       },
       "fail": {
-        "markdown": "This example lowers the limit so the files stay short.\n\n**Result:** the check reports a finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/types.c\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`src/api/types.c`\n\n```c\nstruct One { int n; };\nstruct Two { int n; };\n```\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/types.c\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`src/api/types.c`\n\n```c\nstruct One { int n; };\nstruct Two { int n; };\n```\n\n**Result:** the check reports a finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n",
           "src/api/types.c": "struct One { int n; };\nstruct Two { int n; };\n"
@@ -135,7 +135,7 @@
     },
     "cpp": {
       "pass": {
-        "markdown": "This example lowers the limit so the files stay short.\n\n**Result:** the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/types.hpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`src/api/types.hpp`\n\n```cpp\nclass One {};\n```\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/types.hpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`src/api/types.hpp`\n\n```cpp\nclass One {};\n```\n\n**Result:** the check reports no finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n",
           "src/api/types.hpp": "class One {};\n"
@@ -144,7 +144,7 @@
         "exit_code": 0
       },
       "fail": {
-        "markdown": "This example lowers the limit so the files stay short.\n\n**Result:** the check reports a finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/types.hpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`src/api/types.hpp`\n\n```cpp\nclass One {};\nclass Two {};\n```\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/types.hpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`src/api/types.hpp`\n\n```cpp\nclass One {};\nclass Two {};\n```\n\n**Result:** the check reports a finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n",
           "src/api/types.hpp": "class One {};\nclass Two {};\n"
@@ -157,7 +157,7 @@
     },
     "rust": {
       "pass": {
-        "markdown": "This example lowers the limit so the files stay short.\n\n**Result:** the check reports no finding.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/lib.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\npub struct One;\n```\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/lib.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\npub struct One;\n```\n\n**Result:** the check reports no finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n",
           "src/lib.rs": "pub struct One;\n",
@@ -167,7 +167,7 @@
         "exit_code": 0
       },
       "fail": {
-        "markdown": "This example lowers the limit so the files stay short.\n\n**Result:** the check reports a finding.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/lib.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\npub struct One;\npub struct Two;\n```\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/lib.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\npub struct One;\npub struct Two;\n```\n\n**Result:** the check reports a finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n",
           "src/lib.rs": "pub struct One;\npub struct Two;\n",
@@ -181,7 +181,7 @@
     },
     "go": {
       "pass": {
-        "markdown": "This example lowers the limit so the files stay short.\n\n**Result:** the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/api/types.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/api/types.go`\n\n```go\npackage api\n\ntype One struct{}\n```\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/api/types.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/api/types.go`\n\n```go\npackage api\n\ntype One struct{}\n```\n\n**Result:** the check reports no finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n",
           "go.mod": "module example.com/demo\n\ngo 1.21\n",
@@ -191,7 +191,7 @@
         "exit_code": 0
       },
       "fail": {
-        "markdown": "This example lowers the limit so the files stay short.\n\n**Result:** the check reports a finding.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/api/types.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/api/types.go`\n\n```go\npackage api\n\ntype One struct{}\n\ntype Two struct{}\n```\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/api/types.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/api/types.go`\n\n```go\npackage api\n\ntype One struct{}\n\ntype Two struct{}\n```\n\n**Result:** the check reports a finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n",
           "go.mod": "module example.com/demo\n\ngo 1.21\n",
@@ -205,7 +205,7 @@
     },
     "kotlin": {
       "pass": {
-        "markdown": "This example lowers the limit so the files stay short.\n\n**Result:** the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Types.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`src/api/Types.kt`\n\n```kotlin\npackage api\n\nclass One\n```\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Types.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`src/api/Types.kt`\n\n```kotlin\npackage api\n\nclass One\n```\n\n**Result:** the check reports no finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n",
           "src/api/Types.kt": "package api\n\nclass One\n"
@@ -214,7 +214,7 @@
         "exit_code": 0
       },
       "fail": {
-        "markdown": "This example lowers the limit so the files stay short.\n\n**Result:** the check reports a finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Types.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`src/api/Types.kt`\n\n```kotlin\npackage api\n\nclass One\n\nclass Two\n```\n",
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Types.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`src/api/Types.kt`\n\n```kotlin\npackage api\n\nclass One\n\nclass Two\n```\n\n**Result:** the check reports a finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n",
           "src/api/Types.kt": "package api\n\nclass One\n\nclass Two\n"
@@ -227,7 +227,7 @@
     },
     "stub": {
       "pass": {
-        "markdown": "Stub emits no types, so the file type count stays 0.\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n",
+        "markdown": "Stub emits no types, so the file type count stays 0.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n",
           "src/api/one.stub": "one\n"
@@ -236,7 +236,7 @@
         "exit_code": 0
       },
       "fail": {
-        "markdown": "Stub emits no types, so the file type count stays 0.\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n",
+        "markdown": "Stub emits no types, so the file type count stays 0.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
         "files": {
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n",
           "src/api/one.stub": "one\n"

@@ -4,7 +4,7 @@
 <ul>
 	<li>Directory packages</li>
 	<li><code>#include</code> edges</li>
-	<li>Nested structs and unions</li>
+	<li>Nested structs, unions, and enums</li>
 	<li>Functions for function metrics</li>
 </ul>
 
@@ -14,10 +14,10 @@
 <h2>Include resolution</h2>
 <ol>
 	<li>Resolve relative to the including file.</li>
-	<li>If <code>compile_commands.json</code> exists, use its include paths.</li>
-	<li>Otherwise match a unique project-header suffix.</li>
+	<li>If <code>compile_commands.json</code> exists, use its include paths. archMonitor looks for it in the project root and in <code>build/</code>. A file without an entry uses the include paths of all entries.</li>
+	<li>Without that file, match a unique project-header suffix.</li>
 </ol>
 <p>Unresolved includes stay unresolved. Macros are not expanded.</p>
 
 <h2>Encapsulation</h2>
-<p>A C header is public when it lives in <code>include/</code> or directly in the package root.</p>
+<p>Every header is public, unless its path has a name from <code>encapsulation.internal_names</code>, by default <code>internal</code> and <code>impl</code>. An include of a source file such as <code>other.c</code> from another package is reported.</p>

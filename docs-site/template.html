@@ -61,6 +61,24 @@
 		<nav id="site-nav" class="site-nav" aria-label="Documentation">
 			{{NAV}}
 		</nav>
+		<script>
+			(function () {
+				var nav = document.getElementById("site-nav");
+				var key = "archmonitor-nav-scroll";
+				try { nav.scrollTop = Number(sessionStorage.getItem(key)) || 0; } catch (err) {}
+				var current = nav.querySelector('[aria-current="page"]');
+				if (current) {
+					var box = nav.getBoundingClientRect();
+					var link = current.getBoundingClientRect();
+					if (link.top < box.top || link.bottom > box.bottom) {
+						nav.scrollTop += link.top - box.top - (nav.clientHeight - link.height) / 2;
+					}
+				}
+				window.addEventListener("pagehide", function () {
+					try { sessionStorage.setItem(key, String(nav.scrollTop)); } catch (err) {}
+				});
+			})();
+		</script>
 		<div class="nav-backdrop" hidden></div>
 		<main id="content" class="site-main">
 			<article class="sheet">

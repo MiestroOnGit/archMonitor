@@ -4,7 +4,7 @@
 <ol>
 	<li>Start with top-level <code>rules</code> and the top-level severity.</li>
 	<li>Apply matching overrides from least specific to most specific: language, then path, then language plus path.</li>
-	<li>Within the same specificity, later overrides win.</li>
+	<li>Within the same specificity, later overrides win. An override’s own <code>severity</code> replaces the severity of every rule there, including rules that set their own.</li>
 	<li>Do the same for each <a href="nested.html">nested config</a> above the subject, parents first: its top-level settings, then its overrides.</li>
 	<li>Unmentioned keys inherit the current resolved value.</li>
 </ol>
@@ -14,6 +14,7 @@
 	<li>A package uses the policy resolved for its language and path.</li>
 	<li>A type uses the policy resolved for its language and file path.</li>
 	<li>A file or function uses the policy resolved for its language and path.</li>
+	<li>A dependency uses the policy of the package that has the import. A cycle uses the policy of the first package in it, by name, that has the rule enabled.</li>
 </ul>
 
 <h2>Enablement</h2>
@@ -39,4 +40,3 @@
 		<tr><td><code>max_cyclomatic_complexity</code></td><td><code>max: 15</code></td></tr>
 	</tbody>
 </table>
-<p><code>init</code> comments <code>max_types_per_package</code> with <code>20</code>. If you enable that rule and omit <code>max</code>, the rule default is 12.</p>

@@ -9,7 +9,7 @@
 		<tr><td>Package</td><td>A named architecture unit with a language, a path, a parent, child packages, and files.</td></tr>
 		<tr><td>Type</td><td>A class, interface, trait, struct, enum, or abstract type in one package and file.</td></tr>
 		<tr><td>Edge</td><td>A resolved dependency from one package or file to another.</td></tr>
-		<tr><td>Implementation</td><td>A concrete type that implements or extends a contract.</td></tr>
+		<tr><td>Implementation</td><td>A type that implements or extends another type.</td></tr>
 		<tr><td>Injection</td><td>The collaborators of a constructor or initializer, or of an injected field or method.</td></tr>
 		<tr><td>Function</td><td>A function or method with line count, nesting depth, and cyclomatic complexity.</td></tr>
 		<tr><td>File</td><td>A discovered source file and its line count.</td></tr>
@@ -36,3 +36,4 @@
 <h2>Inspect the graph</h2>
 <pre><code>archmonitor graph --format json
 archmonitor graph --format dot</code></pre>
+<p>The JSON has every unit except functions and files, plus unresolved imports and parse diagnostics. DOT has packages and their dependencies only.</p>

@@ -80,6 +80,7 @@ External plugins read a `PluginRequest` on stdin and write a `PluginResponse` on
 ```json
 {
   "protocol_version": 1,
+  "file_extensions": ["stub"],
   "facts": {
     "language": "stub",
     "packages": [
@@ -102,9 +103,11 @@ External plugins read a `PluginRequest` on stdin and write a `PluginResponse` on
 }
 ```
 
-At startup the CLI sends each plugin a request with no files. The answer sets the language id and `file_extensions`. A plugin that fails this request is skipped with a warning, and `archmonitor languages` lists it as broken.
+`file_extensions` defaults to the language id. Every list in `facts` is required, except `functions`. Without one of them, the plugin counts as broken. An external plugin cannot report comment lines, so `skip_comments` has no effect on its files.
 
-The teaching binary is [`fixtures/stub/archmonitor-plugin-stub`](../fixtures/stub/archmonitor-plugin-stub).
+At startup the CLI sends each plugin a request with no files. The answer sets the language id and `file_extensions`. A plugin that fails this request, or that reports the id of another language, is skipped with a warning, and `archmonitor languages` lists it as broken.
+
+The teaching binary is [`fixtures/stub/archmonitor-plugin-stub`](../fixtures/stub/archmonitor-plugin-stub). It shows the protocol only. The CLI ignores it, because `stub` is built in. To try it, copy it to another name and change the language id that it reports.
 
 ## Stub language
 
@@ -114,7 +117,7 @@ Current stub behavior:
 
 - Each directory that contains `.stub` files becomes a package, and parent directories are linked so package depth can be measured.
 - Types, edges, implementations, injections, and functions stay empty.
-- `max_package_width` can still run on package children once the rule engine is wired.
+- `max_package_width`, `max_package_depth`, and `max_lines_per_file` run on stub projects.
 
 Sample projects:
 

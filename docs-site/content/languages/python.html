@@ -1,8 +1,8 @@
-<p>The Python frontend reads <code>.py</code> files. Packages are directories and the modules they contain.</p>
+<p>The Python frontend reads <code>.py</code> files. Packages are directories.</p>
 
 <h2>What it extracts</h2>
 <ul>
-	<li>Directory and module packages</li>
+	<li>Directory packages</li>
 	<li>Contracts detected from <code>ABC</code>, <code>Protocol</code>, <code>ABCMeta</code>, or <code>@abstractmethod</code></li>
 	<li>Implementations from class bases, <code>register</code>, and the methods of a <code>Protocol</code></li>
 	<li><code>import</code> and <code>from</code> imports</li>
@@ -26,7 +26,7 @@
 <p>The fields of a <code>@dataclass</code> are the parameters of the <code>__init__</code> that it generates. A dataclass that holds only data has no collaborators. <code>ClassVar</code> and <code>field(init=False)</code> are no parameters.</p>
 
 <h2>Encapsulation</h2>
-<p>The default public entry is <code>__init__.py</code>.</p>
+<p>The default public entry is <code>__init__.py</code>. A package without one is public. A path or package with a name from <code>encapsulation.internal_names</code>, by default <code>internal</code> and <code>impl</code>, is internal.</p>
 
 <h2>Limits</h2>
-<p><code>importlib</code> and other runtime imports stay unresolved unless the module name is a literal the frontend can resolve. See <a href="../limits.html">source-level limits</a>.</p>
+<p><code>importlib.import_module</code>, <code>__import__</code>, and other runtime imports are not read, even when the module name is a literal. See <a href="../limits.html">source-level limits</a>.</p>

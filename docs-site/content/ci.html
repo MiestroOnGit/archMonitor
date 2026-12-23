@@ -13,14 +13,15 @@ archmonitor check</code></pre>
 <p>If the binary is already installed on the runner, the job only needs <code>archmonitor check</code>.</p>
 
 <h2>Fail on warnings when you need a hard gate</h2>
-<p>The default top-level severity is <code>warn</code>. Warnings appear in the report and leave the exit code at <code>0</code>. Set <code>severity: error</code> on the rules that should fail CI.</p>
+<p>The default top-level severity is <code>warn</code>. Warnings appear in the report and leave the exit code at <code>0</code>. Set <code>severity: error</code> on the rules that should fail CI. To fail on every warning and parse diagnostic, run <code>archmonitor check --fail-on warn</code>.</p>
 
 <h2>Publish SARIF</h2>
-<pre><code>archmonitor check --format sarif</code></pre>
+<pre><code>archmonitor check --format sarif --output archmonitor.sarif</code></pre>
+<p>See <a href="integrations/github-actions.html#show-findings-on-the-pull-request">GitHub Actions</a> for the upload step.</p>
 
 <h2>Use a build-tool hook</h2>
 <p>Gradle, Maven, CMake, Bazel, npm, and Cargo adapters all exec the same CLI. .NET projects call the CLI directly. See <a href="integrations/index.html">build tools</a> and <a href="integrations/github-actions.html">GitHub Actions</a>.</p>
 
 <h2>This repository</h2>
 <p>Pull-request CI in this repository runs formatting, Clippy, tests, a release build, and <code>archmonitor check --config archmonitor.yaml</code> on Linux x86_64. It also tests and packages Linux ARM64, Windows x86_64, and Windows ARM64. The same checks run again after each merge, together with macOS Apple Silicon and Intel. Clippy covers function-length and nesting limits for this workspace. File, type, and cyclomatic limits are enforced by <code>archmonitor check</code>.</p>
-<p>The nightly release is rebuilt once a night when something changed. Full releases are made by hand. Both have one archive per platform plus <code>SHA256SUMS</code>. See the archive names in the getting-started install notes.</p>
+<p>The nightly release is rebuilt once a night when something changed. Full releases are made by hand. Both have one archive per platform plus <code>SHA256SUMS</code>. The archives are named <code>archmonitor-&lt;os&gt;-&lt;arch&gt;</code>, such as <code>archmonitor-linux-x86_64.tar.gz</code>.</p>

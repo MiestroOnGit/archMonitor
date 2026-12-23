@@ -22,7 +22,7 @@ python3 -m http.server --directory docs-site/dist 8000
 
 Open `http://127.0.0.1:8000/`.
 
-Page bodies live in `docs-site/content/`. `{{RESULT <rule> <language> pass|fail}}` in a page body shows a recorded result. The shared layout lives in `docs-site/template.html`. Sidebar order lives in `docs-site/nav.json`. The build writes the browser-ready site to `docs-site/dist/`.
+Page bodies live in `docs-site/content/`. `{{RESULT <rule> <language> pass|fail}}` in a page body shows a recorded result. `{{FINDING <rule>}}` on a rule page shows the failing result for the language that the reader selected. The shared layout lives in `docs-site/template.html`. Sidebar order lives in `docs-site/nav.json`. The build writes the browser-ready site to `docs-site/dist/`.
 
 Pull requests that change `docs-site/` run [`.github/workflows/pages.yml`](../.github/workflows/pages.yml) to build the site.
 

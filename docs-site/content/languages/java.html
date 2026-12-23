@@ -17,7 +17,7 @@
 <p>Lombok’s <code>@RequiredArgsConstructor</code> and <code>@AllArgsConstructor</code> count as constructors that take the fields of the class. A class with <code>@Data</code> or <code>@Value</code> is treated like a record.</p>
 
 <h2>Encapsulation</h2>
-<p>A Java type is public when it lives directly in the package root. A type in a nested directory is internal.</p>
+<p>A Java type is internal when its package has an internal name, such as <code>internal</code> or <code>impl</code>, in its name or path. So is a type in a directory below other files of the same package.</p>
 
 <h2>Limits</h2>
 <p>Annotation processors and reflective lookups are invisible to source parsing. Of the code that Lombok generates, only the constructors above are known. See <a href="../limits.html">source-level limits</a>.</p>

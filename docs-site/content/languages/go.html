@@ -25,7 +25,7 @@
 <p>A function whose name starts with <code>New</code> counts as the constructor of the type it returns first. Built-in types, <code>context.Context</code>, <code>time.Duration</code>, <code>time.Time</code>, slices, maps, functions, and variadic options are not counted. Neither are types of the project such as <code>type Level int</code>.</p>
 
 <h2>Encapsulation</h2>
-<p>A package below <code>x/internal</code> is open to every package below <code>x</code>, as in Go itself. Import paths decide, so this also holds between the modules of one project. Other names in <code>encapsulation.internal_names</code>, such as <code>impl</code>, stay closed to every other package.</p>
+<p>A package below <code>x/internal</code> is open to every package below <code>x</code>, as in Go itself. Import paths decide, so this also holds between the modules of one project. Other names in <code>encapsulation.internal_names</code>, such as <code>impl</code>, stay closed to every package but the one right above, which <code>allow_parent</code> controls, and the packages inside, which <code>allow_within</code> controls.</p>
 
 <h2>Limits</h2>
 <p>Build tags are not evaluated, so files for every platform contribute facts. Generated code and a <code>vendor</code> directory are checked like other files. Add them to <a href="../exclude.html">exclude</a>. See <a href="../limits.html">source-level limits</a>.</p>

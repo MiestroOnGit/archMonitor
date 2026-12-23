@@ -14,7 +14,7 @@ archmonitor check</code></pre>
 <pre><code>// archmonitor:ignore no_nested_types -- mirrors the wire format
 // archmonitor:ignore-file max_lines_per_file -- generated table</code></pre>
 <ul>
-	<li><code>archmonitor:ignore</code> covers its own line, or the item below it when the comment stands alone. Decorators, attributes, and other comments may stand in between.</li>
+	<li><code>archmonitor:ignore</code> covers its own line, or the item directly below it, without a blank line, when the comment stands alone. Decorators, attributes, and other comments may stand in between.</li>
 	<li><code>archmonitor:ignore-file</code> covers the whole file.</li>
 	<li>For <code>no_package_cycles</code>, a comment on an import accepts that dependency between the two packages. Cycles that do not need it are still reported.</li>
 	<li>Separate several rules with commas.</li>

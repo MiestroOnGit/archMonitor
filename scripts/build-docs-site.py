@@ -23,6 +23,7 @@ ID_RE = re.compile(r'\bid=["\']([^"\']+)["\']')
 HREF_RE = re.compile(r'''(?:href|src)=["']([^"']+)["']''', re.IGNORECASE)
 TAG_RE = re.compile(r"<[^>]+>")
 RESULT_RE = re.compile(r"\{\{RESULT ([a-z_]+) ([a-z]+) (pass|fail)\}\}")
+FINDING_RE = re.compile(r"\{\{FINDING ([a-z_]+)\}\}")
 
 
 def slugify(text: str) -> str:
@@ -137,6 +138,15 @@ def result_panel(pair: dict, outcome: str) -> str:
 	)
 
 
+def finding_section(pair: dict) -> str:
+	"""The Java finding. site.js replaces it with the one for the selected language."""
+	return (
+		'<div class="rule-finding">'
+		"<p>The failing Java example on this page prints:</p>"
+		f'{result_panel(pair, "fail")}</div>'
+	)
+
+
 def language_results(lang: str, title: str, rules: list[str], examples: dict[str, dict]) -> str:
 	parts = [
 		"<h2>Results for each check</h2>",
@@ -226,10 +236,11 @@ def main() -> int:
 		raw = RESULT_RE.sub(
 			lambda match: result_panel(examples[match.group(1)][match.group(2)], match.group(3)), raw
 		)
+		raw = FINDING_RE.sub(lambda match: finding_section(examples[match.group(1)]["java"]), raw)
 		if page["path"].startswith("languages/") and not page["path"].endswith("index.html"):
 			raw += language_results(Path(page["path"]).stem, page["title"], rules, examples)
-		if "{{RESULT" in raw:
-			errors.append(f"{page['content']}: malformed RESULT placeholder")
+		if "{{RESULT" in raw or "{{FINDING" in raw:
+			errors.append(f"{page['content']}: malformed RESULT or FINDING placeholder")
 		content, toc = add_heading_ids(raw)
 		prefix = root_prefix(page["path"])
 		prev_page = pages[index - 1] if index else None

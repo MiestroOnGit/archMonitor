@@ -5,20 +5,16 @@
 
 <h2>How the value is calculated</h2>
 <p>Injected fields and methods on the type add to each constructor or initializer site. The finding reports the worst site. If a type has no constructor, its injected fields and methods form one budget. See <a href="../metrics.html">how metrics are calculated</a>.</p>
-<div class="dimension">
-	<div class="dimension-line"><span class="dimension-value">collaborators at one budget, maximum 8</span></div>
-	<p class="dimension-subject">one type</p>
-</div>
 
 <h2>What counts as a collaborator</h2>
 <p>Only a dependency on something that can act as a service counts. In every language, these are not counted:</p>
 <ul>
 	<li>Strings, numbers, booleans, and times such as <code>Duration</code></li>
 	<li>Types of the project that carry data: enums, records, data classes, and the like</li>
-	<li>Arrays, collections, and optionals of these. <code>List&lt;String&gt;</code> and <code>List&lt;Order&gt;</code> with a record <code>Order</code> are not counted, and <code>List&lt;Handler&gt;</code> counts as one.</li>
+	<li>Arrays, collections, and optionals of these. <code>List&lt;String&gt;</code> and <code>List&lt;Order&gt;</code> with a record <code>Order</code> are not counted, and <code>List&lt;Handler&gt;</code> counts as one, except in Go, where slices and maps are never counted.</li>
 </ul>
-<p>A record, a data class, or a Java enum is no service itself, so its constructor is not counted.</p>
-<p>A JavaScript or Python parameter without a type may be anything, so it counts. It does not when its default value is a string, a number, or a boolean, as in <code>retries=3</code>.</p>
+<p>A record, a Kotlin data class, or a Java enum is no service itself, so its constructor is not counted. A Python <code>@dataclass</code> is counted, because services use it, too.</p>
+<p>A JavaScript, TypeScript, or Python parameter without a type may be anything, so it counts. It does not when its default value is a string, a number, or a boolean, as in <code>retries=3</code>. A destructured object counts as one. Python’s <code>*args</code> and <code>**kwargs</code> count as one each.</p>
 
 <h2>Types that carry data</h2>
 <ul>
@@ -53,8 +49,7 @@
 </ul>
 
 <h2>Finding</h2>
-<p>The failing Java example on this page prints:</p>
-{{RESULT max_injected_dependencies java fail}}
+{{FINDING max_injected_dependencies}}
 
 <h2>Diagram</h2>
 <div class="rule-diagram">

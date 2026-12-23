@@ -11,7 +11,7 @@ archMonitor analyzes source. Each language frontend owns parsing and resolution 
 | Java | Named package from `package` declarations |
 | C# | Named namespace from `namespace` declarations, including file-scoped namespaces |
 | TypeScript / JavaScript | Directory |
-| Python | Directory / module |
+| Python | Directory |
 | C / C++ | Directory. C++ namespaces are optional. |
 | Rust | Module, with crate roots from `Cargo.toml` |
 | Go | Directory, with import paths from `go.mod` |
@@ -25,16 +25,16 @@ Two related languages in one directory share its package: TypeScript with JavaSc
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Packages | declarations | namespaces | directories | directories | directories | directories | directories | modules | directories | headers |
 | Contracts | interfaces, abstract classes | interfaces, abstract classes and records | interfaces with methods, abstract classes | not applicable | `ABC` / `Protocol` | not applicable | abstract classes | traits | interfaces with methods | interfaces, abstract and sealed classes |
-| Implementations | `implements` / `extends` | `base_list` | `implements` / `extends`, typed object literals | not applicable | class bases, `register`, matching `Protocol` methods | not applicable | `base_class_clause` | `impl Trait for Type` | matching method sets | supertypes |
+| Implementations | `implements` / `extends` | base list after `:` | `implements` / `extends`, typed object literals | not applicable | class bases, `register`, matching `Protocol` methods | not applicable | base list after `:` | `impl Trait for Type`, `#[derive(Trait)]` | matching method sets | supertypes |
 | Injection | constructors, `@Inject` / `@Autowired` / `@Resource` fields and methods, Lombok constructors | constructors, primary constructors, `[Inject]` fields, properties, and methods | constructor params, `@Inject()` properties, `inject()` fields | constructor params | `__init__` params, `@dataclass` fields | not applicable | constructors | `new` / `from_*` params | `New…` params | constructors, `@Inject` / `@Autowired` / `@Resource` properties and functions |
-| Nested types | member, inner, local, anonymous | nested class, interface, struct, record, enum | class/interface in class, namespace, or function | same as TypeScript | class in class or function | nested struct/union | nested class/struct/union | type in type, function, or impl | type in function | nested, inner, local, anonymous |
-| Functions | methods, constructors | methods, constructors, local functions, lambdas | functions, methods | functions, methods | functions | functions | functions, methods | functions, closures | functions, methods, function literals | functions |
+| Nested types | member, inner, local, anonymous | nested class, interface, struct, record, enum | class/interface/enum in class, namespace, or function | class in class or function | class in class or function | nested struct/union/enum | nested class/struct/union/enum | type in type, function, or impl | type in function | nested, inner, local, anonymous |
+| Functions | methods, constructors, lambdas | methods, constructors, local functions, lambdas, accessors, operators, finalizers | functions, methods, arrow functions | functions, methods, arrow functions | functions, lambdas | functions | functions, methods, lambdas | functions, closures | functions, methods, function literals | functions, constructors, `init` blocks, property accessors |
 | Dependencies | `import`, qualified names | `using`, `using static`, alias `using`, `global using`, qualified names | ES imports, `tsconfig` paths | ES and CJS imports | `import` / `from` | `#include` | `#include` | `use` / `mod`, inline paths | `import` through `go.mod` | `import`, qualified names |
 | File extensions | `.java` | `.cs` | `.ts`, `.tsx`, `.mts`, `.cts`, `.vue`, `.svelte` | `.js`, `.jsx`, `.mjs`, `.cjs` | `.py` | `.c`, `.h` | `.cc`, `.cpp`, `.cxx`, `.hpp`, `.hh`, `.hxx`, `.h` | `.rs` | `.go` | `.kt` |
 
 Plain JavaScript and C have no contracts, so `min_interface_implementations` never reports anything for them.
 
-The stub language emits directory packages, including parent directories, so package width and depth still apply. File-limit rules still run on stub files. Function-limit rules skip stub.
+The stub language emits directory packages, including parent directories, so package width and depth still apply. Only `max_package_width`, `max_package_depth`, and `max_lines_per_file` can report anything for stub. The other rules need facts that stub does not have.
 
 `.h` is claimed by both the C and C++ frontends. Prefer `.hpp` for C++ headers so discovery can assign the C++ frontend.
 
@@ -44,7 +44,7 @@ The stub language emits directory packages, including parent directories, so pac
 - A dot in an import does not mean that the extension is present: `./user.service` finds `user.service.ts`. An import of a compiled name such as `./app.js` finds `app.ts`. TypeScript and JavaScript files may depend on each other.
 - A qualified name in code counts as a dependency without an import: `app.store.Table` in Java, `Shop.Store.Table` or `Store.Table` in C#, and `crate::store::open()` in Rust. A dotted name that is not a project type is ignored.
 - C/C++ includes resolve relative paths first. If `compile_commands.json` exists, its include paths are used. Otherwise project headers are matched by suffix.
-- Rust `crate::`, `super::`, and `self::` paths resolve inside the current crate. Workspace members come from `Cargo.toml`. Code under `#[cfg(test)]` or `#[test]` is test code, and so are the files below a gated `mod`. Attributes in macro input are not read.
+- Rust `crate::`, `super::`, and `self::` paths resolve inside the current crate. Workspace members come from `Cargo.toml`. A crate without a checked file, such as one outside the `roots`, is an external library. Code under `#[cfg(test)]` or `#[test]` is test code, and so are the files below a gated `mod`. Attributes in macro input are not read.
 - TypeScript `import type` and `import { type X }` and Python imports under `if TYPE_CHECKING:` are marked as type imports. `no_package_cycles` can skip them. A TypeScript import without `type` is not marked, even when it only names types. With `verbatimModuleSyntax`, `import { type X }` still loads the module, so use `import type` there.
 - C# packages follow declared namespaces. A file may declare more than one namespace. Compilation-unit `using` directives apply to every namespace that owns types in that file. `global using` emits an edge from the declaring file’s package, and name lookup for implementations sees global usings on every C# file. Partial types merge by qualified name. Nested C# types count as static nested unless they appear inside a function.
 - Unresolved C# usings whose names start with `System`, `Microsoft`, or `Windows` stay external. Other unresolved usings stay unresolved. The frontend does not guess edges.
@@ -60,11 +60,11 @@ archMonitor runs on source so a check can happen before or without a full compil
 
 ### Reflection
 
-Java, C#, and Kotlin reflective lookups, and similar runtime wiring are unresolved. A class loaded by name, a service locator, `Class.forName`, or C# `Type.GetType` does not become a graph edge.
+Reflective lookups in Java, C#, and Kotlin, and similar runtime wiring, are not resolved. A class loaded by name, a service locator, `Class.forName`, or C# `Type.GetType` does not become a graph edge.
 
 ### Dynamic `import()`
 
-TypeScript and JavaScript `import()` expressions are dynamic. The frontend records a static import when the specifier is a literal it can resolve. A computed specifier stays unresolved.
+TypeScript and JavaScript `import()` expressions are dynamic. An `import()` with a quoted string counts as an import. A computed specifier or a template string is ignored and not reported.
 
 ### Python `importlib`
 
@@ -72,18 +72,18 @@ TypeScript and JavaScript `import()` expressions are dynamic. The frontend recor
 
 ### C/C++ macros
 
-`#include` directives are read from source. Macros that assemble include paths, generate declarations, or hide bases and constructors are expanded only as far as the source text shows. Generated names from macros stay outside the graph.
+`#include` directives are read from source. Macros are not expanded, so include paths, declarations, bases, and constructors that a macro produces are not seen.
 
 ### Other source-level gaps
 
 - Java annotation processors are invisible to source parsing. Of the code that Lombok generates, only the constructors of `@RequiredArgsConstructor` and `@AllArgsConstructor` are known.
-- C# analysis is source-level. Roslyn, MSBuild, `#if` evaluation, source generators, implicit SDK usings, `.csproj` project references, Razor, `.csx`, F#, and VB are outside this slice. Only the first branch of an `#if` is read, so types and dependencies in `#elif` and `#else` are not checked.
+- C# analysis is source-level. Roslyn, MSBuild, `#if` evaluation, source generators, implicit SDK usings, `.csproj` project references, Razor, `.csx`, F#, and VB are not supported. Only the first branch of an `#if` is read, so types and dependencies in `#elif` and `#else` are not checked.
 - A C# type used by its simple name from a parent namespace, without a `using`, does not become an edge.
-- Delegates and top-level statements as a synthetic type are outside this slice.
+- C# delegates and top-level statements as a synthetic type are not supported.
 - Python `ABC` / `Protocol` detection can miss dynamic bases.
 - A Java `interface` without `@FunctionalInterface` needs a class, even when lambdas implement it.
 - Go build tags are not evaluated, so files for every platform contribute facts.
 - Kotlin `.kts` scripts are not read.
 - Bytecode-only couplings are outside this source model.
 
-When a target cannot be resolved, archMonitor records an unresolved dependency with file and line. It does not guess an edge.
+When an import cannot be resolved, archMonitor records an unresolved dependency with file and line, which `check --verbose` lists. It does not guess an edge.

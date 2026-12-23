@@ -5,10 +5,6 @@
 
 <h2>How the value is calculated</h2>
 <p>The rule walks implementations from the contract and counts concrete descendants. Abstract intermediates stay in the walk and are not counted. See <a href="../metrics.html">how metrics are calculated</a>.</p>
-<div class="dimension">
-	<div class="dimension-line"><span class="dimension-value">concrete implementations, minimum 1</span></div>
-	<p class="dimension-subject">one contract</p>
-</div>
 
 <h2>Configuration</h2>
 <pre><code>rules:
@@ -38,8 +34,7 @@
 </ul>
 
 <h2>Finding</h2>
-<p>The failing Java example on this page prints:</p>
-{{RESULT min_interface_implementations java fail}}
+{{FINDING min_interface_implementations}}
 
 <h2>Diagram</h2>
 <div class="rule-diagram">

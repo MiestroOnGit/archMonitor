@@ -35,7 +35,50 @@
 	<li>Ship an in-tree Rust crate that implements <code>LanguageFrontend</code>, registered by the CLI.</li>
 	<li>Or ship an external executable named <code>archmonitor-plugin-&lt;lang&gt;</code> that speaks the JSON protocol.</li>
 </ol>
-<p>External plugins read a request on stdin and write a response on stdout. At startup the CLI sends each plugin a request with no files. The answer sets the language id and <code>file_extensions</code>. A plugin that fails this request is skipped with a warning, and <code>archmonitor languages</code> lists it as broken. The teaching binary is <code>fixtures/stub/archmonitor-plugin-stub</code>.</p>
+<h3>Speak the JSON protocol</h3>
+<p>External plugins read a request on stdin:</p>
+<pre><code>{
+  "protocol_version": 1,
+  "context": {
+    "project_root": "/repo",
+    "roots": ["src"],
+    "files": []
+  },
+  "files": [
+    {
+      "path": "/repo/src/core/alpha.stub",
+      "relative_path": "src/core/alpha.stub",
+      "language": "stub",
+      "contents": "stub package core\n"
+    }
+  ]
+}</code></pre>
+<p>They write a response on stdout:</p>
+<pre><code>{
+  "protocol_version": 1,
+  "file_extensions": ["stub"],
+  "facts": {
+    "language": "stub",
+    "packages": [
+      {
+        "id": "stub:src/core",
+        "name": "src/core",
+        "language": "stub",
+        "path": "src/core",
+        "parent": null,
+        "files": ["src/core/alpha.stub"]
+      }
+    ],
+    "types": [],
+    "edges": [],
+    "implementations": [],
+    "injections": [],
+    "unresolved": [],
+    "diagnostics": []
+  }
+}</code></pre>
+<p><code>file_extensions</code> defaults to the language id. Every list in <code>facts</code> is required, except <code>functions</code>. Without one of them, the plugin counts as broken. An external plugin cannot report comment lines, so <code>skip_comments</code> has no effect on its files.</p>
+<p>At startup the CLI sends each plugin a request with no files. The answer sets the language id and <code>file_extensions</code>. A plugin that fails this request, or that reports the id of another language, is skipped with a warning, and <code>archmonitor languages</code> lists it as broken. The teaching binary is <code>fixtures/stub/archmonitor-plugin-stub</code>. It shows the protocol only. The CLI ignores it, because <code>stub</code> is built in. To try it, copy it to another name and change the language id that it reports.</p>
 
 <h2>Add the language</h2>
 <ol>

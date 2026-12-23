@@ -50,11 +50,9 @@ jobs:
 ```yaml
       - name: Architecture check
         run: archmonitor check --format sarif
-        env:
-          ARCHMONITOR_BIN: /usr/local/bin/archmonitor
 ```
 
-When `ARCHMONITOR_BIN` is unset, the CLI on `PATH` is enough.
+Put `archmonitor` on `PATH`, or call the binary by path. Only the build-tool adapters read `ARCHMONITOR_BIN`.
 
 ## Make target
 

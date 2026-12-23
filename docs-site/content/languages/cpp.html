@@ -4,10 +4,10 @@
 <ul>
 	<li>Directory packages</li>
 	<li>Abstract classes as contracts, including inherited unimplemented contracts</li>
-	<li>Implementations from <code>base_class_clause</code>. A class implements a pure virtual method when it declares it, wherever the body is.</li>
+	<li>Implementations from the base list after <code>:</code>. A class implements a pure virtual method when it declares it, wherever the body is.</li>
 	<li><code>#include</code> edges</li>
 	<li>Constructor injection</li>
-	<li>Nested classes, structs, and unions</li>
+	<li>Nested classes, structs, unions, and enums</li>
 	<li>Functions, methods, and lambdas for function metrics</li>
 </ul>
 
@@ -18,4 +18,4 @@
 <p>Resolution matches the C frontend: relative first, then <code>compile_commands.json</code> include paths, otherwise a unique project-header suffix match. Macros are not expanded.</p>
 
 <h2>Encapsulation</h2>
-<p>A C++ header is public when it lives in <code>include/</code> or directly in the package root.</p>
+<p>Every header is public, unless its path has a name from <code>encapsulation.internal_names</code>, by default <code>internal</code> and <code>impl</code>. An include of a source file such as <code>other.cpp</code> from another package is reported.</p>

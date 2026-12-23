@@ -14,7 +14,7 @@ rules:
 <ol>
 	<li>The root config applies first, with all its overrides.</li>
 	<li>Each nested config on the way down to the file applies next, so the one closest to the file wins. Its top-level settings come before its own <code>overrides</code>.</li>
-	<li>Unmentioned rules and settings inherit the current resolved value. A list such as <code>layers</code> or <code>forbidden</code> replaces the inherited one.</li>
+	<li>Unmentioned rules and settings inherit the current resolved value. A list such as <code>layers</code> or <code>forbidden</code> replaces the inherited one. An empty list, as in <code>layers: []</code>, clears it.</li>
 </ol>
 <p>A nested config can therefore relax a rule of the root config, or turn it off. Its <code>severity</code> applies to every rule in the directory, inherited ones included.</p>
 
@@ -34,7 +34,7 @@ rules:
 </ul>
 
 <h2>Turn nested configs off</h2>
-<p>A nested config that <code>exclude</code> or <code>.gitignore</code> names does not apply. Add <code>**/archmonitor.yaml</code> to <code>exclude</code> in the root config to turn all of them off. With <code>--config</code>, nested configs still apply.</p>
+<p>A nested config that <code>exclude</code> or <code>.gitignore</code> names does not apply. To turn all of them off, add <code>**/archmonitor.yaml</code>, <code>**/archmonitor.yml</code>, and <code>**/archmonitor.toml</code> to <code>exclude</code> in the root config. With <code>--config</code>, nested configs still apply.</p>
 
 <h2>Check one module</h2>
 <p>A check that starts in the directory of a nested config, or below it, uses that config as the root config. It checks this module alone and does not read the configs above it. Run the check from the project root to apply them all.</p>

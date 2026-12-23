@@ -4,20 +4,15 @@
 <p>The rule reads the cyclomatic complexity stored on each function fact. The stub language skips this rule.</p>
 
 <h2>How the value is calculated</h2>
-<p>The count starts at 1 and adds one for each decision, catch, ternary, try or <code>?</code>, extra <code>match</code> or <code>switch</code> arm, and boolean <code>&amp;&amp;</code>, <code>||</code>, <code>and</code>, or <code>or</code>. Nested functions are scored on their own. Only functions with a body are scored. See <a href="../metrics.html">how metrics are calculated</a>.</p>
-<div class="dimension">
-	<div class="dimension-line"><span class="dimension-value">complexity 16, maximum 15</span></div>
-	<p class="dimension-subject">one function</p>
-</div>
+<p>The count starts at 1. It adds one for each <code>if</code>, <code>else if</code>, loop, <code>catch</code>, ternary, Rust <code>?</code>, and boolean <code>&amp;&amp;</code>, <code>||</code>, <code>and</code>, or <code>or</code>. A <code>match</code> or <code>switch</code> adds one for each arm after the first. Nested functions, including lambdas and closures, are scored on their own. A Kotlin lambda inside a function counts toward that function. Only functions with a body are scored. See <a href="../metrics.html">how metrics are calculated</a>.</p>
 
 <h2>Configuration</h2>
 <pre><code>rules:
   max_cyclomatic_complexity: 15</code></pre>
-<p><code>init</code> leaves this rule commented with <code>15</code>. If an enabled entry omits <code>max</code>, the default is 15. This repository enables the rule as an error.</p>
+<p><code>init</code> leaves this rule commented with <code>15</code>. If an enabled entry omits <code>max</code>, the default is 15.</p>
 
 <h2>Finding</h2>
-<p>The failing Java example on this page prints:</p>
-{{RESULT max_cyclomatic_complexity java fail}}
+{{FINDING max_cyclomatic_complexity}}
 
 <h2>Diagram</h2>
 <div class="rule-diagram">

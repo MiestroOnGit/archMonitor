@@ -1,6 +1,11 @@
 <p>The plugin artifact is <code>archmonitor-maven-plugin</code>. Goal <code>check</code> is bound to the <code>verify</code> phase. The goal execs <code>archmonitor check</code>.</p>
 <p>v1 does not publish this plugin to Maven Central.</p>
 
+<h2>Local install</h2>
+<p>Install the plugin into your local repository first, from an archMonitor checkout:</p>
+<pre><code>mvn -f integrations/maven/pom.xml install
+mvn -f integrations/maven/fixture/pom.xml verify</code></pre>
+
 <h2>POM</h2>
 <pre><code>&lt;plugin&gt;
   &lt;groupId&gt;dev.archmonitor&lt;/groupId&gt;
@@ -29,7 +34,3 @@ mvn archmonitor:check</code></pre>
 	<li><code>archmonitor</code> on <code>PATH</code></li>
 	<li><code>target/release/archmonitor</code> or <code>target/debug/archmonitor</code> under the project base directory</li>
 </ol>
-
-<h2>Local install</h2>
-<pre><code>mvn -f integrations/maven/pom.xml install
-mvn -f integrations/maven/fixture/pom.xml verify</code></pre>

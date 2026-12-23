@@ -12,7 +12,7 @@ Rules are data. Built-in checks do not require rule code.
 2. `archmonitor.yml`
 3. `archmonitor.toml`
 
-Without a config in the current directory, `check`, `baseline`, and `graph` look in each parent directory up to the root of the Git repository. The directory that holds the config is the project root.
+Without a config in the current directory, `check`, `baseline`, and `graph` look in each parent directory up to the root of the Git repository. The directory that holds the config is the project root. With `--config`, the current directory is the project root, wherever the config is, and paths in the config are relative to it.
 
 ## Top-level fields
 
@@ -87,9 +87,11 @@ Table fields:
 | --- | --- |
 | `enabled` | Turn the rule on or off. |
 | `severity` | `error`, `warn`, or `off`. Omitted severity inherits the top-level value. |
-| `exclude` | Path globs skipped by this rule. |
+| `exclude` | Path globs skipped by this rule. For a dependency, the importing file counts. |
 | `min` / `max` | Numeric thresholds. |
 | `allow_static_nested` | Used by `no_nested_types`. |
+| `allow_parent` | Used by `no_internal_imports`. Default `true` lets a package import the internal packages right below it. |
+| `allow_within` | Used by `no_internal_imports`. Default `true` lets packages inside one internal package import each other. |
 | `skip_comments` | Used by `max_lines_per_file`. Default `true` omits comment-only lines. |
 | `skip_tests` | Used by `package_dependency_direction` and `forbidden_dependencies`. Default `true` skips imports in test code. |
 | `skip_type_imports` | Used by `no_package_cycles`. `true` skips imports that only serve type checks. Default `false`. |
@@ -120,8 +122,9 @@ overrides:
       max_package_width: 12
   - paths: ["frontend/src/legacy/**"]
     rules:
-      max_package_width: 20
-      severity: warn
+      max_package_width:
+        max: 20
+        severity: warn
 ```
 
 Resolution for each package or type:
@@ -130,6 +133,8 @@ Resolution for each package or type:
 2. Apply matching overrides from least specific to most specific: language, then path, then language + path.
 3. Within the same specificity, later overrides win.
 4. Unmentioned keys inherit the current resolved value.
+
+`severity` in an override applies to every rule for the matching code, including rules that set their own severity at the top level. To change one rule, set `severity` in the table of that rule.
 
 Packages are language-scoped. A Java package uses the Java-resolved limits. A TypeScript directory uses the TypeScript-resolved limits. Type-level rules such as `max_injected_dependencies` resolve against the type’s language and file path.
 
@@ -153,7 +158,7 @@ A check of the project applies it to `modules/billing` and everything below. It 
 
 1. The root config applies first, with all its overrides.
 2. Each nested config on the way down to the file applies next, so the one closest to the file wins. Its top-level settings come before its own `overrides`.
-3. Unmentioned rules and settings inherit the current resolved value. A list such as `layers` or `forbidden` replaces the inherited one.
+3. Unmentioned rules and settings inherit the current resolved value. A list such as `layers` or `forbidden` replaces the inherited one. An empty list, as in `layers: []`, clears it.
 
 A nested config can therefore relax a rule of the root config, or turn it off. Its `severity` applies to every rule in the directory, inherited ones included.
 
@@ -169,7 +174,7 @@ rules:
 
 `exclude` and `exclude_from` add to the excluded files of the root config. `roots` and `respect_gitignore` apply to the whole project, so a nested config that sets them gets a note. The baseline stays beside the root config.
 
-A nested config that `exclude` or `.gitignore` names does not apply. Add `**/archmonitor.yaml` to `exclude` in the root config to turn all of them off. With `--config`, nested configs still apply.
+A nested config that `exclude` or `.gitignore` names does not apply. To turn all of them off, add `**/archmonitor.yaml`, `**/archmonitor.yml`, and `**/archmonitor.toml` to `exclude` in the root config. With `--config`, nested configs still apply.
 
 A check that starts in the directory of a nested config, or below it, uses that config as the root config. It checks this module alone and does not read the configs above it. Run the check from the project root to apply them all.
 
@@ -181,13 +186,11 @@ Defaults:
 
 - TypeScript/JavaScript public entries: `index.ts`, `index.js`, `index.tsx`
 - Python public entries: `__init__.py`
-- Java public entries: types in the package root
-- C# public entries: types in the package root
 - Go: `x/internal` is open to packages below `x`, as in Go itself
-- Go and Kotlin packages are otherwise public unless an internal name marks them
-- C/C++ public entries: headers in `include/` or the package root
-- Rust public entries: `lib.rs`, `mod.rs`, and `main.rs`
-- Internal directory/file names: `internal`, `impl`
+- Java, C#, Go, Kotlin, and Rust packages are otherwise public unless an internal name marks them
+- C/C++: headers are public, source files are not
+- Java and C#: a type in a directory below other files of its package or namespace is internal
+- Internal directory/file names: `internal`, `impl`, and in C# also `Internal`. Your own `internal_names` replace them.
 
 ```yaml
 encapsulation:
@@ -205,7 +208,7 @@ overrides:
         typescript: [index.ts, public.ts]
 ```
 
-A name matches a path segment or a file stem. `internal_names: [detail]` matches `detail/` and `detail.rs`. It does not match `OrderDetail` as a type-name substring.
+A name matches a path segment or a file stem. `internal_names: [detail]` matches `detail/` and `detail.rs`. It does not match `OrderDetail` as a type-name substring. `internal_names: []` means that no name is internal.
 
 A package with no declared or default entry point is treated as fully public.
 
@@ -217,6 +220,8 @@ exclude_from: archmonitor.exclude
 ```
 
 Files that `.gitignore` names are skipped too. Like Git, archMonitor reads each `.gitignore` from the file up to the root of its repository, and none above that. Global ignore files do not count, so every machine checks the same files. Set `respect_gitignore: false` to check ignored files.
+
+A link to a file is checked like the file, unless the file itself is in the project too. Links to directories are not followed.
 
 `archmonitor.exclude` is a newline-delimited list. Each line is a glob or a concrete path. Blank lines and `#` comments are ignored.
 
@@ -253,7 +258,7 @@ A comment accepts a finding and says why:
 // archmonitor:ignore-file max_lines_per_file -- generated table
 ```
 
-`archmonitor:ignore` covers its own line, or the item below it when the comment stands alone. Decorators, attributes, and other comments may stand in between. `archmonitor:ignore-file` covers the whole file. For `no_package_cycles`, a comment on an import accepts that dependency between the two packages, and cycles that do not need it are still reported. Separate several rules with commas. The reason after `--` is required: a comment without one, or with an unknown rule, suppresses nothing and is reported. A comment that matches no finding is named in a note.
+`archmonitor:ignore` covers its own line, or the item directly below it, without a blank line, when the comment stands alone. Decorators, attributes, and other comments may stand in between. `archmonitor:ignore-file` covers the whole file. For `no_package_cycles`, a comment on an import accepts that dependency between the two packages, and cycles that do not need it are still reported. Separate several rules with commas. The reason after `--` is required: a comment without one, or with an unknown rule, suppresses nothing and is reported. A comment that matches no finding is named in a note.
 
 Findings about a whole package have no line. Use `archmonitor:ignore-file` in any file of the package, or an override.
 

@@ -1,26 +1,27 @@
 <p>archMonitor runs on source so a check can happen before or without a full compile. These constructs are only partly visible.</p>
 
 <h2>Reflection</h2>
-<p>Java, C#, and similar runtime wiring are unresolved. A class loaded by name, a service locator, <code>Class.forName</code>, or C# <code>Type.GetType</code> does not become a graph edge.</p>
+<p>Reflective lookups in Java, C#, and Kotlin, and similar runtime wiring, are not resolved. A class loaded by name, a service locator, <code>Class.forName</code>, or C# <code>Type.GetType</code> does not become a graph edge.</p>
 
 <h2>Dynamic import</h2>
-<p>TypeScript and JavaScript <code>import()</code> expressions are dynamic. The frontend records a static import when the specifier is a literal it can resolve. A computed specifier stays unresolved.</p>
+<p>TypeScript and JavaScript <code>import()</code> expressions are dynamic. An <code>import()</code> with a quoted string counts as an import. A computed specifier or a template string is ignored and not reported.</p>
 
 <h2>Python importlib</h2>
 <p><code>importlib.import_module</code>, <code>__import__</code>, and other runtime imports do not become graph edges, even when the module name is a literal.</p>
 
 <h2>C and C++ macros</h2>
-<p><code>#include</code> directives are read from source. Macros that assemble include paths, generate declarations, or hide bases and constructors are expanded only as far as the source text shows. Generated names from macros stay outside the graph.</p>
+<p><code>#include</code> directives are read from source. Macros are not expanded, so include paths, declarations, bases, and constructors that a macro produces are not seen.</p>
 
 <h2>Other source-level gaps</h2>
 <ul>
 	<li>Java annotation processors are invisible to source parsing. Of the code that Lombok generates, only the constructors of <code>@RequiredArgsConstructor</code> and <code>@AllArgsConstructor</code> are known.</li>
-	<li>C# analysis is source-level. Roslyn, MSBuild, <code>#if</code> evaluation, source generators, implicit SDK usings, <code>.csproj</code> project references, Razor, <code>.csx</code>, F#, and VB are outside this slice. Only the first branch of an <code>#if</code> is read, so types and dependencies in <code>#elif</code> and <code>#else</code> are not checked.</li>
+	<li>C# analysis is source-level. Roslyn, MSBuild, <code>#if</code> evaluation, source generators, implicit SDK usings, <code>.csproj</code> project references, Razor, <code>.csx</code>, F#, and VB are not supported. Only the first branch of an <code>#if</code> is read, so types and dependencies in <code>#elif</code> and <code>#else</code> are not checked.</li>
 	<li>A C# type used by its simple name from a parent namespace, without a <code>using</code>, does not become an edge.</li>
+	<li>A Java <code>interface</code> without <code>@FunctionalInterface</code> needs a class, even when lambdas implement it.</li>
 	<li>Go build tags are not evaluated, so files for every platform contribute facts.</li>
 	<li>Kotlin <code>.kts</code> scripts are not read.</li>
-	<li>C# delegates and top-level statements as a synthetic type are outside this slice.</li>
-	<li>Python <code>ABC</code> and <code>Protocol</code> detection is structural and can miss dynamic bases.</li>
+	<li>C# delegates and top-level statements as a synthetic type are not supported.</li>
+	<li>Python <code>ABC</code> and <code>Protocol</code> detection can miss dynamic bases.</li>
 	<li>Bytecode-only couplings are outside this source model.</li>
 </ul>
-<p>When a target cannot be resolved, archMonitor records an unresolved dependency with file and line. It does not guess an edge.</p>
+<p>When an import cannot be resolved, archMonitor records an unresolved dependency with file and line, which <code>check --verbose</code> lists. It does not guess an edge.</p>
