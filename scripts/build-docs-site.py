@@ -195,16 +195,33 @@ def pager_link(page: dict | None, prefix: str, label: str) -> str:
 def collect_links(page_path: str, markup: str) -> list[str]:
 	links = []
 	for href in HREF_RE.findall(markup):
-		if href.startswith(("http://", "https://", "mailto:", "#")):
+		if href.startswith(("http://", "https://", "mailto:")):
 			continue
 		links.append(href)
 	return links
 
 
+def unlisted_fragments(pages: list[dict]) -> list[str]:
+	"""Content that no page of nav.json uses, so the site would leave it out."""
+	listed = {page["content"] for page in pages}
+	found = {path.relative_to(CONTENT).as_posix() for path in CONTENT.rglob("*.html")}
+	return sorted(found - listed)
+
+
+def missing_anchor(built: dict[str, str], target: Path, href: str) -> bool:
+	"""Whether the link names a section that its page does not have."""
+	anchor = href.partition("#")[2]
+	markup = built.get(target.relative_to(DIST.resolve()).as_posix())
+	if not anchor or markup is None:
+		return False
+	return anchor not in ID_RE.findall(markup)
+
+
 def resolve_link(page_path: str, href: str) -> Path:
-	base = (DIST / page_path).parent
-	target = (base / href.split("#", 1)[0]).resolve()
-	return target
+	path = href.split("#", 1)[0]
+	if not path:
+		return (DIST / page_path).resolve()
+	return ((DIST / page_path).parent / path).resolve()
 
 
 def main() -> int:
@@ -223,7 +240,7 @@ def main() -> int:
 	shutil.copytree(SITE / "assets", DIST / "assets")
 	shutil.copytree(EXAMPLES, DIST / "examples")
 
-	errors: list[str] = []
+	errors: list[str] = [f"content fragment is not in nav.json: {path}" for path in unlisted_fragments(pages)]
 	search_index = []
 	built: dict[str, str] = {}
 
@@ -284,6 +301,8 @@ def main() -> int:
 				continue
 			if not target.exists():
 				errors.append(f"{page_path}: broken link: {href}")
+			elif missing_anchor(built, target, href):
+				errors.append(f"{page_path}: no such section: {href}")
 
 	if errors:
 		for error in errors:
