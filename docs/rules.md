@@ -143,7 +143,7 @@ These are `import type`, `import { type X }`, and `export type` in TypeScript, a
 
 ### `max_package_fan_out`
 
-A package may depend on at most N other project packages. Imports in [test code](#no_production_depends_on_test) do not count. In Rust, `mod child;` counts as a dependency on the child module.
+A package may depend on at most N other project packages. Imports in [test code](#no_production_depends_on_test) do not count, and neither do imports in files that the `exclude` of the rule names. In Rust, `mod child;` counts as a dependency on the child module.
 
 `init` default: `12`. The rule starts commented out.
 

@@ -14,14 +14,18 @@ fn project(config: &str, files: &[(&str, &str)]) -> TempDir {
     dir
 }
 
-/// The messages of a check.
-fn check(dir: &TempDir) -> Vec<String> {
+fn report(dir: &TempDir) -> serde_json::Value {
     let output = cargo_bin_cmd!("archmonitor")
         .current_dir(dir.path())
         .args(["check", "--format", "json"])
         .output()
         .unwrap();
-    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    serde_json::from_slice(&output.stdout).unwrap()
+}
+
+/// The messages of a check.
+fn check(dir: &TempDir) -> Vec<String> {
+    let report = report(dir);
     assert_eq!(report["diagnostics"].as_array().unwrap().len(), 0);
     let findings = report["findings"].as_array().unwrap().iter();
     let message = |item: &serde_json::Value| item["message"].as_str().unwrap().to_string();
@@ -162,6 +166,38 @@ fn dependency_rules_skip_excluded_files() {
             "{rule}"
         );
     }
+}
+
+#[test]
+fn fan_out_skips_imports_in_excluded_files() {
+    let files = [
+        (
+            "src/app/gen.ts",
+            "import { b } from '../b/b';\nexport const g = b;\n",
+        ),
+        (
+            "src/app/main.ts",
+            "import { a } from '../a/a';\nexport const x = a;\n",
+        ),
+        ("src/a/a.ts", "export const a = 1;\n"),
+        ("src/b/b.ts", "export const b = 1;\n"),
+    ];
+    let config = |max: u32, exclude: &str| {
+        format!("rules: {{max_package_fan_out: {{max: {max}, exclude: [{exclude}]}}}}\n")
+    };
+    let found = findings(&config(1, ""), &files);
+    assert_eq!(found.len(), 1, "{found:#?}");
+    assert!(found[0].contains("depends on 2 other"), "{found:#?}");
+    assert_eq!(findings(&config(1, "'**/gen.ts'"), &files), [""; 0]);
+    // Only the import counts, not what it points at.
+    assert_eq!(findings(&config(1, "src/b/b.ts"), &files).len(), 1);
+
+    // The finding names a file that the rule checks.
+    let report = report(&project(&config(0, "'**/gen.ts'"), &files));
+    let finding = &report["findings"][0];
+    assert_eq!(finding["file"], "src/app/main.ts", "{report:#}");
+    let message = finding["message"].as_str().unwrap();
+    assert!(message.contains("depends on 1 other"), "{message}");
 }
 
 #[test]
