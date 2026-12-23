@@ -71,7 +71,8 @@ fn is_call(before: &str, after: &str, word: &str) -> bool {
     is_whole_word && !is_declared && (after.starts_with('(') || is_lambda)
 }
 
-/// The range of ` if x` in `is A if x -> …`.
+/// The range of ` if x ` in `is A if x -> …`. It ends at the arrow, where a
+/// character starts whatever the condition is written in.
 fn guard(line: &str) -> Option<(usize, usize)> {
     let start = line.find(" if ")?;
     let condition = line[..start].trim_start();
@@ -79,8 +80,8 @@ fn guard(line: &str) -> Option<(usize, usize)> {
         let is_name = |ch: char| ch.is_alphanumeric() || "_.\"".contains(ch);
         !condition.is_empty() && condition != "else" && condition.chars().all(is_name)
     };
-    let end = start + line[start..].find("->")? - 1;
-    (is_condition && end > start).then_some((start, end))
+    let end = start + line[start..].find("->")?;
+    is_condition.then_some((start, end))
 }
 
 #[cfg(test)]
@@ -100,6 +101,29 @@ mod tests {
             ("    is A if x.y -> 1", "    is A        -> 1"),
         ] {
             assert_eq!(readable_line(line), expected);
+        }
+    }
+
+    #[test]
+    fn text_outside_ascii_keeps_its_characters_whole() {
+        for (line, expected) in [
+            (
+                "val größe = open() // öffnen",
+                "val größe = ope_() // öffnen",
+            ),
+            ("«open()»", "«ope_()»"),
+            ("größe.open() + öopen()", "größe.open() + öopen()"),
+        ] {
+            assert_eq!(readable_line(line), expected);
+        }
+        // A guard leaves a blank for each of its bytes, so that columns stay right.
+        for (condition, guard) in [("is Int", " if größe"), ("is Maß", " if größe > 3 ")] {
+            let expected = format!("{condition}{}-> 1", " ".repeat(guard.len()));
+            assert_eq!(readable_line(&format!("{condition}{guard}-> 1")), expected);
+        }
+        // A comment or a string may hold anything.
+        for line in ["    größe if maß-> klein\n", "é if é->", "is é if é→->"] {
+            assert_eq!(readable_line(line).len(), line.len(), "{line}");
         }
     }
 

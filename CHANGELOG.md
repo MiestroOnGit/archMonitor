@@ -43,6 +43,8 @@
 - In a project with Java and Kotlin, an import of a package that no file declares is no longer an edge to the package above it. An import of the generated `com.shop.databinding.Views` made `com.shop` a dependency, which `no_package_cycles` could report as a cycle.
 - `min_interface_implementations` no longer reports a Java contract that two source trees declare when a class implements it. The class counts for every copy.
 - `min_interface_implementations` no longer reports a Go interface that a struct implements with the methods of an embedded `sync.Mutex`, `sync.RWMutex`, `sync.Once`, or `sync.WaitGroup`, such as `Lock` and `Unlock` for `type Guard struct{ sync.Mutex }`.
+- A letter outside ASCII right before a `->` in a Kotlin file, as in `maß-> 1`, no longer stops the whole check.
+- A Kotlin `when` guard without a blank before its arrow, such as `is Int if ok-> 1`, is read without a syntax error.
 
 ## 0.5.0
 
