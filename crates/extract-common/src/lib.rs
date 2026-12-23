@@ -2,6 +2,7 @@
 
 mod comments;
 mod data_types;
+pub mod ecma;
 mod functions;
 mod jvm;
 mod lookup;

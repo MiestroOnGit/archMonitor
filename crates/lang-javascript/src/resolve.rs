@@ -1,6 +1,5 @@
 //! Resolve JavaScript imports, aliases, and CommonJS requires.
 
-use crate::config::{load_compiler_options, map_alias, CompilerOptions};
 use crate::extract::{PendingFacts, PendingImport};
 use crate::paths::{
     is_relative_specifier, looks_like_framework_alias, normalize_rel, package_name, parent_dir,
@@ -9,6 +8,7 @@ use crate::paths::{
 use archmonitor_plugin_api::{
     EdgeFact, ExtractContext, LanguageFacts, LanguageId, PackageId, UnresolvedDependency,
 };
+use extract_common::ecma::{load_compiler_options, map_alias, CompilerOptions};
 use std::path::{Path, PathBuf};
 
 const CONFIG_NAMES: &[&str] = &["jsconfig.json", "tsconfig.json"];

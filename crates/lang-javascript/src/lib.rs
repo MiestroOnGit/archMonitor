@@ -4,10 +4,7 @@
 //! resolved through relative paths and `jsconfig`/`tsconfig` aliases.
 //! Unresolved specifiers stay unresolved and are never guessed into edges.
 
-mod config;
 mod extract;
-mod functions;
-mod jsonc;
 mod paths;
 mod resolve;
 
@@ -17,6 +14,7 @@ use archmonitor_plugin_api::{
     ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
     SourceComment, SourceFile,
 };
+use extract_common::ecma::FUNCTION_SYNTAX;
 use extract_common::{
     comments_in, metrics_for_parsed_file, run_frontend_pipeline, FrontendHooks, FunctionSyntax,
 };
@@ -101,6 +99,6 @@ impl FrontendHooks for JavaScriptHooks {
     }
 
     fn function_syntax(&self) -> Option<&'static FunctionSyntax> {
-        Some(&functions::FUNCTION_SYNTAX)
+        Some(&FUNCTION_SYNTAX)
     }
 }

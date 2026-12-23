@@ -1,7 +1,9 @@
 //! tsconfig/jsconfig compiler options and path-alias mapping.
 
-use crate::jsonc::strip_jsonc;
-use crate::paths::{is_bare_specifier, looks_like_framework_alias, normalize_rel, parent_dir};
+use crate::ecma::jsonc::strip_jsonc;
+use crate::ecma::paths::{
+    is_bare_specifier, looks_like_framework_alias, normalize_rel, parent_dir,
+};
 use serde_json::Value;
 use std::collections::{BTreeMap, HashSet};
 use std::fs;

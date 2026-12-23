@@ -1,4 +1,6 @@
-use extract_common::FunctionSyntax;
+//! How functions look in TypeScript and JavaScript.
+
+use crate::functions::FunctionSyntax;
 
 pub const FUNCTION_SYNTAX: FunctionSyntax = FunctionSyntax {
     function_kinds: &[

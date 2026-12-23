@@ -1,6 +1,5 @@
 //! Resolve TypeScript imports, aliases, and implementation targets.
 
-use crate::config::{load_compiler_options, map_alias, CompilerOptions};
 use crate::contracts::{resolve_implementations, ImplementationInputs};
 use crate::injections::PLAIN_TYPES;
 use crate::paths::{
@@ -11,6 +10,7 @@ use crate::pending::{PendingFacts, PendingImport};
 use archmonitor_plugin_api::{
     EdgeFact, ExtractContext, LanguageFacts, LanguageId, PackageId, UnresolvedDependency,
 };
+use extract_common::ecma::{load_compiler_options, map_alias, CompilerOptions};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
