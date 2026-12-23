@@ -27,7 +27,7 @@ pub use config::{
     LoadedConfig, NestedConfig, OverrideConfig, RawConfig, RuleTable, RuleValue, Severity,
     CONFIG_FILES, SCHEMA_URL,
 };
-pub use discovery::{discover_files, DiscoveryResult};
+pub use discovery::{discover_files, DiscoveryResult, Excluded};
 pub use encapsulation::{classify_visibility, ResolvedEncapsulation, Visibility};
 pub use facade::{CheckFacade, CheckOptions, FacadeError};
 pub use graph::{

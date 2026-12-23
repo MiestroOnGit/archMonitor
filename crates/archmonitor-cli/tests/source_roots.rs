@@ -101,8 +101,10 @@ fn a_directory_that_cannot_be_read_gets_a_note() {
         ("src/locked/b.py", "x = 1\n"),
         // An excluded directory is not checked anyway, so it needs no note.
         ("src/build/c.py", "x = 1\n"),
+        // Neither does one below it, which the walk does not get to.
+        ("src/dist/deep/d.py", "x = 1\n"),
     ]);
-    let locked = ["src/locked", "src/build"].map(|path| dir.path().join(path));
+    let locked = ["src/locked", "src/build", "src/dist/deep"].map(|path| dir.path().join(path));
     let allow = |mode| {
         for path in &locked {
             fs::set_permissions(path, fs::Permissions::from_mode(mode)).unwrap();

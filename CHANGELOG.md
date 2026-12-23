@@ -8,12 +8,12 @@
 - `**/bin/**` is no longer a default exclude, so Cargo's `src/bin/*.rs` and Node's `bin/*.js` are checked. An existing project can get new findings. `archmonitor init` no longer writes the glob. A config that an earlier `init` wrote still lists it, so remove it there.
 - `exclude: []` turns the default excludes off. It used to count as not set, so the defaults still applied. Remove the line to keep them.
 - `--fail-on warn` exits with code 1 when no source file matched, so a check that read nothing does not pass. The default `--fail-on error` and `--fail-on never` are unchanged.
-- In the `archmonitor-core` crate, `exclude` of `RawConfig` is optional, and `CheckReport` and `DiscoveryResult` have new fields. `skipped` of `DiscoveryResult` holds source files only, and those in excluded directories as well.
+- In the `archmonitor-core` crate, `exclude` of `RawConfig` is optional, and `CheckReport` and `DiscoveryResult` have new fields. `excluded` of `DiscoveryResult` replaces `skipped`. It holds the excluded directories, and of the excluded files only the source files.
 
 ### Added
 
-- The JSON report has `files_excluded`, the number of source files that `exclude` kept out of the check. `--verbose` lists them in the text report as `note excluded_file`.
-- A note gives the number of source files that the default excludes hide, when the config sets no `exclude` of its own.
+- The JSON report has `directories_excluded`, the number of directories that `exclude` kept the check out of, and `files_excluded`, the number of source files that it kept out one by one. `--verbose` lists them in the text report as `note excluded_directory` and `note excluded_file`.
+- A note gives the number of directories and source files that the default excludes leave out, when the config sets no `exclude` of its own.
 
 ### Fixed
 

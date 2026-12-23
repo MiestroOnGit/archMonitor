@@ -11,21 +11,31 @@ use nested::{config_directories, load_nested_configs, shows_config};
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
-use walk::{unreadable_note, walk_root, walk_start};
+use walk::{unreadable_note, walk_root, walk_start, Pruned};
 
 #[derive(Clone, Debug, Default)]
 pub struct DiscoveryResult {
     pub files: Vec<SourceFile>,
-    /// Source files that `exclude` kept out of the check, relative to the project
-    /// root and sorted.
-    pub skipped: Vec<PathBuf>,
-    /// How many of them the built-in excludes name. A config with its own
-    /// `exclude` has none.
-    pub skipped_by_default: usize,
+    pub excluded: Excluded,
     /// A note for each directory that could not be read.
     pub unreadable: Vec<String>,
     /// Configs below the project root, parents first.
     pub nested: Vec<NestedConfig>,
+}
+
+/// What `exclude` kept out of the check. The paths are relative to the project
+/// root and sorted.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Excluded {
+    /// The directories that the walk did not enter. What they hold is not known.
+    pub directories: Vec<PathBuf>,
+    /// The source files that the walk found and an exclude names.
+    pub files: Vec<PathBuf>,
+    /// How many of the directories the built-in excludes name. A config with its
+    /// own `exclude` has none.
+    pub default_directories: usize,
+    /// How many of the files the built-in excludes name.
+    pub default_files: usize,
 }
 
 /// A file that the walk found.
@@ -55,14 +65,16 @@ pub fn discover_files(
 
     let Found {
         mut candidates,
-        mut skipped,
-        skipped_by_default,
+        mut excluded,
         unreadable,
         ..
     } = find_candidates(&sieve, config, &roots);
     let shows_config = |directory: &Path| {
         let directory = project_root.join(directory);
-        let walker = walk_root(project_root, &directory, config.raw.respect_gitignore);
+        // This walk looks above the roots, so what it leaves out is not reported.
+        let unreported = Pruned::default();
+        let gitignore = config.raw.respect_gitignore;
+        let walker = walk_root(project_root, &directory, &globs, gitignore, &unreported);
         shows_config(walker, project_root, &directory)
     };
     let directories = config_directories(project_root, &roots, &candidates, shows_config);
@@ -72,22 +84,24 @@ pub fn discover_files(
         globs,
         directories,
         &mut candidates,
-        &mut skipped,
+        &mut excluded.files,
     )?;
     drop_links_to_found_files(&mut candidates);
 
     let files = read_files(candidates, frontends)?;
     // A nested config can exclude a file that no frontend reads.
-    skipped.retain(|path| is_source(path, frontends));
+    excluded.files.retain(|path| is_source(path, frontends));
     // The report prints these paths, so they get `/` on Windows as well.
-    let slashed = |path: &PathBuf| PathBuf::from(slash_path(path));
-    let mut skipped: Vec<PathBuf> = skipped.iter().map(slashed).collect();
-    skipped.sort();
-    skipped.dedup();
+    for paths in [&mut excluded.directories, &mut excluded.files] {
+        paths
+            .iter_mut()
+            .for_each(|path| *path = PathBuf::from(slash_path(path)));
+        paths.sort();
+        paths.dedup();
+    }
     Ok(DiscoveryResult {
         files,
-        skipped,
-        skipped_by_default,
+        excluded,
         unreadable,
         nested,
     })
@@ -103,13 +117,18 @@ struct Sieve<'a> {
     frontends: &'a [&'a dyn LanguageFrontend],
 }
 
+impl Sieve<'_> {
+    /// Whether the built-in excludes are what keeps `path` out.
+    fn is_default(&self, path: &Path) -> bool {
+        path_excluded(path, &self.defaults)
+    }
+}
+
 /// What the walk of the roots found.
 #[derive(Default)]
 struct Found {
     candidates: Vec<Candidate>,
-    /// The excluded source files, relative to the project root.
-    skipped: Vec<PathBuf>,
-    skipped_by_default: usize,
+    excluded: Excluded,
     unreadable: Vec<String>,
     /// Roots can overlap, as `src` and `src/api` do.
     seen: HashSet<PathBuf>,
@@ -131,8 +150,8 @@ impl Found {
         if path_excluded(&rel, sieve.globs) {
             // The report counts the files that an exclude hides from the rules.
             if is_source(&rel, sieve.frontends) {
-                self.skipped_by_default += usize::from(path_excluded(&rel, &sieve.defaults));
-                self.skipped.push(rel);
+                self.excluded.default_files += usize::from(sieve.is_default(&rel));
+                self.excluded.files.push(rel);
             }
             return;
         }
@@ -148,21 +167,29 @@ impl Found {
     }
 }
 
-/// Walk the roots. Excluded directories are walked too, for their source files.
+/// Walk the roots. The walk stays out of the excluded directories.
 fn find_candidates(sieve: &Sieve, config: &LoadedConfig, roots: &[PathBuf]) -> Found {
     let mut found = Found::default();
+    let pruned = Pruned::default();
+    let gitignore = config.raw.respect_gitignore;
     for root in roots {
-        let walker = walk_root(sieve.project_root, root, config.raw.respect_gitignore);
+        let walker = walk_root(sieve.project_root, root, sieve.globs, gitignore, &pruned);
         for entry in walker.build() {
             match entry {
                 Ok(entry) => found.add(sieve, &entry),
-                Err(error) => found.unreadable.extend(unreadable_note(sieve, &error)),
+                Err(error) => found
+                    .unreadable
+                    .push(unreadable_note(sieve.project_root, &error)),
             }
         }
     }
     // Overlapping roots meet the same directory twice.
     found.unreadable.sort();
     found.unreadable.dedup();
+    found.excluded.directories = pruned.take();
+    let by_default = |directory: &&PathBuf| sieve.is_default(directory);
+    found.excluded.default_directories =
+        found.excluded.directories.iter().filter(by_default).count();
     found
 }
 

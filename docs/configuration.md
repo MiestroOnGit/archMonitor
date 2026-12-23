@@ -231,16 +231,25 @@ A link to a file is checked like the file, unless the file itself is in the proj
 
 A finding in an excluded file is omitted. Package metrics ignore excluded files.
 
-A source file is a file that one of the languages reads. `archmonitor check --verbose` lists every excluded one, and the JSON report has their number as `files_excluded`. A file that `.gitignore` names does not count.
+archMonitor does not read a directory that `exclude` names. `archmonitor check --verbose` lists each of these directories, and each source file that an exclude names on its own, as `**/*.generated.ts` does. A source file is a file that one of the languages reads.
 
 ```text
-note excluded_file build/lib/client.py
+note excluded_directory build
+note excluded_file src/api/client.generated.ts
 ```
 
-The default excludes can hide code that you want checked, such as a Python package named `build`. When `exclude` is not set and they hide source files, the report says so:
+The JSON report has their numbers as `directories_excluded` and `files_excluded`. The files in an excluded directory are not counted, because nothing reads them. A directory or file that `.gitignore` names does not count either.
+
+The default excludes can hide code that you want checked, such as a Python package named `build`. When `exclude` is not set and they leave something out, the report says so:
 
 ```text
-note 3 source file(s) matched the default excludes and were not checked; list them with --verbose
+note the default excludes left out 2 directories; list them with --verbose
+```
+
+A root is walked even when it lies in one of these directories, as `roots: [build]` does. Each of its source files is then left out, and the note gives their number as well:
+
+```text
+note the default excludes left out 1 directory and 2 source file(s); list them with --verbose
 ```
 
 Set `exclude` to make the choice your own. The note is then gone.

@@ -98,19 +98,36 @@ fn push_unresolved_count(out: &mut String, report: &CheckReport) {
 }
 
 fn push_excluded(out: &mut String, report: &CheckReport) {
-    for file in &report.excluded {
-        let location = location_label(Some(file.as_path()), None);
-        out.push_str(&format!("note excluded_file {location}\n"));
+    let excluded = &report.excluded;
+    for (kind, paths) in [
+        ("excluded_directory", &excluded.directories),
+        ("excluded_file", &excluded.files),
+    ] {
+        for path in paths {
+            let location = location_label(Some(path.as_path()), None);
+            out.push_str(&format!("note {kind} {location}\n"));
+        }
     }
 }
 
-/// A list in the config is a choice. The built-in one is not, so the source
-/// files that it hides stay visible.
+/// A list in the config is a choice. The built-in one is not, so what it hides
+/// stays visible. The source files in a directory are not counted, because the
+/// check does not read an excluded directory.
 fn push_excluded_count(out: &mut String, report: &CheckReport) {
-    let count = report.excluded_by_default;
-    if count > 0 {
+    let directories = match report.excluded.default_directories {
+        0 => None,
+        1 => Some("1 directory".to_string()),
+        count => Some(format!("{count} directories")),
+    };
+    let files = match report.excluded.default_files {
+        0 => None,
+        count => Some(format!("{count} source file(s)")),
+    };
+    let parts: Vec<String> = directories.into_iter().chain(files).collect();
+    if !parts.is_empty() {
         out.push_str(&format!(
-            "note {count} source file(s) matched the default excludes and were not checked; list them with --verbose\n"
+            "note the default excludes left out {}; list them with --verbose\n",
+            parts.join(" and ")
         ));
     }
 }
