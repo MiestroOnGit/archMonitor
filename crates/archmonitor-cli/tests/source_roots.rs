@@ -124,3 +124,26 @@ fn a_directory_that_cannot_be_read_gets_a_note() {
     );
     assert_eq!(report["files_checked"], 1);
 }
+
+#[test]
+fn a_check_of_no_source_file_fails_on_warn() {
+    let dir = tree(&[
+        (
+            "archmonitor.yaml",
+            "roots: [src]\nrules: {max_lines_per_file: 9}\n",
+        ),
+        ("src/notes.txt", "no language reads this\n"),
+    ]);
+    let code = |fail_on: &str| {
+        let mut command = cargo_bin_cmd!("archmonitor");
+        let check = command.current_dir(dir.path()).arg("check");
+        let output = check.args(["--fail-on", fail_on]).output().unwrap();
+        output.status.code()
+    };
+    assert_eq!(code("error"), Some(0));
+    assert_eq!(code("never"), Some(0));
+    // A check that read nothing is no proof that the code is fine.
+    assert_eq!(code("warn"), Some(1));
+    fs::write(dir.path().join("src/a.py"), "x = 1\n").unwrap();
+    assert_eq!(code("warn"), Some(0));
+}

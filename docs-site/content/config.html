@@ -61,6 +61,7 @@
 	<li>a layer, or a <code>forbidden_dependencies</code> glob, matches no package, or <code>test_paths</code> matches no file</li>
 </ul>
 <p>A run that cannot read a directory completes, too. A note names the directory, and its files are not checked.</p>
+<p>With <code>--fail-on warn</code>, a run that finds no source files exits with code <code>1</code>.</p>
 
 <h2>Rule values</h2>
 <p>A rule entry may be a boolean, a number, or a table.</p>

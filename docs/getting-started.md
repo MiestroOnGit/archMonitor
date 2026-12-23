@@ -99,7 +99,7 @@ archmonitor languages
 | `1` | One or more findings at `severity: error` |
 | `2` | Config or tool error, including a missing binary in adapters |
 
-The default top-level severity is `warn`. Warnings appear in the report and leave the exit code at `0` unless a rule or override sets `severity: error`. `--fail-on warn` makes warnings fail too, and `--fail-on never` always exits `0` when the check completes.
+The default top-level severity is `warn`. Warnings appear in the report and leave the exit code at `0` unless a rule or override sets `severity: error`. `--fail-on warn` makes warnings fail too, and a check in which no source file matched. `--fail-on never` always exits `0` when the check completes.
 
 An existing project rarely starts clean. `archmonitor baseline` accepts the current findings so that only new ones fail. See [Accept existing findings](configuration.md#accept-existing-findings).
 
