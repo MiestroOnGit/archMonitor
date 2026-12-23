@@ -235,12 +235,13 @@ def check_java_helpers(work: Path) -> list[str]:
 
     pom = (INTEGRATIONS / "maven" / "pom.xml").read_text(encoding="utf-8")
     fixture = (INTEGRATIONS / "maven" / "fixture" / "pom.xml").read_text(encoding="utf-8")
-    plugin_xml = (
-        INTEGRATIONS / "maven" / "src" / "main" / "resources" / "META-INF" / "maven" / "plugin.xml"
+    # Maven writes the plugin descriptor from these annotations when it builds.
+    mojo = (
+        INTEGRATIONS / "maven" / "src" / "main" / "java" / "dev" / "archmonitor" / "maven" / "CheckMojo.java"
     ).read_text(encoding="utf-8")
     expect("archmonitor-maven-plugin" in pom, "maven plugin artifact id")
     expect("<goal>check</goal>" in fixture, "fixture binds check goal")
-    expect("<phase>verify</phase>" in plugin_xml, "check is bound to verify")
+    expect('@Mojo(name = "check", defaultPhase = LifecyclePhase.VERIFY' in mojo, "check is bound to verify")
     notes.append("maven sources bind check to verify")
     return notes
 
