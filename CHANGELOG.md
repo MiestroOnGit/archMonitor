@@ -52,6 +52,10 @@
 - A Kotlin function type without a blank after `suspend`, such as `suspend() -> Unit`, no longer gets a syntax error.
 - An `archmonitor:ignore` comment is obeyed, and comment lines stay out of `max_lines_per_file`, also below Kotlin code such as a call of `open()`, `suspend { … }`, or a `when` guard. Both used to be lost for the rest of such a file.
 
+### Fixed
+
+- A TypeScript or JavaScript path alias that points outside the project is no longer taken for a file with the same path inside it.
+
 ## 0.5.0
 
 ### Behavior changes

@@ -21,6 +21,24 @@ pub fn normalize_rel(path: &Path) -> PathBuf {
     }
 }
 
+/// The path without `.` and `..`. Unlike [`normalize_rel`], it keeps a `..`
+/// that leaves the start of a relative path. Links are not followed.
+pub fn without_dots(path: &Path) -> PathBuf {
+    let mut out = PathBuf::new();
+    for component in path.components() {
+        match (component, out.components().next_back()) {
+            (Component::CurDir, _) => {}
+            (Component::ParentDir, Some(Component::Normal(_))) => {
+                out.pop();
+            }
+            // The parent of the root is the root.
+            (Component::ParentDir, Some(Component::RootDir | Component::Prefix(_))) => {}
+            (other, _) => out.push(other),
+        }
+    }
+    out
+}
+
 pub fn parent_dir(path: &Path) -> PathBuf {
     match path.parent() {
         Some(parent) if !parent.as_os_str().is_empty() => parent.to_path_buf(),

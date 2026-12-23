@@ -100,3 +100,16 @@ fn extends_without_the_json_suffix_is_followed() {
         );
     }
 }
+
+#[test]
+fn an_alias_that_leaves_the_project_finds_no_file_inside() {
+    let facts = extract(&[
+        (
+            "tsconfig.json",
+            r#"{ "compilerOptions": { "paths": { "@shared/*": ["../shared/*"] } } }"#,
+        ),
+        ("src/a.ts", "import { s } from '@shared/s';\n"),
+        ("shared/s.ts", "export const s = 1;\n"),
+    ]);
+    assert_eq!(imports(&facts), [pair("@shared/s", "unresolved")]);
+}

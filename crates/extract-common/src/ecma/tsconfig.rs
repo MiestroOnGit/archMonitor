@@ -1,9 +1,7 @@
 //! tsconfig/jsconfig compiler options and path-alias mapping.
 
 use crate::ecma::jsonc::strip_jsonc;
-use crate::ecma::paths::{
-    is_bare_specifier, looks_like_framework_alias, normalize_rel, parent_dir,
-};
+use crate::ecma::paths::{is_bare_specifier, looks_like_framework_alias, parent_dir, without_dots};
 use serde_json::Value;
 use std::collections::{BTreeMap, HashSet};
 use std::fs;
@@ -11,6 +9,7 @@ use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug, Default)]
 pub struct CompilerOptions {
+    /// `baseUrl`, joined to the directory of the config that sets it.
     pub base_url: Option<PathBuf>,
     pub paths: BTreeMap<String, Vec<String>>,
     pub config_dir: PathBuf,
@@ -83,7 +82,7 @@ fn read_compiler_options_inner(
         ..CompilerOptions::default()
     };
     apply_extends(&value, &config_dir, project_root, visited, &mut merged);
-    apply_compiler_options(&value, project_root, &config_dir, &mut merged);
+    apply_compiler_options(&value, &config_dir, &mut merged);
     merged.config_dir = config_dir;
     Some(merged)
 }
@@ -141,17 +140,12 @@ fn merge_parent_config(
     }
 }
 
-fn apply_compiler_options(
-    value: &Value,
-    project_root: &Path,
-    config_dir: &Path,
-    merged: &mut CompilerOptions,
-) {
+fn apply_compiler_options(value: &Value, config_dir: &Path, merged: &mut CompilerOptions) {
     let Some(options) = value.get("compilerOptions") else {
         return;
     };
     if let Some(base_url) = options.get("baseUrl").and_then(Value::as_str) {
-        merged.base_url = Some(project_relative(project_root, &config_dir.join(base_url)));
+        merged.base_url = Some(config_dir.join(base_url));
     }
     if let Some(paths) = options.get("paths").and_then(Value::as_object) {
         merged.paths = parse_paths_map(paths);
@@ -226,7 +220,7 @@ fn map_pattern(
     let mapped = targets
         .iter()
         .map(|target| substitute_star(target, star.as_deref()))
-        .map(|target| alias_target_path(&target, options, project_root))
+        .filter_map(|target| alias_target_path(&target, options, project_root))
         .collect::<Vec<_>>();
     Some((pattern.len(), mapped))
 }
@@ -240,30 +234,26 @@ fn base_url_candidate(
         return Vec::new();
     };
     if is_bare_specifier(specifier) && !looks_like_framework_alias(specifier) {
-        return vec![project_relative(project_root, &base_url.join(specifier))];
+        let candidate = project_relative(project_root, &base_url.join(specifier));
+        return candidate.into_iter().collect();
     }
     Vec::new()
 }
 
-fn alias_target_path(target: &str, options: &CompilerOptions, project_root: &Path) -> PathBuf {
-    let base = options
-        .base_url
-        .clone()
-        .unwrap_or_else(|| options.config_dir.clone());
+fn alias_target_path(
+    target: &str,
+    options: &CompilerOptions,
+    project_root: &Path,
+) -> Option<PathBuf> {
+    let base = options.base_url.as_ref().unwrap_or(&options.config_dir);
     project_relative(project_root, &base.join(target))
 }
 
-fn project_relative(project_root: &Path, path: &Path) -> PathBuf {
-    let absolute = if path.is_absolute() {
-        path.to_path_buf()
-    } else {
-        project_root.join(path)
-    };
-    let relative = absolute
-        .strip_prefix(project_root)
-        .unwrap_or(path)
-        .to_path_buf();
-    normalize_rel(&relative)
+/// The path from the project root, if `path` is inside the project.
+fn project_relative(project_root: &Path, path: &Path) -> Option<PathBuf> {
+    let path = without_dots(path);
+    let relative = path.strip_prefix(without_dots(project_root)).ok()?;
+    Some(relative.to_path_buf())
 }
 
 fn match_pattern(pattern: &str, specifier: &str) -> Option<Option<String>> {
