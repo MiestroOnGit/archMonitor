@@ -10,12 +10,9 @@
 //! suffix match. Macros are not expanded.
 
 mod collect;
-mod commands;
 mod contracts;
 mod functions;
-mod includes;
 mod lookup;
-mod packages;
 mod pending;
 mod plain;
 mod resolve;

@@ -1,12 +1,9 @@
-use crate::includes::package_name_for_file;
+use crate::c_family::includes::package_name_for_file;
 use archmonitor_plugin_api::{slash_path, LanguageId, PackageFact, PackageId, SourceFile};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-pub(crate) fn build_directory_packages(
-    language: LanguageId,
-    files: &[SourceFile],
-) -> Vec<PackageFact> {
+pub fn build_directory_packages(language: LanguageId, files: &[SourceFile]) -> Vec<PackageFact> {
     let mut packages: BTreeMap<String, PackageFact> = BTreeMap::new();
     for file in files {
         ensure_package_chain(&mut packages, &language, file);

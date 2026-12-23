@@ -1,13 +1,12 @@
 use crate::contracts::resolve_contracts;
-use crate::includes::resolve_includes;
 use crate::lookup::lookup_type;
-use crate::packages::build_directory_packages;
 use crate::pending::{Pending, PendingCtor};
 use crate::plain::PLAIN_TYPES;
 use archmonitor_plugin_api::{
     ExtractContext, InjectionFact, InjectionSite, LanguageFacts, LanguageId, SourceFile, TypeId,
     TypeKind,
 };
+use extract_common::c_family::{build_directory_packages, resolve_includes};
 use extract_common::DataTypes;
 use std::collections::HashMap;
 

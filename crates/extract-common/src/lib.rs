@@ -1,5 +1,6 @@
 //! Shared tree-sitter helpers and the frontend template-method pipeline.
 
+pub mod c_family;
 mod comments;
 mod data_types;
 pub mod ecma;

@@ -1,4 +1,4 @@
-use crate::commands::{lexical_normalize, CompileCommands};
+use crate::c_family::commands::{lexical_normalize, CompileCommands};
 use archmonitor_plugin_api::{
     slash_path, EdgeFact, ExtractContext, LanguageFacts, LanguageId, PackageId, SourceFile,
     UnresolvedDependency,

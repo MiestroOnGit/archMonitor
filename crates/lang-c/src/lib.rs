@@ -9,17 +9,13 @@
 //! Macros are not expanded.
 
 mod collect;
-mod commands;
 mod functions;
-mod includes;
-mod packages;
 
-use crate::includes::PendingInclude;
-use crate::packages::build_directory_packages;
 use archmonitor_plugin_api::{
     ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
     SourceComment, SourceFile,
 };
+use extract_common::c_family::{build_directory_packages, resolve_includes, PendingInclude};
 use extract_common::{
     comments_in, metrics_for_parsed_file, run_frontend_pipeline, FrontendHooks, FunctionSyntax,
 };
@@ -86,13 +82,7 @@ impl FrontendHooks for CHooks {
         facts: &mut LanguageFacts,
     ) -> Result<(), FrontendError> {
         facts.packages = build_directory_packages(LanguageId::c(), files);
-        crate::includes::resolve_includes(
-            &LanguageId::c(),
-            cx,
-            files,
-            &self.pending.borrow(),
-            facts,
-        );
+        resolve_includes(&LanguageId::c(), cx, files, &self.pending.borrow(), facts);
         Ok(())
     }
 

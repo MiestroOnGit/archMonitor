@@ -130,7 +130,6 @@ version = "0.5.0"
 dependencies = [
  "archmonitor-extract-common",
  "archmonitor-plugin-api",
- "serde_json",
  "tree-sitter",
  "tree-sitter-c",
 ]
@@ -141,7 +140,6 @@ version = "0.5.0"
 dependencies = [
  "archmonitor-extract-common",
  "archmonitor-plugin-api",
- "serde_json",
  "tree-sitter",
  "tree-sitter-cpp",
 ]
