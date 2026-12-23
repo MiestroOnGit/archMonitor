@@ -12,7 +12,9 @@ pub struct CompilerOptions {
     /// `baseUrl`, joined to the directory of the config that sets it.
     pub base_url: Option<PathBuf>,
     pub paths: BTreeMap<String, Vec<String>>,
-    pub config_dir: PathBuf,
+    /// The directory of the config that declares `paths`. Without a `baseUrl`,
+    /// the targets start here, also in a config that inherits them.
+    pub paths_dir: PathBuf,
 }
 
 pub fn load_compiler_options(
@@ -33,7 +35,7 @@ pub fn load_compiler_options(
         }
     }
     CompilerOptions {
-        config_dir: project_root.to_path_buf(),
+        paths_dir: project_root.to_path_buf(),
         ..CompilerOptions::default()
     }
 }
@@ -78,12 +80,11 @@ fn read_compiler_options_inner(
     let value = read_config_value(config_path)?;
     let config_dir = config_path.parent().unwrap_or(project_root).to_path_buf();
     let mut merged = CompilerOptions {
-        config_dir: config_dir.clone(),
+        paths_dir: config_dir.clone(),
         ..CompilerOptions::default()
     };
     apply_extends(&value, &config_dir, project_root, visited, &mut merged);
     apply_compiler_options(&value, &config_dir, &mut merged);
-    merged.config_dir = config_dir;
     Some(merged)
 }
 
@@ -137,6 +138,7 @@ fn merge_parent_config(
     }
     if !parent_options.paths.is_empty() {
         merged.paths = parent_options.paths;
+        merged.paths_dir = parent_options.paths_dir;
     }
 }
 
@@ -149,6 +151,7 @@ fn apply_compiler_options(value: &Value, config_dir: &Path, merged: &mut Compile
     }
     if let Some(paths) = options.get("paths").and_then(Value::as_object) {
         merged.paths = parse_paths_map(paths);
+        merged.paths_dir = config_dir.to_path_buf();
     }
 }
 
@@ -240,16 +243,19 @@ fn base_url_candidate(
     Vec::new()
 }
 
+/// TypeScript starts a target at `baseUrl`, or else at the config that
+/// declares `paths`.
 fn alias_target_path(
     target: &str,
     options: &CompilerOptions,
     project_root: &Path,
 ) -> Option<PathBuf> {
-    let base = options.base_url.as_ref().unwrap_or(&options.config_dir);
+    let base = options.base_url.as_ref().unwrap_or(&options.paths_dir);
     project_relative(project_root, &base.join(target))
 }
 
-/// The path from the project root, if `path` is inside the project.
+/// The path from the project root, if `path` is inside the project. A config
+/// above the root may name files on either side of it.
 fn project_relative(project_root: &Path, path: &Path) -> Option<PathBuf> {
     let path = without_dots(path);
     let relative = path.strip_prefix(without_dots(project_root)).ok()?;

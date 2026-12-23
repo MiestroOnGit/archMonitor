@@ -20,6 +20,7 @@
 - A Go struct that embeds a library type counts as an implementation of each interface that no other type implements, because library code is not read and the type may have the missing methods. An interface whose methods are all exported is therefore no longer reported as unimplemented once any struct in the project embeds a library type that archMonitor cannot read, so findings of `min_interface_implementations` can disappear. To state an implementation exactly, write an assertion such as `var _ I = (*T)(nil)`.
 - A `tsconfig.json` or `jsconfig.json` that starts with a byte order mark is read. Its path aliases used to count as external libraries, so an existing project can get new findings. Use a baseline to accept them.
 - `"extends": "./tsconfig.base"` in a `tsconfig.json` or `jsconfig.json` finds `tsconfig.base.json`, as it does in TypeScript. The path aliases of that file used to count as external libraries, so an existing project can get new findings. Use a baseline to accept them.
+- Path aliases that a `tsconfig.json` or `jsconfig.json` inherits through `extends` start at `baseUrl`, or else at the directory of the config that declares them, as in TypeScript. They used to start at the directory of the inheriting config and to stay unresolved, as `$lib` did in a SvelteKit app below the project root, so an existing project can get new findings. Use a baseline to accept them.
 
 ### Added
 
@@ -51,9 +52,6 @@
 - Kotlin `when` guards after `else` or after a condition that is more than a name, such as `else if ok ->` and `"a" if ok ->`, are read without a syntax error.
 - A Kotlin function type without a blank after `suspend`, such as `suspend() -> Unit`, no longer gets a syntax error.
 - An `archmonitor:ignore` comment is obeyed, and comment lines stay out of `max_lines_per_file`, also below Kotlin code such as a call of `open()`, `suspend { … }`, or a `when` guard. Both used to be lost for the rest of such a file.
-
-### Fixed
-
 - A TypeScript or JavaScript path alias that points outside the project is no longer taken for a file with the same path inside it.
 
 ## 0.5.0
