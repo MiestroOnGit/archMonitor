@@ -86,7 +86,7 @@ Table fields:
 | Field | Role |
 | --- | --- |
 | `enabled` | Turn the rule on or off. |
-| `severity` | `error`, `warn`, or `off`. Omitted severity inherits the top-level value. |
+| `severity` | `error`, `warn`, or `off`. Omitted severity inherits the top-level value. `off` turns the rule off, as `enabled: false` does. |
 | `exclude` | Path globs skipped by this rule. For a dependency, the importing file counts. |
 | `min` / `max` | Numeric thresholds. |
 | `allow_static_nested` | Used by `no_nested_types`. |
@@ -134,7 +134,9 @@ Resolution for each package or type:
 3. Within the same specificity, later overrides win.
 4. Unmentioned keys inherit the current resolved value.
 
-`severity` in an override applies to every rule for the matching code, including rules that set their own severity at the top level. To change one rule, set `severity` in the table of that rule.
+`severity` in an override applies to every rule that is on for the matching code, including rules that set their own severity at the top level. To change one rule, set `severity` in the table of that rule.
+
+It does not turn a rule on. A rule that is off, through `false`, `enabled: false`, or its own `severity: off`, stays off until an override or a nested config names that rule again. Top-level `severity: off` is different: it leaves the rules on and silent, so an override with another `severity` makes them report for its code.
 
 Packages are language-scoped. A Java package uses the Java-resolved limits. A TypeScript directory uses the TypeScript-resolved limits. Type-level rules such as `max_injected_dependencies` resolve against the type’s language and file path.
 
@@ -160,7 +162,7 @@ A check of the project applies it to `modules/billing` and everything below. It 
 2. Each nested config on the way down to the file applies next, so the one closest to the file wins. Its top-level settings come before its own `overrides`.
 3. Unmentioned rules and settings inherit the current resolved value. So does `encapsulation`: a nested config without `internal_names` of its own keeps the names from above. A list such as `layers` or `forbidden` replaces the inherited one. An empty list, as in `layers: []`, clears it.
 
-A nested config can therefore relax a rule of the root config, or turn it off. Its `severity` applies to every rule in the directory, inherited ones included.
+A nested config can therefore relax a rule of the root config, or turn it off. Its `severity` applies to every rule that is on in the directory, inherited ones included. As in an override, it does not turn on a rule that is off.
 
 Paths and globs are relative to the directory of the nested config. `../` reaches other modules, and a plain name matches a package of that name anywhere:
 

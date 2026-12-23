@@ -4,7 +4,7 @@
 <ol>
 	<li>Start with top-level <code>rules</code> and the top-level severity.</li>
 	<li>Apply matching overrides from least specific to most specific: language, then path, then language plus path.</li>
-	<li>Within the same specificity, later overrides win. An override’s own <code>severity</code> replaces the severity of every rule there, including rules that set their own.</li>
+	<li>Within the same specificity, later overrides win. An override’s own <code>severity</code> replaces the severity of every rule that is on there, including rules that set their own. It does not turn a rule on.</li>
 	<li>Do the same for each <a href="nested.html">nested config</a> above the subject, parents first: its top-level settings, then its overrides.</li>
 	<li>Unmentioned keys inherit the current resolved value.</li>
 </ol>
@@ -18,7 +18,8 @@
 </ul>
 
 <h2>Enablement</h2>
-<p>Every built-in rule starts disabled. A boolean <code>true</code>, a number, or a table enables it unless the table sets <code>enabled: false</code>. <code>severity: off</code> disables the rule after resolution.</p>
+<p>Every built-in rule starts disabled. A boolean <code>true</code>, a number, or a table enables it unless the table sets <code>enabled: false</code> or <code>severity: off</code>. A disabled rule stays disabled until an override or a nested config has an entry for that rule. Their <code>severity</code> alone never enables one.</p>
+<p>Top-level <code>severity: off</code> is a default like <code>warn</code>. Enabled rules that inherit it report nothing, and report again where an override or a nested config sets another <code>severity</code>.</p>
 
 <h2>Numeric defaults</h2>
 <p>When an enabled rule omits its threshold, core fills these defaults:</p>

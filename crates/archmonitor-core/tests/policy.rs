@@ -174,6 +174,56 @@ overrides:
 }
 
 #[test]
+fn a_severity_does_not_turn_a_rule_on() {
+    for off in [
+        "false",
+        "{max: 8, enabled: false}",
+        "{max: 8, severity: off}",
+    ] {
+        let (_dir, loaded) = load_yaml(&format!(
+            "rules: {{max_package_width: {off}}}
+overrides:
+  - {{paths: [legacy], severity: error}}
+  - {{languages: [java], paths: [legacy/app], rules: {{max_package_width: 9}}}}
+"
+        ));
+        let rule = |path: &str| {
+            let policy = resolve_policy(&loaded, &LanguageId::java(), Path::new(path));
+            policy.rule("max_package_width").unwrap().clone()
+        };
+        assert!(!rule("src").enabled, "{off}");
+        assert!(!rule("legacy/db").enabled, "{off}");
+        // Only an entry of the rule turns it on again.
+        let named = rule("legacy/app");
+        assert!(named.enabled, "{off}");
+        assert_eq!(named.severity, Severity::Error, "{off}");
+        assert_eq!(named.params.max, Some(9), "{off}");
+    }
+}
+
+#[test]
+fn a_severity_changes_rules_that_are_on() {
+    let (_dir, loaded) = load_yaml(
+        "severity: off
+rules:
+  max_package_width: 8
+  max_package_depth: {max: 8, severity: error}
+overrides:
+  - {paths: [legacy], severity: warn}
+",
+    );
+    let policy = |path: &str| resolve_policy(&loaded, &LanguageId::java(), Path::new(path));
+    assert!(!policy("src").rule("max_package_width").unwrap().enabled);
+    assert!(policy("src").rule("max_package_depth").unwrap().enabled);
+    for id in ["max_package_width", "max_package_depth"] {
+        let legacy = policy("legacy");
+        let rule = legacy.rule(id).unwrap();
+        assert!(rule.enabled, "{id}");
+        assert_eq!(rule.severity, Severity::Warn, "{id}");
+    }
+}
+
+#[test]
 fn enabled_rules_receive_default_numeric_thresholds() {
     let (_dir, loaded) = load_yaml(
         r#"

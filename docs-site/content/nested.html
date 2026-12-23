@@ -16,7 +16,7 @@ rules:
 	<li>Each nested config on the way down to the file applies next, so the one closest to the file wins. Its top-level settings come before its own <code>overrides</code>.</li>
 	<li>Unmentioned rules and settings inherit the current resolved value. So does <code>encapsulation</code>: a nested config without <code>internal_names</code> of its own keeps the names from above. A list such as <code>layers</code> or <code>forbidden</code> replaces the inherited one. An empty list, as in <code>layers: []</code>, clears it.</li>
 </ol>
-<p>A nested config can therefore relax a rule of the root config, or turn it off. Its <code>severity</code> applies to every rule in the directory, inherited ones included.</p>
+<p>A nested config can therefore relax a rule of the root config, or turn it off. Its <code>severity</code> applies to every rule that is on in the directory, inherited ones included. As in an override, it does not turn on a rule that is off.</p>
 
 <h2>Write paths</h2>
 <p>Paths and globs are relative to the directory of the nested config. <code>../</code> reaches other modules, and a plain name matches a package of that name anywhere.</p>

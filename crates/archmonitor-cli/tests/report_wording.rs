@@ -75,6 +75,45 @@ fn rules_that_a_severity_turns_off_get_a_note() {
     assert!(!has_note(&format!(
         "{rules}overrides: [{{paths: ['src/**'], severity: warn}}]\n"
     )));
+    // One entry gives the rule a severity, and another one turns it on.
+    assert!(!has_note(
+        "severity: off
+rules: {max_function_lines: {enabled: false, severity: warn}}
+overrides: [{paths: ['src/**'], rules: {max_function_lines: 1}}]
+"
+    ));
+}
+
+/// A rule is off through `false`, `enabled: false`, or a severity of its own.
+#[test]
+fn a_rule_that_is_off_stays_off_under_another_severity() {
+    let note = "note the config enables no rule; nothing was checked\n";
+    let finding = "error max_function_lines src/a.py:1 ";
+    for off in ["false", "{enabled: false}", "{max: 1, severity: off}"] {
+        let rules = format!("rules: {{max_function_lines: {off}}}\n");
+        let in_override = |settings: &str| {
+            let config = format!("{rules}overrides: [{{paths: ['src/**'], {settings}}}]\n");
+            run(
+                &project(&[("archmonitor.yaml", &config), FUNCTION]),
+                &["check"],
+            )
+        };
+        let nested = [
+            ("archmonitor.yaml", rules.as_str()),
+            ("src/archmonitor.yaml", "severity: error\n"),
+            FUNCTION,
+        ];
+        for text in [
+            in_override("severity: error"),
+            run(&project(&nested), &["check"]),
+        ] {
+            assert!(text.starts_with(note), "{off}: {text}");
+            assert!(text.contains("0 error(s), 0 warning(s)"), "{off}: {text}");
+        }
+        // An entry of the rule turns it on again.
+        let text = in_override("severity: error, rules: {max_function_lines: 1}");
+        assert!(text.starts_with(finding), "{off}: {text}");
+    }
 }
 
 #[test]
