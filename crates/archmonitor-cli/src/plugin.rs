@@ -87,12 +87,14 @@ pub fn discover_external_plugins(builtin_ids: &HashSet<String>) -> ExternalPlugi
             let Some(language) = plugin_language_id(&path) else {
                 continue;
             };
-            if builtin_ids.contains(&language) || !seen.insert(language.clone()) {
+            if builtin_ids.contains(&language) || seen.contains(&language) {
                 continue;
             }
+            // Like a shell, pass over a file that cannot run and keep looking.
             if !is_executable(&path) {
                 continue;
             }
+            seen.insert(language.clone());
             let loaded = load_plugin(&path, &language)
                 .and_then(|plugin| with_free_id(plugin, builtin_ids, &plugins.loaded));
             match loaded {

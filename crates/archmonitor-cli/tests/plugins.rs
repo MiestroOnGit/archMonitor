@@ -1,5 +1,10 @@
 #![cfg(unix)]
 
+#[path = "plugins/discovery.rs"]
+mod discovery;
+#[path = "plugins/harness.rs"]
+mod harness;
+
 use assert_cmd::cargo::cargo_bin_cmd;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
