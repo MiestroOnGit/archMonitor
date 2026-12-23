@@ -2,7 +2,7 @@
 
 archMonitor analyzes source. Each language frontend owns parsing and resolution for that language. Core merges the resolved facts and runs the same rules everywhere.
 
-`archmonitor languages` lists the frontends compiled into the binary.
+`archmonitor languages` lists the frontends compiled into the binary, and the [external plugins](plugin-guide.md#discovery-and-startup) that it finds on `PATH`.
 
 ## Package identity
 
