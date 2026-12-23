@@ -325,3 +325,26 @@ fn rust_workspace_members_are_found_as_cargo_finds_them() {
     let cycle = "shop_api -> shop_db -> store -> shop_api";
     assert!(found[0].contains(cycle), "{found:#?}");
 }
+
+#[cfg(unix)]
+#[test]
+fn directory_links_that_lead_back_up_do_not_stall_a_rust_check() {
+    use std::os::unix::fs::symlink;
+
+    let manifest = "[package]\nname = \"one\"\nversion = \"0.1.0\"\n";
+    let files = [("Cargo.toml", manifest), ("src/lib.rs", "pub fn f() {}\n")];
+    let dir = project("roots: [src]\nrules: {max_lines_per_file: 0}\n", &files);
+    // One such link ends when a path gets too long. Each further one doubles
+    // the number of paths that are that long.
+    for name in ["a", "b", "c"] {
+        fs::create_dir(dir.path().join(name)).unwrap();
+        symlink("..", dir.path().join(name).join("up")).unwrap();
+    }
+    cargo_bin_cmd!("archmonitor")
+        .current_dir(dir.path())
+        .arg("check")
+        .timeout(std::time::Duration::from_secs(30))
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("1 warning(s) in 1 file(s)"));
+}

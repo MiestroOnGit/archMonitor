@@ -63,7 +63,9 @@ fn visit_manifest_entry(entry: fs::DirEntry, out: &mut Vec<PathBuf>) {
     let path = entry.path();
     let name = entry.file_name();
     let name = name.to_string_lossy();
-    if path.is_dir() {
+    // A link to a directory is not entered. It can lead back up, and with two
+    // such links the walk would not end.
+    if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
         visit_manifest_dir(&path, name.as_ref(), out);
         return;
     }

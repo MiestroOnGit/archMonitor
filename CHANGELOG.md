@@ -35,6 +35,7 @@
 - A file named like an external plugin that is not executable no longer hides a plugin of the same name later on `PATH`.
 - A run waits for the slowest external plugin at startup, and no longer for one after the other. A plugin that never answers no longer hangs the CLI.
 - External plugins in one directory are started in the order of their names, so the same one gets a language id that two of them report.
+- A check of a Rust project no longer hangs when two or more links in it lead to a directory above them. The search for `Cargo.toml` files followed links to directories and does not anymore.
 
 ## 0.5.0
 
