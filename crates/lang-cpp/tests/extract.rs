@@ -178,6 +178,47 @@ public:
 }
 
 #[test]
+fn injections_come_in_source_order_on_every_run() {
+    let services: String = (0..40)
+        .map(|n| format!("class Svc{n} {{ public: Svc{n}(Repo& r, Bus& b); Svc{n}(Repo& r); }};\n"))
+        .collect();
+    let header = format!("class Repo;\nclass Bus;\n{services}");
+    let files = vec![source("include/app/services.hpp", &header)];
+    let first = extract(files.clone());
+    let lines: Vec<u32> = first.injections.iter().map(|inj| inj.line).collect();
+    assert_eq!(lines.len(), 80);
+    assert!(lines.is_sorted(), "{lines:?}");
+    for _ in 0..5 {
+        assert_eq!(extract(files.clone()), first);
+    }
+}
+
+#[test]
+fn a_constructor_body_replaces_the_declarations_of_its_class() {
+    let facts = extract(vec![
+        source(
+            "include/app/service.hpp",
+            "class Service { public: Service(Store* store, Clock* clock); Service(); };\nclass Other { public: Other(Store* store); };\n",
+        ),
+        source(
+            "src/app/service.cpp",
+            "#include \"app/service.hpp\"\nService::Service(Store* store, Clock* clock) {}\n",
+        ),
+    ]);
+    let found = facts.injections.iter();
+    let found: Vec<_> = found
+        .map(|inj| (inj.file.to_str().unwrap(), inj.line, inj.collaborator_count))
+        .collect();
+    assert_eq!(
+        found,
+        [
+            ("include/app/service.hpp", 2, 1),
+            ("src/app/service.cpp", 2, 2)
+        ]
+    );
+}
+
+#[test]
 fn nested_classes_structs_and_unions() {
     let facts = extract(vec![source(
         "src/app/model.cpp",

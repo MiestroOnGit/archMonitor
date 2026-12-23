@@ -57,6 +57,7 @@
 - An `archmonitor:ignore` comment is obeyed, and comment lines stay out of `max_lines_per_file`, also below Kotlin code such as a call of `open()`, `suspend { … }`, or a `when` guard. Both used to be lost for the rest of such a file.
 - A TypeScript or JavaScript path alias that points outside the project is no longer taken for a file with the same path inside it.
 - An include of a system header in angle brackets, such as `#include <string.h>`, is no longer a dependency on a project file of that name. It could report a package cycle that the code does not have. A project that has such a header of its own finds it through the include paths of `compile_commands.json`.
+- `archmonitor graph` lists the constructors of C++ classes in the order of the source. The order used to differ from run to run.
 
 ## 0.5.0
 
