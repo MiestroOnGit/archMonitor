@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
 
 ### Behavior changes
 
@@ -16,7 +16,7 @@
 - `max_injected_dependencies` no longer counts the constructors of Java and C# records and of Java enums. They list the parts of a value.
 - `max_cyclomatic_complexity` and `max_nesting_depth` score lambdas whose body is one expression, C# accessors, operators, and finalizers, and each `&&` of a Rust `let` chain, so an existing project can get new findings. Use a baseline to accept them.
 - `max_package_width` counts the fullest directory of a Java or Kotlin package or a C# namespace that lies in several.
-- Links to source files are checked, so the Bazel rule sees its sources.
+- Links to source files are checked, so the Bazel rule sees its sources. It used to pass without checking any. Bazel may keep such a result in its cache, so run the test once with `--nocache_test_results` after the upgrade.
 - Findings about functions no longer name the function as a type: `type_name` is `null` in JSON, and SARIF has no `type`. An existing baseline still accepts them.
 - A lambda takes the name of the variable, field, or key that holds it. A baseline that accepts findings about such lambdas needs a new run of `archmonitor baseline`.
 - Rust crates without a checked file, such as other checkouts or crates outside the `roots`, are external libraries and no longer packages.
@@ -45,6 +45,7 @@
 - A nested config that `.gitignore` names no longer applies when it lies above a source root.
 - `max_cyclomatic_complexity` counts a `match` or `switch` in the selector of another one once.
 - The Gradle plugin works with the configuration cache.
+- The Bazel rule finds the binary through `PATH` and `ARCHMONITOR_BIN`, which Bazel hides from tests, and accepts a generated config. Copy the new `archmonitor.bzl` into your workspace.
 - A C++ lambda is no longer named after its first parameter.
 - `max_package_depth` no longer says that it counts from the source root. It counts from the topmost package.
 - `archmonitor init` names only the files that it writes.

@@ -21,7 +21,7 @@ cargo install --locked --git https://github.com/MiestroOnGit/archMonitor archmon
 In GitHub Actions, add one step:
 
 ```yaml
-- uses: MiestroOnGit/archMonitor@v0.4.0
+- uses: MiestroOnGit/archMonitor@v0.5.0
 ```
 
 See [Getting started](docs/getting-started.md) for versions, other directories, and the archives.

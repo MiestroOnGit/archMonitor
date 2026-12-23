@@ -12,7 +12,7 @@ v1 does not publish this plugin to Maven Central.
 <plugin>
   <groupId>dev.archmonitor</groupId>
   <artifactId>archmonitor-maven-plugin</artifactId>
-  <version>0.4.0</version>
+  <version>0.5.0</version>
   <executions>
     <execution>
       <goals>
