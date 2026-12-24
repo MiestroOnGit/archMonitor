@@ -62,7 +62,7 @@ impl CheckArgs {
     pub fn run(self) -> Result<u8> {
         let options = check_options(self.config.clone())?;
         let report = match &self.base {
-            Some(commit) => self.compare(&options, commit)?,
+            Some(commit) => compare(&options, commit, self.allow_loosened)?,
             None => self.check(&options)?,
         };
         self.print(&report)?;
@@ -77,17 +77,6 @@ impl CheckArgs {
             }
         }
         Ok(report)
-    }
-
-    fn compare(&self, options: &CheckOptions, commit: &str) -> Result<CheckReport> {
-        let old = OldVersion::unpack(options, commit)?;
-        let base = Base {
-            project_root: old.project_root()?,
-            config_path: old.config_path(),
-            renames: old.renames()?,
-            allow_loosened: self.allow_loosened,
-        };
-        Ok(CheckFacade::new(registry::frontends()).check_change(options, &base)?)
     }
 
     fn print(&self, report: &CheckReport) -> Result<()> {
@@ -121,6 +110,22 @@ impl CheckArgs {
         };
         u8::from(failed)
     }
+}
+
+/// Compare the project in the current directory with an old version of it.
+pub fn compare_with(commit: &str) -> Result<CheckReport> {
+    compare(&check_options(None)?, commit, false)
+}
+
+fn compare(options: &CheckOptions, commit: &str, allow_loosened: bool) -> Result<CheckReport> {
+    let old = OldVersion::unpack(options, commit)?;
+    let base = Base {
+        project_root: old.project_root()?,
+        config_path: old.config_path(),
+        renames: old.renames()?,
+        allow_loosened,
+    };
+    Ok(CheckFacade::new(registry::frontends()).check_change(options, &base)?)
 }
 
 pub fn run_baseline(config: Option<PathBuf>) -> Result<u8> {

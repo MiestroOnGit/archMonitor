@@ -155,6 +155,11 @@ impl PolicyIndex {
         &self.config
     }
 
+    /// The policy of the root config, without any override.
+    pub(crate) fn for_everything(&self) -> ResolvedPolicy {
+        resolve_with_overrides(&self.config, &self.overrides, &[])
+    }
+
     pub fn for_package(&self, package: &GraphPackage) -> Arc<ResolvedPolicy> {
         self.for_language_path(&package.language, &package.path)
     }

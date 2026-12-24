@@ -1,4 +1,6 @@
+mod active;
 mod change;
+mod question;
 mod snapshot;
 
 use crate::config::{load_config, LoadedConfig, RawConfig};
@@ -18,6 +20,7 @@ use std::path::{Path, PathBuf};
 use thiserror::Error;
 
 pub use change::Base;
+pub use question::{Answer, Question, Target};
 
 #[derive(Debug, Error)]
 pub enum FacadeError {

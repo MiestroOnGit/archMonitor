@@ -83,11 +83,15 @@ archmonitor check --format sarif
 archmonitor check --verbose
 archmonitor check --config path/to/archmonitor.yaml
 archmonitor check --fail-on warn
+archmonitor check --base origin/main
 archmonitor check --format sarif --output report.sarif
 archmonitor baseline
 archmonitor graph --format json
 archmonitor graph --format dot
 archmonitor rules
+archmonitor rules --active
+archmonitor allows src/api src/domain
+archmonitor agent-setup
 archmonitor schema
 archmonitor languages
 ```

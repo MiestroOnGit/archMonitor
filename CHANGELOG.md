@@ -12,6 +12,9 @@
 - `baseline.growth` in the config sets how much worse an accepted finding may get.
 - `archmonitor check --base <commit>` reports only what got worse since the branch left that commit. It judges the change by the rules from before it as well as the new ones, so a raised limit, a regenerated baseline, or a new ignore comment does not make the check pass.
 - `--allow-loosened` accepts what a change hides in one of these ways. `change_check` in the config sets whether it fails the check, which is the default, or is only listed.
+- `archmonitor allows <from> <to>` says whether the rules allow a dependency before it is written. `--external` asks about a library.
+- `archmonitor rules --active` prints the rules that are on, with their settings, for the project or for one path.
+- `archmonitor agent-setup` adds a section for coding agents to `AGENTS.md`. With `--claude-hook`, Claude Code checks its change before it finishes.
 - `indirect: true` on a pair of `forbidden_dependencies` also reports paths through other packages of the project, with the import behind each step.
 - The JSON report has the measured `value` and the `limit` of each finding of a rule with a limit.
 - The release archives contain `LICENSE` and `THIRD-PARTY-LICENSES.txt`, with the license texts of the crates in the binaries. CI fails when a crate has a license that does not allow it to ship with archMonitor.

@@ -25,6 +25,7 @@ mod test_paths;
 pub(crate) use layers::package_is_in_layer;
 pub use summaries::rule_summary;
 pub(crate) use support::{path_excluded, subject_matches_glob as package_matches_glob};
+pub(crate) use test_paths::is_test_path;
 
 /// Rule strategy. Core iterates rules and never switches on rule id in the pipeline.
 /// Rules may read the merged graph, resolved policy, and source locations.

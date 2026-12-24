@@ -1,3 +1,4 @@
+mod agent;
 mod check;
 mod old_version;
 mod output;
@@ -5,6 +6,7 @@ mod plugin;
 mod registry;
 mod temporary;
 
+use agent::{run_active_rules, AllowsArgs, HookArgs, SetupArgs};
 use anyhow::{Context, Result};
 use archmonitor_core::{
     config_schema, detect_languages, init_project, rule_summary, CheckFacade, ConfigFormat,
@@ -66,7 +68,23 @@ enum Commands {
         config: Option<PathBuf>,
     },
     /// List built-in architecture rules
-    Rules,
+    Rules {
+        /// Print the rules that are on in this project, with their settings
+        #[arg(long)]
+        active: bool,
+        /// With `--active`, a file or directory to print the rules of
+        #[arg(requires = "active")]
+        path: Option<String>,
+        /// Explicit config path
+        #[arg(long, requires = "active")]
+        config: Option<PathBuf>,
+    },
+    /// Say whether the rules allow a dependency that is not written yet
+    Allows(AllowsArgs),
+    /// Tell coding agents how to use archMonitor in this project
+    AgentSetup(SetupArgs),
+    /// Check a change when a coding agent wants to finish. Claude Code calls this
+    AgentHook(HookArgs),
     /// List built-in languages and external plugins
     Languages,
 }
@@ -133,10 +151,18 @@ fn run_command(command: Commands) -> Result<u8> {
             print!("{}", config_schema());
             Ok(0)
         }
-        Commands::Rules => {
+        Commands::Rules {
+            active: true,
+            path,
+            config,
+        } => run_active_rules(path, config),
+        Commands::Rules { .. } => {
             run_rules()?;
             Ok(0)
         }
+        Commands::Allows(args) => args.run(),
+        Commands::AgentSetup(args) => args.run(),
+        Commands::AgentHook(args) => args.run(),
         Commands::Languages => {
             run_languages()?;
             Ok(0)
