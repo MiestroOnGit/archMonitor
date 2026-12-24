@@ -177,7 +177,12 @@ fn ignored_compile_commands_count_for_both_versions() {
         ("src/b/util.h", ""),
         ("src/c/util.h", ""),
     ]);
-    let root = repository.path().canonicalize().unwrap();
+    // As a build writes it. Elsewhere, the temporary directory can be a link, and on
+    // Windows, the canonical path has a form that no build writes.
+    let root = match repository.path() {
+        path if cfg!(windows) => path.to_path_buf(),
+        path => path.canonicalize().unwrap(),
+    };
     for (directory, include) in [
         (root.clone(), "-Isrc/b".to_string()),
         (root.join("build"), format!("-I{}/src/b", root.display())),
