@@ -107,7 +107,7 @@ External plugins read a `PluginRequest` on stdin and write a `PluginResponse` on
 }
 ```
 
-`file_extensions` defaults to the language id. Every field of `facts` in this example is required. Without one of them, the plugin counts as broken. Three more fields may be left out:
+`file_extensions` defaults to the language id. Every field of `facts` in this example is required. Without one of them, the plugin counts as broken. Four more fields may be left out:
 
 - `functions`: function and method metrics. Their `scope`, the names of the types and functions around one, tells functions of the same name apart in a baseline.
 - `whole_packages`: whether the files of a package use each other without an import, as in Java and Go.
