@@ -1,7 +1,9 @@
 //! Run Git.
 
 use anyhow::{bail, Context, Result};
-use std::path::Path;
+use std::env;
+use std::fs::{self, File};
+use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
 /// Git sets these for a hook. They name its repository and win over the directory
@@ -44,13 +46,43 @@ pub fn git_with_index(directory: &Path, args: &[&str], index: &Path) -> Result<O
     checked(command, args[0])
 }
 
+/// Run Git with an index of its own, on the files that `list` names.
+pub fn git_with_attributes(
+    directory: &Path,
+    args: &[&str],
+    index: &Path,
+    list: &Path,
+) -> Result<Output> {
+    let mut command = command(directory, args);
+    command
+        .env("GIT_INDEX_FILE", index)
+        .stdin(File::open(list)?);
+    checked(command, args[0])
+}
+
 fn command(directory: &Path, args: &[&str]) -> Command {
     let mut command = Command::new("git");
     command.current_dir(directory).args(args);
     for name in OF_A_HOOK {
         command.env_remove(name);
     }
+    if let Some((git_directory, work_tree)) = named_work_tree(directory) {
+        command
+            .env("GIT_DIR", git_directory)
+            .env("GIT_WORK_TREE", work_tree);
+    }
     command
+}
+
+/// A repository that a person names by both variables, because its files lie elsewhere.
+/// A hook gets the first one only.
+fn named_work_tree(directory: &Path) -> Option<(PathBuf, PathBuf)> {
+    let named = |name| std::path::absolute(env::var_os(name)?).ok();
+    let work_tree = named("GIT_WORK_TREE")?;
+    let is_inside = fs::canonicalize(directory)
+        .ok()?
+        .starts_with(fs::canonicalize(&work_tree).ok()?);
+    is_inside.then_some((named("GIT_DIR")?, work_tree))
 }
 
 fn checked(mut command: Command, name: &str) -> Result<Output> {

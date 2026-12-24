@@ -1,6 +1,6 @@
 //! Configs in directories below the project root.
 
-use super::{compile_globs, path_excluded, relative_to, walk_start, Candidate};
+use super::{compile_globs, path_excluded, relative_to, walk_start, Candidate, ConfigSource};
 use crate::config::{
     config_in, load_nested_config, ConfigError, LoadedConfig, NestedConfig, CONFIG_FILES,
 };
@@ -11,10 +11,10 @@ use std::ffi::OsStr;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 
-/// Load every config below the project root, parents first. Files that one of them
+/// Load every config below the root of `configs`, parents first. Files that one of them
 /// excludes move from `candidates` to `skipped`.
 pub(super) fn load_nested_configs(
-    project_root: &Path,
+    configs: &ConfigSource,
     config: &LoadedConfig,
     globs: GlobSet,
     directories: BTreeSet<PathBuf>,
@@ -24,7 +24,7 @@ pub(super) fn load_nested_configs(
     let mut excludes = vec![(PathBuf::new(), globs)];
     let mut found = Vec::new();
     for directory in directories {
-        let Some((path, _)) = config_in(&project_root.join(&directory)) else {
+        let Some((path, _)) = config_in(&configs.root.join(&directory)) else {
             continue;
         };
         let name = path.file_name().unwrap_or_default();
@@ -35,13 +35,20 @@ pub(super) fn load_nested_configs(
         if is_excluded || is_same_file(&path, &config.path) {
             continue;
         }
-        let nested = load_nested_config(project_root, &directory)?;
+        let nested = load_nested_config(configs.root, &directory)?;
         let globs = compile_globs(&nested.config)?;
+        for place in (configs.places)(&directory) {
+            if !globs.is_empty() {
+                skipped.extend(take_excluded(&place, &globs, candidates));
+            }
+            found.push(NestedConfig {
+                directory: place,
+                config: nested.config.clone(),
+            });
+        }
         if !globs.is_empty() {
-            skipped.extend(take_excluded(&directory, &globs, candidates));
             excludes.push((directory, globs));
         }
-        found.push(nested);
     }
     Ok(found)
 }
