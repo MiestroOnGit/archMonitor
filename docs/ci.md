@@ -34,6 +34,8 @@ When a change lands on `main` or `master`, `ci.yml` runs again, and the Linux x8
 
 [`.github/workflows/audit.yml`](../.github/workflows/audit.yml) runs `cargo audit` once a week, and on pull requests that change `Cargo.lock` or a `Cargo.toml`. It fails when a crate in `Cargo.lock` has a known vulnerability. A new advisory can fail it without any change in the repository, so it is a workflow of its own and other pull requests do not wait for it.
 
+The same workflow runs `python3 scripts/third-party-licenses.py --check`. It fails when a crate in the binaries has a license that is not on the list in that script.
+
 ## macOS
 
 Pull requests do not run on macOS. GitHub gives an account five macOS jobs at once, so several open pull requests would wait on each other.
@@ -61,7 +63,7 @@ Every release attaches these archives and `SHA256SUMS`:
 - `archmonitor-windows-x86_64.zip`
 - `archmonitor-windows-aarch64.zip`
 
-Each archive contains `archmonitor` and `cargo-archmonitor` (`.exe` on Windows). The Linux binaries are linked statically with musl.
+Each archive contains `archmonitor` and `cargo-archmonitor` (`.exe` on Windows), `LICENSE`, and `THIRD-PARTY-LICENSES.txt` with the license texts of the crates in the binaries. The Linux binaries are linked statically with musl.
 
 ## Full releases
 
