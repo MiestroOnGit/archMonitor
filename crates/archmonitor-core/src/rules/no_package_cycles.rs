@@ -1,11 +1,14 @@
 mod path;
 
-use super::support::{edge_is_resolved, package_finding, path_excluded, shared_package_rule};
+use super::support::{
+    edge_is_resolved, package_finding, package_name, path_excluded, related_edge,
+    shared_package_rule,
+};
 use super::test_paths::InTestCode;
 use super::Rule;
 use crate::graph::{ArchGraph, ResolvedEdge};
 use crate::policy::{PolicyIndex, ResolvedRule};
-use crate::report::{Finding, RelatedLocation};
+use crate::report::Finding;
 use archmonitor_plugin_api::PackageId;
 use path::shortest_cycle;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -89,26 +92,6 @@ fn dependencies_inside(
     }
     found.sort();
     found
-}
-
-fn related_edge(graph: &ArchGraph, edge: &ResolvedEdge) -> RelatedLocation {
-    RelatedLocation {
-        file: edge.from_file.clone(),
-        line: Some(edge.line),
-        message: format!(
-            "{} depends on {} ({})",
-            package_name(graph, &edge.from_package),
-            package_name(graph, &edge.to_package),
-            edge.raw_target
-        ),
-    }
-}
-
-fn package_name<'a>(graph: &'a ArchGraph, id: &'a PackageId) -> &'a str {
-    graph
-        .packages
-        .get(id)
-        .map_or(id.as_str(), |package| package.name.as_str())
 }
 
 fn package_adjacency<'a>(graph: &'a ArchGraph, policies: &PolicyIndex) -> Adjacency<'a> {

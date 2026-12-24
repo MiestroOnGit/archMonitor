@@ -187,6 +187,10 @@
                         "description": "Glob of the depending package.",
                         "type": "string"
                       },
+                      "indirect": {
+                        "description": "Whether paths through other packages count too.",
+                        "type": "boolean"
+                      },
                       "to": {
                         "description": "Glob of a package in the project.",
                         "type": "string"
@@ -1156,6 +1160,10 @@
                             "from": {
                               "description": "Glob of the depending package.",
                               "type": "string"
+                            },
+                            "indirect": {
+                              "description": "Whether paths through other packages count too.",
+                              "type": "boolean"
                             },
                             "to": {
                               "description": "Glob of a package in the project.",

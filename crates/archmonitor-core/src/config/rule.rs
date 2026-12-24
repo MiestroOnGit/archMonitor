@@ -132,6 +132,9 @@ pub struct ForbiddenDependency {
     /// A library outside the project.
     #[serde(default)]
     pub external: Option<String>,
+    /// Whether paths through other packages of the project count too.
+    #[serde(default)]
+    pub indirect: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

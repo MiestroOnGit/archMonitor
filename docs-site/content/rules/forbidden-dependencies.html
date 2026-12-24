@@ -19,6 +19,22 @@
         external: org.springframework</code></pre>
 <p><code>init</code> leaves this rule commented with an empty list.</p>
 
+<h3>Check paths through other packages</h3>
+<p><code>indirect: true</code> also reports a package that reaches the other one, or the library, through the rest of the project:</p>
+<pre><code>rules:
+  forbidden_dependencies:
+    forbidden:
+      - from: domain
+        to: infrastructure
+        indirect: true</code></pre>
+<p>The report lists the import behind each step:</p>
+<pre><code>warn forbidden_dependencies src/domain/order.py:3 package src/domain: package src/domain is forbidden from reaching package src/infrastructure through other packages (domain -&gt; infrastructure)
+  at src/domain/order.py:3 src/domain depends on src/shared (shared.store)
+  at src/shared/store.py:1 src/shared depends on src/infrastructure (infrastructure.sql)</code></pre>
+<p>Each pair of packages gets one finding, with the shortest path. It stands at the first import, so an ignore comment there accepts it. A path ends at the next package that <code>from</code> covers, because that one gets its own finding. What a library itself depends on is not read.</p>
+<p>A path goes from file to file. In Java, Kotlin, C#, and Go, the files of a package use each other without an import, so there a path goes from package to package and can include one that no code uses.</p>
+<p>Try it on one pair first. In a project whose packages are closely connected, most of them reach most others.</p>
+
 <h3>Check test code</h3>
 <p>Set <code>skip_tests: false</code> to check test code, too, for example to ban a test library:</p>
 <pre><code>rules:

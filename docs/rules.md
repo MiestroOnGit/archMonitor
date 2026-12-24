@@ -221,6 +221,28 @@ A plain name such as `domain` covers every package with that name and the packag
 
 `external` covers the library and everything inside it. Either spelling works for Rust crates (`async-trait` or `async_trait`) and Node built-ins (`fs` or `node:fs`). Globs work too, such as `@angular/*`. In Java, C#, and Kotlin, only `import` and `using` lines count as library use.
 
+`indirect: true` also reports a package that reaches the other one, or the library, through the rest of the project:
+
+```yaml
+forbidden_dependencies:
+  forbidden:
+    - from: domain
+      to: infrastructure
+      indirect: true
+```
+
+The report lists the import behind each step:
+
+```text
+warn forbidden_dependencies src/domain/order.py:3 package src/domain: package src/domain is forbidden from reaching package src/infrastructure through other packages (domain -> infrastructure)
+  at src/domain/order.py:3 src/domain depends on src/shared (shared.store)
+  at src/shared/store.py:1 src/shared depends on src/infrastructure (infrastructure.sql)
+```
+
+Each pair of packages gets one finding, with the shortest path. It stands at the first import, so an ignore comment there accepts it. A path ends at the next package that `from` covers, because that one gets its own finding. What a library itself depends on is not read.
+
+A path goes from file to file. In Java, Kotlin, C#, and Go, the files of a package use each other without an import, so there a path goes from package to package and can include one that no code uses. Try it on one pair first. In a project whose packages are closely connected, most of them reach most others.
+
 Imports in [test code](#no_production_depends_on_test) are skipped. Set `skip_tests: false` to check them, too, for example to ban a test library:
 
 ```yaml

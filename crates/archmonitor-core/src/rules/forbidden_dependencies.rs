@@ -1,3 +1,5 @@
+mod indirect;
+
 use super::support::{edge_is_resolved, finding, import_rule, subject_matches_glob};
 use super::test_paths::InTestCode;
 use super::Rule;
@@ -29,6 +31,7 @@ impl Rule for ForbiddenDependencies {
         findings.extend(graph.unresolved.iter().filter_map(|item| {
             forbidden_library_finding(self.id(), graph, policies, item, &mut globs)
         }));
+        findings.extend(indirect::findings(self.id(), graph, policies, &mut globs));
         findings
     }
 }
@@ -100,10 +103,7 @@ fn forbidden_library_finding(
 ) -> Option<Finding> {
     let from = graph.packages.get(item.from_package.as_ref()?)?;
     let rule = import_rule(policies, from, &item.from_file, rule_id)?;
-    let target = item
-        .target
-        .strip_prefix("extern crate ")
-        .unwrap_or(&item.target);
+    let target = library_target(item);
     let forbidden = &rule.params.forbidden;
     let from_names = PackageNames::new(&forbidden.directory, from);
     let library = forbidden.value.iter().find_map(|pair| {
@@ -128,6 +128,11 @@ fn forbidden_library_finding(
         Some(from.name.clone()),
         None,
     ))
+}
+
+fn library_target(item: &UnresolvedDependency) -> &str {
+    let target = &item.target;
+    target.strip_prefix("extern crate ").unwrap_or(target)
 }
 
 /// The `external` patterns, each compiled once. A project has far more imports
