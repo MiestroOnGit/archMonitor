@@ -247,16 +247,27 @@ impl Baseline {
     }
 
     /// Say for each finding whether `drop_known` drops it.
-    pub(crate) fn known(
-        &self,
-        findings: &mut [Finding],
-        recorded: &Self,
-        growth: Growth,
-    ) -> Vec<bool> {
+    fn known(&self, findings: &mut [Finding], recorded: &Self, growth: Growth) -> Vec<bool> {
         let mut cycles = AcceptedCycles::new(&self.findings, "new in this change");
         let mut limits =
             AcceptedFindings::before_change(&self.findings, &recorded.findings, growth);
         accept(findings, &mut limits, &mut cycles)
+    }
+
+    /// Say which of `findings` the code had before a change, once `drop_known` has
+    /// dropped what it had of `others`.
+    pub(crate) fn known_beside(
+        &self,
+        others: &[Finding],
+        findings: &[Finding],
+        recorded: &Self,
+        growth: Growth,
+    ) -> Vec<bool> {
+        let mut cycles = AcceptedCycles::new(&self.findings, "");
+        let mut limits =
+            AcceptedFindings::before_change(&self.findings, &recorded.findings, growth);
+        accept(&mut others.to_vec(), &mut limits, &mut cycles);
+        accept(&mut findings.to_vec(), &mut limits, &mut cycles)
     }
 
     fn entries_without_cycles(&self) -> impl Iterator<Item = &BaselineEntry> {

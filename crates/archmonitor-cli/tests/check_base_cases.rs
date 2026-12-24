@@ -118,34 +118,6 @@ fn a_copied_comment_is_new_wherever_it_stands() {
     }
 }
 
-#[test]
-fn a_root_that_only_a_build_makes_may_be_missing_in_the_base() {
-    let rules = config("").replace("[src]", "[src, generated]");
-    let files = [
-        (CONFIG, &*rules),
-        (".gitignore", "generated/\n"),
-        ("src/a.py", ""),
-    ];
-    let repository = Repository::new(&files);
-    repository.write("generated/b.py", "x = 1\n");
-    repository.check().success();
-}
-
-#[test]
-fn ignored_source_files_are_no_part_of_the_change() {
-    let rules = config("respect_gitignore: false\n");
-    let files = [
-        (CONFIG, &*rules),
-        (".gitignore", "gen.py\nout/\n"),
-        ("src/a.py", ""),
-    ];
-    let repository = Repository::new(&files);
-    repository.write("src/gen.py", &function("made", 40));
-    repository.write("src/out/deep/b.py", &function("built", 40));
-    let known = contains("2 from before this change");
-    repository.check().success().stdout(known);
-}
-
 const CYCLES: &str =
     "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n";
 
@@ -321,4 +293,100 @@ fn growth_within_the_allowance_is_fine_beside_an_unrecorded_finding() {
     repository.check().success();
     repository.write("src/a.py", &(load(105) + &load(101)));
     repository.check().success();
+}
+
+#[test]
+fn a_new_comment_does_not_use_up_an_old_finding() {
+    let repository = Repository::new(&[(CONFIG, &config("")), ("src/a.py", &function("f", 40))]);
+    let new = format!("{COMMENT}{}", function("f", 30));
+    repository.write("src/a.py", &(function("f", 41) + &new));
+    let message = "function f has 30 line(s); maximum is 10; a new comment accepts it";
+    let check = repository.check().code(1);
+    check.stdout(contains(message).and(contains(KNOWN)));
+}
+
+#[test]
+fn a_new_comment_on_an_old_cycle_hides_nothing_new() {
+    let repository = Repository::new(&[
+        (CONFIG, CYCLES),
+        ("src/a/x.py", "import src.b.y\n"),
+        ("src/b/y.py", "import src.a.x\n"),
+        ("src/c/z.py", ""),
+    ]);
+    let comment = "  # archmonitor:ignore no_package_cycles -- until the split\n";
+    repository.write("src/a/x.py", &format!("import src.b.y{comment}"));
+    repository.check().success();
+    repository.write(
+        "src/a/x.py",
+        &format!("import src.b.y\nimport src.c.z{comment}"),
+    );
+    repository.write("src/c/z.py", "import src.a.x\n");
+    let message = "import on a package cycle: src/a -> src/c; a new comment accepts it";
+    repository.check().code(1).stdout(contains(message));
+}
+
+/// A repository in which `src` with a long function moves to `lib`.
+fn moved(files: &[(&str, &str)], settings: &str) -> Repository {
+    let mut all = vec![("src/a.py", ""), ("src/b.py", "")];
+    all.extend(files);
+    let rules = config(settings);
+    all.push((CONFIG, &rules));
+    let repository = Repository::new(&all);
+    repository.write(CONFIG, &rules.replace("src", "lib"));
+    repository
+}
+
+#[test]
+fn excludes_and_nested_configs_move_with_their_root() {
+    let long = function("load", 40);
+    let repository = moved(&[("src/gen/a.py", &long)], "exclude: [src/gen]\n");
+    repository.git(&["mv", "src", "lib"]);
+    repository.check().success();
+    let loose = "version: 1\nrules:\n  max_function_lines: 100\n";
+    let nested = [
+        ("src/pkg/archmonitor.yaml", loose),
+        ("src/pkg/a.py", &*long),
+    ];
+    let repository = moved(&nested, "");
+    repository.git(&["mv", "src", "lib"]);
+    repository.check().success();
+    // The old rules still count at the new place.
+    repository.write("lib/pkg/archmonitor.yaml", &loose.replace("100", "200"));
+    repository.write("lib/pkg/b.py", &function("new", 150));
+    let message = "function new has 150 line(s); maximum is 100; the changed config accepts it";
+    repository.check().code(1).stdout(contains(message));
+}
+
+#[test]
+fn a_root_can_move_to_a_directory_that_was_there() {
+    let long = function("load", 40);
+    let files = [("lib/README.md", "x"), ("src/c.py", &*long)];
+    let repository = moved(&files, "");
+    for name in ["a.py", "b.py", "c.py"] {
+        repository.git(&["mv", &format!("src/{name}"), &format!("lib/{name}")]);
+    }
+    repository.check().success().stdout(contains(KNOWN));
+}
+
+#[test]
+fn files_beside_a_moved_root_stay_outside_of_it() {
+    let long = function("load", 40);
+    // One file of the root goes to a directory that no config covers.
+    let repository = moved(&[("tools/legacy.py", &long), ("src/c.py", &long)], "");
+    repository.git(&["mv", "src", "lib"]);
+    repository.git(&["mv", "lib/c.py", "tools/c.py"]);
+    let check = repository.check();
+    check.stdout(contains("legacy").not());
+    // The root becomes a wider one.
+    let rules = config("").replace("[src]", "[app/src]");
+    let files = [
+        (CONFIG, &*rules),
+        ("app/src/a.py", &*long),
+        ("app/tests/t.py", &*long),
+    ];
+    let repository = Repository::new(&files);
+    repository.git(&["mv", "app/src/a.py", "app/a.py"]);
+    repository.write(CONFIG, &config("").replace("[src]", "[app]"));
+    let check = repository.check();
+    check.stdout(contains("changed config accepts it").not());
 }

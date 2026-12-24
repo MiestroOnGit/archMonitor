@@ -87,6 +87,7 @@ impl CheckArgs {
         }
         let options = around.as_ref().unwrap_or(options);
         let facade = CheckFacade::new(registry::frontends());
+        old.apply_filters(facade.frontends())?;
         old.add_ignored_files(options, facade.frontends())?;
         let base = Base {
             project_root: old.project_root()?,

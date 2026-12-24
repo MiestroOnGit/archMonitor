@@ -4,7 +4,7 @@ mod snapshot;
 
 use crate::config::{load_config, LoadedConfig, RawConfig};
 use crate::coverage::unmatched_setting_notes;
-use crate::discovery::{discover_with_configs_of, Excluded};
+use crate::discovery::Excluded;
 use crate::encapsulation::classify_visibility;
 use crate::graph::{attach_file_metrics, merge_graph, ArchGraph};
 use crate::policy::PolicyIndex;
@@ -126,14 +126,7 @@ impl CheckFacade {
             .map(|frontend| frontend.as_ref())
             .collect();
         let source_root = code.root;
-        config.raw.roots = code.roots(&config.raw.roots);
-        let discovery = discover_with_configs_of(
-            &options.project_root,
-            source_root,
-            &config,
-            code.has_all_roots,
-            &frontend_refs,
-        )?;
+        let discovery = code.discover(&mut config, &options.project_root, &frontend_refs)?;
         config.nested = discovery.nested;
         let mut notes = ignored_config_notes(&config);
         notes.extend(discovery.unreadable);

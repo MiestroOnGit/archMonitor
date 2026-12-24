@@ -330,7 +330,7 @@ A baseline and ignore comments help a person adopt the rules. The author of a ch
 archmonitor check --base origin/main
 ```
 
-The base is the commit in which the current branch left `origin/main`. Any branch, tag, or commit works. The check includes files that are not committed yet, and leaves the working tree and the index alone. It runs the `git` program.
+The base is the commit in which the current branch left `origin/main`. Any branch, tag, or commit works. The check includes files that are not committed yet, and leaves the working tree and the index alone. Files that Git ignores, such as generated ones, are no part of the change and count for both versions. It runs the `git` program.
 
 ### What is reported
 
@@ -349,7 +349,7 @@ error max_function_lines src/save.py:1 function save has 40 line(s); maximum is 
 error max_function_lines src/send.py:2 function send has 25 line(s); maximum is 10; a new comment accepts it
 ```
 
-A config change that hides no new finding is a note. A comment on a finding that the base has is fine.
+A config change that hides no new finding is a note. A comment on a finding that the base has is fine. When a source root moves, the old rules move with it.
 
 ### Allow it
 

@@ -182,7 +182,11 @@ fn accept_imports(
         };
         let rule = shared_package_rule(graph, policies, &from, rule_id);
         if let Some((package, rule)) = rule.filter(|_| in_one_cycle(&from, &to)) {
-            let mut finding = package_finding(&rule, package, "accepted import".into());
+            let names = [&from, &to].map(|id| package_name(graph, id));
+            let dependency = names.join(" -> ");
+            let message = format!("import on a package cycle: {dependency}");
+            let mut finding = package_finding(&rule, package, message);
+            finding.dependencies = vec![dependency];
             (finding.file, finding.line) = (Some(place.0), Some(place.1));
             findings.push(finding);
         }
