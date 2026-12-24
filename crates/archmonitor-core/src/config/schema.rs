@@ -5,7 +5,7 @@
 //! setting may be `null`, because a YAML key whose entries are all commented out
 //! counts as not set.
 
-use super::validate::rule_fields;
+use super::validate::{rule_fields, MIN_TOKENS};
 use super::BUILTIN_RULE_IDS;
 use crate::encapsulation::known_encapsulation_languages;
 use crate::rules::rule_summary;
@@ -137,6 +137,7 @@ fn rule_schema(id: &str, severity: &Value) -> Value {
 fn field_schema(field: &str) -> Value {
     match field {
         "min" | "max" => json!({ "type": ["integer", "null"], "minimum": 0 }),
+        "min_tokens" => json!({ "type": ["integer", "null"], "minimum": MIN_TOKENS }),
         "test_paths" => {
             json!({ "type": ["array", "null"], "minItems": 1, "items": { "type": "string" } })
         }

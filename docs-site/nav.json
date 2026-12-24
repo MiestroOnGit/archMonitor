@@ -199,6 +199,12 @@
 					"mono": true
 				},
 				{
+					"title": "no_duplicate_code",
+					"path": "rules/no-duplicate-code.html",
+					"content": "rules/no-duplicate-code.html",
+					"mono": true
+				},
+				{
 					"title": "max_types_per_package",
 					"path": "rules/max-types-per-package.html",
 					"content": "rules/max-types-per-package.html",

@@ -25,13 +25,13 @@ pub(super) fn has_config(options: &CheckOptions) -> Result<bool, FacadeError> {
 
 /// Let a finding of the old code name the file as the new code does.
 pub(super) fn follow_rename(finding: &mut Finding, renames: &HashMap<PathBuf, PathBuf>) {
-    let Some(file) = &mut finding.file else {
-        return;
-    };
-    if let Some(new) = renames.get(file) {
-        let message = &finding.message;
-        finding.message = message.replace(&slash_path(file), &slash_path(new));
-        file.clone_from(new);
+    let related = finding.related.iter_mut().map(|item| &mut item.file);
+    for file in finding.file.iter_mut().chain(related) {
+        if let Some(new) = renames.get(file) {
+            let message = &finding.message;
+            finding.message = message.replace(&slash_path(file), &slash_path(new));
+            file.clone_from(new);
+        }
     }
 }
 

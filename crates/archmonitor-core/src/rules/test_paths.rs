@@ -5,7 +5,7 @@ use super::support::path_excluded;
 use crate::graph::{ArchGraph, ResolvedEdge};
 use crate::policy::PolicyIndex;
 use crate::scope::Scoped;
-use archmonitor_plugin_api::{slash_path, PackageId, UnresolvedDependency};
+use archmonitor_plugin_api::{slash_path, LanguageId, PackageId, UnresolvedDependency};
 use std::path::Path;
 
 /// The rule whose `test_paths` setting says what a test file is.
@@ -45,6 +45,13 @@ fn is_test_file(
     let policy = graph.packages.get(package);
     let policy = policy.map(|package| policies.for_package(package));
     let rule = policy.as_ref().and_then(|it| it.rule(TEST_PATHS_RULE));
+    rule.is_some_and(|rule| is_test_path(file, &rule.params.test_paths))
+}
+
+/// Like `is_test_file`, for a file that no import leads to.
+pub(crate) fn is_test_file_of(policies: &PolicyIndex, language: &LanguageId, file: &Path) -> bool {
+    let policy = policies.for_language_path(language, file);
+    let rule = policy.rule(TEST_PATHS_RULE);
     rule.is_some_and(|rule| is_test_path(file, &rule.params.test_paths))
 }
 

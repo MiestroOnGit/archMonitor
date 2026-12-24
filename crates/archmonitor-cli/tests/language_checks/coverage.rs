@@ -23,6 +23,10 @@ pub fn all_cases() -> Vec<Case> {
     cases.extend(examples::cases("go"));
     cases.extend(examples::cases("kotlin"));
     cases.extend(stub::cases());
+    let own_cases = languages()
+        .iter()
+        .filter(|it| !["go", "kotlin"].contains(it));
+    cases.extend(own_cases.flat_map(|language| examples::cases_of(language, "no_duplicate_code")));
     cases
 }
 

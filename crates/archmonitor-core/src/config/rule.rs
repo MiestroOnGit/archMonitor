@@ -120,6 +120,10 @@ pub struct RuleTable {
     pub may_depend_on: Option<BTreeMap<String, Vec<String>>>,
     #[serde(default)]
     pub forbidden: Option<Vec<ForbiddenDependency>>,
+    #[serde(default)]
+    pub min_tokens: Option<u64>,
+    #[serde(default)]
+    pub ignore_names: Option<bool>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

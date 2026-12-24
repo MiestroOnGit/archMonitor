@@ -11,13 +11,19 @@ const CONFIG: &str = "archmonitor.yaml";
 pub fn cases(language: &'static str) -> Vec<Case> {
     BUILTIN_RULE_IDS
         .iter()
-        .flat_map(|rule| {
-            let examples = read(rule);
-            let pair = examples["languages"][language].clone();
-            [("pass", Expect::Clean), ("fail", Expect::Finding)]
-                .map(|(outcome, expect)| case(language, rule, outcome, expect, &pair[outcome]))
-        })
+        .flat_map(|rule| cases_of(language, rule))
         .collect()
+}
+
+pub fn cases_of(language: &'static str, rule: &'static str) -> [Case; 2] {
+    let pair = &read(rule)["languages"][language];
+    let failing = if pair["expect_fail"] == true {
+        Expect::Finding
+    } else {
+        Expect::Clean
+    };
+    [("pass", Expect::Clean), ("fail", failing)]
+        .map(|(outcome, expect)| case(language, rule, outcome, expect, &pair[outcome]))
 }
 
 fn read(rule: &str) -> Value {

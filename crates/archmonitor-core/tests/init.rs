@@ -128,6 +128,7 @@ fn init_writes_commented_config_with_warn_defaults() {
         "no_nested_types",
         "no_production_depends_on_test",
         "forbidden_dependencies",
+        "no_duplicate_code",
         "max_types_per_package",
         "max_types_per_file",
         "max_lines_per_file",
@@ -145,6 +146,7 @@ fn init_writes_commented_config_with_warn_defaults() {
     assert!(yaml.contains("  # max_package_fan_out: 12"));
     assert!(yaml.contains("  # no_production_depends_on_test: true"));
     assert!(yaml.contains("  # forbidden_dependencies:"));
+    assert!(yaml.contains("  # no_duplicate_code:"));
     assert!(yaml.contains("  # max_types_per_package: 12"));
     assert!(yaml.contains("  # max_types_per_file: 8"));
     assert!(yaml.contains("  # max_lines_per_file: 400"));

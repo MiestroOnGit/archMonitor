@@ -20,11 +20,11 @@ mod walker;
 
 use archmonitor_plugin_api::{
     ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
-    SourceComment, SourceFile,
+    SourceComment, SourceFile, SourceToken,
 };
 use extract_common::{
-    comments_in, metrics_for_parsed_file, run_frontend_pipeline, DataTypes, FrontendHooks,
-    FunctionSyntax,
+    comments_in, metrics_for_parsed_file, run_frontend_pipeline, tokens_in, DataTypes,
+    FrontendHooks, FunctionSyntax,
 };
 use std::cell::RefCell;
 use tree_sitter::{Language, Tree};
@@ -57,6 +57,10 @@ impl LanguageFrontend for JavaFrontend {
             tree_sitter_java::LANGUAGE.into(),
             &file.contents,
         ))
+    }
+
+    fn tokens(&self, file: &SourceFile) -> Option<Vec<SourceToken>> {
+        Some(tokens_in(tree_sitter_java::LANGUAGE.into(), &file.contents))
     }
 }
 

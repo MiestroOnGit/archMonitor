@@ -44,6 +44,10 @@ const RULE_SUMMARIES: &[(&str, &str)] = &[
         "configured packages may not depend on other packages or libraries",
     ),
     (
+        "no_duplicate_code",
+        "a block of code may not appear more than once in the same language",
+    ),
+    (
         "max_types_per_package",
         "a package may contain at most N types",
     ),

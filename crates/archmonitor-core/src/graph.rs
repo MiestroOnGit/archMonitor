@@ -1,6 +1,8 @@
 mod supertypes;
+mod tokens;
 
 use self::supertypes::link_supertypes;
+pub(crate) use self::tokens::{attach_tokens, FileTokens, Token};
 use archmonitor_plugin_api::{
     EdgeFact, FileMetrics, FunctionFact, ImplementationFact, InjectionFact, LanguageFacts,
     LanguageFrontend, LanguageId, PackageFact, PackageId, ParseDiagnostic, SourceFile, TypeFact,
@@ -25,6 +27,8 @@ pub struct ArchGraph {
     pub(crate) import_paths: BTreeMap<PackageId, String>,
     /// Imports that a comment accepts as part of a cycle, as file and line.
     pub(crate) accepted_cycle_imports: BTreeSet<(PathBuf, u32)>,
+    /// The tokens of each file, if a rule needs them.
+    pub(crate) tokens: Vec<FileTokens>,
 }
 
 #[derive(Clone, Debug)]

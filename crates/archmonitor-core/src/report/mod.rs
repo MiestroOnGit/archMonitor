@@ -57,7 +57,7 @@ impl Finding {
 
     /// Whether the file is only one of several that the finding could name.
     pub(crate) fn names_an_example(&self) -> bool {
-        self.is_about_package() || !self.related.is_empty()
+        self.is_about_package() || self.package.is_some() && !self.related.is_empty()
     }
 
     /// Whether the finding is about a package as a whole. Its file is then only

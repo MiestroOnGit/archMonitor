@@ -276,6 +276,7 @@ pub const BUILTIN_RULE_IDS: &[&str] = &[
     "no_nested_types",
     "no_production_depends_on_test",
     "forbidden_dependencies",
+    "no_duplicate_code",
     "max_types_per_package",
     "max_types_per_file",
     "max_lines_per_file",

@@ -32,6 +32,10 @@ pub struct RuleParams {
     pub layers: Scoped<Vec<String>>,
     pub may_depend_on: Scoped<BTreeMap<String, Vec<String>>>,
     pub forbidden: Scoped<Vec<ForbiddenDependency>>,
+    /// The shortest block that counts as a copy.
+    pub min_tokens: u64,
+    /// Treat all names as the same one, and all literals too.
+    pub ignore_names: bool,
     pub exclude: Scoped<Vec<String>>,
 }
 
@@ -50,6 +54,8 @@ impl Default for RuleParams {
             layers: Scoped::default(),
             may_depend_on: Scoped::default(),
             forbidden: Scoped::default(),
+            min_tokens: 100,
+            ignore_names: false,
             exclude: Scoped::default(),
         }
     }
@@ -299,6 +305,8 @@ fn apply_table(params: &mut RuleParams, directory: &Path, table: &RuleTable) {
     if let Some(max) = table.max {
         params.max = Some(max);
     }
+    overwrite_if_configured(&mut params.min_tokens, &table.min_tokens);
+    overwrite_if_configured(&mut params.ignore_names, &table.ignore_names);
     overwrite_if_configured(&mut params.allow_static_nested, &table.allow_static_nested);
     overwrite_if_configured(&mut params.allow_parent, &table.allow_parent);
     overwrite_if_configured(&mut params.allow_within, &table.allow_within);

@@ -145,6 +145,21 @@ def one_file(lang: str, *names: str) -> dict[str, str]:
 	return {"src/api/types.go" if lang == "go" else "src/api/Types.kt": types(lang, *names)}
 
 
+def duplicate(lang: str, failing: bool) -> dict[str, str]:
+	"""Two files. In the failing tree, both hold the same function."""
+	if lang == "go":
+		body = "func total(all []int) int {\n\tsum := 0\n\tfor _, n := range all {\n\t\tif n > 0 {\n\t\t\tsum += n\n\t\t}\n\t}\n\treturn sum\n}\n"
+		return {
+			"src/orders/orders.go": go("orders", body),
+			"src/refunds/refunds.go": go("refunds", body if failing else "type Refund struct{}\n"),
+		}
+	body = "fun total(all: List<Int>): Int {\n    var sum = 0\n    for (n in all) {\n        if (n > 0) {\n            sum += n\n        }\n    }\n    return sum\n}\n"
+	return {
+		"src/orders/Orders.kt": kt("orders", body),
+		"src/refunds/Refunds.kt": kt("refunds", body if failing else "class Refund\n"),
+	}
+
+
 def function_rule(rule: str, limit: int, kind: str) -> dict:
 	return {
 		"config": f"  {rule}: {limit}",
@@ -227,6 +242,11 @@ CASES = {
 		),
 		"pass": lambda lang: tree(lang, ("api", "domain"), ("domain",)),
 		"fail": lambda lang: tree(lang, ("api",), ("domain", "api")),
+	},
+	"no_duplicate_code": {
+		"config": "  no_duplicate_code:\n    min_tokens: 25",
+		"pass": lambda lang: duplicate(lang, False),
+		"fail": lambda lang: duplicate(lang, True),
 	},
 	"max_types_per_package": {
 		"config": "  max_types_per_package: 1",

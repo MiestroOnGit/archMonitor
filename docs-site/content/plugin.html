@@ -9,12 +9,14 @@
     fn extract(&amp;self, cx: &amp;ExtractContext, files: &amp;[SourceFile]) -&gt; Result&lt;LanguageFacts, FrontendError&gt;;
     fn file_metrics(&amp;self, file: &amp;SourceFile) -&gt; FileMetrics;
     fn comments(&amp;self, file: &amp;SourceFile) -&gt; Option&lt;Vec&lt;SourceComment&gt;&gt;;
+    fn tokens(&amp;self, file: &amp;SourceFile) -&gt; Option&lt;Vec&lt;SourceToken&gt;&gt;;
 }</code></pre>
 <ul>
 	<li><code>ExtractContext</code> contains roots, the discovered file index, and language-neutral path helpers. It does not contain rule config.</li>
 	<li><code>LanguageFacts</code> contains resolved packages, types, nesting parents, edges, implementations, injections, and function metrics, with file and line locations.</li>
 	<li><code>file_metrics</code> reports physical lines and comment-aware lines for <code>max_lines_per_file</code>. The default implementation counts every physical line. Built-in frontends omit comment-only lines from <code>code_line_count</code>.</li>
 	<li><code>comments</code> returns the comments of a file. The core looks in them for <a href="accept.html"><code>archmonitor:ignore</code></a>. The default implementation returns <code>None</code>, which says that the frontend cannot tell comments from strings. The core then looks for common comment markers in the text.</li>
+	<li><code>tokens</code> returns the code of a file without comments and imports, for <a href="rules/no-duplicate-code.html"><code>no_duplicate_code</code></a>. The default implementation returns <code>None</code>, and the rule then skips the files with a note.</li>
 	<li>Unresolved imports stay in <code>unresolved</code>. External libraries stay marked external. Frontends do not guess edges.</li>
 </ul>
 <p><code>LanguageFrontend</code> is defined in <code>crates/archmonitor-plugin-api</code>.</p>
@@ -87,10 +89,11 @@
 	<li><code>import_paths</code>: for each package id, the path that code imports the package by, where a language has rules about it. Of the built-in languages, only Go does.</li>
 	<li><code>supertypes</code>: supertypes that a related language may declare. Of the built-in languages, only Java and Kotlin report them, in a project that holds both.</li>
 </ul>
-<p>The protocol has no request for <code>file_metrics</code> or <code>comments</code>, so an external plugin gets the defaults of both:</p>
+<p>The protocol has no request for <code>file_metrics</code>, <code>comments</code>, or <code>tokens</code>, so an external plugin gets their defaults:</p>
 <ul>
 	<li><code>max_lines_per_file</code> counts every physical line of its files, and <code>skip_comments</code> has no effect on them.</li>
 	<li><code>archmonitor:ignore</code> counts wherever <code>//</code>, <code>/*</code>, <code>*</code>, <code>#</code>, or <code>&lt;!--</code> stands right before it, also inside a string.</li>
+	<li><code>no_duplicate_code</code> skips its files.</li>
 </ul>
 <h3>Discovery and startup</h3>
 <p><code>check</code>, <code>graph</code>, <code>baseline</code>, and <code>languages</code> look for plugins. They go through the directories on <code>PATH</code> in order, and through the files named <code>archmonitor-plugin-&lt;lang&gt;</code> in each directory by name. On Windows the name ends in <code>.exe</code>.</p>

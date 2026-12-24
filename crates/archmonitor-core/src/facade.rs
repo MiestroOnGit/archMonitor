@@ -7,7 +7,7 @@ use crate::config::{load_config, LoadedConfig, RawConfig};
 use crate::coverage::unmatched_setting_notes;
 use crate::discovery::{discover_with_configs_of, Excluded};
 use crate::encapsulation::classify_visibility;
-use crate::graph::{attach_file_metrics, merge_graph, ArchGraph};
+use crate::graph::{attach_file_metrics, attach_tokens, merge_graph, ArchGraph};
 use crate::policy::PolicyIndex;
 use crate::report::{CheckReport, Finding, OutputFormat};
 use crate::rules::{builtin_rules, RuleEngine};
@@ -74,6 +74,13 @@ impl CheckFacade {
         graph
             .accept_cycle_imports(|file, line| suppressions.cover("no_package_cycles", file, line));
 
+        let mut notes = pipeline.notes;
+        if policies.config().turns_on("no_duplicate_code") {
+            let without = attach_tokens(&mut graph, &pipeline.files, &self.frontends);
+            notes.extend(without.iter().map(|language| {
+                format!("no_duplicate_code skips {language}, because its plugin reports no tokens")
+            }));
+        }
         let engine = RuleEngine::new(builtin_rules());
         let findings = engine.evaluate(&graph, &policies);
 
@@ -85,7 +92,7 @@ impl CheckFacade {
             findings,
             diagnostics: std::mem::take(&mut graph.diagnostics),
             unresolved: std::mem::take(&mut graph.unresolved),
-            notes: pipeline.notes,
+            notes,
             baseline_growth: policies.config().raw.baseline_growth(),
             ..CheckReport::default()
         };
