@@ -257,3 +257,24 @@ fn a_nested_config_cannot_loosen_the_baseline() {
         .code(1)
         .stdout(contains("'baseline' applies to the whole project"));
 }
+
+#[test]
+fn a_baseline_without_a_limit_on_growth_records_what_it_finds() {
+    let project = Project::new("baseline:\n  growth: any\n");
+    project.functions(&[100]);
+    project.run(&["baseline"]).success();
+    project.functions(&[900]);
+    let renewed = project.run(&["baseline"]).success();
+    renewed.stdout(contains("Kept the earlier").not());
+    project.configure("baseline:\n  growth: 10\n");
+    project.run(&["check"]).success();
+}
+
+#[test]
+fn a_baseline_is_not_read_by_versions_that_do_not_know_scopes() {
+    let project = Project::new("");
+    project.functions(&[100]);
+    project.run(&["baseline"]).success();
+    let text = fs::read_to_string(project.0.path().join(BASELINE)).unwrap();
+    assert!(text.contains("\"version\": 2"), "{text}");
+}

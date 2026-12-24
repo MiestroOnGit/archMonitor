@@ -58,27 +58,50 @@ impl Records {
     pub(super) fn assign(&mut self, found: &[u64]) -> Vec<Option<u64>> {
         let mut order: Vec<usize> = (0..found.len()).collect();
         order.sort_by_key(|index| self.badness(found[*index]));
+        let sorted: Vec<u64> = order.iter().map(|at| self.badness(found[*at])).collect();
+        let mut shortage = self.shortage(&sorted);
+        let most = shortage.iter().copied().max().unwrap_or(0).max(0);
         let mut assigned = vec![None; found.len()];
-        let mut most = self.count_fitting(order.iter().map(|index| found[*index]));
-        for index in order.clone() {
+        let mut changed = Vec::new();
+        for (rank, index) in order.into_iter().enumerate() {
             let value = found[index];
-            let Some(at) = self.values.iter().position(|it| it.value == value) else {
+            let same = |recorded: &Recorded| recorded.value == value;
+            let Some(at) = self.values.iter().position(same) else {
+                changed.push(index);
                 continue;
             };
-            let recorded = self.values.remove(at);
-            let others = order.iter().filter(|other| **other != index);
-            if self.count_fitting(others.map(|other| found[*other])) + 1 < most {
-                self.values.insert(at, recorded);
+            // The record is missing from now on for the worse values that it allows.
+            let end = self.badness(self.values[at].allowed);
+            let worse = sorted.partition_point(|other| *other <= sorted[rank]);
+            let allowed = sorted.partition_point(|other| *other <= end).max(worse);
+            let affected = &mut shortage[worse..allowed];
+            if affected.iter().any(|short| *short >= most) {
+                changed.push(index);
                 continue;
             }
-            most -= 1;
-            order.retain(|other| *other != index);
+            affected.iter_mut().for_each(|short| *short += 1);
+            self.values.remove(at);
             assigned[index] = Some(value);
         }
-        for index in order {
+        for index in changed {
             assigned[index] = self.take(found[index]).map(|recorded| recorded.value);
         }
         assigned
+    }
+
+    /// For each of the values, sorted by badness, how many more findings are at least as
+    /// bad than there are records that allow it. The highest of these numbers is how many
+    /// findings must stay without a record.
+    fn shortage(&self, sorted: &[u64]) -> Vec<i64> {
+        let allowed = self.values.iter().map(|it| self.badness(it.allowed));
+        let mut allowed: Vec<u64> = allowed.collect();
+        allowed.sort_unstable();
+        let shortage = sorted.iter().map(|value| {
+            let findings = sorted.len() - sorted.partition_point(|other| other < value);
+            let records = allowed.len() - allowed.partition_point(|other| other < value);
+            findings as i64 - records as i64
+        });
+        shortage.collect()
     }
 
     /// The tightest record that allows a value.
@@ -99,16 +122,6 @@ impl Records {
     /// Use up the worst recorded value that is left.
     pub(super) fn take_worst(&mut self) -> Option<u64> {
         self.values.pop().map(|recorded| recorded.value)
-    }
-
-    /// How many of the values, from the best to the worst, can have a record.
-    fn count_fitting(&self, found: impl Iterator<Item = u64>) -> usize {
-        let mut left = Self {
-            values: self.values.clone(),
-            ..Self::default()
-        };
-        left.lower_is_worse = self.lower_is_worse;
-        found.filter(|value| left.take(*value).is_some()).count()
     }
 }
 
@@ -141,5 +154,57 @@ mod tests {
     fn as_many_values_as_possible_get_a_record() {
         let mut shifted = records(&[95, 100]);
         assert_eq!(shifted.assign(&[100, 108]), [Some(95), Some(100)]);
+    }
+
+    /// The best assignment by trying all of them.
+    fn most_with_a_record(records: &[Recorded], found: &[u64]) -> usize {
+        let Some((value, others)) = found.split_first() else {
+            return 0;
+        };
+        let without = most_with_a_record(records, others);
+        let allowing = (0..records.len()).filter(|at| *value <= records[*at].allowed);
+        let with = allowing.map(|at| {
+            let mut left = records.to_vec();
+            left.remove(at);
+            1 + most_with_a_record(&left, others)
+        });
+        with.max().unwrap_or(0).max(without)
+    }
+
+    #[test]
+    fn no_other_assignment_accepts_more() {
+        let choices = [95, 100, 104, 110, 115];
+        let mut case = 0_usize;
+        while case < 5_usize.pow(6) {
+            let mut digits = case;
+            let numbers = [(); 6].map(|()| {
+                let digit = digits % 5;
+                digits /= 5;
+                choices[digit]
+            });
+            let (recorded, found) = numbers.split_at(3);
+            let mut recorded = recorded.to_vec();
+            recorded.sort_unstable();
+            let mut records = records(&recorded);
+            let most = most_with_a_record(&records.values, found);
+            let assigned = records.assign(found);
+            assert_eq!(
+                assigned.iter().flatten().count(),
+                most,
+                "{recorded:?} {found:?}"
+            );
+            case += 1;
+        }
+    }
+
+    #[test]
+    fn many_values_are_assigned_quickly() {
+        let values: Vec<u64> = (0..16_000).map(|index| 100 + index % 50).collect();
+        let mut sorted = values.clone();
+        sorted.sort_unstable();
+        let start = std::time::Instant::now();
+        let assigned = records(&sorted).assign(&values);
+        assert!(assigned.iter().all(Option::is_some));
+        assert!(start.elapsed().as_secs() < 20);
     }
 }

@@ -10,7 +10,7 @@
 ### Added
 
 - `baseline.growth` in the config sets how much worse an accepted finding may get.
-- The baseline tells functions of the same name apart by the class or function around them. Older baselines still apply.
+- The baseline tells functions of the same name apart by the class or function around them. Older baselines still apply, but 0.6.0 does not read the new ones and says so.
 - `archmonitor baseline` keeps the recorded value of a finding that got worse within the allowance, so writing it again does not start the allowance over.
 - The JSON report has the measured `value` and the `limit` of each finding of a rule with a limit.
 - The release archives contain `LICENSE` and `THIRD-PARTY-LICENSES.txt`, with the license texts of the crates in the binaries. CI fails when a crate has a license that does not allow it to ship with archMonitor.

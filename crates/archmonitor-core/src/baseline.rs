@@ -14,7 +14,9 @@ use std::path::{Path, PathBuf};
 use thiserror::Error;
 
 const BASELINE_EXTENSION: &str = "baseline.json";
-const BASELINE_VERSION: u32 = 1;
+/// Version 2 tells functions apart by their scope. A reader of version 1 would miss it.
+const BASELINE_VERSION: u32 = 2;
+const OLDEST_VERSION: u32 = 1;
 
 #[derive(Debug, Error)]
 pub enum BaselineError {
@@ -152,8 +154,11 @@ impl Baseline {
 
     /// Record the findings again. One that this baseline accepts although it got worse
     /// keeps its recorded value, so that the allowance does not start over. Returns
-    /// how many there are, too.
+    /// how many there are, too. Without a limit on growth there is no allowance to keep.
     pub fn renewed(&self, findings: &[Finding], growth: Growth) -> (Self, usize) {
+        if growth == Growth::Any {
+            return (Self::from_findings(findings), 0);
+        }
         let entries: Vec<_> = self.findings.iter().collect();
         let mut accepted = AcceptedFindings::new(&entries, growth);
         accepted.accept(&mut findings.to_vec());
@@ -187,7 +192,7 @@ impl Baseline {
         };
         let mut baseline: Self =
             serde_json::from_str(&text).map_err(|err| parse_error(err.to_string()))?;
-        if baseline.version != BASELINE_VERSION {
+        if !(OLDEST_VERSION..=BASELINE_VERSION).contains(&baseline.version) {
             return Err(parse_error(format!(
                 "unsupported version {}",
                 baseline.version
