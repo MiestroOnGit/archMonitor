@@ -19,16 +19,17 @@ impl OldVersion {
         frontends: &[Box<dyn LanguageFrontend>],
     ) -> Result<()> {
         let ignored = self.ignored()?;
+        let places = self.places(options)?;
         for path in &ignored {
             for path in self.settings_at(path) {
-                self.add_settings(&path);
+                self.add_settings(&path, &places);
             }
         }
         // One that Git knows can name the place of the repository as well.
         for path in COMPILE_COMMANDS {
             let path = self.project_directory()?.join(path);
             if self.tree().join(&path).is_file() {
-                self.write_settings(&self.tree().join(&path), &path);
+                self.write_settings(&self.tree().join(&path), &path, &places);
             }
         }
         if !ignored.is_empty() {
@@ -73,32 +74,40 @@ impl OldVersion {
         paths.filter(is_json).collect()
     }
 
-    fn add_settings(&self, path: &Path) {
+    /// The ways to write the path of the repository, each with that of the copy.
+    fn places(&self, options: &CheckOptions) -> Result<BTreeSet<(String, String)>> {
+        let depth = self.project_directory()?.components().count();
+        // Windows has short names and links have others, which Git does not print.
+        let as_given = options.project_root.ancestors().nth(depth);
+        let tree = self.tree();
+        let roots = [&*self.working_tree, &*self.repository];
+        let places = roots
+            .into_iter()
+            .chain(as_given)
+            .flat_map(|root| written_forms(root).into_iter().zip(written_forms(&tree)));
+        Ok(places.collect())
+    }
+
+    fn add_settings(&self, path: &Path, places: &BTreeSet<(String, String)>) {
         if !self.tree().join(path).exists() {
-            self.write_settings(&self.working_tree.join(path), path);
+            self.write_settings(&self.working_tree.join(path), path, places);
         }
     }
 
     /// Write the settings in `from` to `path` in the copy. A path in them that leads
     /// to the repository leads to the copy then. A file that cannot be read is left
     /// out, as the check does.
-    fn write_settings(&self, from: &Path, path: &Path) {
+    fn write_settings(&self, from: &Path, path: &Path, places: &BTreeSet<(String, String)>) {
         let Ok(mut text) = fs::read_to_string(from) else {
             return;
         };
-        let tree = self.tree();
-        let roots = [&self.working_tree, &self.repository];
-        // Each only once, because the copy itself can lie below the repository.
-        let places: BTreeSet<(String, String)> = roots
-            .into_iter()
-            .flat_map(|root| written_forms(root).into_iter().zip(written_forms(&tree)))
-            .collect();
+        // Each place only once, because the copy itself can lie below the repository.
         for (old, new) in places {
             for end in ["/", "\\", "\""] {
                 text = text.replace(&format!("{old}{end}"), &format!("{new}{end}"));
             }
         }
-        let _ = write(&tree.join(path), text.as_bytes());
+        let _ = write(&self.tree().join(path), text.as_bytes());
     }
 
     /// Add the source files that the check reads although Git ignores them.
