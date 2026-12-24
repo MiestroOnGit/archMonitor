@@ -43,6 +43,7 @@ fn rust_file_counts(path: &str, lines: u32, code_lines: u32) -> GraphFile {
 fn rust_function(name: &str, file: &str, lines: u32, nest: u32, cyclo: u32) -> GraphFunction {
     GraphFunction {
         name: name.into(),
+        scope: None,
         language: LanguageId::rust(),
         file: PathBuf::from(file),
         line: 1,
@@ -157,6 +158,7 @@ fn stub_skips_function_limit_rules() {
     let mut graph = ArchGraph::default();
     graph.functions.push(GraphFunction {
         name: "work".into(),
+        scope: None,
         language: LanguageId::stub(),
         file: PathBuf::from("src/app.stub"),
         line: 1,

@@ -1,78 +1,148 @@
 //! Which findings the entries of a baseline accept.
 
+use super::records::Records;
 use super::{BaselineEntry, FindingKey};
 use crate::config::Growth;
 use crate::report::Finding;
 use std::collections::BTreeMap;
 
-/// What is left of one entry while findings are taken from it.
-struct Remaining {
-    /// Findings without a recorded value.
-    unmeasured: usize,
-    values: Vec<u64>,
-}
-
 pub(super) struct AcceptedFindings<'a> {
-    remaining: BTreeMap<&'a FindingKey, Remaining>,
+    remaining: BTreeMap<&'a FindingKey, Records>,
     growth: Growth,
     /// Accepted findings whose value an older baseline did not record.
     without_value: usize,
+    /// For each finding, the value that accepts it.
+    recorded: Vec<Option<u64>>,
 }
 
 impl<'a> AcceptedFindings<'a> {
     pub(super) fn new(entries: &[&'a BaselineEntry], growth: Growth) -> Self {
-        let remaining = entries.iter().map(|entry| {
-            let remaining = Remaining {
-                unmeasured: entry.count.saturating_sub(entry.values.len()),
-                values: entry.values.clone(),
-            };
-            (&entry.key, remaining)
-        });
+        let remaining = entries
+            .iter()
+            .map(|entry| (&entry.key, Records::new(entry, growth)));
         Self {
             remaining: remaining.collect(),
             growth,
             without_value: 0,
+            recorded: Vec::new(),
         }
     }
 
     /// Say for each finding whether the baseline accepts it. One that got too bad
     /// names the recorded value in its message.
     pub(super) fn accept(&mut self, findings: &mut [Finding]) -> Vec<bool> {
+        self.recorded = vec![None; findings.len()];
         let mut accepted = vec![false; findings.len()];
-        let mut order: Vec<usize> = (0..findings.len()).collect();
-        // Several functions of a file may share a name. The best one takes the
-        // tightest record that fits, so that as many as possible are accepted.
-        order.sort_by_key(|index| badness(&findings[*index]));
-        let mut worse = Vec::new();
-        for index in order {
-            let finding = &findings[index];
-            let Some(remaining) = self.remaining.get_mut(&FindingKey::new(finding)) else {
+        let mut found: BTreeMap<FindingKey, Vec<usize>> = BTreeMap::new();
+        for (index, finding) in findings.iter().enumerate() {
+            let key = FindingKey::new(finding);
+            found.entry(key).or_default().push(index);
+        }
+        let mut unknown = Vec::new();
+        for (key, indexes) in &found {
+            let Some(records) = self.remaining.get_mut(key) else {
+                unknown.extend(indexes.iter().map(|index| (key, *index)));
                 continue;
             };
-            if remaining.take(finding, self.growth) {
-                accepted[index] = true;
-            } else if remaining.unmeasured > 0 {
-                remaining.unmeasured -= 1;
-                self.without_value += usize::from(finding.value.is_some());
-                accepted[index] = true;
-            } else {
-                worse.push(index);
-            }
+            let left = take_records(records, findings, indexes, &mut self.recorded);
+            self.accept_unmeasured(key, &left, findings, &mut accepted);
+            self.name_recorded(key, &left, findings, &accepted);
         }
-        for index in worse.into_iter().rev() {
-            let finding = &mut findings[index];
-            let remaining = self.remaining.get_mut(&FindingKey::new(finding));
-            if let Some(recorded) = remaining.and_then(|item| item.take_worst(finding)) {
-                let recorded = format!(", and the baseline accepted {recorded}");
-                finding.message.push_str(&recorded);
-            }
+        for (accepted, recorded) in accepted.iter_mut().zip(&self.recorded) {
+            *accepted |= recorded.is_some();
+        }
+        for (key, index) in unknown {
+            accepted[index] = self.accept_moved(key, index, &findings[index], &found);
         }
         accepted
     }
 
+    /// The values that the baseline recorded for the findings it accepted.
+    pub(super) fn recorded(&self) -> &[Option<u64>] {
+        &self.recorded
+    }
+
+    /// Accept findings by entries without a value.
+    fn accept_unmeasured(
+        &mut self,
+        key: &FindingKey,
+        left: &[usize],
+        findings: &[Finding],
+        accepted: &mut [bool],
+    ) {
+        let Some(records) = self.remaining.get_mut(key) else {
+            return;
+        };
+        for index in left.iter().take(records.unmeasured) {
+            accepted[*index] = true;
+            self.without_value += usize::from(findings[*index].value.is_some());
+        }
+        records.unmeasured = records.unmeasured.saturating_sub(left.len());
+    }
+
+    /// Let the findings that no record allows name the ones that are left.
+    fn name_recorded(
+        &mut self,
+        key: &FindingKey,
+        left: &[usize],
+        findings: &mut [Finding],
+        accepted: &[bool],
+    ) {
+        let Some(records) = self.remaining.get_mut(key) else {
+            return;
+        };
+        let mut worse: Vec<usize> = left.to_vec();
+        worse.retain(|index| !accepted[*index]);
+        worse.sort_by_key(|index| records.badness(findings[*index].value.unwrap_or(0)));
+        for index in worse.into_iter().rev() {
+            if let Some(recorded) = records.take_worst() {
+                let recorded = format!(", and the baseline accepted {recorded}");
+                findings[index].message.push_str(&recorded);
+            }
+        }
+    }
+
+    /// Accept a function whose class was renamed, by the record of a class that has no
+    /// such function any more. An older baseline does not name classes at all.
+    fn accept_moved(
+        &mut self,
+        key: &FindingKey,
+        index: usize,
+        finding: &Finding,
+        found: &BTreeMap<FindingKey, Vec<usize>>,
+    ) -> bool {
+        let first = FindingKey {
+            scope: None,
+            ..key.clone()
+        };
+        let candidates = self.remaining.range_mut::<FindingKey, _>(first..);
+        let mut same: Vec<_> = candidates
+            .take_while(|(other, _)| other.is_like(key))
+            .map(|(other, records)| (!found.contains_key(*other), records))
+            .collect();
+        let tightest = finding.value.and_then(|value| {
+            let gone = same.iter_mut().filter(|(is_gone, _)| *is_gone);
+            let fitting = gone.filter_map(|(_, records)| {
+                let at = records.tightest(value)?;
+                Some((records.badness(records.values[at].value), at, records))
+            });
+            fitting.min_by_key(|(badness, _, _)| *badness)
+        });
+        if let Some((_, at, records)) = tightest {
+            self.recorded[index] = Some(records.values.remove(at).value);
+            return true;
+        }
+        let unmeasured = same.iter_mut().find(|(_, records)| records.unmeasured > 0);
+        if let Some((_, records)) = unmeasured {
+            records.unmeasured -= 1;
+            self.without_value += usize::from(finding.value.is_some());
+            return true;
+        }
+        false
+    }
+
     pub(super) fn notes(&self) -> Vec<String> {
-        let left = self.remaining.values();
-        let fixed: usize = left.map(|item| item.unmeasured + item.values.len()).sum();
+        let fixed: usize = self.remaining.values().map(Records::left).sum();
         let mut notes = Vec::new();
         if fixed > 0 {
             notes.push(format!(
@@ -89,41 +159,21 @@ impl<'a> AcceptedFindings<'a> {
     }
 }
 
-impl Remaining {
-    /// Use up the tightest recorded value that allows this finding.
-    fn take(&mut self, finding: &Finding, growth: Growth) -> bool {
-        let Some(value) = finding.value else {
-            return false;
-        };
-        let lower_is_worse = lower_is_worse(finding);
-        let fits = |recorded: &u64| growth.allows(*recorded, value, lower_is_worse);
-        let found = if lower_is_worse {
-            self.values.iter().rposition(fits)
-        } else {
-            self.values.iter().position(fits)
-        };
-        found.map(|index| self.values.remove(index)).is_some()
+/// Give the findings the records that allow them. Returns those that got none.
+fn take_records(
+    records: &mut Records,
+    findings: &[Finding],
+    indexes: &[usize],
+    recorded: &mut [Option<u64>],
+) -> Vec<usize> {
+    let measured = indexes.iter().filter_map(|index| {
+        let value = findings[*index].value?;
+        Some((*index, value))
+    });
+    let (measured, values): (Vec<usize>, Vec<u64>) = measured.unzip();
+    for (index, value) in measured.into_iter().zip(records.assign(&values)) {
+        recorded[index] = value;
     }
-
-    /// Use up the worst recorded value that is left.
-    fn take_worst(&mut self, finding: &Finding) -> Option<u64> {
-        if lower_is_worse(finding) && !self.values.is_empty() {
-            return Some(self.values.remove(0));
-        }
-        self.values.pop()
-    }
-}
-
-/// Whether the finding breaks a minimum.
-fn lower_is_worse(finding: &Finding) -> bool {
-    finding.value < finding.limit
-}
-
-fn badness(finding: &Finding) -> u64 {
-    let value = finding.value.unwrap_or(0);
-    if lower_is_worse(finding) {
-        u64::MAX - value
-    } else {
-        value
-    }
+    let left = indexes.iter().copied();
+    left.filter(|index| recorded[*index].is_none()).collect()
 }
