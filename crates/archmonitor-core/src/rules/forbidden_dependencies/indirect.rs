@@ -102,6 +102,22 @@ struct Step {
     previous: Option<usize>,
 }
 
+/// The imports from the start of a path to `step`.
+fn path_to(steps: &[Step], step: usize) -> Vec<usize> {
+    let previous = |index: &usize| steps[*index].previous;
+    let path = std::iter::successors(Some(step), previous);
+    let mut path: Vec<usize> = path.map(|index| steps[index].import).collect();
+    path.reverse();
+    path
+}
+
+#[derive(Default)]
+struct Found {
+    findings: Vec<Finding>,
+    /// The paths that end at an import which a comment accepts, with that import.
+    accepted: Vec<Vec<usize>>,
+}
+
 /// The search for the paths that one pair forbids.
 struct Search<'a, 'b> {
     imports: &'b Imports<'a>,
@@ -159,6 +175,10 @@ impl<'a, 'b> Search<'a, 'b> {
             .iter()
             .filter(|import| search.is_forbidden(import) && !search.is_covered(import));
         search.ends = last.map(|import| &import.to).collect::<HashSet<_>>().len();
+        if imports.all.iter().any(|import| import.is_accepted) {
+            // Look on, to find each of them.
+            search.ends = usize::MAX;
+        }
         search
     }
 
@@ -196,32 +216,49 @@ impl<'a, 'b> Search<'a, 'b> {
         starts
     }
 
-    /// The findings of one package. An import that a comment accepts starts no path of
-    /// the package, so that another way is still found. Its own paths become findings
-    /// that the comment then suppresses.
+    /// The findings of one package. An import that a comment accepts is on none of its
+    /// paths, so that another way is still found. The paths through it become findings
+    /// of their own, which stand at the import, so that the comment suppresses them.
     fn findings_from(&self, starts: &[usize]) -> Vec<Finding> {
-        let import = |index: &usize| &self.imports.all[*index];
+        let is_accepted = |index: &usize| self.imports.all[*index].is_accepted;
         let (accepted, open): (Vec<usize>, Vec<usize>) =
-            starts.iter().partition(|index| import(index).is_accepted);
-        let mut findings = self.paths_from(&open);
-        for start in accepted {
-            findings.extend(self.paths_from(&[start]));
+            starts.iter().partition(|index| is_accepted(index));
+        let mut found = self.paths_from(&[], &open);
+        let mut findings = found.findings;
+        found
+            .accepted
+            .extend(accepted.into_iter().map(|start| vec![start]));
+        let mut left = found.accepted;
+        let mut seen = HashSet::new();
+        while let Some(mut path) = left.pop() {
+            let Some(last) = path.pop().filter(|last| seen.insert(*last)) else {
+                continue;
+            };
+            let found = self.paths_from(&path, &[last]);
+            let edge = self.imports.all[last].edge;
+            findings.extend(found.findings.into_iter().map(|finding| Finding {
+                file: Some(edge.from_file.clone()),
+                line: Some(edge.line),
+                ..finding
+            }));
+            left.extend(found.accepted);
         }
         findings
     }
 
-    /// The shortest path to each forbidden package, or to the forbidden library. What
-    /// the package imports itself is no path. The rule reports it as well, but one of
-    /// the two can go away without the other.
-    fn paths_from(&self, starts: &[usize]) -> Vec<Finding> {
+    /// The shortest path to each forbidden package, or to the forbidden library, that
+    /// goes on from `before` with one of `starts`. What the package imports itself is no
+    /// path. The rule reports it as well, but one of the two can go away without the
+    /// other.
+    fn paths_from(&self, before: &[usize], starts: &[usize]) -> Found {
         let all = &self.imports.all;
-        let first = starts.first().map(|index| &all[*index]);
+        let mut found = Found::default();
+        let first = before.first().or(starts.first()).map(|index| &all[*index]);
         let Some((package, rule)) =
             first.and_then(|it| Some((&it.from, self.rules.get(&it.edge.from_package)?)))
         else {
-            return Vec::new();
+            return found;
         };
-        let mut findings = Vec::new();
         let mut steps: Vec<Step> = Vec::new();
         self.push_steps(&mut steps, starts, rule, None);
         let mut reported = HashSet::new();
@@ -232,20 +269,26 @@ impl<'a, 'b> Search<'a, 'b> {
                 break;
             }
             let import = &all[step.import];
-            let is_direct = step.previous.is_none();
+            let is_start = step.previous.is_none();
+            let path = || [before, &path_to(&steps, here)].concat();
             let mut places = Vec::new();
-            if self.is_forbidden(import) {
+            if import.to == *package {
+                // Back at the start.
+            } else if import.is_accepted && !is_start {
+                found.accepted.push(path());
+            } else if self.is_forbidden(import) {
+                let is_direct = is_start && before.is_empty();
                 let is_new = !is_direct && reported.insert(&import.to);
-                findings
-                    .extend(is_new.then(|| self.finding(rule, &self.path_to(&steps, here), None)));
-            } else if import.to != *package {
+                let finding = is_new.then(|| self.finding(rule, &path(), None));
+                found.findings.extend(finding);
+            } else {
                 places.extend(import.targets.iter().copied());
                 places.retain(|place| self.leads_on[*place] && seen.insert(*place));
             }
-            let library = places.iter().find_map(|it| self.library_at(*it, rule));
-            if library.is_some() {
-                findings.push(self.finding(rule, &self.path_to(&steps, here), library));
-                return findings;
+            let (libraries, is_open) = self.library_findings(&places, rule, &path());
+            found.findings.extend(libraries);
+            if is_open {
+                return found;
             }
             for place in places {
                 let next = self.imports.at[place].iter().copied();
@@ -254,7 +297,7 @@ impl<'a, 'b> Search<'a, 'b> {
             }
             here += 1;
         }
-        findings
+        found
     }
 
     fn push_steps(
@@ -282,26 +325,44 @@ impl<'a, 'b> Search<'a, 'b> {
         self.forbidden.contains(&import.edge.to_package)
     }
 
-    /// An import of the forbidden library in this place, from a file that `from` does
+    /// The findings about the library in `places`, up to the first one that no comment
+    /// accepts, and whether there is such a one. The others stand where the comment is.
+    fn library_findings(
+        &self,
+        places: &[usize],
+        rule: &ResolvedRule,
+        path: &[usize],
+    ) -> (Vec<Finding>, bool) {
+        let mut findings = Vec::new();
+        for library in places.iter().flat_map(|it| self.libraries_at(*it, rule)) {
+            let mut finding = self.finding(rule, path, Some(library));
+            let is_accepted = self.imports.is_accepted(&library.from_file, library.line);
+            if is_accepted {
+                finding.file = Some(library.from_file.clone());
+                finding.line = Some(library.line);
+            }
+            findings.push(finding);
+            if !is_accepted {
+                return (findings, true);
+            }
+        }
+        (findings, false)
+    }
+
+    /// The imports of the forbidden library in this place, from files that `from` does
     /// not cover.
-    fn library_at(&self, place: usize, rule: &ResolvedRule) -> Option<&'a UnresolvedDependency> {
+    fn libraries_at<'c>(
+        &'c self,
+        place: usize,
+        rule: &'c ResolvedRule,
+    ) -> impl Iterator<Item = &'a UnresolvedDependency> + 'c {
         let (graph, policies) = (self.imports.graph, self.imports.policies);
-        let mut items = self.libraries.get(&place)?.iter().copied();
-        items.find(|item| {
+        let items = self.libraries.get(&place).into_iter().flatten().copied();
+        items.filter(move |item| {
             let package = item.from_package.as_ref();
             package.is_some_and(|package| !self.rules.contains_key(package))
                 && !(rule.params.skip_tests && item.is_in_test_code(graph, policies))
         })
-    }
-
-    /// The imports from the start of a path to `step`.
-    fn path_to(&self, steps: &[Step], step: usize) -> Vec<&'a ResolvedEdge> {
-        let previous = |index: &usize| steps[*index].previous;
-        let mut path: Vec<_> = std::iter::successors(Some(step), previous)
-            .map(|index| self.imports.all[steps[index].import].edge)
-            .collect();
-        path.reverse();
-        path
     }
 
     /// The path stays out of the message, so a baseline accepts the finding when
@@ -309,10 +370,12 @@ impl<'a, 'b> Search<'a, 'b> {
     fn finding(
         &self,
         rule: &ResolvedRule,
-        path: &[&'a ResolvedEdge],
+        path: &[usize],
         library: Option<&UnresolvedDependency>,
     ) -> Finding {
         let graph = self.imports.graph;
+        let path = path.iter().map(|index| self.imports.all[*index].edge);
+        let path: Vec<&ResolvedEdge> = path.collect();
         let (first, last) = (path[0], path[path.len() - 1]);
         let from = package_name(graph, &first.from_package);
         let pair = &self.pair.value;

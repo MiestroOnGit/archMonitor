@@ -79,6 +79,72 @@ fn one_copy_less_is_no_new_finding() {
     project.run(&["check", "--base", "main"]).success();
 }
 
+/// Lines that no other name gives.
+fn lines(name: &str) -> String {
+    let lines = 0..5;
+    lines
+        .map(|n| format!("{name}{n} = {name}({n}, {n})\n"))
+        .collect()
+}
+
+#[test]
+fn the_copies_that_are_left_may_share_more_than_the_lost_one_did() {
+    for extra in [lines("x"), "x = 1\ny = x\n".to_string()] {
+        let project = Project::new();
+        project.write("a.py", TOTAL);
+        for name in ["b.py", "c.py"] {
+            project.write(name, &format!("{TOTAL}{extra}"));
+        }
+        project.run(&["baseline"]).success();
+        project.commit();
+        fs::remove_file(project.0.path().join("src/a.py")).unwrap();
+        project.run(&["check"]).success();
+        project.run(&["check", "--base", "main"]).success();
+    }
+}
+
+#[test]
+fn the_copies_that_are_left_may_have_other_accepted_code() {
+    let project = Project::new();
+    project.write("a.py", TOTAL);
+    for (name, word) in [("b.py", "left"), ("c.py", "right")] {
+        let between: String = (0..5).map(|_| lines(word)).collect();
+        project.write(name, &format!("{TOTAL}{between}{}", lines("x")));
+    }
+    project.run(&["baseline"]).success();
+    project.commit();
+    fs::remove_file(project.0.path().join("src/a.py")).unwrap();
+    project.run(&["check"]).success();
+    project.run(&["check", "--base", "main"]).success();
+}
+
+#[test]
+fn a_new_name_for_a_file_with_a_part_is_no_new_finding() {
+    let project = Project::new();
+    let long = format!("{}{TOTAL}{}", lines("x"), lines("y"));
+    project.write("a.py", &long);
+    project.write("b.py", &long);
+    fs::remove_file(project.0.path().join("src/c.py")).unwrap();
+    project.write("0.py", TOTAL);
+    project.commit();
+    project.git(&["mv", "src/0.py", "src/z.py"]);
+    project.run(&["check", "--base", "main"]).success();
+}
+
+#[test]
+fn a_copy_that_takes_more_of_the_code_is_reported() {
+    let project = Project::new();
+    let long = format!("{}{TOTAL}{}", lines("x"), lines("y"));
+    project.write("a.py", &long);
+    project.write("b.py", &long);
+    project.run(&["baseline"]).success();
+    project.write("c.py", &long);
+    project
+        .run(&["check"])
+        .code(1)
+        .stdout(contains("and the baseline accepted"));
+}
+
 #[test]
 fn one_copy_more_is_new_for_a_change() {
     let project = Project::new();

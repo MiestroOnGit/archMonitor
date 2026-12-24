@@ -82,17 +82,6 @@ impl FindingKey {
         self.rule == "min_interface_implementations"
     }
 
-    /// Whether `other` is duplicate code at some of the places of this one.
-    pub(super) fn has_the_places_of(&self, other: &Self) -> bool {
-        let mut places = self.places.iter();
-        // Both are sorted, and a file is in there once for each copy.
-        !other.places.is_empty()
-            && other
-                .places
-                .iter()
-                .all(|it| places.any(|place| place == it))
-    }
-
     /// Whether the keys differ in nothing but the scope.
     pub(super) fn is_like(&self, other: &Self) -> bool {
         let without_scope = |key: &Self| Self {

@@ -19,18 +19,32 @@ use std::path::PathBuf;
 /// The line of the import that nobody has written yet. No file is that long.
 const NEW_LINE: u32 = u32::MAX;
 
-/// A dependency that somebody wants to add. A package goes by its name or path, and
-/// a file by its path.
+/// What somebody calls a package or a file. A package goes by its name or path, and a
+/// file by its path.
+#[derive(Clone, Debug, Default)]
+pub struct UnitName {
+    pub name: String,
+    /// The path from the project root, if the name can also be one from elsewhere.
+    pub path: Option<String>,
+}
+
+impl From<String> for UnitName {
+    fn from(name: String) -> Self {
+        Self { name, path: None }
+    }
+}
+
+/// A dependency that somebody wants to add.
 #[derive(Clone, Debug)]
 pub struct Question {
-    pub from: String,
+    pub from: UnitName,
     pub target: Target,
 }
 
 #[derive(Clone, Debug)]
 pub enum Target {
     /// A package or a file of the project.
-    Project(String),
+    Project(UnitName),
     Library(String),
 }
 
@@ -63,7 +77,7 @@ impl CheckFacade {
             }
             Target::Project(target) => {
                 let (from, to) = lookup.pair(&question.from, target)?;
-                let import = |file| project_import(&from, file, &to, target);
+                let import = |file| project_import(&from, file, &to, &target.name);
                 let files = importing_files(&from, &policies);
                 let import = Import::Project(files.into_iter().map(import).collect());
                 let name = to.name();
@@ -81,6 +95,7 @@ impl CheckFacade {
         let mut findings = self.evaluate(&mut pipeline, &policies);
         let growth = Growth::Percent(0);
         Baseline::from_findings(&before).drop_known(&mut findings, &Baseline::default(), growth);
+        findings.extend(self.new_ways(&mut pipeline, &policies));
         findings.iter_mut().for_each(hide_new_line);
         // Each file of a package got the import, and one of them shows the problem.
         let mut seen = BTreeSet::new();
@@ -90,6 +105,23 @@ impl CheckFacade {
             to,
             findings,
         })
+    }
+
+    /// The forbidden paths that start with the new import. Without this, one that the
+    /// package has already hides them, because each pair of packages gets one finding.
+    fn new_ways(&self, pipeline: &mut Pipeline, policies: &PolicyIndex) -> Vec<Finding> {
+        let new = pipeline.graph.edges.iter().rfind(|it| it.line == NEW_LINE);
+        let Some(from) = new.map(|import| import.from_package.clone()) else {
+            return Vec::new();
+        };
+        let mut edges = std::mem::take(&mut pipeline.graph.edges);
+        edges.retain(|edge| {
+            edge.line == NEW_LINE || !pipeline.graph.is_same_package(&edge.from_package, &from)
+        });
+        pipeline.graph.edges = edges;
+        let mut findings = self.evaluate(pipeline, policies);
+        findings.retain(|it| it.line == Some(NEW_LINE) && it.rule_id == "forbidden_dependencies");
+        findings
     }
 
     fn evaluate(&self, pipeline: &mut Pipeline, policies: &PolicyIndex) -> Vec<Finding> {

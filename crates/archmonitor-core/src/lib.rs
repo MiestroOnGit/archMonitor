@@ -29,7 +29,9 @@ pub use config::{
 };
 pub use discovery::{discover_files, DiscoveryResult, Excluded};
 pub use encapsulation::{classify_visibility, ResolvedEncapsulation, Visibility};
-pub use facade::{Answer, Base, CheckFacade, CheckOptions, FacadeError, Question, Target};
+pub use facade::{
+    Answer, Base, CheckFacade, CheckOptions, FacadeError, Question, Target, UnitName,
+};
 pub use graph::{
     attach_file_metrics, merge_graph, ArchGraph, GraphFile, GraphFunction, GraphPackage, GraphType,
     ResolvedEdge,

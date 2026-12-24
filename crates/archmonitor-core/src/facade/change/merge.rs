@@ -103,17 +103,15 @@ fn known_behind_comments(comparison: &Comparison, recorded: &Accepted) -> Vec<bo
     let accepted = behind_comments(after);
     let was_accepted =
         Baseline::from_findings(&behind_comments(before)).accepted(&accepted, Growth::Any);
-    // A finding without a comment may be one that the old code had, too.
-    let mut all = after.report.findings.clone();
-    let open = all.len();
-    all.extend(accepted);
-    let was_open = Baseline::from_findings(&before.report.findings).known(
-        &mut all,
+    // An old finding without a comment that still has none is no reason to accept another.
+    let was_open = Baseline::from_findings(&before.report.findings).known_beside(
+        &after.report.findings,
+        &accepted,
         &recorded.baseline,
         recorded.growth,
     );
-    let pairs = was_accepted.into_iter().zip(&was_open[open..]);
-    pairs.map(|(accepted, open)| accepted || *open).collect()
+    let pairs = was_accepted.into_iter().zip(was_open);
+    pairs.map(|(accepted, open)| accepted || open).collect()
 }
 
 /// The comments that the old code does not have. Of several with the same text in

@@ -56,20 +56,32 @@ pub fn discover_files(
     config: &LoadedConfig,
     frontends: &[&dyn LanguageFrontend],
 ) -> Result<DiscoveryResult, ConfigError> {
-    discover_with_configs_of(project_root, project_root, config, true, frontends)
+    let configs = ConfigSource {
+        root: project_root,
+        places: &|directory| vec![directory.to_path_buf()],
+    };
+    discover_with_configs_of(&configs, project_root, config, true, frontends)
 }
 
-/// Find the files below `project_root`, and the nested configs below `config_root`.
-/// The two differ when the config of one version judges the code of another. A source
+/// Where the nested configs come from. The version of a config can be another one than
+/// that of the code which it judges.
+pub(crate) struct ConfigSource<'a> {
+    pub(crate) root: &'a Path,
+    /// The directories in the code that a config in this directory applies to.
+    pub(crate) places: &'a dyn Fn(&Path) -> Vec<PathBuf>,
+}
+
+/// Find the files below `project_root`, and the nested configs of `configs`. A source
 /// root that is missing is an error if the code `has_all_roots`.
 pub(crate) fn discover_with_configs_of(
-    config_root: &Path,
+    configs: &ConfigSource,
     project_root: &Path,
     config: &LoadedConfig,
     has_all_roots: bool,
     frontends: &[&dyn LanguageFrontend],
 ) -> Result<DiscoveryResult, ConfigError> {
     let globs = compile_globs(config)?;
+    let config_root = configs.root;
     let is_same_version = config_root == project_root;
     let roots = if has_all_roots {
         discovery_roots(project_root, config)?
@@ -103,7 +115,7 @@ pub(crate) fn discover_with_configs_of(
         nested_directories(&sieve, config, &roots, &found.candidates)
     };
     let nested = load_nested_configs(
-        config_root,
+        configs,
         config,
         globs,
         directories,
@@ -336,6 +348,13 @@ fn default_globs(config: &LoadedConfig) -> Result<GlobSet, ConfigError> {
     match config.raw.exclude {
         Some(_) => Ok(GlobSet::empty()),
         None => compile_patterns(config, &default_exclude_patterns()),
+    }
+}
+
+impl LoadedConfig {
+    /// Whether `exclude` leaves out a whole directory.
+    pub fn excludes(&self, directory: &Path) -> Result<bool, ConfigError> {
+        Ok(path_excluded(directory, &compile_globs(self)?))
     }
 }
 

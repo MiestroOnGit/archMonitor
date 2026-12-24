@@ -67,7 +67,7 @@ fn comments_and_line_breaks_do_not_hide_a_copy() {
         .write("src/b.py", &changed)
         .write("src/c.py", &format!("x = 1\n{}", total("total")))
         .reports(
-            "src/a.py:3 6 line(s) with 31 tokens are also in src/b.py, src/c.py\n  at src/b.py:1 to line 8\n  at src/c.py:2 to line 7\n",
+            "src/a.py:3 6 line(s) with 31 tokens are also in src/b.py, src/c.py; the other copies have 62 tokens in all\n  at src/b.py:1 to line 8\n  at src/c.py:2 to line 7\n",
         );
 }
 
@@ -166,7 +166,7 @@ fn the_baseline_accepts_copies_until_there_is_another() {
     let moved = format!("x = 1\n\n\n{}", total("total"));
     project.write("src/a.py", &moved).passes();
     project.write("src/c.py", &total("total"));
-    project.reports("src/a.py:4 6 line(s) with 31 tokens are also in src/b.py, src/c.py\n");
+    project.reports("src/a.py:4 6 line(s) with 31 tokens are also in src/b.py, src/c.py; the other copies have 62 tokens in all\n");
 }
 
 #[test]
@@ -184,11 +184,9 @@ fn a_part_of_a_copy_at_a_third_place_is_reported() {
         .write("src/c.py", &total("total"))
         .run("check")
         .code(1)
-        .stdout(
-            contains("src/a.py:1 16 line(s) with 91 tokens are also in src/b.py\n").and(contains(
-                "src/a.py:6 6 line(s) with 31 tokens are also in src/b.py, src/c.py\n",
-            )),
-        );
+        .stdout(contains(
+            "src/a.py:1 16 line(s) with 91 tokens are also in src/b.py, src/c.py; the other copies have 122 tokens in all\n  at src/b.py:1 to line 16\n  at src/c.py:1 to line 6\n",
+        ).and(contains("1 error(s)")));
 }
 
 #[test]
@@ -223,6 +221,128 @@ fn ignore_names_reports_exact_copies_of_plain_code_too() {
         .write("src/a.py", &fields)
         .write("src/b.py", &fields.replace("other", "value"))
         .passes();
+}
+
+#[test]
+fn lists_of_similar_statements_are_no_copies() {
+    let project = |files: &[(&str, String)]| {
+        let project = Project::new("ignore_names: true");
+        project.write(
+            "archmonitor.yaml",
+            "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code: { ignore_names: true }\n",
+        );
+        for (path, contents) in files {
+            project.write(path, contents);
+        }
+        project
+    };
+    let list = |line: &dyn Fn(u32) -> String| -> String { (0..60).map(line).collect() };
+    let arguments = list(&|n| {
+        format!("parser.add_argument(\"--option-{n}\", type=int, default={n}, help=\"Set {n}\")\n")
+    });
+    let routes = list(&|n| {
+        format!("router.get(\"/path{n}\", (req, res) => handler{n}(req, res, \"{n}\"));\n")
+    });
+    let labels = |word: &str| {
+        format!(
+            "NAMES = {{\n{}}}\n",
+            list(&|n| format!("    \"{word}{n}\": {n},\n"))
+        )
+    };
+    let pairs = |word: &str| {
+        let lines = list(&|n| format!("    (\"{word}{n}\", {word}_{n}, {n}),\n"));
+        format!("PAIRS = [\n{lines}]\n")
+    };
+    project(&[("src/cli.py", arguments)]).passes();
+    project(&[("src/routes.js", routes)]).passes();
+    project(&[("src/a.py", labels("left")), ("src/b.py", labels("right"))]).passes();
+    project(&[("src/a.py", pairs("left")), ("src/b.py", pairs("right"))]).passes();
+}
+
+#[test]
+fn the_names_of_the_files_do_not_matter() {
+    let lines = |name: &str| format!("{name}1 = {name}(1)\n{name}2 = {name}(2)\n");
+    let long = format!("{}{}{}", lines("x"), total("total"), lines("y"));
+    for third in ["src/z.py", "src/0.py"] {
+        Project::new("")
+            .write("src/a.py", &long)
+            .write("src/b.py", &long)
+            .write(third, &total("total"))
+            .run("check")
+            .code(1)
+            .stdout(contains("src/a.py:1 10 line(s) with 55 tokens").and(contains("1 error(s)")));
+    }
+}
+
+#[test]
+fn an_added_line_leaves_one_finding() {
+    let both = format!(
+        "{}{}",
+        total("first"),
+        total("second").replace("n > 0", "0 < n")
+    );
+    let line = "    return round(result, 2)\n";
+    let more = both.replacen(line, &format!("{line}    audit(result, 2)\n"), 1);
+    Project::new("")
+        .write("src/a.py", &more)
+        .write("src/b.py", &both)
+        .run("check")
+        .code(1)
+        .stdout(contains("src/a.py:1 13 line(s)").and(contains("1 error(s)")));
+}
+
+#[test]
+fn copies_are_an_error_only_if_a_config_asks_for_one_at_their_length() {
+    let project = Project::new("");
+    let config = |severity: &str, min: u32| {
+        format!("version: 1\nseverity: {severity}\nrules:\n  no_duplicate_code: {{ min_tokens: {min} }}\n")
+    };
+    project.write("archmonitor.yaml", &config("error", 100));
+    project.write("src/strict/archmonitor.yaml", &config("warn", 25));
+    project.write("src/strict/b.py", &total("total"));
+    for (path, other) in [("src/a.py", "src/z.py"), ("src/z.py", "src/a.py")] {
+        let _ = fs::remove_file(project.0.path().join(other));
+        project.write(path, &total("total"));
+        project
+            .run("check")
+            .success()
+            .stdout(contains("warn no_duplicate_code"));
+    }
+    project.write("archmonitor.yaml", &config("error", 30));
+    project.reports("src/strict/b.py:1");
+}
+
+#[test]
+fn ignore_names_in_some_files_gives_one_finding() {
+    let project = Project::new("");
+    project.write(
+        "archmonitor.yaml",
+        "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code: { min_tokens: 25 }\noverrides:\n  - paths: ['src/x/**']\n    rules:\n      no_duplicate_code: { ignore_names: true }\n",
+    );
+    for path in ["src/x/a.py", "src/x/b.py", "src/z.py"] {
+        project.write(path, &total("total"));
+    }
+    project
+        .run("check")
+        .code(1)
+        .stdout(contains("tokens are also in src/x/b.py, src/z.py").and(contains("1 error(s)")));
+}
+
+#[test]
+fn a_file_with_a_lower_limit_hides_no_longer_copy() {
+    let lines: String = (0..8).map(|n| format!("x{n} = f{n}(y{n})\n")).collect();
+    let project = Project::new("");
+    let config = |min: u32| {
+        format!(
+            "version: 1\nseverity: error\nrules:\n  no_duplicate_code: {{ min_tokens: {min} }}\n"
+        )
+    };
+    project.write("archmonitor.yaml", &config(60));
+    project.write("src/strict/archmonitor.yaml", &config(25));
+    let long = format!("{}{lines}", total("total"));
+    project.write("src/b.py", &long).write("src/c.py", &long);
+    project.write("src/strict/a.py", &total("total"));
+    project.reports("src/b.py:1 14 line(s) with 79 tokens are also in src/c.py, src/strict/a.py");
 }
 
 #[test]

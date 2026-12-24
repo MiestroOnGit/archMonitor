@@ -39,6 +39,10 @@ pub struct LanguageFacts {
     /// it. Only Go does.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub import_paths: BTreeMap<PackageId, String>,
+    /// Whether the files of a package use each other without an import, as in Java and
+    /// Go. A path of dependencies then goes on from any file of a package.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub whole_packages: bool,
     /// Supertypes that a related language may declare. Only Java and Kotlin report
     /// them, in a project that holds both.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

@@ -2,18 +2,16 @@
 
 use crate::graph::{ArchGraph, ResolvedEdge};
 use crate::policy::PolicyIndex;
-use crate::rules::support::{edge_is_resolved, package_rule, path_excluded};
+use crate::rules::support::{edge_is_resolved, path_excluded};
 use crate::rules::test_paths::InTestCode;
 use archmonitor_plugin_api::PackageId;
 use std::collections::{HashMap, HashSet};
 use std::ffi::OsStr;
-use std::path::Path;
-
-/// Languages whose files use the others of their package without an import. A path
-/// that enters such a package may go on from any of its files.
-const WHOLE_PACKAGE_LANGUAGES: &[&str] = &["java", "kotlin", "csharp", "go"];
+use std::path::{Component, Path, PathBuf};
 
 const C_SOURCES: &[&str] = &["c", "cc", "cpp", "cxx"];
+const HEADER_DIRECTORIES: &[&str] = &["include", "inc", "public"];
+const SOURCE_DIRECTORIES: &[&str] = &["src", "source", "lib", "private"];
 
 /// Where a path goes on.
 #[derive(Clone, PartialEq, Eq, Hash)]
@@ -59,7 +57,7 @@ impl<'a> Imports<'a> {
             places: HashMap::new(),
             at: Vec::new(),
         };
-        let hidden = HiddenFiles::new(graph);
+        let hidden = HiddenFiles::new(graph, policies);
         for edge in graph.edges.iter().filter(|edge| is_use(graph, edge)) {
             if imports.is_excluded(&edge.from_package, &edge.from_file) {
                 continue;
@@ -76,8 +74,9 @@ impl<'a> Imports<'a> {
 
     fn import(&mut self, edge: &'a ResolvedEdge, hidden: &HiddenFiles<'a>) -> Import<'a> {
         let package = self.graph.packages.get(&edge.to_package);
-        let is_whole = package
-            .is_some_and(|package| WHOLE_PACKAGE_LANGUAGES.contains(&package.language.as_str()));
+        // A path that enters such a package may go on from any of its files.
+        let whole = &self.graph.whole_package_languages;
+        let is_whole = package.is_some_and(|package| whole.contains(&package.language));
         let to = self.graph.shared_id(&edge.to_package);
         let mut targets = Vec::new();
         match &edge.to_file {
@@ -89,13 +88,12 @@ impl<'a> Imports<'a> {
             }
             _ => targets.push(self.number(Place::Package(to.clone()))),
         }
-        let place = (edge.from_file.clone(), edge.line);
         Import {
             edge,
             from: self.graph.shared_id(&edge.from_package),
             to,
             in_test: edge.is_in_test_code(self.graph, self.policies),
-            is_accepted: self.graph.accepted_paths.contains(&place),
+            is_accepted: self.is_accepted(&edge.from_file, edge.line),
             targets,
         }
     }
@@ -115,11 +113,18 @@ impl<'a> Imports<'a> {
         number
     }
 
-    /// Whether the `exclude` of the rule names the file. Its imports are accepted then,
-    /// so no path goes through them.
+    /// Whether a comment accepts the import on this line.
+    pub(super) fn is_accepted(&self, file: &Path, line: u32) -> bool {
+        let place = (file.to_path_buf(), line);
+        self.graph.accepted_paths.contains(&place)
+    }
+
+    /// Whether the `exclude` of the rule names the file, or its directory. Its imports
+    /// are accepted then, so no path goes through them.
     pub(super) fn is_excluded(&self, package: &PackageId, file: &Path) -> bool {
         let package = self.graph.packages.get(package);
-        let rule = package.and_then(|item| package_rule(self.policies, item, self.rule_id));
+        let policy = package.map(|item| self.policies.for_package(item));
+        let rule = policy.as_ref().and_then(|it| it.rule(self.rule_id));
         rule.is_some_and(|rule| path_excluded(file, &rule.params.exclude))
     }
 }
@@ -140,7 +145,7 @@ struct HiddenFiles<'a> {
 }
 
 impl<'a> HiddenFiles<'a> {
-    fn new(graph: &'a ArchGraph) -> Self {
+    fn new(graph: &'a ArchGraph, policies: &PolicyIndex) -> Self {
         let paths = graph.packages.values().flat_map(|package| &package.files);
         let inits = paths.filter(|path| path.file_name() == Some(OsStr::new("__init__.py")));
         let mut sources: HashMap<_, HashSet<_>> = HashMap::new();
@@ -150,11 +155,16 @@ impl<'a> HiddenFiles<'a> {
             };
             let extension = edge.from_file.extension().and_then(OsStr::to_str);
             let is_source = extension.is_some_and(|it| C_SOURCES.contains(&it));
-            if is_source && header.file_stem() == edge.from_file.file_stem() {
+            if is_source && implements(&edge.from_file, header) {
                 let sources = sources.entry(header.as_path()).or_default();
                 sources.insert(edge.from_file.as_path());
             }
         }
+        // Python does not run what stands in a source root itself.
+        let roots = policies.config().raw.roots.iter();
+        let mut roots: HashSet<PathBuf> = roots.map(|root| plain(Path::new(root))).collect();
+        roots.insert(PathBuf::new());
+        let inits = inits.filter(|path| path.parent().is_some_and(|it| !roots.contains(it)));
         Self {
             inits: inits
                 .filter_map(|path| Some((path.parent()?, path.as_path())))
@@ -178,4 +188,32 @@ impl<'a> HiddenFiles<'a> {
         }
         files
     }
+}
+
+/// Whether a C or C++ source has the name of the header, and stands beside it or in the
+/// `src` beside its `include`. Another one of that name belongs to something else.
+fn implements(source: &Path, header: &Path) -> bool {
+    if source.file_stem() != header.file_stem() {
+        return false;
+    }
+    let is_named = |directory: &Path, names: &[&str]| {
+        let name = directory.file_name().and_then(OsStr::to_str);
+        name.is_some_and(|name| names.contains(&name))
+    };
+    let mut above_header = header.ancestors().skip(1);
+    let library = above_header.find(|directory| is_named(directory, HEADER_DIRECTORIES));
+    let library = library.and_then(Path::parent);
+    let mut above_source = source.ancestors().skip(1);
+    source.parent() == header.parent()
+        || library.is_some_and(|library| {
+            above_source.any(|directory| {
+                is_named(directory, SOURCE_DIRECTORIES) && directory.parent() == Some(library)
+            })
+        })
+}
+
+/// `src` for `./src`.
+fn plain(path: &Path) -> PathBuf {
+    let parts = path.components();
+    parts.filter(|part| *part != Component::CurDir).collect()
 }

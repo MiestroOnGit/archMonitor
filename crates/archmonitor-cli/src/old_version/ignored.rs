@@ -4,43 +4,19 @@
 use super::OldVersion;
 use crate::git::git;
 use anyhow::Result;
-use archmonitor_core::{discover_files, load_config, CheckOptions, LanguageFrontend};
+use archmonitor_core::{
+    discover_files, load_config, CheckOptions, ConfigError, LanguageFrontend, LoadedConfig,
+};
+use archmonitor_plugin_api::SourceFile;
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// Where the C and C++ frontends look for one, relative to the project root.
-const COMPILE_COMMANDS: [&str; 2] = ["compile_commands.json", "build/compile_commands.json"];
+/// What Git ignores, relative to the repository. A directory stands for all files in it.
+pub(super) struct Ignored(BTreeSet<PathBuf>);
 
-impl OldVersion {
-    pub fn add_ignored_files(
-        &self,
-        options: &CheckOptions,
-        frontends: &[Box<dyn LanguageFrontend>],
-    ) -> Result<()> {
-        let ignored = self.ignored()?;
-        let places = self.places(options)?;
-        for path in &ignored {
-            for path in self.settings_at(path) {
-                self.add_settings(&path, &places);
-            }
-        }
-        // One that Git knows can name the place of the repository as well.
-        for path in COMPILE_COMMANDS {
-            let path = self.project_directory()?.join(path);
-            if self.tree().join(&path).is_file() {
-                self.write_settings(&self.tree().join(&path), &path, &places);
-            }
-        }
-        if !ignored.is_empty() {
-            self.add_sources(options, frontends, &ignored)?;
-        }
-        Ok(())
-    }
-
-    /// What Git ignores, relative to the repository. A directory stands for all
-    /// files in it.
-    fn ignored(&self) -> Result<BTreeSet<PathBuf>> {
+impl Ignored {
+    fn read(working_tree: &Path) -> Result<Self> {
         let args = [
             "ls-files",
             "--others",
@@ -49,98 +25,94 @@ impl OldVersion {
             "--directory",
             "-z",
         ];
-        let output = git(&self.working_tree, &args)?;
+        let output = git(working_tree, &args)?;
         let output = String::from_utf8_lossy(&output.stdout);
         let paths = output.split('\0').filter(|path| !path.is_empty());
-        Ok(paths.map(PathBuf::from).collect())
+        Ok(Self(paths.map(PathBuf::from).collect()))
     }
 
-    /// The JSON files at `path`, or in it. A build writes a `tsconfig.json` or a
-    /// `compile_commands.json` that way.
-    fn settings_at(&self, path: &Path) -> Vec<PathBuf> {
-        let is_json = |path: &PathBuf| path.extension().is_some_and(|it| it == "json");
-        let full = self.working_tree.join(path);
-        if !full.is_dir() {
-            return Some(path.to_path_buf())
-                .filter(is_json)
-                .into_iter()
-                .collect();
+    pub(super) fn paths(&self) -> impl Iterator<Item = &PathBuf> {
+        self.0.iter()
+    }
+
+    /// Whether Git ignores the file. A link that Git knows can lead to such a file.
+    pub(super) fn contains(&self, old: &OldVersion, path: &Path) -> bool {
+        let is_ignored = |path: &Path| path.ancestors().any(|path| self.0.contains(path));
+        is_ignored(path) || old.behind_links(path).is_some_and(|path| is_ignored(&path))
+    }
+}
+
+impl OldVersion {
+    pub fn add_ignored_files(
+        &self,
+        options: &CheckOptions,
+        frontends: &[Box<dyn LanguageFrontend>],
+    ) -> Result<()> {
+        let ignored = Ignored::read(&self.working_tree)?;
+        let places = self.places(options)?;
+        self.lead_links_to_copy(&places)?;
+        self.add_settings(&ignored, &places)?;
+        if !ignored.0.is_empty() {
+            self.add_sources(options, frontends, &ignored)?;
         }
-        if path.ends_with("node_modules") {
-            return Vec::new();
-        }
-        let entries = fs::read_dir(full).into_iter().flatten().flatten();
-        let paths = entries.map(|entry| path.join(entry.file_name()));
-        paths.filter(is_json).collect()
+        Ok(())
     }
 
-    /// The ways to write the path of the repository, each with that of the copy.
-    fn places(&self, options: &CheckOptions) -> Result<BTreeSet<(String, String)>> {
-        let depth = self.project_directory()?.components().count();
-        // Windows has short names and links have others, which Git does not print.
-        let as_given = options.project_root.ancestors().nth(depth);
-        let tree = self.tree();
-        let roots = [&*self.working_tree, &*self.repository];
-        let places = roots
-            .into_iter()
-            .chain(as_given)
-            .flat_map(|root| written_forms(root).into_iter().zip(written_forms(&tree)));
-        Ok(places.collect())
-    }
-
-    fn add_settings(&self, path: &Path, places: &BTreeSet<(String, String)>) {
-        if !self.tree().join(path).exists() {
-            self.write_settings(&self.working_tree.join(path), path, places);
-        }
-    }
-
-    /// Write the settings in `from` to `path` in the copy. A path in them that leads
-    /// to the repository leads to the copy then. A file that cannot be read is left
-    /// out, as the check does.
-    fn write_settings(&self, from: &Path, path: &Path, places: &BTreeSet<(String, String)>) {
-        let Ok(mut text) = fs::read_to_string(from) else {
-            return;
-        };
-        // Each place only once, because the copy itself can lie below the repository.
-        for (old, new) in places {
-            for end in ["/", "\\", "\""] {
-                text = text.replace(&format!("{old}{end}"), &format!("{new}{end}"));
-            }
-        }
-        let _ = write(&self.tree().join(path), text.as_bytes());
-    }
-
-    /// Add the source files that the check reads although Git ignores them.
+    /// Add the source files that the check reads although Git ignores them, by the
+    /// config from before the change or by the one of the change.
     fn add_sources(
         &self,
         options: &CheckOptions,
         frontends: &[Box<dyn LanguageFrontend>],
-        ignored: &BTreeSet<PathBuf>,
+        ignored: &Ignored,
     ) -> Result<()> {
         let root = &options.project_root;
         let config = load_config(root, options.config_path.as_deref())?;
+        let old_config = self.config_for(root)?;
+        let is_same = |old: &LoadedConfig| {
+            old.raw == config.raw && old.exclude_patterns == config.exclude_patterns
+        };
+        let old_config = old_config.filter(|old| !is_same(old));
         let frontends: Vec<_> = frontends.iter().map(|item| item.as_ref()).collect();
-        for file in discover_files(root, &config, &frontends)?.files {
-            let path = self.project_directory()?.join(&file.relative_path);
-            let is_ignored = path.ancestors().any(|path| ignored.contains(path));
-            let target = self.tree().join(&path);
-            if is_ignored && !target.exists() {
-                write(&target, &fs::read(&file.path)?)?;
+        for config in [config].into_iter().chain(old_config) {
+            for file in discover_files(root, &config, &frontends)?.files {
+                self.add_source(&file, ignored)?;
             }
         }
         Ok(())
     }
-}
 
-/// A path as it is, and with the backslashes of Windows as JSON has them.
-fn written_forms(path: &Path) -> [String; 2] {
-    let path = path.to_string_lossy();
-    [path.replace('\\', "/"), path.replace('\\', "\\\\")]
-}
-
-fn write(path: &Path, contents: &[u8]) -> Result<()> {
-    if let Some(directory) = path.parent() {
-        fs::create_dir_all(directory)?;
+    fn add_source(&self, file: &SourceFile, ignored: &Ignored) -> Result<()> {
+        let path = self.project_directory()?.join(&file.relative_path);
+        if !ignored.contains(self, &path) {
+            return Ok(());
+        }
+        // Behind a link, because the copy has that link as well.
+        let path = self.behind_links(&path).unwrap_or(path);
+        if self.tree().join(&path).exists() {
+            return Ok(());
+        }
+        self.write(&path, &fs::read(&file.path)?)
     }
-    Ok(fs::write(path, contents)?)
+
+    /// The config from before the change, for the roots that the code at `now` still
+    /// has. `None` if there is nothing to read.
+    fn config_for(&self, now: &Path) -> Result<Option<LoadedConfig>> {
+        let mut config = match load_config(&self.project_root()?, self.config_path().as_deref()) {
+            Ok(config) => config,
+            // The comparison reports a config that is wrong.
+            Err(ConfigError::NotFound(_) | ConfigError::Io { .. }) => return Ok(None),
+            Err(error) => return Err(error.into()),
+        };
+        let had_roots = !config.raw.roots.is_empty();
+        config.raw.roots.retain(|root| now.join(root).exists());
+        Ok((config.raw.roots.is_empty() != had_roots).then_some(config))
+    }
+
+    /// The file that `path` leads to, if that is in the repository too.
+    fn behind_links(&self, path: &Path) -> Option<PathBuf> {
+        let file = fs::canonicalize(self.working_tree.join(path)).ok()?;
+        let inside = file.strip_prefix(&self.repository).ok()?;
+        Some(inside.to_path_buf())
+    }
 }

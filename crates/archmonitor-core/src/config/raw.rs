@@ -5,6 +5,7 @@ use super::rule::{EncapsulationConfig, RuleValue, Severity};
 use super::{unique_keys, ConfigFormat};
 use archmonitor_plugin_api::slash_path;
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
@@ -38,9 +39,43 @@ pub struct RawConfig {
 }
 
 impl RawConfig {
+    /// Replace each path, pattern, and package that `names` has other names for. A list
+    /// gets all of them, and a single setting the first one.
+    pub(crate) fn map_names(&mut self, names: &dyn Fn(&str) -> Option<Vec<String>>) {
+        let mapped = serde_json::to_value(&*self).map(|value| map_names(value, names));
+        if let Ok(mapped) = mapped.and_then(serde_json::from_value) {
+            *self = mapped;
+        }
+    }
+
     pub fn baseline_growth(&self) -> Growth {
         let baseline = self.baseline.as_ref();
         baseline.and_then(|item| item.growth).unwrap_or_default()
+    }
+}
+
+fn map_names(value: Value, names: &dyn Fn(&str) -> Option<Vec<String>>) -> Value {
+    match value {
+        Value::String(text) => {
+            let first = names(&text).and_then(|names| names.into_iter().next());
+            Value::String(first.unwrap_or(text))
+        }
+        Value::Array(items) => {
+            let items = items.into_iter();
+            let mapped = items.flat_map(|item| match item.as_str().and_then(names) {
+                Some(names) => names.into_iter().map(Value::String).collect(),
+                None => vec![map_names(item, names)],
+            });
+            Value::Array(mapped.collect())
+        }
+        Value::Object(fields) => {
+            let fields = fields.into_iter();
+            // An unset field reads the same as one that is left out.
+            let fields = fields.filter(|(_, value)| !value.is_null());
+            let mapped = fields.map(|(name, value)| (name, map_names(value, names)));
+            Value::Object(mapped.collect())
+        }
+        other => other,
     }
 }
 
@@ -124,5 +159,38 @@ impl LoadedConfig {
             let overrides = raw.overrides.iter().map(|item| &item.rules);
             [&raw.rules].into_iter().chain(overrides)
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::RawConfig;
+
+    #[test]
+    fn a_config_stays_the_same_but_for_the_names() {
+        let config = r#"{
+            "version": 1, "roots": ["src"], "severity": "error", "exclude": ["src/gen/**"],
+            "respect_gitignore": false,
+            "rules": {
+                "no_package_cycles": true,
+                "max_lines_per_file": 300,
+                "max_function_lines": {"max": 10, "exclude": ["src/a.py"], "severity": "warn"},
+                "package_dependency_direction": {"layers": ["src/api", "domain"]},
+                "forbidden_dependencies": {"forbidden": [{"from": "src/api", "to": "src/web"}]}
+            },
+            "overrides": [{"paths": ["src/old/**"], "rules": {"max_function_lines": 50}}],
+            "encapsulation": {"public_entries": {"python": ["__init__.py"]}},
+            "baseline": {"growth": "any"},
+            "change_check": {"loosened_rules": "report"}
+        }"#;
+        let read = |text: &str| serde_json::from_str::<RawConfig>(text).unwrap();
+        let mut mapped = read(config);
+        mapped.map_names(&|_| None);
+        assert_eq!(mapped, read(config));
+        mapped.map_names(&|name| {
+            let inside = name.strip_prefix("src")?;
+            Some(vec![format!("lib{inside}")])
+        });
+        assert_eq!(mapped, read(&config.replace("src", "lib")));
     }
 }

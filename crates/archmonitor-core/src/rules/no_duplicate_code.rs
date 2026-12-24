@@ -8,8 +8,8 @@ use crate::graph::{ArchGraph, FileTokens, Token};
 use crate::policy::{PolicyIndex, ResolvedRule};
 use crate::report::{Finding, RelatedLocation};
 use archmonitor_plugin_api::{slash_path, LanguageId, TokenKind};
-use copies::{Copies, Pass, Place, Search};
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use copies::{Block, Copies, Pass, Variety};
+use std::collections::{BTreeMap, BTreeSet};
 
 pub struct NoDuplicateCode;
 
@@ -19,6 +19,10 @@ const REPETITION: usize = 10;
 /// Without names and values, a block with fewer different tokens than this is a table.
 /// Even a list of calls such as `a.b(1, 2);` has seven.
 const MIN_SHAPES: usize = 6;
+
+/// Without names and values, a block with fewer different pieces than one for this many
+/// tokens is a list of similar statements.
+const SHAPE_REPETITION: usize = 3;
 
 /// What stands for each name when names are ignored, and for each literal.
 const ANY_NAME: u64 = 0;
@@ -44,8 +48,9 @@ impl Rule for NoDuplicateCode {
                 continue;
             };
             let skip_tests = rule.params.skip_tests;
+            let key = (file.language.clone(), file.path.clone());
             let is_test = || {
-                graph.test_files.contains(&file.path)
+                graph.test_files.contains(&key)
                     || is_test_file_at(policies, &file.language, &file.path)
             };
             if skip_tests && is_test() {
@@ -74,44 +79,37 @@ impl Rule for NoDuplicateCode {
 }
 
 fn find_copies(files: &[ComparedFile<'_>]) -> Vec<Copies> {
-    let sequences = |ignore_names: bool| -> Vec<Vec<u64>> {
-        let sequence = |file: &ComparedFile| {
-            // Copies with other names are only looked for among the files that ask.
-            let takes_part = !ignore_names || file.rule.params.ignore_names;
-            let tokens = file.tokens.iter().filter(|_| takes_part);
-            tokens.map(|token| compared(token, ignore_names)).collect()
-        };
-        files.iter().map(sequence).collect()
+    let mins = files.iter().map(|file| file.rule.params.min_tokens);
+    let mins: BTreeSet<u64> = mins.collect();
+    let modes = [false, true].into_iter();
+    let passes = modes.flat_map(|ignore_names| {
+        let mins = mins.iter();
+        mins.map(move |min| pass(files, ignore_names, *min))
+    });
+    copies::find(&passes.collect::<Vec<_>>())
+}
+
+fn pass(files: &[ComparedFile<'_>], ignore_names: bool, min: u64) -> Pass {
+    let sequence = |file: &ComparedFile| {
+        // Copies with other names are only looked for among the files that ask.
+        let takes_part = !ignore_names || file.rule.params.ignore_names;
+        let tokens = file.tokens.iter().filter(|_| takes_part);
+        tokens.map(|token| compared(token, ignore_names)).collect()
     };
-    let mins: BTreeSet<u64> = files
-        .iter()
-        .map(|file| file.rule.params.min_tokens)
-        .collect();
-    let mut search = Search::new(files.len());
-    // Copies with other names come first, because they include the exact ones.
-    for ignore_names in [true, false] {
-        let sequences = sequences(ignore_names);
-        for min in &mins {
-            // Files with a lower limit had their turn, together with all others.
-            let takes_part = |file: &ComparedFile| file.rule.params.min_tokens >= *min;
-            let sequence = |(file, tokens)| match takes_part(file) {
-                true => Vec::as_slice(tokens),
-                false => &[],
-            };
-            let asks = files.iter().map(|file| file.rule.params.min_tokens == *min);
-            search.run(&Pass {
-                sequences: files.iter().zip(&sequences).map(sequence).collect(),
-                asks: asks.collect(),
-                min: usize::try_from(*min).unwrap_or(usize::MAX),
-                is_table: if ignore_names {
-                    is_table_of_shapes
-                } else {
-                    is_table
-                },
-            });
-        }
+    let rules = || files.iter().map(|file| &file.rule);
+    Pass {
+        sequences: files.iter().map(sequence).collect(),
+        asks: rules().map(|rule| rule.params.min_tokens <= min).collect(),
+        errors: rules()
+            .map(|rule| rule.severity == Severity::Error)
+            .collect(),
+        min: usize::try_from(min).unwrap_or(usize::MAX),
+        is_table: if ignore_names {
+            is_table_of_shapes
+        } else {
+            is_table
+        },
     }
-    search.finish()
 }
 
 fn compared(token: &Token, ignore_names: bool) -> u64 {
@@ -122,62 +120,73 @@ fn compared(token: &Token, ignore_names: bool) -> u64 {
     }
 }
 
-fn is_table(block: &[u64]) -> bool {
-    different(block) * REPETITION < block.len()
+fn is_table(window: &Variety) -> bool {
+    window.different_tokens() * REPETITION < window.length()
 }
 
-fn is_table_of_shapes(block: &[u64]) -> bool {
-    different(block) < MIN_SHAPES || !block.contains(&ANY_NAME)
-}
-
-fn different(block: &[u64]) -> usize {
-    block.iter().collect::<HashSet<_>>().len()
+fn is_table_of_shapes(window: &Variety) -> bool {
+    window.different_tokens() < MIN_SHAPES
+        || window.different_pieces() * SHAPE_REPETITION < window.length()
+        || !window.has(ANY_NAME)
 }
 
 fn describe(rule_id: &str, files: &[ComparedFile<'_>], copies: &Copies) -> Finding {
-    let lines = |(place, end): &(Place, usize)| {
-        let tokens = &files[place.sequence].tokens;
-        (tokens[place.start].line, tokens[end - 1].line)
+    let file_of = |block: &Block| &files[block.sequence];
+    let lines = |block: &Block| {
+        let tokens = &file_of(block).tokens;
+        (tokens[block.start].line, tokens[block.end - 1].line)
     };
-    let first = &copies.places[0];
-    let file = &files[first.0.sequence];
-    let (start, end) = lines(first);
-    let mut others: Vec<String> = Vec::new();
-    for (place, _) in &copies.places[1..] {
-        let name = if place.sequence == first.0.sequence {
-            "the same file".to_string()
-        } else {
-            slash_path(&files[place.sequence].file.path)
-        };
-        if !others.contains(&name) {
-            others.push(name);
-        }
-    }
+    let largest = &copies.largest;
+    let file = file_of(largest);
+    let (start, end) = lines(largest);
+    let limits = copies.others.iter().map(|(block, _)| file_of(block));
+    let limits = limits.chain([file]).map(|file| file.rule.params.min_tokens);
+    let limit = limits.min().unwrap_or_default();
     let message = format!(
-        "{} line(s) with {} tokens are also in {}",
+        "{} line(s) with {}",
         end - start + 1,
-        copies.shared,
-        others.join(", ")
+        shared_with(files, copies)
     );
-    let path = Some(file.file.path.clone());
-    let rules = || copies.places.iter().map(|it| &files[it.0.sequence].rule);
-    let is_error = rules().any(|rule| rule.severity == Severity::Error);
-    let severity = if is_error {
+    let severity = if copies.is_error {
         Severity::Error
     } else {
-        file.rule.severity
+        Severity::Warn
     };
-    let limit = rules().map(|rule| rule.params.min_tokens).min();
+    let path = Some(file.file.path.clone());
     let mut finding = finding(rule_id, severity, message, path, Some(start), None, None)
-        .measured(copies.shared as u64, limit.unwrap_or_default());
-    let related = copies.places[1..].iter().map(|copy| {
-        let (start, end) = lines(copy);
+        .measured(copies.surplus() as u64, limit);
+    let related = copies.others.iter().map(|(block, _)| {
+        let (start, end) = lines(block);
         RelatedLocation {
-            file: files[copy.0.sequence].file.path.clone(),
+            file: file_of(block).file.path.clone(),
             line: Some(start),
             message: format!("to line {end}"),
         }
     });
     finding.related = related.collect();
     finding
+}
+
+/// How many tokens of the largest copy are also where.
+fn shared_with(files: &[ComparedFile<'_>], copies: &Copies) -> String {
+    let largest = &copies.largest;
+    let mut names: Vec<String> = Vec::new();
+    // The others share code with one of these.
+    for (block, _) in copies.others.iter().filter(|(_, is_direct)| *is_direct) {
+        let name = if block.sequence == largest.sequence {
+            "the same file".to_string()
+        } else {
+            slash_path(&files[block.sequence].file.path)
+        };
+        if !names.contains(&name) {
+            names.push(name);
+        }
+    }
+    let names = names.join(", ");
+    let surplus = copies.surplus();
+    if copies.others.len() == 1 {
+        return format!("{surplus} tokens are also in {names}");
+    }
+    let tokens = largest.tokens;
+    format!("{tokens} tokens are also in {names}; the other copies have {surplus} tokens in all")
 }

@@ -294,7 +294,7 @@ archmonitor check
 archmonitor check --no-baseline
 ```
 
-A finding stays accepted when its line number changes. One more finding of the same kind in the same place is new. Functions of the same name are told apart by the class or function around them. Those that share it too, such as two callbacks in one function, share their recorded values. When accepted findings are fixed, the check says so, and running `archmonitor baseline` again drops them.
+A finding stays accepted when its line number changes. One more finding of the same kind in the same place is new. Functions of the same name are told apart by the class or function around them, and a JavaScript callback by its call, as in `it('adds', …)`. Functions that share all of that, such as overloads or two callbacks of `each(…)` in one function, share their recorded values too. When accepted findings are fixed, the check says so, and running `archmonitor baseline` again drops them.
 
 For a rule with a limit, the baseline records the measured value. An accepted finding may get 10% worse than that. Beyond it, the check reports the finding again and names the recorded value:
 
@@ -302,14 +302,14 @@ For a rule with a limit, the baseline records the measured value. An accepted fi
 error max_function_lines src/load.py:1 function load has 131 line(s); maximum is 80, and the baseline accepted 100
 ```
 
-The allowance is rounded down, so a function that was accepted at a nesting depth of 5 may not reach 6. It always counts from the recorded value, so small steps do not add up. Writing the baseline again keeps the recorded value of a finding that got worse within the allowance. To accept its current value, delete the file first. `growth` sets another percentage, `0` allows none, and `any` lets accepted findings grow without a limit:
+The allowance is rounded down, so a function that was accepted at a nesting depth of 5 may not reach 6. It always counts from the recorded value, so small steps do not add up. Writing the baseline again keeps the recorded value of a finding that got worse within the allowance. To accept its current value, delete the file first. A finding beyond the allowance is recorded at its current value. `growth` sets another percentage, `0` allows none, and `any` lets accepted findings grow without a limit:
 
 ```yaml
 baseline:
   growth: 25
 ```
 
-Only the config of the project root can set it. A baseline that 0.6.0 or earlier wrote has no values. Its findings may keep growing until `archmonitor baseline` runs again, and a note says how many there are.
+Only the config of the project root can set it. A baseline that 0.6.0 or earlier wrote has no values. Its findings may keep growing until `archmonitor baseline` runs again, and a note says how many there are. 0.6.0 does not read the baselines of later versions.
 
 ## Suppress one finding
 
@@ -332,7 +332,7 @@ A baseline and ignore comments help a person adopt the rules. The author of a ch
 archmonitor check --base origin/main
 ```
 
-The base is the commit in which the current branch left `origin/main`. Any branch, tag, or commit works. The check includes files that are not committed yet, and leaves the working tree and the index alone. It runs the `git` program.
+The base is the commit in which the current branch left `origin/main`. Any branch, tag, or commit works. The check includes files that are not committed yet, and leaves the working tree and the index alone. Files that Git ignores, such as generated ones, are no part of the change and count for both versions. It runs the `git` program.
 
 ### What is reported
 
@@ -351,7 +351,7 @@ error max_function_lines src/save.py:1 function save has 40 line(s); maximum is 
 error max_function_lines src/send.py:2 function send has 25 line(s); maximum is 10; a new comment accepts it
 ```
 
-A config change that hides no new finding is a note. A comment on a finding that the base has is fine.
+A config change that hides no new finding is a note. A comment on a finding that the base has is fine. When a source root moves, the old rules move with it.
 
 ### Allow it
 

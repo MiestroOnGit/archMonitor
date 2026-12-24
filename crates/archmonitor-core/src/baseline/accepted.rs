@@ -1,6 +1,7 @@
 //! Which findings the entries of a baseline accept.
 
-use super::records::Records;
+use super::lost_copies::LostCopies;
+use super::records::{Recorded, Records};
 use super::{BaselineEntry, FindingKey};
 use crate::config::Growth;
 use crate::report::{Change, Finding};
@@ -62,13 +63,16 @@ impl<'a> AcceptedFindings<'a> {
             let key = FindingKey::new(finding);
             found.entry(key).or_default().push(index);
         }
+        self.accept_lost_copies(findings, &found);
         let mut unknown = Vec::new();
         for (key, indexes) in &found {
             let Some(records) = self.remaining.get_mut(key) else {
                 unknown.extend(indexes.iter().map(|index| (key, *index)));
                 continue;
             };
-            let left = take_records(records, findings, indexes, &mut self.recorded);
+            let mut indexes = indexes.clone();
+            indexes.retain(|index| self.recorded[*index].is_none());
+            let left = take_records(records, findings, &indexes, &mut self.recorded);
             self.accept_unmeasured(key, &left, findings, &mut accepted);
             self.name_recorded(key, &left, findings, &accepted);
         }
@@ -76,11 +80,9 @@ impl<'a> AcceptedFindings<'a> {
             *accepted |= recorded.is_some();
         }
         for (key, index) in unknown {
-            accepted[index] = if key.places.is_empty() {
-                self.accept_moved(key, index, &findings[index], &found)
-            } else {
-                self.accept_fewer_copies(key, index, &findings[index])
-            };
+            if key.places.is_empty() {
+                accepted[index] = self.accept_moved(key, index, &findings[index], &found);
+            }
         }
         accepted
     }
@@ -170,15 +172,43 @@ impl<'a> AcceptedFindings<'a> {
     }
 
     /// Accept duplicate code that had more copies when it was recorded.
-    fn accept_fewer_copies(&mut self, key: &FindingKey, index: usize, finding: &Finding) -> bool {
-        let Some(value) = finding.value else {
-            return false;
-        };
-        let entries = self.remaining.iter_mut();
-        let mut wider = entries.filter(|(other, _)| other.has_the_places_of(key));
-        let recorded = wider.find_map(|(_, records)| records.take(value));
-        self.recorded[index] = recorded.map(|recorded| recorded.value);
-        recorded.is_some()
+    fn accept_lost_copies(
+        &mut self,
+        findings: &[Finding],
+        found: &BTreeMap<FindingKey, Vec<usize>>,
+    ) {
+        let gone = self.remaining.iter();
+        let gone = gone.filter(|(key, _)| !key.places.is_empty() && !found.contains_key(*key));
+        let mut lost: Vec<LostCopies> = gone
+            .flat_map(|(key, records)| {
+                let values = records.values.iter();
+                values.map(|recorded| LostCopies::new(key, *recorded))
+            })
+            .collect();
+        if lost.is_empty() {
+            return;
+        }
+        for (key, indexes) in found.iter().filter(|(key, _)| !key.places.is_empty()) {
+            let mut own = self.remaining.get_mut(key);
+            let mut worst_first: Vec<(u64, usize)> = indexes
+                .iter()
+                .filter_map(|index| Some((findings[*index].value?, *index)))
+                .collect();
+            worst_first.sort_unstable_by(|left, right| right.cmp(left));
+            for (value, index) in worst_first {
+                let recorded = own.as_mut().and_then(|records| records.take(value));
+                let recorded = recorded.or_else(|| take_lost(&mut lost, key, value));
+                self.recorded[index] = recorded.map(|recorded| recorded.value);
+            }
+        }
+        for used in lost.iter().filter(|it| !it.is_unused()) {
+            let Some(records) = self.remaining.get_mut(used.key) else {
+                continue;
+            };
+            let values = &mut records.values;
+            let at = values.iter().position(|it| *it == used.recorded);
+            at.map(|at| values.remove(at));
+        }
     }
 
     pub(super) fn notes(&self) -> Vec<String> {
@@ -216,4 +246,12 @@ fn take_records(
     }
     let left = indexes.iter().copied();
     left.filter(|index| recorded[*index].is_none()).collect()
+}
+
+/// The tightest record of more copies that still accepts this value.
+fn take_lost(lost: &mut [LostCopies], key: &FindingKey, value: u64) -> Option<Recorded> {
+    let fitting = lost.iter_mut().filter(|it| it.allows(&key.places, value));
+    let tightest = fitting.min_by_key(|it| it.recorded.allowed)?;
+    tightest.take(value);
+    Some(tightest.recorded)
 }
