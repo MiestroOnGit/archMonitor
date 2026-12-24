@@ -1,13 +1,10 @@
-//! The commands that coding agents use: `allows`, `rules --active`, `agent-setup`,
-//! and `agent-hook`.
+//! What coding agents ask before a change: `allows` and `rules --active`.
 
 use assert_cmd::assert::Assert;
 use assert_cmd::cargo::cargo_bin_cmd;
 use predicates::prelude::*;
-use predicates::str::{contains, diff};
-use serde_json::Value;
+use predicates::str::contains;
 use std::fs;
-use std::process::Command;
 use tempfile::TempDir;
 
 const RULES: &str = "\
@@ -54,10 +51,6 @@ impl Project {
         fs::write(path, contents).unwrap();
     }
 
-    fn read(&self, relative: &str) -> String {
-        fs::read_to_string(self.0.path().join(relative)).unwrap()
-    }
-
     fn run_in(&self, directory: &str, args: &[&str]) -> Assert {
         let mut command = cargo_bin_cmd!("archmonitor");
         command.current_dir(self.0.path().join(directory));
@@ -66,13 +59,6 @@ impl Project {
 
     fn run(&self, args: &[&str]) -> Assert {
         self.run_in(".", args)
-    }
-
-    fn git(&self, args: &[&str]) {
-        let identity = ["-c", "user.name=t", "-c", "user.email=t@example.com"];
-        let mut command = Command::new("git");
-        command.current_dir(self.0.path()).args(identity).args(args);
-        assert!(command.output().unwrap().status.success(), "git {args:?}");
     }
 }
 
@@ -204,6 +190,104 @@ fn paths_can_be_relative_to_the_current_directory() {
 }
 
 #[test]
+fn new_paths_can_be_relative_to_the_current_directory() {
+    let project = Project::layered();
+    let root = project.0.path().join("src/domain/new.py");
+    let root = root.to_str().unwrap();
+    for (directory, from) in [
+        ("src/domain", "new.py"),
+        ("src/domain", "./new.py"),
+        ("src/api", "../domain/new.py"),
+        ("src", "domain/new.py"),
+        ("src", "src/domain/new.py"),
+        ("src/api", root),
+    ] {
+        project
+            .run_in(directory, &["allows", from, "api"])
+            .code(1)
+            .stdout(contains("no: src/domain/new.py may not use src/api\n"));
+    }
+    project
+        .run_in("src/domain", &["allows", "orders/new", "api"])
+        .code(1)
+        .stdout(contains("no: src/domain/orders/new may not use src/api\n"));
+    project
+        .run_in("src/api", &["allows", "infra", "domain"])
+        .code(1)
+        .stdout(contains("no: src/infra may not use src/domain\n"));
+    project
+        .run_in("src/domain", &["rules", "--active", "new.py"])
+        .success()
+        .stdout(contains("src/domain/new.py (python)"));
+}
+
+#[test]
+fn a_package_may_use_another_only_if_each_of_its_files_may() {
+    let files = [("src/domain/b.py", ""), ("src/api/a.py", "")];
+    let project = Project::new(&files);
+    // The first file of the package is the one that the rule leaves out.
+    project.write("src/domain/a.py", "");
+    let excluded = RULES.replace(
+        "    layers: [api, domain, infra]\n",
+        "    layers: [api, domain, infra]\n    exclude: [src/domain/a.py]\n",
+    );
+    project.write("archmonitor.yaml", &excluded);
+    project
+        .run(&["allows", "domain", "api"])
+        .code(1)
+        .stdout(contains("error package_dependency_direction src/domain/b.py").count(1));
+    project.run(&["allows", "src/domain/a.py", "api"]).success();
+}
+
+#[test]
+fn files_that_the_config_calls_tests_do_not_answer_for_a_package() {
+    let project = Project::new(&[
+        ("src/domain/a_check.py", ""),
+        ("src/domain/b.py", ""),
+        ("src/checks/a_check.py", ""),
+    ]);
+    let rule = "  no_production_depends_on_test:\n    test_paths: ['**/*_check.py']\n";
+    project.write("archmonitor.yaml", &format!("{RULES}{rule}"));
+    project
+        .run(&["allows", "domain", "src/checks/a_check.py"])
+        .code(1)
+        .stdout(contains("src/domain/b.py"));
+}
+
+#[test]
+fn a_new_package_gets_the_name_that_its_language_would_give_it() {
+    let java = Project::new(&[
+        ("src/com/x/api/A.java", "package com.x.api;\nclass A {}\n"),
+        (
+            "src/com/x/domain/B.java",
+            "package com.x.domain;\nclass B {}\n",
+        ),
+    ]);
+    let no = |project: &Project, args: [&str; 2], message: &str| {
+        let args = ["allows", args[0], args[1]];
+        project.run(&args).code(1).stdout(contains(message));
+    };
+    let message = "package com.x.domain.orders may not depend on package com.x.api";
+    no(&java, ["src/com/x/domain/orders", "api"], message);
+    no(&java, ["src/com/x/domain/orders/New.java", "api"], message);
+
+    let rust = Project::new(&[
+        (
+            "Cargo.toml",
+            "[package]\nname = \"shop\"\nversion = \"0.1.0\"\n",
+        ),
+        ("src/lib.rs", "mod api;\nmod domain;\n"),
+        ("src/api.rs", ""),
+        ("src/domain/mod.rs", ""),
+    ]);
+    let message = "package shop::domain::orders may not depend on package shop::api";
+    no(&rust, ["src/domain/orders.rs", "api"], message);
+    no(&rust, ["src/domain/orders", "src/api.rs"], message);
+    let message = "package shop::domain may not depend on package shop::api::forms";
+    no(&rust, ["src/domain", "src/api/forms/mod.rs"], message);
+}
+
+#[test]
 fn java_packages_go_by_name() {
     let project = Project::new(&[
         ("src/com/x/api/A.java", "package com.x.api;\nclass A {}\n"),
@@ -268,103 +352,22 @@ fn active_rules_of_a_path_follow_overrides_and_nested_configs() {
 }
 
 #[test]
-fn setup_writes_its_own_section_only() {
+fn active_rules_of_a_file_that_no_check_reads_are_an_error() {
     let project = Project::layered();
-    project
-        .run(&["agent-setup"])
-        .success()
-        .stdout(contains("Wrote"));
-    let section = project.read("AGENTS.md");
-    assert!(section.contains("archmonitor check --base origin/main"));
-    assert!(section.contains("the rules in `archmonitor.yaml`"));
-
-    project.write("AGENTS.md", "# Mine\n\nText.\n");
-    project.run(&["agent-setup"]).success();
-    let added = project.read("AGENTS.md");
-    assert_eq!(added, format!("# Mine\n\nText.\n\n{section}"));
-
-    project.write("AGENTS.md", &format!("{added}\nMore.\n"));
-    let setup = ["agent-setup", "--base", "origin/dev"];
-    project.run(&setup).success();
-    let changed = section.replace("origin/main", "origin/dev");
-    let expected = format!("# Mine\n\nText.\n\n{changed}\nMore.\n");
-    assert_eq!(project.read("AGENTS.md"), expected);
-
-    project.write("AGENTS.md", "<!-- archmonitor:start -->\n");
-    project.run(&["agent-setup"]).code(2);
-    project.run(&["agent-setup", "--base", "main; ls"]).code(2);
-}
-
-#[test]
-fn setup_points_out_a_claude_file_that_hides_the_section() {
-    let project = Project::layered();
-    project.write("CLAUDE.md", "Hello.\n");
-    let hint = contains("Add the line `@AGENTS.md`");
-    project.run(&["agent-setup"]).success().stdout(hint);
-    project.write("CLAUDE.md", "@AGENTS.md\n");
-    let hint = contains("CLAUDE.md").not();
-    project.run(&["agent-setup"]).success().stdout(hint);
-}
-
-#[test]
-fn setup_writes_the_hook_but_leaves_other_settings_alone() {
-    let project = Project::layered();
-    let setup = ["agent-setup", "--claude-hook"];
-    project.run(&["agent-setup"]).success();
-    assert!(!project.0.path().join(".claude").exists());
-    project.run(&setup).success();
-    let settings: Value = serde_json::from_str(&project.read(".claude/settings.json")).unwrap();
-    assert_eq!(
-        settings["hooks"]["Stop"][0]["hooks"][0]["command"],
-        "archmonitor agent-hook --base origin/main"
+    project.write(
+        "src/domain/archmonitor.yaml",
+        "version: 1\nexclude: [drafts]\n",
     );
-    project
-        .run(&setup)
-        .success()
-        .stdout(contains("settings").not());
-
-    project.write(".claude/settings.json", "{}\n");
-    project
-        .run(&setup)
-        .success()
-        .stdout(contains("Add this hook to it"));
-    assert_eq!(project.read(".claude/settings.json"), "{}\n");
-}
-
-#[test]
-fn the_hook_sends_an_agent_back_once() {
-    let project = Project::layered();
-    project.git(&["init", "-q", "-b", "main"]);
-    project.git(&["add", "-A"]);
-    project.git(&["commit", "-q", "-m", "state"]);
-    let hook = |input: &str| {
-        let mut command = cargo_bin_cmd!("archmonitor");
-        command.current_dir(project.0.path());
-        command.args(["agent-hook", "--base", "main"]);
-        command.write_stdin(input.to_string()).assert()
-    };
-    let (first, second) = (
-        r#"{"stop_hook_active": false}"#,
-        r#"{"stop_hook_active": true}"#,
-    );
-    hook(first).success().stderr(diff(""));
-
-    project.write("src/infra/a.py", "import api.a\n");
-    let findings = contains("may not depend on package src/api");
-    hook(first)
-        .code(2)
-        .stderr(findings.clone().and(contains("Fix the code")));
-    hook(second)
-        .code(1)
-        .stderr(findings.and(contains("Fix the code").not()));
-
-    // A check that cannot run does not keep the agent busy.
-    let mut command = cargo_bin_cmd!("archmonitor");
-    command.current_dir(project.0.path());
-    command
-        .args(["agent-hook"])
-        .write_stdin(first)
-        .assert()
-        .code(1)
-        .stderr(contains("does not know the base"));
+    project.write("src/api/build/old.py", "");
+    for path in [
+        "lib/new.py",
+        "src/api/build/new.py",
+        "src/api/build/old.py",
+        "src/domain/drafts/new.py",
+    ] {
+        project
+            .run(&["rules", "--active", path])
+            .code(2)
+            .stderr(contains(format!("no check reads {path}")));
+    }
 }

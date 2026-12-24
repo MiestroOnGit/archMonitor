@@ -2,6 +2,7 @@
 
 use super::{CheckFacade, CheckOptions, FacadeError};
 use crate::config::Severity;
+use crate::discovery::covers;
 use crate::graph::ArchGraph;
 use crate::policy::{PolicyIndex, ResolvedPolicy, ResolvedRule};
 use crate::report::severity_label;
@@ -34,6 +35,16 @@ impl CheckFacade {
             let path = slash_path(path);
             return Err(FacadeError::Message(format!("no source file is in {path}")));
         }
+        let files = &pipeline.graph.files;
+        let has_file = is_root(path) || files.iter().any(|file| file.path.starts_with(path));
+        // A file that is there already would be in the graph.
+        let is_new = !options.project_root.join(path).exists();
+        if !has_file && !(is_new && covers(&options.project_root, policies.config(), path)?) {
+            return Err(FacadeError::Message(format!(
+                "no check reads {}; it is outside `roots`, or an exclude or .gitignore names it",
+                slash_path(path)
+            )));
+        }
         let mut described: Vec<(String, Vec<&str>)> = Vec::new();
         for language in &languages {
             let policy = policies.for_language_path(language, path);
@@ -52,9 +63,8 @@ impl CheckFacade {
     /// The languages of the files at `path`. A file may be a new one.
     fn languages_at(&self, path: &Path, graph: &ArchGraph) -> BTreeSet<LanguageId> {
         let files = graph.files.iter();
-        let is_root = path == Path::new(".");
         let found: BTreeSet<LanguageId> = files
-            .filter(|file| is_root || file.path.starts_with(path))
+            .filter(|file| is_root(path) || file.path.starts_with(path))
             .map(|file| file.language.clone())
             .collect();
         if !found.is_empty() {
@@ -67,6 +77,10 @@ impl CheckFacade {
             .map(|item| item.id())
             .collect()
     }
+}
+
+fn is_root(path: &Path) -> bool {
+    path == Path::new(".")
 }
 
 fn describe(policy: &ResolvedPolicy, path: Option<&Path>) -> String {

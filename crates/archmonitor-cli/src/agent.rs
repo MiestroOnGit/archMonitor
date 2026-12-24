@@ -1,9 +1,10 @@
 //! Commands for coding agents: ask before a change, and check after it.
 
 mod hook;
+mod paths;
 mod setup;
 
-pub use hook::HookArgs;
+pub use hook::{HookArgs, TELL_THE_PERSON};
 pub use setup::SetupArgs;
 
 use crate::check::check_options;
@@ -11,11 +12,10 @@ use crate::output::write_out;
 use crate::registry;
 use anyhow::Result;
 use archmonitor_core::{
-    render_report, CheckFacade, CheckOptions, CheckReport, OutputFormat, Question, Target,
-    TextDetail,
+    render_report, CheckFacade, CheckReport, OutputFormat, Question, Target, TextDetail,
 };
 use clap::Args;
-use std::env;
+use paths::from_root;
 use std::path::{Path, PathBuf};
 
 #[derive(Args, Debug)]
@@ -71,20 +71,4 @@ pub fn run_active_rules(path: Option<String>, config: Option<PathBuf>) -> Result
     let rules = CheckFacade::new(registry::frontends()).active_rules(&options, path)?;
     write_out(&rules)?;
     Ok(0)
-}
-
-/// A path below the current directory, as seen from the project root. Anything else
-/// stays as it is.
-fn from_root(options: &CheckOptions, name: &str) -> String {
-    let relative = || {
-        let path = env::current_dir().ok()?.join(name).canonicalize().ok()?;
-        let root = options.project_root.canonicalize().ok()?;
-        let path = path.strip_prefix(root).ok()?;
-        Some(path.to_string_lossy().replace('\\', "/"))
-    };
-    match relative() {
-        Some(path) if path.is_empty() => ".".into(),
-        Some(path) => path,
-        None => name.trim_end_matches('/').to_string(),
-    }
 }

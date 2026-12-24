@@ -1,10 +1,9 @@
 //! Find the package or file that a name in a question stands for.
 
+use super::new_package::package_at;
 use crate::facade::FacadeError;
 use crate::graph::{ArchGraph, GraphPackage};
-use crate::rules::is_test_path;
-use crate::scope::Scoped;
-use archmonitor_plugin_api::{slash_path, LanguageFrontend, LanguageId, PackageId};
+use archmonitor_plugin_api::{slash_path, LanguageFrontend, LanguageId};
 use std::cmp::Reverse;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -25,18 +24,6 @@ impl Unit {
             Some(file) => slash_path(file),
             None => self.package.name.clone(),
         }
-    }
-
-    /// The file that gets the import. For a package, that is one with production
-    /// code, because many rules skip tests.
-    pub(super) fn importing_file(&self) -> PathBuf {
-        let files = &self.package.files;
-        let is_production = |file: &&PathBuf| !is_test_path(file, &Scoped::default());
-        let file = self.file.as_ref();
-        let file = file.or_else(|| files.iter().find(is_production));
-        file.or(files.first())
-            .cloned()
-            .unwrap_or_else(|| self.package.path.join("new"))
     }
 }
 
@@ -122,13 +109,14 @@ impl<'a> Lookup<'a> {
 
     /// A package or file that does not exist yet. Only a path says where it will be.
     fn new_unit(&self, name: &str, language: Option<&LanguageId>) -> Result<Unit, FacadeError> {
-        if !name.contains('/') {
+        let path = Path::new(name);
+        let language_of_file = self.language_of(path);
+        if !name.contains('/') && language_of_file.is_none() {
             return Err(self.unknown(name));
         }
-        let path = Path::new(name);
-        let (directory, file, language) = match self.language_of(path) {
+        let (directory, file, language) = match language_of_file {
             Some(language) => {
-                let directory = path.parent().unwrap_or(path);
+                let directory = directory_of(path);
                 (directory, Some(path.to_path_buf()), language)
             }
             None => {
@@ -137,21 +125,9 @@ impl<'a> Lookup<'a> {
                 (path, None, language)
             }
         };
-        let mut packages = self.graph.packages.values();
-        let known =
-            packages.find(|package| package.path == directory && package.language == language);
-        let package = known.cloned().unwrap_or_else(|| {
-            let name = slash_path(directory);
-            GraphPackage {
-                id: PackageId::new(&language, &name),
-                name,
-                language,
-                path: directory.to_path_buf(),
-                parent: None,
-                children: Vec::new(),
-                files: Vec::new(),
-            }
-        });
+        // Where a Rust module is depends on its file, and other packages are directories.
+        let place = file.as_deref().filter(|_| language.as_str() == "rust");
+        let package = package_at(self.graph, place.unwrap_or(directory), language);
         Ok(Unit { package, file })
     }
 
@@ -189,6 +165,12 @@ impl<'a> Lookup<'a> {
             "no package or file is called '{name}'; {hint}name a new one by its path, such as src/{name}"
         ))
     }
+}
+
+/// The directory of a file. The project root is `.`, as in the graph.
+fn directory_of(file: &Path) -> &Path {
+    let directory = file.parent().filter(|it| !it.as_os_str().is_empty());
+    directory.unwrap_or(Path::new("."))
 }
 
 /// `./src/api/` is `src/api`.

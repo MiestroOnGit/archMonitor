@@ -30,7 +30,8 @@ error package_dependency_direction src/domain/order.py package src/domain: packa
 It also finds a cycle that the dependency would close, or a path to a [forbidden package](../rules.md#forbidden_dependencies). A finding of any severity is a no.
 
 - A package goes by its name, its path, or the last part of its name if only one package has it. A file goes by its path.
-- A package or file that does not exist yet goes by its path.
+- A package or file that does not exist yet goes by its path, from the current directory or from the project root.
+- For a package, the answer is yes only if each of its files may have the import. Test files do not count.
 - The exit code is `0` for yes, `1` for no, and `2` for a name that fits nothing or several packages.
 
 `archmonitor rules --active` prints the rules that are on, with their limits and layers. With a path, it prints those for a file or directory, with overrides and nested configs applied:
@@ -55,6 +56,6 @@ archmonitor agent-setup --claude-hook
 
 This also writes `.claude/settings.json` with a [Stop hook](https://code.claude.com/docs/en/hooks#stop). When the file exists, the command prints the hook for you to add, and changes nothing.
 
-The hook runs `archmonitor agent-hook`, which makes the same check when Claude Code wants to finish. When it finds errors, Claude Code gets them and goes on working. This happens once. If errors are left after that, Claude Code finishes and the person sees them. A check that cannot run, for example without the base branch, does not hold up Claude Code either.
+The hook runs `archmonitor agent-hook`, which makes the same check when Claude Code wants to finish. When it finds errors, Claude Code gets them and goes on working. The agent gets each finding once. If an error is left that it got before, Claude Code finishes and the person sees it. The hook remembers the findings of a session in the temporary directory of the system. A check that cannot run, for example without the base branch, does not hold up Claude Code either.
 
 An agent can edit its own instructions and hooks. They help it to get things right early. The check that counts is the one [in CI](github-actions.md#check-only-what-a-pull-request-changes).
