@@ -1,4 +1,5 @@
-use crate::commands::{lexical_normalize, CompileCommands};
+use crate::c_family::commands::{lexical_normalize, CompileCommands};
+use crate::c_family::system_headers::is_system_header;
 use archmonitor_plugin_api::{
     slash_path, EdgeFact, ExtractContext, LanguageFacts, LanguageId, PackageId, SourceFile,
     UnresolvedDependency,
@@ -101,6 +102,11 @@ fn resolve_one(
     }
     if let Some(commands) = commands {
         return resolve_with_commands(index, commands, include);
+    }
+    // `<string.h>` is the header of the system. A project file of that name is
+    // only found through an include path, which is not known here.
+    if include.angled && is_system_header(&include.raw) {
+        return None;
     }
     index.suffix_match(&include.raw)
 }

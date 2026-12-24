@@ -1,0 +1,206 @@
+//! Which file an import leads to, with several source roots and at the
+//! project root.
+
+use archmonitor_plugin_api::{
+    ExtractContext, LanguageFacts, LanguageFrontend, LanguageId, PackageId, SourceFile,
+};
+use lang_python::PythonFrontend;
+use std::path::PathBuf;
+
+fn source(path: &str, contents: &str) -> SourceFile {
+    SourceFile {
+        path: PathBuf::from("/project").join(path),
+        relative_path: PathBuf::from(path),
+        language: LanguageId::python(),
+        contents: contents.to_string(),
+    }
+}
+
+/// Extract with the `roots` of a config. None stands for the project root.
+fn extract(roots: &[&str], files: Vec<SourceFile>) -> LanguageFacts {
+    let project_root = PathBuf::from("/project");
+    let mut roots: Vec<PathBuf> = roots.iter().map(|root| project_root.join(root)).collect();
+    if roots.is_empty() {
+        roots.push(project_root.clone());
+    }
+    let cx = ExtractContext {
+        project_root,
+        roots,
+        files: files.clone(),
+    };
+    PythonFrontend.extract(&cx, &files).expect("extract")
+}
+
+/// Each import as `file:line -> target file`, in the order of the imports.
+fn imports(facts: &LanguageFacts) -> Vec<String> {
+    let edges = facts.edges.iter();
+    edges
+        .map(|edge| {
+            let to = edge.to_file.as_ref().expect("a project file");
+            let from = edge.from_file.display();
+            format!("{from}:{} -> {}", edge.line, to.display())
+        })
+        .collect()
+}
+
+fn unresolved(facts: &LanguageFacts) -> Vec<String> {
+    let imports = facts.unresolved.iter();
+    imports
+        .map(|import| format!("{}:{}", import.from_file.display(), import.line))
+        .collect()
+}
+
+#[test]
+fn an_absolute_import_finds_the_module_below_another_root() {
+    let facts = extract(
+        &["src", "tests"],
+        vec![
+            source("src/pkg/__init__.py", ""),
+            source("src/pkg/a.py", "class A:\n    pass\n"),
+            source("src/pkg/b.py", "import conftest\n"),
+            source("tests/conftest.py", "VALUE = 1\n"),
+            source(
+                "tests/test_a.py",
+                "from pkg.a import A\nimport pkg.a\nfrom pkg import a\n",
+            ),
+            source("tests/unit/test_deep.py", "from pkg.a import A\n"),
+        ],
+    );
+    assert_eq!(
+        imports(&facts),
+        [
+            "src/pkg/b.py:1 -> tests/conftest.py",
+            "tests/test_a.py:1 -> src/pkg/a.py",
+            "tests/test_a.py:2 -> src/pkg/a.py",
+            "tests/test_a.py:3 -> src/pkg/a.py",
+            "tests/unit/test_deep.py:1 -> src/pkg/a.py",
+        ]
+    );
+    assert_eq!(unresolved(&facts), [""; 0]);
+}
+
+#[test]
+fn a_package_of_one_name_in_two_roots_gives_the_modules_of_both() {
+    let facts = extract(
+        &["app", "libs"],
+        vec![
+            source("app/common/__init__.py", ""),
+            source("app/common/only_app.py", "class OnlyApp:\n    pass\n"),
+            source(
+                "app/main.py",
+                "from common.only_lib import OnlyLib\nfrom common import only_lib, only_app\n",
+            ),
+            source("libs/common/__init__.py", ""),
+            source("libs/common/only_lib.py", "class OnlyLib:\n    pass\n"),
+            source(
+                "libs/tools/deep/job.py",
+                "from common.only_app import OnlyApp\nimport common.only_lib\n",
+            ),
+        ],
+    );
+    assert_eq!(
+        imports(&facts),
+        [
+            "app/main.py:1 -> libs/common/only_lib.py",
+            "app/main.py:2 -> libs/common/only_lib.py",
+            "app/main.py:2 -> app/common/only_app.py",
+            "libs/tools/deep/job.py:1 -> app/common/only_app.py",
+            "libs/tools/deep/job.py:2 -> libs/common/only_lib.py",
+        ]
+    );
+    assert_eq!(unresolved(&facts), [""; 0]);
+}
+
+/// Two roots hold `common/util.py`, so `common.util` has no single answer. This
+/// records the choice: the module below the directory of the importing file,
+/// or else the first one by path, also for a file below the other root.
+#[test]
+fn a_module_in_two_roots_is_the_one_below_the_importing_file_or_the_first() {
+    let import = "from common.util import Util\n";
+    let facts = extract(
+        &["app", "libs"],
+        vec![
+            source("app/common/util.py", "class Util:\n    pass\n"),
+            source("app/web/views.py", import),
+            source("libs/common/util.py", "class Util:\n    pass\n"),
+            source("libs/tools/deep/job.py", import),
+            source("libs/top.py", import),
+        ],
+    );
+    assert_eq!(
+        imports(&facts),
+        [
+            "app/web/views.py:1 -> app/common/util.py",
+            "libs/tools/deep/job.py:1 -> app/common/util.py",
+            "libs/top.py:1 -> libs/common/util.py",
+        ]
+    );
+}
+
+#[test]
+fn a_relative_import_reaches_the_project_root() {
+    let facts = extract(
+        &[],
+        vec![
+            source("helper.py", "VALUE = 1\n"),
+            source(
+                "main.py",
+                "from . import helper\nfrom .helper import VALUE\n",
+            ),
+            source(
+                "pkg/a.py",
+                "from .. import shared\nfrom .. import helper\nfrom ..helper import VALUE\n\
+                 from ..shared import util\nfrom ..shared.util import Util\n",
+            ),
+            source(
+                "pkg/deep/b.py",
+                "from ... import helper\nfrom ...shared import util\n",
+            ),
+            source("shared/__init__.py", ""),
+            source("shared/util.py", "class Util:\n    pass\n"),
+        ],
+    );
+    assert_eq!(unresolved(&facts), [""; 0]);
+    assert_eq!(
+        imports(&facts),
+        [
+            "main.py:1 -> helper.py",
+            "main.py:2 -> helper.py",
+            "pkg/a.py:1 -> shared/__init__.py",
+            "pkg/a.py:2 -> helper.py",
+            "pkg/a.py:3 -> helper.py",
+            "pkg/a.py:4 -> shared/util.py",
+            "pkg/a.py:5 -> shared/util.py",
+            "pkg/deep/b.py:1 -> helper.py",
+            "pkg/deep/b.py:2 -> shared/util.py",
+        ]
+    );
+    // The project root is the package `.`, the parent of the others. A module
+    // in it has that package, whichever way it is imported.
+    let names: Vec<&str> = facts.packages.iter().map(|p| p.name.as_str()).collect();
+    assert_eq!(names, [".", "pkg", "pkg/deep", "shared"]);
+    let root = PackageId::new(&LanguageId::python(), ".");
+    let to_helper = facts
+        .edges
+        .iter()
+        .filter(|edge| edge.to_file.as_deref() == Some("helper.py".as_ref()));
+    assert!(to_helper.into_iter().all(|edge| edge.to_package == root));
+}
+
+#[test]
+fn a_relative_import_above_the_project_root_stays_unresolved() {
+    let facts = extract(
+        &[],
+        vec![
+            source("helper.py", "VALUE = 1\n"),
+            source("main.py", "from .. import helper\n"),
+            source("pkg/a.py", "from ... import helper\nfrom ...pkg import a\n"),
+        ],
+    );
+    assert_eq!(imports(&facts), [""; 0]);
+    assert_eq!(
+        unresolved(&facts),
+        ["main.py:1", "pkg/a.py:1", "pkg/a.py:2"]
+    );
+    assert!(facts.unresolved.iter().all(|import| !import.external));
+}

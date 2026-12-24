@@ -204,3 +204,36 @@ fn package_paths_follow_files_that_skip_the_common_prefix() {
     assert_eq!(path("com.shop.store"), PathBuf::from("src/store"));
     assert_eq!(path("com.shop"), PathBuf::from("src"));
 }
+
+#[test]
+fn comments_and_line_counts_are_read_behind_rewritten_code() {
+    let rest = "\n// archmonitor:ignore no_nested_types -- a reason\ninterface Unused {\n    fun x() // beside\n}\n/* two\n   lines */\n// last\n";
+    for code in [
+        "class A {\n    fun go() { open() }\n    fun open() {}\n}\n",
+        "class A {\n    fun f(x: Any) = when (x) {\n        is Int if x > 3 -> 1\n        else -> 2\n    }\n}\n",
+        "class A {\n    val f = suspend { 1 }\n}\n",
+        "class A {\n    interface Lock { fun turn() }\n}\ninterface Key { fun turn() }\n",
+    ] {
+        let file = source("src/a/A.kt", &format!("package a\n\n{code}{rest}"));
+        let first = 4 + code.lines().count() as u32;
+        let comments = KotlinFrontend.comments(&file).unwrap();
+        let found: Vec<_> = comments
+            .iter()
+            .map(|comment| (comment.line, comment.text.as_str(), comment.beside_code))
+            .collect();
+        let expected = [
+            (
+                first,
+                "// archmonitor:ignore no_nested_types -- a reason",
+                false,
+            ),
+            (first + 2, "// beside", true),
+            (first + 4, "/* two\n   lines */", false),
+            (first + 6, "// last", false),
+        ];
+        assert_eq!(found, expected, "{code}");
+        let metrics = KotlinFrontend.file_metrics(&file);
+        assert_eq!(metrics.line_count, first + 6, "{code}");
+        assert_eq!(metrics.code_line_count, first + 2, "{code}");
+    }
+}

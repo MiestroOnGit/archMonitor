@@ -39,6 +39,25 @@ impl<'a> TypeLookup<'a> {
         self.by_qualified.get(name).map_or(&[], Vec::as_slice)
     }
 
+    /// The copies of the type with this qualified name. Two source trees may
+    /// declare the same type, and one package then holds every copy. A name that
+    /// several packages declare stands for different types, and gives none.
+    pub fn copies(&self, name: &str) -> &[&'a TypeFact] {
+        let found = self.qualified(name);
+        if Self::share_a_package(found) {
+            found
+        } else {
+            &[]
+        }
+    }
+
+    /// Whether one package holds all of these types.
+    pub fn share_a_package(types: &[&TypeFact]) -> bool {
+        let mut packages = types.iter().map(|ty| &ty.package_id);
+        let first = packages.next();
+        packages.all(|package| Some(package) == first)
+    }
+
     pub fn first_qualified(&self, name: &str) -> Option<&'a TypeFact> {
         self.by_qualified.get(name)?.first().copied()
     }

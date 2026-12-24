@@ -6,20 +6,22 @@ Rust is a built-in analyzed language in `crates/lang-rust`. C# is a built-in ana
 
 ## Contract
 
-Built-in frontends and external plugins use the same contract:
+A frontend implements this trait. For an external plugin, the CLI implements it on top of the JSON protocol:
 
 ```rust
-trait LanguageFrontend {
+trait LanguageFrontend: Send + Sync {
     fn id(&self) -> LanguageId;
     fn file_extensions(&self) -> &[&str];
-    fn extract(&self, cx: &ExtractContext, files: &[SourceFile]) -> Result<LanguageFacts>;
+    fn extract(&self, cx: &ExtractContext, files: &[SourceFile]) -> Result<LanguageFacts, FrontendError>;
     fn file_metrics(&self, file: &SourceFile) -> FileMetrics;
+    fn comments(&self, file: &SourceFile) -> Option<Vec<SourceComment>>;
 }
 ```
 
 - `ExtractContext` contains roots, the discovered file index, and language-neutral path helpers. It does not contain rule config.
 - `LanguageFacts` contains resolved packages, types, nesting parents, edges, implementations, injections, and function metrics, with file/line locations.
 - `file_metrics` reports physical lines and comment-aware lines for `max_lines_per_file`. The default implementation counts every physical line. Built-in frontends omit comment-only lines from `code_line_count`.
+- `comments` returns the comments of a file. The core looks in them for [`archmonitor:ignore`](configuration.md#suppress-one-finding). The default implementation returns `None`, which says that the frontend cannot tell comments from strings. The core then looks for common comment markers in the text.
 - Unresolved imports stay in `unresolved`. External libraries stay marked external. Frontends do not guess edges.
 
 `LanguageFrontend` is defined in `crates/archmonitor-plugin-api`.
@@ -103,11 +105,32 @@ External plugins read a `PluginRequest` on stdin and write a `PluginResponse` on
 }
 ```
 
-`file_extensions` defaults to the language id. Every list in `facts` is required, except `functions`. Without one of them, the plugin counts as broken. An external plugin cannot report comment lines, so `skip_comments` has no effect on its files.
+`file_extensions` defaults to the language id. Every field of `facts` in this example is required. Without one of them, the plugin counts as broken. Three more fields may be left out:
 
-At startup the CLI sends each plugin a request with no files. The answer sets the language id and `file_extensions`. A plugin that fails this request, or that reports the id of another language, is skipped with a warning, and `archmonitor languages` lists it as broken.
+- `functions`: function and method metrics.
+- `import_paths`: for each package id, the path that code imports the package by, where a language has rules about it. Of the built-in languages, only Go does.
+- `supertypes`: supertypes that a related language may declare. Of the built-in languages, only Java and Kotlin report them, in a project that holds both.
 
-The teaching binary is [`fixtures/stub/archmonitor-plugin-stub`](../fixtures/stub/archmonitor-plugin-stub). It shows the protocol only. The CLI ignores it, because `stub` is built in. To try it, copy it to another name and change the language id that it reports.
+The protocol has no request for `file_metrics` or `comments`, so an external plugin gets the defaults of both:
+
+- `max_lines_per_file` counts every physical line of its files, and `skip_comments` has no effect on them.
+- `archmonitor:ignore` counts wherever `//`, `/*`, `*`, `#`, or `<!--` stands right before it, also inside a string.
+
+### Discovery and startup
+
+`check`, `graph`, `baseline`, and `languages` look for plugins. They go through the directories on `PATH` in order, and through the files named `archmonitor-plugin-<lang>` in each directory by name. On Windows the name ends in `.exe`.
+
+- A file with a dot in `<lang>`, such as `archmonitor-plugin-demo.sh`, is not a plugin.
+- As in a shell, a file that is not executable is passed over. The first executable file for a `<lang>` is the plugin, and later files of that name are ignored.
+- A plugin that is named after a built-in language, such as `archmonitor-plugin-java`, is never started.
+
+At startup the CLI sends each plugin a request with no files, whether the project has files for it or not. All plugins get it at the same time, so the CLI waits as long as the slowest one takes. The answer sets the language id and `file_extensions`. A plugin that fails this request, or that reports the id of another language, is skipped with a warning, and `archmonitor languages` lists it as broken.
+
+A plugin has 10 seconds to answer the start-up request, and 300 seconds to answer a request with files. The CLI stops a plugin that takes longer. At startup, that plugin counts as broken. With files, the run ends with exit code `2`. Set `ARCHMONITOR_PLUGIN_TIMEOUT` to a whole number of seconds to change both limits. `0` turns them off, and an empty value is the same as none. Any other value is an error.
+
+The CLI stops only the process that it started. A wrapper script should `exec` the real plugin, so that no second process stays behind.
+
+The teaching binary is [`fixtures/stub/archmonitor-plugin-stub`](../fixtures/stub/archmonitor-plugin-stub). It shows the protocol only. The CLI never starts it, because `stub` is built in. To try it, copy it to another name and change the language id that it reports.
 
 ## Stub language
 

@@ -12,3 +12,4 @@ integrations/npm/node_modules/
 docs-site/dist/
 integrations/npm/native/
 __pycache__/
+.claude/

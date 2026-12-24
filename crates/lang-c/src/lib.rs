@@ -5,20 +5,20 @@
 //!
 //! Include resolution: relative to the including file first; then
 //! `compile_commands.json` include paths when that file exists; otherwise a
-//! unique project-header suffix match. Unresolved includes stay unresolved.
-//! Macros are not expanded.
+//! unique project-header suffix match, which `<string.h>` and other system
+//! headers in angle brackets never take. Unresolved includes stay unresolved.
+//! Macros are not expanded. A macro before the name of a type, as in
+//! `struct PACKED point`, is blanked out before the file is parsed.
 
 mod collect;
-mod commands;
 mod functions;
-mod includes;
-mod packages;
 
-use crate::includes::PendingInclude;
-use crate::packages::build_directory_packages;
 use archmonitor_plugin_api::{
     ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
     SourceComment, SourceFile,
+};
+use extract_common::c_family::{
+    build_directory_packages, resolve_includes, without_type_macros, PendingInclude,
 };
 use extract_common::{
     comments_in, metrics_for_parsed_file, run_frontend_pipeline, FrontendHooks, FunctionSyntax,
@@ -42,7 +42,8 @@ impl LanguageFrontend for CFrontend {
         cx: &ExtractContext,
         files: &[SourceFile],
     ) -> Result<LanguageFacts, FrontendError> {
-        run_frontend_pipeline(&CHooks::default(), cx, files)
+        let files = without_type_macros(files, &tree_sitter_c::LANGUAGE.into());
+        run_frontend_pipeline(&CHooks::default(), cx, &files)
     }
 
     fn file_metrics(&self, file: &SourceFile) -> FileMetrics {
@@ -86,13 +87,7 @@ impl FrontendHooks for CHooks {
         facts: &mut LanguageFacts,
     ) -> Result<(), FrontendError> {
         facts.packages = build_directory_packages(LanguageId::c(), files);
-        crate::includes::resolve_includes(
-            &LanguageId::c(),
-            cx,
-            files,
-            &self.pending.borrow(),
-            facts,
-        );
+        resolve_includes(&LanguageId::c(), cx, files, &self.pending.borrow(), facts);
         Ok(())
     }
 

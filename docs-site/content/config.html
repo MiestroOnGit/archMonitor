@@ -60,6 +60,8 @@
 	<li>an override names a language that no frontend provides, or a path that matches no file</li>
 	<li>a layer, or a <code>forbidden_dependencies</code> glob, matches no package, or <code>test_paths</code> matches no file</li>
 </ul>
+<p>A run that cannot read a directory completes, too. A note names the directory, and its files are not checked.</p>
+<p>With <code>--fail-on warn</code>, a run that finds no source files exits with code <code>1</code>.</p>
 
 <h2>Rule values</h2>
 <p>A rule entry may be a boolean, a number, or a table.</p>
@@ -76,7 +78,7 @@
 	</thead>
 	<tbody>
 		<tr><td><code>enabled</code></td><td>Turn the rule on or off.</td></tr>
-		<tr><td><code>severity</code></td><td><code>error</code>, <code>warn</code>, or <code>off</code>. Omitted severity inherits the top-level value.</td></tr>
+		<tr><td><code>severity</code></td><td><code>error</code>, <code>warn</code>, or <code>off</code>. Omitted severity inherits the top-level value. <code>off</code> turns the rule off, as <code>enabled: false</code> does.</td></tr>
 		<tr><td><code>exclude</code></td><td>Path globs skipped by this rule. For a dependency, the importing file counts.</td></tr>
 		<tr><td><code>min</code> and <code>max</code></td><td>Numeric thresholds.</td></tr>
 		<tr><td><code>allow_static_nested</code></td><td>Used by <code>no_nested_types</code>.</td></tr>
@@ -91,7 +93,7 @@
 		<tr><td><code>forbidden</code></td><td><code>from</code> with <code>to</code> or <code>external</code>, for <code>forbidden_dependencies</code>.</td></tr>
 	</tbody>
 </table>
-<p>A rule starts disabled unless the config enables it. <code>severity: off</code> disables it. Numeric defaults fill in only for enabled rules that omit <code>min</code> or <code>max</code>.</p>
+<p>A rule starts disabled unless the config enables it. <code>severity: off</code> in its table disables it. Numeric defaults fill in only for enabled rules that omit <code>min</code> or <code>max</code>.</p>
 
 <h2>Init defaults</h2>
 <ul>

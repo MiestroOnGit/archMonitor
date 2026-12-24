@@ -24,12 +24,20 @@ impl JvmPeers {
         Self { language, packages }
     }
 
-    /// The edge for an import that names a package of the other language.
+    /// The edge for an import that names a package of the other language, or a
+    /// class in it.
+    ///
+    /// An import of anything else below the package is none: no file declares
+    /// `com.shop.databinding`, so `com.shop.databinding.Views` is generated code
+    /// or a library, and not a part of `com.shop`.
     ///
     /// Both languages may share one package. Such an import stays inside it, so
     /// it is dropped: `Some(None)` means resolved without an edge.
     pub fn resolve(&self, item: &UnresolvedDependency) -> Option<Option<EdgeFact>> {
         let (package, member) = self.split(item.target.trim_end_matches(".*"))?;
+        if !member.is_empty() && !is_class(member) {
+            return None;
+        }
         let from_package = item.from_package.clone()?;
         let from_name = from_package.as_str().split_once(':')?.1;
         if from_name == package {
@@ -52,41 +60,41 @@ impl JvmPeers {
     /// likely a variable and its member.
     pub fn named_in_code(&self, name: &str) -> Option<(PackageId, Option<PathBuf>)> {
         let (package, member) = self.split(name)?;
-        let is_class = member.starts_with(char::is_uppercase);
-        (is_class && package.contains('.')).then(|| {
+        (is_class(member) && package.contains('.')).then(|| {
             let id = PackageId::new(&self.language, package);
             (id, self.file_named(package, member))
         })
     }
 
-    /// Record a supertype. `own` is what this language found for it. The other
-    /// language decides when it may declare a name that comes before that.
-    pub fn record_supertype(
+    /// Record a supertype. `own` is what this language found for it: a type, or
+    /// the copies of one that several source trees declare. The other language
+    /// decides when it may declare a name that comes before that.
+    pub fn record_supertype<'a>(
         &self,
         mut supertype: SupertypeFact,
-        own: Option<&TypeFact>,
+        own: impl IntoIterator<Item = &'a TypeFact>,
         facts: &mut LanguageFacts,
     ) {
-        if let Some(own) = own {
+        let own: Vec<&TypeFact> = own.into_iter().collect();
+        // Copies share their name.
+        let own_name = own.first().map(|own| &own.qualified_name);
+        if let Some(own_name) = own_name {
             let names = &mut supertype.names;
-            let known = names.iter().position(|name| *name == own.qualified_name);
+            let known = names.iter().position(|name| name == own_name);
             names.truncate(known.unwrap_or(0));
         }
-        let is_shared = supertype.names.iter().any(|name| self.may_declare(name));
-        match own {
-            Some(own) if !is_shared => facts.implementations.push(ImplementationFact {
-                implementor: supertype.implementor,
-                contract: own.id.clone(),
-                file: supertype.file,
-                line: supertype.line,
-            }),
-            own if is_shared => {
-                let own = own.map(|own| own.qualified_name.clone());
-                supertype.names.extend(own);
-                facts.supertypes.push(supertype);
-            }
-            _ => {}
+        if supertype.names.iter().any(|name| self.may_declare(name)) {
+            supertype.names.extend(own_name.cloned());
+            facts.supertypes.push(supertype);
+            return;
         }
+        let implemented = own.iter().map(|own| ImplementationFact {
+            implementor: supertype.implementor.clone(),
+            contract: own.id.clone(),
+            file: supertype.file.clone(),
+            line: supertype.line,
+        });
+        facts.implementations.extend(implemented);
     }
 
     fn may_declare(&self, name: &str) -> bool {
@@ -112,6 +120,11 @@ impl JvmPeers {
             .find(|file| file.file_stem().is_some_and(|stem| stem == class))
             .cloned()
     }
+}
+
+/// Whether what follows a package starts with a class, going by its capital letter.
+fn is_class(member: &str) -> bool {
+    member.starts_with(char::is_uppercase)
 }
 
 /// The name in the package header, which only comments and file annotations may
@@ -161,7 +174,52 @@ fn block_comment_length(source: &str) -> usize {
 
 #[cfg(test)]
 mod tests {
-    use super::declared_package;
+    use super::{declared_package, JvmPeers};
+    use archmonitor_plugin_api::{LanguageId, PackageId, SourceFile, UnresolvedDependency};
+
+    /// The package that an import of `target` in `com.shop.ui` leads to, when
+    /// the other language declares `com.shop`.
+    fn imported_package(target: &str) -> Option<String> {
+        let kotlin = LanguageId::kotlin();
+        let file = SourceFile {
+            path: "/project/Shop.kt".into(),
+            relative_path: "Shop.kt".into(),
+            language: kotlin.clone(),
+            contents: "package com.shop\n".to_string(),
+        };
+        let import = UnresolvedDependency {
+            from_package: Some(PackageId::new(&LanguageId::java(), "com.shop.ui")),
+            from_file: "Ui.java".into(),
+            line: 1,
+            target: target.to_string(),
+            external: false,
+            in_test: false,
+        };
+        let edge = JvmPeers::new(&[file], kotlin).resolve(&import)??;
+        Some(edge.to_package.as_str().to_string())
+    }
+
+    #[test]
+    fn only_a_package_or_a_class_in_it_is_imported_from_the_other_language() {
+        for target in [
+            "com.shop.*",
+            "com.shop.Shop",
+            "com.shop.Shop.Row",
+            "com.shop.ShopKt.open",
+            "com.shop.Shop.*",
+        ] {
+            let found = imported_package(target);
+            assert_eq!(found.as_deref(), Some("kotlin:com.shop"), "{target}");
+        }
+        for target in [
+            "com.shop.databinding.Views",
+            "com.shop.sdk.v2.*",
+            "com.shop.sdk.*",
+            "com.other.Lib",
+        ] {
+            assert_eq!(imported_package(target), None, "{target}");
+        }
+    }
 
     #[test]
     fn package_headers_are_found() {

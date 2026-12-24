@@ -1,6 +1,5 @@
 //! Resolve JavaScript imports, aliases, and CommonJS requires.
 
-use crate::config::{load_compiler_options, map_alias, CompilerOptions};
 use crate::extract::{PendingFacts, PendingImport};
 use crate::paths::{
     is_relative_specifier, looks_like_framework_alias, normalize_rel, package_name, parent_dir,
@@ -9,7 +8,8 @@ use crate::paths::{
 use archmonitor_plugin_api::{
     EdgeFact, ExtractContext, LanguageFacts, LanguageId, PackageId, UnresolvedDependency,
 };
-use std::path::{Path, PathBuf};
+use extract_common::ecma::{Aliases, ConfigReader};
+use std::path::PathBuf;
 
 const CONFIG_NAMES: &[&str] = &["jsconfig.json", "tsconfig.json"];
 
@@ -24,8 +24,9 @@ pub fn resolve_pending(
     facts.injections = pending.injections;
 
     let index = FileIndex::new(&cx.files);
+    let mut configs = ConfigReader::new(&cx.project_root, CONFIG_NAMES);
     for import in pending.imports {
-        match resolve_specifier(cx, &index, &import) {
+        match resolve_specifier(&index, &mut configs, &import) {
             ResolveResult::Project(target) => facts.edges.push(EdgeFact {
                 from_package: import.from_package,
                 from_file: import.from_file,
@@ -66,8 +67,8 @@ enum ResolveResult {
 }
 
 fn resolve_specifier(
-    cx: &ExtractContext,
     index: &FileIndex,
+    configs: &mut ConfigReader,
     import: &PendingImport,
 ) -> ResolveResult {
     if is_relative_specifier(&import.specifier) {
@@ -78,12 +79,12 @@ fn resolve_specifier(
         };
     }
 
-    let options = load_compiler_options(&cx.project_root, &import.from_file, CONFIG_NAMES);
-    if let Some(path) = resolve_alias(&import.specifier, &options, &cx.project_root, index) {
+    let aliases = configs.aliases_for(&import.from_file);
+    if let Some(path) = resolve_alias(&import.specifier, aliases, index) {
         return ResolveResult::Project(path);
     }
 
-    if matched_project_alias(&import.specifier, &options) {
+    if aliases.defines(&import.specifier) {
         return ResolveResult::Unresolved;
     }
 
@@ -98,28 +99,9 @@ fn resolve_specifier(
     ResolveResult::Unresolved
 }
 
-fn resolve_alias(
-    specifier: &str,
-    options: &CompilerOptions,
-    project_root: &Path,
-    index: &FileIndex,
-) -> Option<PathBuf> {
-    for candidate in map_alias(specifier, options, project_root) {
-        if let Some(path) = index.resolve_module(&candidate, JS_EXTENSIONS, JS_INDEX_FILES) {
-            return Some(path);
-        }
-    }
-    None
-}
-
-fn matched_project_alias(specifier: &str, options: &CompilerOptions) -> bool {
-    options.paths.keys().any(|pattern| {
-        if let Some((prefix, suffix)) = pattern.split_once('*') {
-            specifier.starts_with(prefix) && specifier.ends_with(suffix)
-        } else {
-            pattern == specifier
-        }
-    })
+fn resolve_alias(specifier: &str, aliases: &Aliases, index: &FileIndex) -> Option<PathBuf> {
+    let mut candidates = aliases.candidates(specifier).into_iter();
+    candidates.find_map(|candidate| index.resolve_module(&candidate, JS_EXTENSIONS, JS_INDEX_FILES))
 }
 
 fn is_package_subpath(specifier: &str) -> bool {

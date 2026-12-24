@@ -1,6 +1,6 @@
 # .NET
 
-.NET projects invoke the same CLI. There is no MSBuild adapter in v1. Put `archmonitor` on `PATH`, then run `archmonitor check` from the project root.
+.NET projects invoke the same CLI. There is no MSBuild adapter. Put `archmonitor` on `PATH`, then run `archmonitor check` from the project root.
 
 ## Run the check
 
@@ -17,7 +17,7 @@ archmonitor check
 
 ## Keep generated output out of the check
 
-Default excludes include `**/bin/**` and `**/obj/**`. Keep those globs, or list extra generated paths in `exclude` or `archmonitor.exclude`.
+Default excludes include `**/obj/**`, where the build writes generated C# files. Keep that glob in your own `exclude` list, and list extra generated paths there or in `archmonitor.exclude`. `bin` holds compiled output and no C# files, so it is not excluded.
 
 ## MSBuild or Make
 

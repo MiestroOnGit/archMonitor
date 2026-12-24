@@ -14,14 +14,18 @@ fn project(config: &str, files: &[(&str, &str)]) -> TempDir {
     dir
 }
 
-/// The messages of a check.
-fn check(dir: &TempDir) -> Vec<String> {
+fn report(dir: &TempDir) -> serde_json::Value {
     let output = cargo_bin_cmd!("archmonitor")
         .current_dir(dir.path())
         .args(["check", "--format", "json"])
         .output()
         .unwrap();
-    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    serde_json::from_slice(&output.stdout).unwrap()
+}
+
+/// The messages of a check.
+fn check(dir: &TempDir) -> Vec<String> {
+    let report = report(dir);
     assert_eq!(report["diagnostics"].as_array().unwrap().len(), 0);
     let findings = report["findings"].as_array().unwrap().iter();
     let message = |item: &serde_json::Value| item["message"].as_str().unwrap().to_string();
@@ -60,6 +64,25 @@ fn a_c_file_depends_on_headers_of_a_cpp_project() {
     ];
     let found = findings("rules: {no_internal_imports: true}\n", &files);
     assert_eq!(found.len(), 1, "{found:#?}");
+}
+
+#[test]
+fn a_type_with_a_macro_before_its_name_is_no_function() {
+    let files = [
+        (
+            "src/sink.hpp",
+            "class MYLIB_EXPORT Sink {\npublic:\n    virtual ~Sink() = default;\n    virtual void write(int x) = 0;\n};\n",
+        ),
+        (
+            "src/point.c",
+            "struct PACKED point {\n    int x;\n    int y;\n};\n",
+        ),
+    ];
+    let config = "rules: {max_function_lines: 1, max_types_per_file: 0}\n";
+    let found = findings(config, &files);
+    assert_eq!(found.len(), 2, "{found:#?}");
+    let is_type = |message: &String| message.contains("contains 1 top-level type(s)");
+    assert!(found.iter().all(is_type), "{found:#?}");
 }
 
 #[test]
@@ -165,6 +188,38 @@ fn dependency_rules_skip_excluded_files() {
 }
 
 #[test]
+fn fan_out_skips_imports_in_excluded_files() {
+    let files = [
+        (
+            "src/app/gen.ts",
+            "import { b } from '../b/b';\nexport const g = b;\n",
+        ),
+        (
+            "src/app/main.ts",
+            "import { a } from '../a/a';\nexport const x = a;\n",
+        ),
+        ("src/a/a.ts", "export const a = 1;\n"),
+        ("src/b/b.ts", "export const b = 1;\n"),
+    ];
+    let config = |max: u32, exclude: &str| {
+        format!("rules: {{max_package_fan_out: {{max: {max}, exclude: [{exclude}]}}}}\n")
+    };
+    let found = findings(&config(1, ""), &files);
+    assert_eq!(found.len(), 1, "{found:#?}");
+    assert!(found[0].contains("depends on 2 other"), "{found:#?}");
+    assert_eq!(findings(&config(1, "'**/gen.ts'"), &files), [""; 0]);
+    // Only the import counts, not what it points at.
+    assert_eq!(findings(&config(1, "src/b/b.ts"), &files).len(), 1);
+
+    // The finding names a file that the rule checks.
+    let report = report(&project(&config(0, "'**/gen.ts'"), &files));
+    let finding = &report["findings"][0];
+    assert_eq!(finding["file"], "src/app/main.ts", "{report:#}");
+    let message = finding["message"].as_str().unwrap();
+    assert!(message.contains("depends on 1 other"), "{message}");
+}
+
+#[test]
 fn kotlin_classes_on_one_line_are_read() {
     let source = "class A { val x = 1 }\nobject B { init { println() } }\nclass C : P { override fun f() { g() } }\ninterface P { fun f() }\nenum class E { X, Y; val z = 1 }\n";
     let found = findings("rules: {max_types_per_file: 1}\n", &[("a.kt", source)]);
@@ -228,4 +283,87 @@ fn only_crates_with_checked_files_are_packages() {
     let graph = String::from_utf8(output.stdout).unwrap();
     assert!(graph.contains("app/src/lib.rs"), "{graph}");
     assert!(!graph.contains(".copies"), "{graph}");
+}
+
+#[test]
+fn a_rust_binary_beside_a_library_keeps_its_cycles() {
+    let config = "rules: {no_package_cycles: true}\n";
+    let manifest = "[package]\nname = \"foo\"\nversion = \"0.1.0\"\n";
+    let a = "pub fn run() { crate::b::helper(); }\n";
+    let b = "pub fn helper() { crate::a::run(); }\n";
+    let main = "mod a;\nmod b;\nfn main() { a::run(); }\n";
+    let binary = [
+        ("Cargo.toml", manifest),
+        ("src/main.rs", main),
+        ("src/a.rs", a),
+        ("src/b.rs", b),
+    ];
+    let found = findings(config, &binary);
+    assert_eq!(found.len(), 1, "{found:#?}");
+    // `crate` in `src/a.rs` is still the binary, not the library beside it.
+    let library = ("src/lib.rs", "pub fn lib_fn() {}\n");
+    let found = findings(config, &[&binary[..], &[library]].concat());
+    assert_eq!(found.len(), 1, "{found:#?}");
+    assert!(found[0].contains("foo::bin::foo::b"), "{found:#?}");
+    // A directory in `src/bin` holds a binary, too. By default, `bin` is excluded.
+    let tool = [
+        ("Cargo.toml", manifest),
+        ("src/bin/tool/main.rs", main),
+        ("src/bin/tool/a.rs", a),
+        ("src/bin/tool/b.rs", b),
+        library,
+    ];
+    let found = findings(&format!("exclude: [target]\n{config}"), &tool);
+    assert_eq!(found.len(), 1, "{found:#?}");
+    assert!(found[0].contains("tool::a -> tool::b"), "{found:#?}");
+}
+
+#[test]
+fn rust_workspace_members_are_found_as_cargo_finds_them() {
+    let package = |name: &str| format!("[package]\nname = \"{name}\"\nversion = \"0.1.0\"\n");
+    let (api, db, store) = (package("shop-api"), package("shop-db"), package("store"));
+    // Cargo makes a path dependency below the workspace a member.
+    let db = format!("{db}[dependencies]\nstore = {{ path = \"../libs/store\" }}\n");
+    let xtask = package("xtask");
+    let files = [
+        (
+            "Cargo.toml",
+            "[workspace]\nmembers = [\"shop-*\", \"xtask\"]\n",
+        ),
+        ("shop-api/Cargo.toml", api.as_str()),
+        ("shop-api/src/lib.rs", "pub fn a() { shop_db::d(); }\n"),
+        ("shop-db/Cargo.toml", db.as_str()),
+        ("shop-db/src/lib.rs", "pub fn d() { store::s(); }\n"),
+        ("libs/store/Cargo.toml", store.as_str()),
+        ("libs/store/src/lib.rs", "pub fn s() { shop_api::a(); }\n"),
+        ("xtask/Cargo.toml", xtask.as_str()),
+        ("xtask/src/main.rs", "fn main() {}\n"),
+    ];
+    let found = findings("rules: {no_package_cycles: true}\n", &files);
+    assert_eq!(found.len(), 1, "{found:#?}");
+    let cycle = "shop_api -> shop_db -> store -> shop_api";
+    assert!(found[0].contains(cycle), "{found:#?}");
+}
+
+#[cfg(unix)]
+#[test]
+fn directory_links_that_lead_back_up_do_not_stall_a_rust_check() {
+    use std::os::unix::fs::symlink;
+
+    let manifest = "[package]\nname = \"one\"\nversion = \"0.1.0\"\n";
+    let files = [("Cargo.toml", manifest), ("src/lib.rs", "pub fn f() {}\n")];
+    let dir = project("roots: [src]\nrules: {max_lines_per_file: 0}\n", &files);
+    // One such link ends when a path gets too long. Each further one doubles
+    // the number of paths that are that long.
+    for name in ["a", "b", "c"] {
+        fs::create_dir(dir.path().join(name)).unwrap();
+        symlink("..", dir.path().join(name).join("up")).unwrap();
+    }
+    cargo_bin_cmd!("archmonitor")
+        .current_dir(dir.path())
+        .arg("check")
+        .timeout(std::time::Duration::from_secs(30))
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("1 warning(s) in 1 file(s)"));
 }

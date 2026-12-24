@@ -1,9 +1,9 @@
-use archmonitor_core::{discover_files, load_config};
+use archmonitor_core::{discover_files, load_config, Excluded};
 use archmonitor_plugin_api::{
     ExtractContext, FrontendError, LanguageFacts, LanguageFrontend, LanguageId, SourceFile,
 };
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use tempfile::TempDir;
 
 struct FakeFrontend {
@@ -147,13 +147,15 @@ fn omitted_roots_walk_project_root_and_default_excludes_apply() {
     write(dir.path(), "src/Main.java", "class Main {}");
     write(dir.path(), "node_modules/pkg/index.js", "export {}");
     write(dir.path(), "target/debug/skip.rs", "fn main() {}");
-    write(dir.path(), "src/bin/Generated.cs", "class Generated {}");
+    write(dir.path(), "src/bin/tool.rs", "fn main() {}");
     write(dir.path(), "src/obj/Generated.cs", "class Generated {}");
     let result = discover(&dir);
     assert!(result
         .files
         .iter()
         .any(|file| file.relative_path == Path::new("src/Main.java")));
+    // Cargo keeps sources in `src/bin`.
+    assert_eq!(language_of(&result, "src/bin/tool.rs"), "rust");
     assert!(!result.files.iter().any(|file| file
         .relative_path
         .to_string_lossy()
@@ -162,10 +164,10 @@ fn omitted_roots_walk_project_root_and_default_excludes_apply() {
         .files
         .iter()
         .any(|file| file.relative_path.to_string_lossy().contains("target")));
-    assert!(!result.files.iter().any(|file| {
-        let path = file.relative_path.to_string_lossy();
-        path.contains("/bin/") || path.contains("/obj/")
-    }));
+    assert!(!result
+        .files
+        .iter()
+        .any(|file| file.relative_path.to_string_lossy().contains("/obj/")));
 }
 
 #[test]
@@ -197,9 +199,37 @@ fn inline_exclude_and_exclude_from_skip_files() {
     assert!(!paths.iter().any(|p| p.contains("generated")));
     assert!(!paths.iter().any(|p| p == "src/legacy/Old.java"));
     assert!(result
-        .skipped
+        .excluded
+        .files
         .iter()
         .any(|path| path == Path::new("src/legacy/Old.java")));
+}
+
+#[test]
+fn excluded_holds_the_directories_and_the_source_files_outside_them() {
+    let dir = TempDir::new().unwrap();
+    write(
+        dir.path(),
+        "archmonitor.yaml",
+        "version: 1\nexclude_from: archmonitor.exclude\n",
+    );
+    let patterns = "src/legacy\n**/*.gen.java\nsrc/notes.txt\n";
+    write(dir.path(), "archmonitor.exclude", patterns);
+    write(dir.path(), "src/Main.java", "class Main {}");
+    write(dir.path(), "src/Model.gen.java", "class Model {}");
+    write(dir.path(), "src/notes.txt", "no source file");
+    write(dir.path(), "src/legacy/Old.java", "class Old {}");
+    write(dir.path(), "node_modules/pkg/lib/index.js", "export {}");
+
+    let expected = Excluded {
+        // The walk does not enter them, so their files stay unknown.
+        directories: ["node_modules", "src/legacy"].map(PathBuf::from).to_vec(),
+        files: vec![PathBuf::from("src/Model.gen.java")],
+        // Only `node_modules` is the work of the default excludes.
+        default_directories: 1,
+        default_files: 0,
+    };
+    assert_eq!(discover(&dir).excluded, expected);
 }
 
 #[test]

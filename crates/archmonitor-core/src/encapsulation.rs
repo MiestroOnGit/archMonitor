@@ -19,10 +19,13 @@ pub struct ResolvedEncapsulation {
     pub public_entries: BTreeMap<String, Vec<String>>,
 }
 
+/// A config that sets nothing. The names stay as they are, which is how a nested
+/// config without `encapsulation` inherits them. The built-in names are where a
+/// policy starts, see [`default_internal_names`].
 impl Default for EncapsulationConfig {
     fn default() -> Self {
         Self {
-            internal_names: Some(vec!["internal".into(), "impl".into()]),
+            internal_names: None,
             public_entries: BTreeMap::new(),
         }
     }

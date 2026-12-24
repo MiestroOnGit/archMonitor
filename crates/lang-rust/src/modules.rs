@@ -111,6 +111,9 @@ fn assign_unindexed_file(
         return;
     };
     let parent = parent_module_path(&inferred);
+    if !index.modules.contains_key(&inferred) {
+        index.unowned.insert(inferred.clone());
+    }
     index.ensure_module(&inferred, parent, relative.clone(), Some(&relative));
     index.assign_file(&relative, &inferred);
     discover_mods_in_file(index, file, &inferred, file_map, visited);

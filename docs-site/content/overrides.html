@@ -29,7 +29,8 @@ overrides:
 	<li>When two overrides have the same specificity, the later one wins.</li>
 	<li>Keys the override omits keep the current resolved value.</li>
 </ol>
-<p><code>severity</code> in an override applies to every rule for the matching code, including rules that set their own severity at the top level. To change one rule, set <code>severity</code> in the table of that rule.</p>
+<p><code>severity</code> in an override applies to every rule that is on for the matching code, including rules that set their own severity at the top level. To change one rule, set <code>severity</code> in the table of that rule.</p>
+<p>It does not turn a rule on. A rule that is off, through <code>false</code>, <code>enabled: false</code>, or its own <code>severity: off</code>, stays off until an override or a nested config names that rule again. Top-level <code>severity: off</code> is different: it leaves the rules on and silent, so an override with another <code>severity</code> makes them report for its code.</p>
 <p>A Java package uses the Java-resolved limits. A C# namespace uses the C#-resolved limits. A TypeScript directory uses the TypeScript-resolved limits. Type-level rules such as <code>max_injected_dependencies</code> resolve against the type language and file path.</p>
 
 <h2>Override encapsulation</h2>

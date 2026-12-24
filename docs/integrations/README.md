@@ -2,7 +2,7 @@
 
 Every adapter is a thin wrapper around `archmonitor check`. Adapters look for the native binary on `PATH`, in `ARCHMONITOR_BIN`, or at a configured path. Analysis stays in the CLI.
 
-Local install for v1:
+Local install:
 
 ```bash
 cargo build --release

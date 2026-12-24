@@ -16,7 +16,7 @@
 <p>Plain JavaScript has no interface contracts. <code>min_interface_implementations</code> never reports anything for JavaScript.</p>
 
 <h2>Resolution</h2>
-<p>Relative imports resolve against the file tree. <code>jsconfig</code> or <code>tsconfig</code> aliases are used when those files exist.</p>
+<p>Relative imports resolve against the file tree. <code>jsconfig</code> or <code>tsconfig</code> aliases are used when those files exist, in the same way as for <a href="typescript.html">TypeScript</a>.</p>
 
 <h2>Encapsulation</h2>
 <p>Default public entries are <code>index.ts</code>, <code>index.js</code>, and <code>index.tsx</code>. A package without one is public. A path or package with a name from <code>encapsulation.internal_names</code>, by default <code>internal</code> and <code>impl</code>, is internal.</p>

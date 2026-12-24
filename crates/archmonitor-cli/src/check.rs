@@ -1,6 +1,6 @@
 use crate::output::write_out;
 use crate::registry;
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result};
 use archmonitor_core::{
     find_project_root, render_report, Baseline, CheckFacade, CheckOptions, CheckReport,
     OutputFormat, TextDetail,
@@ -21,7 +21,7 @@ enum ReportFormat {
 enum FailOn {
     /// Exit 1 only for error-severity findings
     Error,
-    /// Exit 1 for any finding or parse diagnostic
+    /// Exit 1 for any finding or parse diagnostic, and when no source file matched
     Warn,
     /// Exit 0 whenever the check itself completes
     Never,
@@ -44,7 +44,8 @@ pub struct CheckArgs {
     /// Report findings that the baseline accepts
     #[arg(long)]
     no_baseline: bool,
-    /// List every external and unresolved import in the text report
+    /// List every external and unresolved import, and every excluded directory and
+    /// source file, in the text report
     #[arg(long, short)]
     verbose: bool,
 }
@@ -85,7 +86,10 @@ impl CheckArgs {
     fn exit_code(&self, report: &CheckReport) -> u8 {
         let failed = match self.fail_on {
             FailOn::Error => report.error_count() > 0,
-            FailOn::Warn => report.error_count() + report.warn_count() > 0,
+            // A check that read no source file is no proof that the code is fine.
+            FailOn::Warn => {
+                report.error_count() + report.warn_count() > 0 || report.files_checked == 0
+            }
             FailOn::Never => false,
         };
         u8::from(failed)
@@ -109,27 +113,30 @@ fn run_facade(options: &CheckOptions) -> Result<CheckReport> {
     Ok(CheckFacade::new(registry::frontends()).check(options)?)
 }
 
+/// The baseline lies beside the config, whether `--config` names it or not.
 fn baseline_path(options: &CheckOptions) -> Result<PathBuf> {
-    match &options.config_path {
-        Some(config) => Ok(Baseline::path_for(config)),
-        None => bail!("config path was not resolved"),
-    }
+    let config = match &options.config_path {
+        Some(config) => config.clone(),
+        None => find_project_root(&options.project_root)?.1,
+    };
+    Ok(Baseline::path_for(&config))
 }
 
 /// Resolve the project root and config. Without `--config`, a subdirectory of
-/// the project works too.
+/// the project works too. The check then looks for the config of the project
+/// root itself, and so names a TOML config that a YAML one hides.
 pub fn check_options(config: Option<PathBuf>) -> Result<CheckOptions> {
     let current = env::current_dir().context("failed to read current directory")?;
     let (project_root, config_path) = match config {
         Some(config) => {
             let config = current.join(config);
-            (current, config)
+            (current, Some(config))
         }
-        None => find_project_root(&current)?,
+        None => (find_project_root(&current)?.0, None),
     };
     Ok(CheckOptions {
         project_root,
-        config_path: Some(config_path),
+        config_path,
         format: OutputFormat::Text,
     })
 }

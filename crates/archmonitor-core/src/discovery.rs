@@ -1,20 +1,41 @@
+mod language;
 mod nested;
+mod walk;
 
-use crate::config::{ConfigError, LoadedConfig, NestedConfig};
-use archmonitor_plugin_api::{slash_path, LanguageFrontend, LanguageId, SourceFile};
+use crate::config::{default_exclude_patterns, ConfigError, LoadedConfig, NestedConfig};
+use archmonitor_plugin_api::{slash_path, LanguageFrontend, SourceFile};
 use globset::{Glob, GlobSet, GlobSetBuilder};
-use ignore::WalkBuilder;
+use ignore::DirEntry;
+use language::{assign_language, extension_of, is_cpp_source_ext, is_source};
 use nested::{config_directories, load_nested_configs, shows_config};
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
+use walk::{unreadable_note, walk_root, walk_start, Pruned};
 
 #[derive(Clone, Debug, Default)]
 pub struct DiscoveryResult {
     pub files: Vec<SourceFile>,
-    pub skipped: Vec<PathBuf>,
+    pub excluded: Excluded,
+    /// A note for each directory that could not be read.
+    pub unreadable: Vec<String>,
     /// Configs below the project root, parents first.
     pub nested: Vec<NestedConfig>,
+}
+
+/// What `exclude` kept out of the check. The paths are relative to the project
+/// root and sorted.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Excluded {
+    /// The directories that the walk did not enter. What they hold is not known.
+    pub directories: Vec<PathBuf>,
+    /// The source files that the walk found and an exclude names.
+    pub files: Vec<PathBuf>,
+    /// How many of the directories the built-in excludes name. A config with its
+    /// own `exclude` has none.
+    pub default_directories: usize,
+    /// How many of the files the built-in excludes name.
+    pub default_files: usize,
 }
 
 /// A file that the walk found.
@@ -35,16 +56,25 @@ pub fn discover_files(
 ) -> Result<DiscoveryResult, ConfigError> {
     let globs = compile_globs(config)?;
     let roots = discovery_roots(project_root, config)?;
+    let sieve = Sieve {
+        project_root,
+        globs: &globs,
+        defaults: default_globs(config)?,
+        frontends,
+    };
 
-    let (mut candidates, mut skipped) = find_candidates(project_root, config, &roots, &globs);
+    let Found {
+        mut candidates,
+        mut excluded,
+        unreadable,
+        ..
+    } = find_candidates(&sieve, config, &roots);
     let shows_config = |directory: &Path| {
         let directory = project_root.join(directory);
-        let walker = walk_root(
-            project_root,
-            &directory,
-            &globs,
-            config.raw.respect_gitignore,
-        );
+        // This walk looks above the roots, so what it leaves out is not reported.
+        let unreported = Pruned::default();
+        let gitignore = config.raw.respect_gitignore;
+        let walker = walk_root(project_root, &directory, &globs, gitignore, &unreported);
         shows_config(walker, project_root, &directory)
     };
     let directories = config_directories(project_root, &roots, &candidates, shows_config);
@@ -54,66 +84,113 @@ pub fn discover_files(
         globs,
         directories,
         &mut candidates,
-        &mut skipped,
+        &mut excluded.files,
     )?;
     drop_links_to_found_files(&mut candidates);
 
     let files = read_files(candidates, frontends)?;
-    skipped.sort();
-    skipped.dedup();
+    // A nested config can exclude a file that no frontend reads.
+    excluded.files.retain(|path| is_source(path, frontends));
+    // The report prints these paths, so they get `/` on Windows as well.
+    for paths in [&mut excluded.directories, &mut excluded.files] {
+        paths
+            .iter_mut()
+            .for_each(|path| *path = PathBuf::from(slash_path(path)));
+        paths.sort();
+        paths.dedup();
+    }
     Ok(DiscoveryResult {
         files,
-        skipped,
+        excluded,
+        unreadable,
         nested,
     })
 }
 
-/// Walk the roots. The second list holds the excluded files.
-fn find_candidates(
-    project_root: &Path,
-    config: &LoadedConfig,
-    roots: &[PathBuf],
-    globs: &GlobSet,
-) -> (Vec<Candidate>, Vec<PathBuf>) {
-    let mut candidates: Vec<Candidate> = Vec::new();
-    let mut skipped = Vec::new();
-    // Roots can overlap, as `src` and `src/api` do.
-    let mut seen = HashSet::new();
+/// What decides whether the walk keeps a file.
+struct Sieve<'a> {
+    project_root: &'a Path,
+    /// The excludes of the root config.
+    globs: &'a GlobSet,
+    /// The built-in excludes, if the root config leaves the choice to them.
+    defaults: GlobSet,
+    frontends: &'a [&'a dyn LanguageFrontend],
+}
 
+impl Sieve<'_> {
+    /// Whether the built-in excludes are what keeps `path` out.
+    fn is_default(&self, path: &Path) -> bool {
+        path_excluded(path, &self.defaults)
+    }
+}
+
+/// What the walk of the roots found.
+#[derive(Default)]
+struct Found {
+    candidates: Vec<Candidate>,
+    excluded: Excluded,
+    unreadable: Vec<String>,
+    /// Roots can overlap, as `src` and `src/api` do.
+    seen: HashSet<PathBuf>,
+}
+
+impl Found {
+    fn add(&mut self, sieve: &Sieve, entry: &DirEntry) {
+        let is_link = entry.path_is_symlink();
+        // Bazel lays out the sources of a rule as links to files.
+        let is_file = entry.file_type().is_some_and(|kind| kind.is_file());
+        if !is_file && !(is_link && entry.path().is_file()) {
+            return;
+        }
+        let abs = entry.path().to_path_buf();
+        let rel = relative_to(sieve.project_root, &abs);
+        if !self.seen.insert(rel.clone()) {
+            return;
+        }
+        if path_excluded(&rel, sieve.globs) {
+            // The report counts the files that an exclude hides from the rules.
+            if is_source(&rel, sieve.frontends) {
+                self.excluded.default_files += usize::from(sieve.is_default(&rel));
+                self.excluded.files.push(rel);
+            }
+            return;
+        }
+        let Some(ext) = extension_of(&abs) else {
+            return;
+        };
+        self.candidates.push(Candidate {
+            path: abs,
+            relative: rel,
+            extension: ext,
+            is_link,
+        });
+    }
+}
+
+/// Walk the roots. The walk stays out of the excluded directories.
+fn find_candidates(sieve: &Sieve, config: &LoadedConfig, roots: &[PathBuf]) -> Found {
+    let mut found = Found::default();
+    let pruned = Pruned::default();
+    let gitignore = config.raw.respect_gitignore;
     for root in roots {
-        let walker = walk_root(project_root, root, globs, config.raw.respect_gitignore);
+        let walker = walk_root(sieve.project_root, root, sieve.globs, gitignore, &pruned);
         for entry in walker.build() {
-            let entry = match entry {
-                Ok(entry) => entry,
-                Err(_) => continue,
-            };
-            let is_link = entry.path_is_symlink();
-            // Bazel lays out the sources of a rule as links to files.
-            let is_file = entry.file_type().is_some_and(|kind| kind.is_file());
-            if !is_file && !(is_link && entry.path().is_file()) {
-                continue;
+            match entry {
+                Ok(entry) => found.add(sieve, &entry),
+                Err(error) => found
+                    .unreadable
+                    .push(unreadable_note(sieve.project_root, &error)),
             }
-            let abs = entry.path().to_path_buf();
-            let rel = relative_to(project_root, &abs);
-            if !seen.insert(rel.clone()) {
-                continue;
-            }
-            if path_excluded(&rel, globs) {
-                skipped.push(rel);
-                continue;
-            }
-            let Some(ext) = extension_of(&abs) else {
-                continue;
-            };
-            candidates.push(Candidate {
-                path: abs,
-                relative: rel,
-                extension: ext,
-                is_link,
-            });
         }
     }
-    (candidates, skipped)
+    // Overlapping roots meet the same directory twice.
+    found.unreadable.sort();
+    found.unreadable.dedup();
+    found.excluded.directories = pruned.take();
+    let by_default = |directory: &&PathBuf| sieve.is_default(directory);
+    found.excluded.default_directories =
+        found.excluded.directories.iter().filter(by_default).count();
+    found
 }
 
 /// Assign each file to a language and read it.
@@ -161,69 +238,6 @@ fn drop_links_to_found_files(candidates: &mut Vec<Candidate>) {
     });
 }
 
-pub fn language_for_extension<'a>(
-    extension: &str,
-    frontends: &'a [&dyn LanguageFrontend],
-) -> Option<(LanguageId, &'a dyn LanguageFrontend)> {
-    let extension = extension.trim_start_matches('.');
-    if let Some(language) = language_id_for_extension(extension, false) {
-        if let Some(frontend) = frontends
-            .iter()
-            .copied()
-            .find(|frontend| frontend.id().as_str() == language)
-        {
-            return Some((LanguageId::new(language), frontend));
-        }
-    }
-    for frontend in frontends {
-        if frontend
-            .file_extensions()
-            .iter()
-            .any(|ext| ext.trim_start_matches('.') == extension)
-        {
-            return Some((frontend.id(), *frontend));
-        }
-    }
-    None
-}
-
-/// Walk one root. Only `.gitignore` files take part, not a user's global ignore
-/// file, so every machine checks the same files.
-fn walk_root(project_root: &Path, root: &Path, globs: &GlobSet, gitignore: bool) -> WalkBuilder {
-    let globs = globs.clone();
-    // Like Git, look above the project only up to the root of the repository.
-    // Without one, start at the project root to see its own `.gitignore`.
-    let in_repository = is_in_repository(root);
-    let start = if in_repository || !root.starts_with(project_root) {
-        root
-    } else {
-        project_root
-    };
-    let (project_root, root) = (project_root.to_path_buf(), root.to_path_buf());
-    let mut walker = WalkBuilder::new(start);
-    walker
-        .standard_filters(false)
-        .git_ignore(gitignore)
-        .parents(gitignore && in_repository)
-        .require_git(in_repository)
-        .filter_entry(move |entry| {
-            let path = entry.path();
-            if root.starts_with(path) {
-                return true;
-            }
-            let is_dir = entry.file_type().is_some_and(|kind| kind.is_dir());
-            path.starts_with(&root)
-                && !(is_git_dir(path)
-                    || is_dir && path_excluded(&relative_to(&project_root, path), &globs))
-        });
-    walker
-}
-
-fn is_in_repository(path: &Path) -> bool {
-    let path = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
-    path.ancestors().any(|dir| dir.join(".git").exists())
-}
-
 /// Resolve configured roots. A root that is missing would leave its files
 /// unchecked, so it is an error rather than an empty walk.
 fn discovery_roots(
@@ -258,9 +272,22 @@ fn existing_root(
     }
 }
 
+/// The built-in excludes. They are empty for a config that sets `exclude`: what
+/// such a config hides is its own choice.
+fn default_globs(config: &LoadedConfig) -> Result<GlobSet, ConfigError> {
+    match config.raw.exclude {
+        Some(_) => Ok(GlobSet::empty()),
+        None => compile_patterns(config, &default_exclude_patterns()),
+    }
+}
+
 fn compile_globs(config: &LoadedConfig) -> Result<GlobSet, ConfigError> {
+    compile_patterns(config, &config.exclude_patterns)
+}
+
+fn compile_patterns(config: &LoadedConfig, patterns: &[String]) -> Result<GlobSet, ConfigError> {
     let mut builder = GlobSetBuilder::new();
-    for pattern in &config.exclude_patterns {
+    for pattern in patterns {
         for expanded in expand_exclude_pattern(pattern) {
             let glob = Glob::new(&expanded).map_err(|err| ConfigError::Parse {
                 path: config.path.clone(),
@@ -312,68 +339,4 @@ fn relative_to(project_root: &Path, path: &Path) -> PathBuf {
     path.strip_prefix(project_root)
         .unwrap_or(path)
         .to_path_buf()
-}
-
-fn is_git_dir(path: &Path) -> bool {
-    path.file_name().and_then(|name| name.to_str()) == Some(".git")
-}
-
-fn extension_of(path: &Path) -> Option<String> {
-    path.extension()
-        .and_then(|ext| ext.to_str())
-        .map(|ext| ext.to_ascii_lowercase())
-}
-
-fn is_cpp_source_ext(ext: &str) -> bool {
-    matches!(ext, "cc" | "cpp" | "cxx" | "hpp" | "hh" | "hxx")
-}
-
-fn language_id_for_extension(ext: &str, cpp_present: bool) -> Option<&'static str> {
-    Some(match ext {
-        "java" => "java",
-        "ts" | "tsx" | "mts" | "cts" | "vue" | "svelte" => "typescript",
-        "js" | "jsx" | "mjs" | "cjs" => "javascript",
-        "py" => "python",
-        "c" => "c",
-        "cc" | "cpp" | "cxx" | "hpp" | "hh" | "hxx" => "cpp",
-        "rs" => "rust",
-        "cs" => "csharp",
-        "go" => "go",
-        "kt" => "kotlin",
-        "stub" => "stub",
-        "h" => {
-            if cpp_present {
-                "cpp"
-            } else {
-                "c"
-            }
-        }
-        _ => return None,
-    })
-}
-
-fn assign_language(
-    ext: &str,
-    cpp_present: bool,
-    frontends: &[&dyn LanguageFrontend],
-) -> Option<LanguageId> {
-    if let Some(id) = language_id_for_extension(ext, cpp_present) {
-        if frontends
-            .iter()
-            .any(|frontend| frontend.id().as_str() == id)
-        {
-            return Some(LanguageId::new(id));
-        }
-        if ext == "h" {
-            let fallback = if id == "cpp" { "c" } else { "cpp" };
-            if frontends
-                .iter()
-                .any(|frontend| frontend.id().as_str() == fallback)
-            {
-                return Some(LanguageId::new(fallback));
-            }
-        }
-        return None;
-    }
-    language_for_extension(ext, frontends).map(|(id, _)| id)
 }

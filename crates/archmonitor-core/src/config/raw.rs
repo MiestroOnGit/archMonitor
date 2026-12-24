@@ -1,6 +1,6 @@
 use super::overrides::OverrideConfig;
 use super::rule::{EncapsulationConfig, RuleValue, Severity};
-use super::{default_exclude_patterns, unique_keys, ConfigFormat};
+use super::{unique_keys, ConfigFormat};
 use archmonitor_plugin_api::slash_path;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -15,8 +15,9 @@ pub struct RawConfig {
     pub roots: Vec<String>,
     #[serde(default)]
     pub severity: Option<Severity>,
+    /// Without the key, the built-in excludes apply. An empty list turns them off.
     #[serde(default)]
-    pub exclude: Vec<String>,
+    pub exclude: Option<Vec<String>>,
     #[serde(default)]
     pub exclude_from: Option<String>,
     /// Skip files that `.gitignore` names. On unless set to `false`.
@@ -44,7 +45,7 @@ impl Default for RawConfig {
             version: 1,
             roots: Vec::new(),
             severity: Some(Severity::Warn),
-            exclude: default_exclude_patterns(),
+            exclude: None,
             exclude_from: None,
             respect_gitignore: true,
             rules: BTreeMap::new(),

@@ -1,5 +1,5 @@
 <p>The plugin id is <code>dev.archmonitor</code>. It registers <code>archMonitorCheck</code> and wires that task into <code>check</code>. The task execs <code>archmonitor check</code>.</p>
-<p>v1 does not publish the plugin to the Gradle Plugin Portal. Consume it as an included build.</p>
+<p>The plugin is not on the Gradle Plugin Portal. Consume it as an included build.</p>
 
 <h2>Apply the plugin</h2>
 <p><code>settings.gradle</code>:</p>
@@ -16,7 +16,9 @@ archMonitor {
     binary = "archmonitor"
     format = "text"
     // config = "archmonitor.yaml"
+    // workingDirectory = "/path/to/project"
 }</code></pre>
+<p><code>workingDirectory</code> is the directory that the CLI runs in. It defaults to the directory of the project that applies the plugin.</p>
 <pre><code>./gradlew check
 ./gradlew archMonitorCheck</code></pre>
 

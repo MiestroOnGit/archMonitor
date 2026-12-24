@@ -1,8 +1,11 @@
 //! Path and module-specifier helpers for the JavaScript frontend.
 
 use archmonitor_plugin_api::{LanguageId, SourceFile};
+pub use extract_common::ecma::{
+    is_relative_specifier, looks_like_framework_alias, normalize_rel, parent_dir,
+};
 use std::collections::HashMap;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 
 pub const JS_EXTENSIONS: &[&str] = &["js", "jsx", "mjs", "cjs", "ts", "tsx", "d.ts", "mts", "cts"];
 pub const JS_INDEX_FILES: &[&str] = &[
@@ -117,32 +120,6 @@ pub fn slash_path(path: &Path) -> String {
     path.to_string_lossy().replace('\\', "/")
 }
 
-pub fn normalize_rel(path: &Path) -> PathBuf {
-    let mut out = PathBuf::new();
-    for component in path.components() {
-        match component {
-            Component::CurDir => {}
-            Component::ParentDir => {
-                out.pop();
-            }
-            Component::Normal(part) => out.push(part),
-            Component::RootDir | Component::Prefix(_) => {}
-        }
-    }
-    if out.as_os_str().is_empty() {
-        PathBuf::from(".")
-    } else {
-        out
-    }
-}
-
-pub fn parent_dir(path: &Path) -> PathBuf {
-    match path.parent() {
-        Some(parent) if !parent.as_os_str().is_empty() => parent.to_path_buf(),
-        _ => PathBuf::from("."),
-    }
-}
-
 pub fn package_name(dir: &Path) -> String {
     let normalized = normalize_rel(dir);
     let name = slash_path(&normalized);
@@ -151,21 +128,6 @@ pub fn package_name(dir: &Path) -> String {
     } else {
         name
     }
-}
-
-pub fn is_relative_specifier(specifier: &str) -> bool {
-    specifier.starts_with("./")
-        || specifier.starts_with("../")
-        || specifier == "."
-        || specifier == ".."
-}
-
-pub fn looks_like_framework_alias(specifier: &str) -> bool {
-    specifier.starts_with('$')
-}
-
-pub fn is_bare_specifier(specifier: &str) -> bool {
-    !is_relative_specifier(specifier) && !specifier.starts_with('/')
 }
 
 pub fn unquote(text: &str) -> String {

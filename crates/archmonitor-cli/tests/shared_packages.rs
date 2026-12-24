@@ -149,3 +149,45 @@ fn full_names_cross_between_java_and_kotlin() {
     ]);
     assert_eq!(found, [3]);
 }
+
+/// Android view binding generates `databinding` below the package of the app.
+/// No file declares it, so an import of it is no edge to the package above.
+#[test]
+fn an_import_below_a_package_of_the_other_language_is_no_edge_to_it() {
+    let from_kotlin = [
+        (
+            "java/com/acme/shop/App.java",
+            "package com.acme.shop;\nimport com.acme.shop.ui.MainActivity;\npublic class App { MainActivity main; }\n",
+        ),
+        (
+            "kotlin/com/acme/shop/ui/MainActivity.kt",
+            "package com.acme.shop.ui\nimport com.acme.shop.databinding.ActivityMainBinding\nimport com.acme.shop.sdk.v2.*\nclass MainActivity\n",
+        ),
+    ];
+    let from_java = [
+        (
+            "kotlin/com/acme/shop/App.kt",
+            "package com.acme.shop\nimport com.acme.shop.ui.MainActivity\nclass App(val main: MainActivity)\n",
+        ),
+        (
+            "java/com/acme/shop/ui/MainActivity.java",
+            "package com.acme.shop.ui;\nimport com.acme.shop.databinding.ActivityMainBinding;\nimport com.acme.shop.sdk.v2.*;\npublic class MainActivity {}\n",
+        ),
+    ];
+    for files in [from_kotlin, from_java] {
+        let report = report(&files, "rules:\n  no_package_cycles: true\n");
+        let findings = report["findings"].as_array().unwrap();
+        assert!(findings.is_empty(), "{report:#}");
+        let unresolved = report["unresolved"].as_array().unwrap().iter();
+        let targets: Vec<_> = unresolved
+            .map(|item| item["target"].as_str().unwrap())
+            .collect();
+        assert_eq!(
+            targets,
+            [
+                "com.acme.shop.databinding.ActivityMainBinding",
+                "com.acme.shop.sdk.v2.*"
+            ]
+        );
+    }
+}

@@ -1,6 +1,6 @@
 //! Configs in directories below the project root.
 
-use super::{compile_globs, is_in_repository, path_excluded, relative_to, Candidate};
+use super::{compile_globs, path_excluded, relative_to, walk_start, Candidate};
 use crate::config::{
     config_in, load_nested_config, ConfigError, LoadedConfig, NestedConfig, CONFIG_FILES,
 };
@@ -87,11 +87,8 @@ pub(super) fn config_directories(
 /// names stays out.
 pub(super) fn shows_config(mut walker: WalkBuilder, project_root: &Path, directory: &Path) -> bool {
     // Outside a repository the walk starts at the project root.
-    let depth = if is_in_repository(directory) {
-        1
-    } else {
-        relative_to(project_root, directory).components().count() + 1
-    };
+    let start = walk_start(project_root, directory);
+    let depth = relative_to(start, directory).components().count() + 1;
     let mut entries = walker.max_depth(Some(depth)).build().flatten();
     entries
         .any(|entry| entry.path().parent() == Some(directory) && is_config_name(entry.file_name()))

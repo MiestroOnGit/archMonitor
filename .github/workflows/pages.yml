@@ -5,9 +5,11 @@ on:
     branches: [main]
     paths:
       - "docs-site/**"
+      - "scripts/build-docs-site.py"
   pull_request:
     paths:
       - "docs-site/**"
+      - "scripts/build-docs-site.py"
   workflow_dispatch:
 
 permissions:

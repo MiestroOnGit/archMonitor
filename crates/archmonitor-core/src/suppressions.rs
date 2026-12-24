@@ -1,9 +1,12 @@
 //! `archmonitor:ignore` comments in source files.
 //!
-//! ```text
-//! // archmonitor:ignore no_nested_types -- mirrors the wire format
-//! // archmonitor:ignore-file max_lines_per_file -- generated table
-//! ```
+//! A comment such as `// archmonitor:ignore no_nested_types -- mirrors the wire
+//! format` accepts the finding on its line or on the item below it. With
+//! `archmonitor:ignore-file` it accepts the findings of the whole file.
+//!
+//! The examples stand inside sentences on purpose. At the start of a comment
+//! line they would be suppressions of this file, and the self-check would report
+//! that they match no finding.
 
 mod item;
 

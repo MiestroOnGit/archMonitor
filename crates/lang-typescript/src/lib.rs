@@ -7,14 +7,11 @@
 //! project edges.
 
 mod component;
-mod config;
 mod contracts;
 mod extract;
-mod functions;
 mod heritage;
 mod imports;
 mod injections;
-mod jsonc;
 mod literals;
 mod packages;
 mod paths;
@@ -30,6 +27,7 @@ use archmonitor_plugin_api::{
     ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
     SourceComment, SourceFile,
 };
+use extract_common::ecma::FUNCTION_SYNTAX;
 use extract_common::{
     comments_in, metrics_for_parsed_file, run_frontend_pipeline, FrontendHooks, FunctionSyntax,
 };
@@ -131,6 +129,6 @@ impl FrontendHooks for TypeScriptHooks {
     }
 
     fn function_syntax(&self) -> Option<&'static FunctionSyntax> {
-        Some(&functions::FUNCTION_SYNTAX)
+        Some(&FUNCTION_SYNTAX)
     }
 }

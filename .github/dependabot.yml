@@ -18,3 +18,7 @@ updates:
     directory: /integrations/maven
     schedule:
       interval: monthly
+  - package-ecosystem: gradle
+    directory: /integrations/gradle
+    schedule:
+      interval: monthly

@@ -42,8 +42,14 @@ pub(crate) fn render_text(report: &CheckReport, detail: TextDetail) -> String {
     }
 
     match detail {
-        TextDetail::Verbose => push_unresolved(&mut out, report),
-        TextDetail::Findings => push_unresolved_count(&mut out, report),
+        TextDetail::Verbose => {
+            push_unresolved(&mut out, report);
+            push_excluded(&mut out, report);
+        }
+        TextDetail::Findings => {
+            push_unresolved_count(&mut out, report);
+            push_excluded_count(&mut out, report);
+        }
     }
 
     out.push_str(&format!(
@@ -87,6 +93,41 @@ fn push_unresolved_count(out: &mut String, report: &CheckReport) {
     if count > 0 {
         out.push_str(&format!(
             "note {count} import(s) did not resolve and were not checked; list them with --verbose\n"
+        ));
+    }
+}
+
+fn push_excluded(out: &mut String, report: &CheckReport) {
+    let excluded = &report.excluded;
+    for (kind, paths) in [
+        ("excluded_directory", &excluded.directories),
+        ("excluded_file", &excluded.files),
+    ] {
+        for path in paths {
+            let location = location_label(Some(path.as_path()), None);
+            out.push_str(&format!("note {kind} {location}\n"));
+        }
+    }
+}
+
+/// A list in the config is a choice. The built-in one is not, so what it hides
+/// stays visible. The source files in a directory are not counted, because the
+/// check does not read an excluded directory.
+fn push_excluded_count(out: &mut String, report: &CheckReport) {
+    let directories = match report.excluded.default_directories {
+        0 => None,
+        1 => Some("1 directory".to_string()),
+        count => Some(format!("{count} directories")),
+    };
+    let files = match report.excluded.default_files {
+        0 => None,
+        count => Some(format!("{count} source file(s)")),
+    };
+    let parts: Vec<String> = directories.into_iter().chain(files).collect();
+    if !parts.is_empty() {
+        out.push_str(&format!(
+            "note the default excludes left out {}; list them with --verbose\n",
+            parts.join(" and ")
         ));
     }
 }

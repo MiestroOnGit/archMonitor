@@ -4,7 +4,7 @@
 <p>The rule reads resolved edges that leave the package.</p>
 
 <h2>How the value is calculated</h2>
-<p>Fan-out is the number of distinct resolved project packages the package depends on. Self-edges, unresolved targets, external targets, and imports in <a href="no-production-depends-on-test.html">test code</a> are skipped. In Rust, <code>mod child;</code> counts as a dependency on the child module. Type-only imports count, too. See <a href="../metrics.html">how metrics are calculated</a>.</p>
+<p>Fan-out is the number of distinct resolved project packages the package depends on. Self-edges, unresolved targets, external targets, and imports in <a href="no-production-depends-on-test.html">test code</a> are skipped. So are imports in files that the <code>exclude</code> of the rule names. In Rust, <code>mod child;</code> counts as a dependency on the child module. Type-only imports count, too. See <a href="../metrics.html">how metrics are calculated</a>.</p>
 
 <h2>Configuration</h2>
 <pre><code>rules:

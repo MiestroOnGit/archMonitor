@@ -162,3 +162,44 @@ fn imports_of_kotlin_files_become_edges() {
     );
     assert_eq!(facts.unresolved.len(), 1, "{:?}", facts.unresolved);
 }
+
+/// `shop.store` is a Kotlin package, and no file declares the packages below it.
+#[test]
+fn an_import_below_a_kotlin_package_is_not_an_edge_to_it() {
+    let java = vec![source(
+        "src/shop/api/Api.java",
+        "package shop.api;\nimport shop.store.*;\nimport static shop.store.Table.open;\nimport shop.store.databinding.ViewBinding;\nimport shop.store.sdk.v2.*;\nclass Api {}\n",
+    )];
+    let mut files = java.clone();
+    files.push(SourceFile {
+        language: LanguageId::kotlin(),
+        ..source(
+            "src/shop/store/Table.kt",
+            "package shop.store\n\nclass Table\n",
+        )
+    });
+    let cx = ExtractContext {
+        project_root: PathBuf::from("/project"),
+        roots: Vec::new(),
+        files,
+    };
+    let facts = JavaFrontend.extract(&cx, &java).unwrap();
+    let edges: Vec<_> = facts
+        .edges
+        .iter()
+        .map(|edge| (edge.line, edge.to_package.as_str()))
+        .collect();
+    assert_eq!(edges, [(2, "kotlin:shop.store"), (3, "kotlin:shop.store")]);
+    let unresolved: Vec<_> = facts
+        .unresolved
+        .iter()
+        .map(|item| (item.line, item.target.as_str()))
+        .collect();
+    assert_eq!(
+        unresolved,
+        [
+            (4, "shop.store.databinding.ViewBinding"),
+            (5, "shop.store.sdk.v2.*")
+        ]
+    );
+}

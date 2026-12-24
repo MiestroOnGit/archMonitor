@@ -1,7 +1,9 @@
 //! Qualified names used in code without a `using` directive.
 
 use crate::index::{package_of_type, TypeIndex};
-use crate::syntax::{dotted_name, line_of, named_children, namespace_name};
+use crate::syntax::{
+    dotted_name, enclosing_namespaces, line_of, named_children, namespace_name, qualify,
+};
 use crate::values::ValueNames;
 use archmonitor_plugin_api::{EdgeFact, LanguageFacts, LanguageId, PackageId};
 use std::collections::BTreeSet;
@@ -43,7 +45,7 @@ impl ReferenceScan<'_> {
                 }
                 "namespace_declaration" => {
                     let name = namespace_name(child, self.source);
-                    let nested = crate::syntax::qualify(&namespace, &name);
+                    let nested = qualify(&namespace, &name);
                     self.visit_members(child, &nested, seen, facts);
                 }
                 _ => self.visit(child, &namespace, seen, facts),
@@ -144,18 +146,12 @@ impl ReferenceScan<'_> {
 
     /// C# searches each enclosing namespace, innermost first, then the global one.
     fn lookup(&self, name: &str, namespace: &str) -> Option<&archmonitor_plugin_api::TypeFact> {
-        let mut scope = Some(namespace.to_string()).filter(|scope| !scope.is_empty());
-        while let Some(current) = scope {
+        enclosing_namespaces(namespace).find_map(|scope| {
             // Require at least one segment past the scope, so the scope's own
             // name never matches.
-            let candidate = format!("{current}.{name}");
-            let found = self.index.longest_qualified_prefix(&candidate);
-            if let Some(ty) = found.filter(|ty| ty.qualified_name.len() > current.len()) {
-                return Some(ty);
-            }
-            scope = crate::syntax::parent_package_name(&current);
-        }
-        self.index.longest_qualified_prefix(name)
+            let found = self.index.longest_qualified_prefix(&qualify(scope, name));
+            found.filter(|ty| ty.qualified_name.len() > scope.len())
+        })
     }
 }
 

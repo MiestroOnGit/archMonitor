@@ -2,7 +2,7 @@
 
 archMonitor analyzes source. Each language frontend owns parsing and resolution for that language. Core merges the resolved facts and runs the same rules everywhere.
 
-`archmonitor languages` lists the frontends compiled into the binary.
+`archmonitor languages` lists the frontends compiled into the binary, and the [external plugins](plugin-guide.md#discovery-and-startup) that it finds on `PATH`.
 
 ## Package identity
 
@@ -40,17 +40,19 @@ The stub language emits directory packages, including parent directories, so pac
 
 ## Resolution notes
 
-- TypeScript path aliases such as `$lib` need `tsconfig` `paths`. Framework imports such as `$app/*` stay external.
+- TypeScript path aliases such as `$lib` need `tsconfig` `paths`. A config inherits the aliases of the one that it `extends`. Their targets start at `baseUrl`, or else at the config that declares them. When a config names others in `references`, as the root `tsconfig.json` of a Vite project does, their aliases are used too. `include` and `files` are not read. Where two configs declare the same alias, the one nearest to the importing file comes first. Framework imports such as `$app/*` stay external.
 - A dot in an import does not mean that the extension is present: `./user.service` finds `user.service.ts`. An import of a compiled name such as `./app.js` finds `app.ts`. TypeScript and JavaScript files may depend on each other.
 - A qualified name in code counts as a dependency without an import: `app.store.Table` in Java, `Shop.Store.Table` or `Store.Table` in C#, and `crate::store::open()` in Rust. A dotted name that is not a project type is ignored.
-- C/C++ includes resolve relative paths first. If `compile_commands.json` exists, its include paths are used. Otherwise project headers are matched by suffix.
-- Rust `crate::`, `super::`, and `self::` paths resolve inside the current crate. Workspace members come from `Cargo.toml`. A crate without a checked file, such as one outside the `roots`, is an external library. Code under `#[cfg(test)]` or `#[test]` is test code, and so are the files below a gated `mod`. Attributes in macro input are not read.
+- A Python relative import climbs one directory for each dot after the first, up to the project root: `from .. import shared` in `pkg/a.py` finds `shared.py` or `shared/__init__.py` there. An import that climbs higher stays unresolved.
+- C/C++ includes resolve relative paths first. If `compile_commands.json` exists, its include paths are used. Otherwise project headers are matched by suffix. An include in angle brackets of a header of the C or C++ standard library or of POSIX, such as `<string.h>`, is the system header and is not matched by suffix. A project file of that name is found by `#include "string.h"` beside it, or through an include path of `compile_commands.json`.
+- Rust `crate::`, `super::`, and `self::` paths resolve inside the current crate. A binary is a crate of its own, also beside a library: `src/main.rs` of the package `foo` is `foo::bin::foo` when there is a `src/lib.rs`, and `src/bin/tool.rs` or `src/bin/tool/main.rs` is `tool`. Workspace members are found as Cargo finds them: the directories that `members` names, also with globs such as `crates/*`, `shop-*`, or `plugins/*/core`, and the path dependencies inside the workspace, but nothing below a directory in `exclude`. A crate without a checked file, such as one outside the `roots`, is an external library. Code under `#[cfg(test)]` or `#[test]` is test code, and so are the files below a gated `mod`. Attributes in macro input are not read.
 - TypeScript `import type` and `import { type X }` and Python imports under `if TYPE_CHECKING:` are marked as type imports. `no_package_cycles` can skip them. A TypeScript import without `type` is not marked, even when it only names types. With `verbatimModuleSyntax`, `import { type X }` still loads the module, so use `import type` there.
-- C# packages follow declared namespaces. A file may declare more than one namespace. Compilation-unit `using` directives apply to every namespace that owns types in that file. `global using` emits an edge from the declaring file’s package, and name lookup for implementations sees global usings on every C# file. Partial types merge by qualified name. Nested C# types count as static nested unless they appear inside a function.
+- C# packages follow declared namespaces. A file may declare more than one namespace. Compilation-unit `using` directives apply to every namespace that owns types in that file. `global using` emits an edge from the declaring file’s package, and name lookup for implementations sees global usings on every C# file. A base type is looked up as C# does it: in the namespace of the code, then in each namespace around it, innermost first. So `class OrderRepository : IRepository` in `Shop.Orders` implements `Shop.IRepository` without a `using`, and `Api.IPort` in `Shop.Web` names `Shop.Api.IPort`. A `using` inside a namespace may start at an enclosing one in the same way: `using Api;` in `Shop.Web` is an edge to `Shop.Api`. Partial types merge by qualified name. Nested C# types count as static nested unless they appear inside a function.
 - Unresolved C# usings whose names start with `System`, `Microsoft`, or `Windows` stay external. Other unresolved usings stay unresolved. The frontend does not guess edges.
 - Vue and Svelte components are read as TypeScript, from their `<script>` blocks only.
-- Go import paths resolve through every `go.mod` in the project. A type implements an interface when it has all its methods by name, number of parameters, and number of results. `package store_test` is a package of its own.
-- Kotlin and Java files of one project import each other, and a class of one language can implement an interface of the other.
+- Go import paths resolve through every `go.mod` in the project. A type implements an interface when it has all its methods by name, number of parameters, and number of results. Library code is not read, so the methods that a struct gets from an embedded library type are not known. When no type is known to implement an interface, such a struct counts as an implementation if the library type could have the methods that it lacks: `type Buffer struct{ *bytes.Buffer }` implements an interface with `Write`. The methods of `sync.Mutex`, `sync.RWMutex`, `sync.Once`, and `sync.WaitGroup` are known, so a struct with a mutex gets `Lock` and `Unlock` and nothing else. `package store_test` is a package of its own.
+- Kotlin and Java files of one project import each other, and a class of one language can implement an interface of the other. An import is an edge when it names a package of the other language or a class in it. An import of a package that no file declares, such as the generated `com.shop.databinding`, stays unresolved and is not an edge to `com.shop`.
+- Two source trees of a Java project, such as two modules or build flavors, may declare the same type. An import of it is an edge to its package. A class that extends or implements it does so for every copy, because the source does not show which one a build uses. A copy in the directory of the class is the one that it means.
 - External libraries stay external and do not become project edges.
 - A file with tree-sitter `ERROR` nodes still yields recovered facts. The run records a parse diagnostic for that file.
 
@@ -64,7 +66,7 @@ Reflective lookups in Java, C#, and Kotlin, and similar runtime wiring, are not 
 
 ### Dynamic `import()`
 
-TypeScript and JavaScript `import()` expressions are dynamic. An `import()` with a quoted string counts as an import. A computed specifier or a template string is ignored and not reported.
+TypeScript and JavaScript `import()` expressions are dynamic. An `import()` with a quoted string counts as an import, also with a comment before the string, as in `import(/* webpackChunkName: "about" */ './About')`. A computed specifier or a template string is ignored and not reported.
 
 ### Python `importlib`
 
@@ -74,15 +76,19 @@ TypeScript and JavaScript `import()` expressions are dynamic. An `import()` with
 
 `#include` directives are read from source. Macros are not expanded, so include paths, declarations, bases, and constructors that a macro produces are not seen.
 
+A macro between `class`, `struct`, or `union` and the name of a type, such as the export macro in `class MYLIB_EXPORT Sink : public Base {`, is skipped, so the type, its bases, and its members are read. An empty type with such a macro, `struct MYLIB_EXPORT Tag {};`, reads like a variable and is not seen.
+
 ### Other source-level gaps
 
 - Java annotation processors are invisible to source parsing. Of the code that Lombok generates, only the constructors of `@RequiredArgsConstructor` and `@AllArgsConstructor` are known.
 - C# analysis is source-level. Roslyn, MSBuild, `#if` evaluation, source generators, implicit SDK usings, `.csproj` project references, Razor, `.csx`, F#, and VB are not supported. Only the first branch of an `#if` is read, so types and dependencies in `#elif` and `#else` are not checked.
-- A C# type used by its simple name from a parent namespace, without a `using`, does not become an edge.
+- A C# type used by its simple name from a parent namespace, without a `using`, does not become an edge. As a base type it still counts as an implementation.
 - C# delegates and top-level statements as a synthetic type are not supported.
 - Python `ABC` / `Protocol` detection can miss dynamic bases.
 - A Java `interface` without `@FunctionalInterface` needs a class, even when lambdas implement it.
 - Go build tags are not evaluated, so files for every platform contribute facts.
+- A Go struct that embeds a library type may have any exported method. It counts as an implementation of each interface that no other type implements, unless the struct has a method of that name already. So one such struct can keep `min_interface_implementations` from reporting an interface that nothing implements.
+- A Go interface that embeds a library interface, such as `io.Closer`, is checked for its own methods only. A type without `Close` counts as an implementation.
 - Kotlin `.kts` scripts are not read.
 - Bytecode-only couplings are outside this source model.
 

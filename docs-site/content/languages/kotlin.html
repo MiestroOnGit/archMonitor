@@ -13,6 +13,7 @@
 
 <h2>Resolution</h2>
 <p>An import may name a type, a member of a type, or a top-level function or property. In a project that mixes Kotlin and Java, imports resolve in both directions, and a class of one language can implement an interface of the other. A package that holds both is one package to the dependency rules, such as <code>no_package_cycles</code>.</p>
+<p>An import is an edge when it names a package of the other language or a class in it. An import of a package that no file declares, such as the generated <code>com.shop.databinding</code>, stays unresolved and is not an edge to <code>com.shop</code>.</p>
 <p>The directories may leave out the common prefix of the packages, as the Kotlin conventions allow.</p>
 
 <h2>Injection count</h2>

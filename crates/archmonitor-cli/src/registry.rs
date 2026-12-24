@@ -1,4 +1,5 @@
-use crate::plugin::discover_external_plugins;
+use crate::plugin::{discover_external_plugins, ExternalPlugins, Limits};
+use anyhow::Result;
 use archmonitor_plugin_api::LanguageFrontend;
 use std::collections::HashSet;
 
@@ -26,11 +27,12 @@ pub fn builtin_frontends() -> Vec<Box<dyn LanguageFrontend>> {
 
 pub fn frontends() -> Vec<Box<dyn LanguageFrontend>> {
     let mut frontends = builtin_frontends();
-    let builtin_ids: HashSet<String> = frontends
-        .iter()
-        .map(|frontend| frontend.id().as_str().to_string())
-        .collect();
-    let plugins = discover_external_plugins(&builtin_ids);
+    let plugins = external_plugins(&frontends).unwrap_or_else(|error| {
+        // The callers take a list and cannot pass an error on. None of them
+        // has printed anything yet.
+        eprintln!("archmonitor: {error:#}");
+        std::process::exit(2)
+    });
     for broken in &plugins.broken {
         eprintln!("archmonitor: skipping external plugin: {}", broken.error);
     }
@@ -40,12 +42,8 @@ pub fn frontends() -> Vec<Box<dyn LanguageFrontend>> {
     frontends
 }
 
-pub fn registered_languages() -> Vec<RegisteredFrontend> {
+pub fn registered_languages() -> Result<Vec<RegisteredFrontend>> {
     let builtins = builtin_frontends();
-    let builtin_ids: HashSet<String> = builtins
-        .iter()
-        .map(|frontend| frontend.id().as_str().to_string())
-        .collect();
     let mut languages: Vec<RegisteredFrontend> = builtins
         .iter()
         .map(|frontend| RegisteredFrontend {
@@ -59,7 +57,7 @@ pub fn registered_languages() -> Vec<RegisteredFrontend> {
         })
         .collect();
 
-    let plugins = discover_external_plugins(&builtin_ids);
+    let plugins = external_plugins(&builtins)?;
     languages.extend(plugins.loaded.iter().map(|plugin| RegisteredFrontend {
         id: plugin.id().to_string(),
         extensions: plugin.extensions().to_vec(),
@@ -74,5 +72,16 @@ pub fn registered_languages() -> Vec<RegisteredFrontend> {
             plugin.error.to_string().trim_end()
         ),
     }));
-    languages
+    Ok(languages)
+}
+
+/// Start the plugins on `PATH`, except those for a built-in language. A time
+/// limit that cannot be read is an error, whether there are plugins or not.
+fn external_plugins(builtins: &[Box<dyn LanguageFrontend>]) -> Result<ExternalPlugins> {
+    let limits = Limits::from_env()?;
+    let builtin_ids: HashSet<String> = builtins
+        .iter()
+        .map(|frontend| frontend.id().as_str().to_string())
+        .collect();
+    Ok(discover_external_plugins(&builtin_ids, limits))
 }

@@ -1,5 +1,7 @@
 use crate::index::{is_external_import, package_of_type, TypeIndex};
-use crate::syntax::{children, line_of, named_children, type_node_name};
+use crate::syntax::{
+    children, enclosing_namespaces, line_of, named_children, qualify, type_node_name,
+};
 use archmonitor_plugin_api::{
     EdgeFact, LanguageFacts, LanguageId, PackageId, UnresolvedDependency,
 };
@@ -13,6 +15,10 @@ pub(crate) struct UsingDirective {
     pub alias: Option<String>,
     pub global: bool,
     pub line: u32,
+    /// The namespace that holds the directive. Empty at the top of a file.
+    pub namespace: String,
+    /// Whether `global::` says that the target starts at the top.
+    pub rooted: bool,
 }
 
 pub(crate) fn collect_file_usings(
@@ -34,12 +40,12 @@ pub(crate) fn collect_file_usings(
             push_unresolved(facts, &package_id, file, item);
         }
     }
-    collect_namespace_usings(root, source, file, facts, "");
 }
 
+/// Every `using` of a file, with the namespace that holds it.
 pub(crate) fn file_usings(root: Node<'_>, source: &str) -> Vec<UsingDirective> {
     let mut usings = Vec::new();
-    collect_all_usings(root, source, &mut usings);
+    collect_all_usings(root, source, "", &mut usings);
     usings
 }
 
@@ -47,63 +53,30 @@ fn compilation_unit_usings(root: Node<'_>, source: &str) -> Vec<UsingDirective> 
     named_children(root)
         .into_iter()
         .filter(|child| child.kind() == "using_directive")
-        .filter_map(|child| parse_using(child, source))
+        .filter_map(|child| parse_using(child, source, ""))
         .collect()
 }
 
-fn collect_namespace_usings(
+fn collect_all_usings(
     node: Node<'_>,
     source: &str,
-    file: &Path,
-    facts: &mut LanguageFacts,
     namespace: &str,
+    out: &mut Vec<UsingDirective>,
 ) {
     for child in named_children(node) {
         match child.kind() {
+            "using_directive" => out.extend(parse_using(child, source, namespace)),
             "namespace_declaration" | "file_scoped_namespace_declaration" => {
                 let name = crate::syntax::namespace_name(child, source);
                 let nested = join_namespace(namespace, &name);
-                collect_namespace_usings(child, source, file, facts, &nested);
+                collect_all_usings(child, source, &nested, out);
             }
-            "declaration_list" => {
-                collect_namespace_usings(child, source, file, facts, namespace);
-            }
-            "using_directive" if node.kind() != "compilation_unit" => {
-                if let Some(item) = parse_using(child, source) {
-                    let package_id = PackageId::new(&LanguageId::csharp(), namespace);
-                    push_unresolved(facts, &package_id, file, &item);
-                }
-            }
-            _ => {}
+            _ => collect_all_usings(child, source, namespace, out),
         }
     }
 }
 
-fn collect_all_usings(node: Node<'_>, source: &str, out: &mut Vec<UsingDirective>) {
-    for child in named_children(node) {
-        if child.kind() == "using_directive" {
-            push_unique_using(child, source, out);
-        } else {
-            collect_all_usings(child, source, out);
-        }
-    }
-}
-
-fn push_unique_using(node: Node<'_>, source: &str, out: &mut Vec<UsingDirective>) {
-    let Some(item) = parse_using(node, source) else {
-        return;
-    };
-    if out.iter().any(|existing| same_using(existing, &item)) {
-        return;
-    }
-    out.push(item);
-}
-
-fn same_using(left: &UsingDirective, right: &UsingDirective) -> bool {
-    left.target == right.target && left.alias == right.alias && left.global == right.global
-}
-
-pub(crate) fn parse_using(node: Node<'_>, source: &str) -> Option<UsingDirective> {
+fn parse_using(node: Node<'_>, source: &str, namespace: &str) -> Option<UsingDirective> {
     let alias_node = node.child_by_field_name("name");
     let target = named_children(node)
         .into_iter()
@@ -114,16 +87,16 @@ pub(crate) fn parse_using(node: Node<'_>, source: &str) -> Option<UsingDirective
         return None;
     }
     // `global::` only says that the name starts at the top.
-    let target = target
-        .strip_prefix("global::")
-        .map_or(target.clone(), str::to_string);
+    let rooted = target.strip_prefix("global::");
     Some(UsingDirective {
-        target,
+        target: rooted.unwrap_or(&target).to_string(),
         alias: alias_node
             .map(|name| node_text(name, source).to_string())
             .filter(|name| !name.is_empty()),
         global: using_has_keyword(node, source, "global"),
         line: line_of(node),
+        namespace: namespace.to_string(),
+        rooted: rooted.is_some(),
     })
 }
 
@@ -160,30 +133,86 @@ fn push_unresolved(
     file: &Path,
     item: &UsingDirective,
 ) {
-    facts.unresolved.push(UnresolvedDependency {
+    facts
+        .unresolved
+        .push(pending_import(package_id, file, item));
+}
+
+/// A `using` as written, until the index tells what it names.
+fn pending_import(
+    package_id: &PackageId,
+    file: &Path,
+    item: &UsingDirective,
+) -> UnresolvedDependency {
+    UnresolvedDependency {
         from_package: Some(package_id.clone()),
         from_file: file.to_path_buf(),
         line: item.line,
         target: item.target.clone(),
         external: false,
         in_test: false,
-    });
+    }
 }
 
+/// Resolve the usings at the top of each file, which name their targets in full.
 pub(crate) fn resolve_imports(facts: &mut LanguageFacts) {
     let pending = std::mem::take(&mut facts.unresolved);
     let index = TypeIndex::new(facts);
 
     for item in pending {
-        match resolve_import_target(&item.target, &index) {
-            ImportResolution::Package { package, file } => {
-                push_resolved_import(facts, item, package, file);
-            }
-            ImportResolution::Unresolved { external } => {
-                facts
-                    .unresolved
-                    .push(UnresolvedDependency { external, ..item });
-            }
+        let resolution = resolve_import_target(&item.target, &index);
+        record_import(facts, item, resolution);
+    }
+}
+
+/// A `using` inside a namespace may start its target at any namespace around
+/// it, as `using Api;` does for `Shop.Api` in `Shop.Web`. Only the index tells
+/// which one it means, so record the dependency here and give the directive
+/// its full target.
+pub(crate) fn resolve_scoped_usings(
+    usings: &mut [UsingDirective],
+    file: &Path,
+    index: &TypeIndex,
+    facts: &mut LanguageFacts,
+) {
+    for item in usings.iter_mut().filter(|item| !item.namespace.is_empty()) {
+        let package_id = PackageId::new(&LanguageId::csharp(), &item.namespace);
+        let pending = pending_import(&package_id, file, item);
+        let (target, resolution) = resolve_scoped_target(item, index);
+        record_import(facts, pending, resolution);
+        item.target = target;
+    }
+}
+
+/// The innermost namespace in which the target names something of the project.
+fn resolve_scoped_target(item: &UsingDirective, index: &TypeIndex) -> (String, ImportResolution) {
+    let around = enclosing_namespaces(&item.namespace);
+    let mut targets = around
+        .filter(|namespace| !namespace.is_empty() && !item.rooted)
+        .map(|namespace| qualify(namespace, &item.target));
+    let found = targets.find_map(|target| {
+        let resolution = resolve_import_target(&target, index);
+        matches!(resolution, ImportResolution::Package { .. }).then_some((target, resolution))
+    });
+    found.unwrap_or_else(|| {
+        let in_full = resolve_import_target(&item.target, index);
+        (item.target.clone(), in_full)
+    })
+}
+
+fn record_import(
+    facts: &mut LanguageFacts,
+    item: UnresolvedDependency,
+    resolution: ImportResolution,
+) {
+    match resolution {
+        ImportResolution::Package { package, file } => {
+            push_resolved_import(facts, item, package, file);
+        }
+        ImportResolution::Unresolved { external } => {
+            facts
+                .unresolved
+                .push(UnresolvedDependency { external, ..item });
         }
     }
 }

@@ -230,7 +230,7 @@ fn run_rules() -> Result<()> {
 
 fn run_languages() -> Result<()> {
     let mut lines = String::new();
-    for language in registry::registered_languages() {
+    for language in registry::registered_languages()? {
         let extensions = language.extensions.join(",");
         lines.push_str(&format!(
             "{}\t{extensions}\t{}\n",

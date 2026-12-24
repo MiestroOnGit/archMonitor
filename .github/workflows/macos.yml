@@ -51,7 +51,7 @@ jobs:
       - name: Self-check
         run: |
           export PATH="$PWD/target/release:$PATH"
-          archmonitor check --config archmonitor.yaml
+          archmonitor check --config archmonitor.yaml --fail-on warn
 
       - name: Package release artifacts
         run: bash .github/scripts/package-release.sh dist "${{ matrix.target }}"

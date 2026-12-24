@@ -194,6 +194,19 @@ fn import_and_import_from_resolve_to_project_modules() {
 }
 
 #[test]
+fn import_finds_a_file_whose_path_is_spelled_with_backslashes() {
+    let facts = extract(vec![
+        source("src\\shop\\ports.py", "class OrderRepository:\n    pass\n"),
+        source(
+            "src\\shop\\service.py",
+            "import shop.ports\nfrom shop.ports import OrderRepository\n",
+        ),
+    ]);
+    let targets: Vec<_> = facts.edges.iter().map(|e| e.to_file.as_deref()).collect();
+    assert_eq!(targets, [Some(Path::new("src\\shop\\ports.py")); 2]);
+}
+
+#[test]
 fn unresolved_and_external_imports_stay_unresolved() {
     let facts = extract(vec![source(
         "src/shop/service.py",

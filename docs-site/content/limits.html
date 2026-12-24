@@ -4,7 +4,7 @@
 <p>Reflective lookups in Java, C#, and Kotlin, and similar runtime wiring, are not resolved. A class loaded by name, a service locator, <code>Class.forName</code>, or C# <code>Type.GetType</code> does not become a graph edge.</p>
 
 <h2>Dynamic import</h2>
-<p>TypeScript and JavaScript <code>import()</code> expressions are dynamic. An <code>import()</code> with a quoted string counts as an import. A computed specifier or a template string is ignored and not reported.</p>
+<p>TypeScript and JavaScript <code>import()</code> expressions are dynamic. An <code>import()</code> with a quoted string counts as an import, also with a comment before the string, as in <code>import(/* webpackChunkName: &quot;about&quot; */ './About')</code>. A computed specifier or a template string is ignored and not reported.</p>
 
 <h2>Python importlib</h2>
 <p><code>importlib.import_module</code>, <code>__import__</code>, and other runtime imports do not become graph edges, even when the module name is a literal.</p>
@@ -16,9 +16,11 @@
 <ul>
 	<li>Java annotation processors are invisible to source parsing. Of the code that Lombok generates, only the constructors of <code>@RequiredArgsConstructor</code> and <code>@AllArgsConstructor</code> are known.</li>
 	<li>C# analysis is source-level. Roslyn, MSBuild, <code>#if</code> evaluation, source generators, implicit SDK usings, <code>.csproj</code> project references, Razor, <code>.csx</code>, F#, and VB are not supported. Only the first branch of an <code>#if</code> is read, so types and dependencies in <code>#elif</code> and <code>#else</code> are not checked.</li>
-	<li>A C# type used by its simple name from a parent namespace, without a <code>using</code>, does not become an edge.</li>
+	<li>A C# type used by its simple name from a parent namespace, without a <code>using</code>, does not become an edge. As a base type it still counts as an implementation.</li>
 	<li>A Java <code>interface</code> without <code>@FunctionalInterface</code> needs a class, even when lambdas implement it.</li>
 	<li>Go build tags are not evaluated, so files for every platform contribute facts.</li>
+	<li>A Go struct that embeds a library type may have any exported method. It counts as an implementation of each interface that no other type implements, unless the struct has a method of that name already. So one such struct can keep <code>min_interface_implementations</code> from reporting an interface that nothing implements.</li>
+	<li>A Go interface that embeds a library interface, such as <code>io.Closer</code>, is checked for its own methods only. A type without <code>Close</code> counts as an implementation.</li>
 	<li>Kotlin <code>.kts</code> scripts are not read.</li>
 	<li>C# delegates and top-level statements as a synthetic type are not supported.</li>
 	<li>Python <code>ABC</code> and <code>Protocol</code> detection can miss dynamic bases.</li>

@@ -6,7 +6,14 @@
 <h2>How the value is calculated</h2>
 <p>With ordered <code>layers</code>, a package may depend on its own layer or a later layer. Layers are ordered highest to lowest. A package that matches no layer is allowed.</p>
 <p>With <code>may_depend_on</code>, a package that matches a key may depend only on the listed targets. Any other project package is rejected, even one that no key names. Libraries are not checked. If a package matches a key, <code>layers</code> does not apply to it. Packages that match the same key may use each other.</p>
-<p>A one-word name such as <code>domain</code> matches a package when any part of its name or path is <code>domain</code>, so it covers <code>com.example.domain.order</code>. A longer name such as <code>com.example.domain</code> or <code>src/domain</code> matches only that package, not the packages inside it. Globs do not work here. When several names match, the longest one wins.</p>
+<p>A layer, a key, or a target is a name or a path:</p>
+<ul>
+	<li>A one-word name such as <code>domain</code> matches a package when any part of its name or path is <code>domain</code>, so it covers <code>com.example.domain.order</code>.</li>
+	<li>A path such as <code>src/domain</code> matches the package in that directory and every package below it. The path may start at any directory, so <code>domain/order</code> covers <code>src/domain/order</code> and what is below it.</li>
+	<li>A longer name with dots or <code>::</code>, such as <code>com.example.domain</code>, matches only that package, not the packages inside it.</li>
+	<li>Globs do not work here. A layer or a key that matches no package gets a note.</li>
+</ul>
+<p>When several match a package, the longest one wins. With the layers <code>src/api</code> and <code>src/api/web</code>, the packages below <code>src/api/web</code> are in the second one.</p>
 
 <h2>Configuration</h2>
 <pre><code>rules:

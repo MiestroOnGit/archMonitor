@@ -13,13 +13,13 @@ jobs:
   archmonitor:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: MiestroOnGit/archMonitor@v0.5.0
 ```
 
 | Input | Default | Meaning |
 | --- | --- | --- |
-| `version` | the tag of the action, otherwise `latest` | Release to install: `0.5.0`, `nightly`, or `latest`. |
+| `version` | the release that the tag or the pinned commit of the action names, otherwise `latest` | Release to install: `0.5.0`, `nightly`, or `latest`. |
 | `args` | `check` | Arguments for `archmonitor`, split on spaces and line breaks. Quotes have no meaning. |
 | `working-directory` | `.` | Directory to run in. |
 
@@ -35,11 +35,11 @@ jobs:
       contents: read
       security-events: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: MiestroOnGit/archMonitor@v0.5.0
         with:
           args: check --format sarif --output archmonitor.sarif
-      - uses: github/codeql-action/upload-sarif@v3
+      - uses: github/codeql-action/upload-sarif@v4
         if: always()
         with:
           sarif_file: archmonitor.sarif

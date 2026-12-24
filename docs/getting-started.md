@@ -10,12 +10,13 @@ A repository has one config file, and a module can [adjust it](configuration.md#
 curl -fsSL https://raw.githubusercontent.com/MiestroOnGit/archMonitor/main/install.sh | sh
 ```
 
-The script checks the archive against `SHA256SUMS` and installs into `~/.local/bin`. It reads two variables:
+The script checks the archive against `SHA256SUMS` and installs into `~/.local/bin`. It reads three variables:
 
 | Variable | Meaning |
 | --- | --- |
-| `ARCHMONITOR_VERSION` | Release to install: a version such as `0.3.0`, `nightly`, or `latest` (default). |
+| `ARCHMONITOR_VERSION` | Release to install: a version such as `0.5.0`, `nightly`, or `latest` (default). |
 | `ARCHMONITOR_INSTALL_DIR` | Directory for the binaries. |
+| `ARCHMONITOR_RELEASES` | Address of the releases, for a mirror. Default is `https://github.com/MiestroOnGit/archMonitor/releases`. |
 
 `nightly` is rebuilt from `main` once a night when something changed.
 
@@ -71,7 +72,7 @@ Config discovery order:
 2. `archmonitor.yml`
 3. `archmonitor.toml`
 
-If both YAML and TOML exist, YAML wins and the run reports the ignored TOML file.
+If both YAML and TOML exist, YAML wins and the run reports the ignored TOML file. A config that `--config` names gets no such note.
 
 ## Useful commands
 
@@ -99,7 +100,7 @@ archmonitor languages
 | `1` | One or more findings at `severity: error` |
 | `2` | Config or tool error, including a missing binary in adapters |
 
-The default top-level severity is `warn`. Warnings appear in the report and leave the exit code at `0` unless a rule or override sets `severity: error`. `--fail-on warn` makes warnings fail too, and `--fail-on never` always exits `0` when the check completes.
+The default top-level severity is `warn`. Warnings appear in the report and leave the exit code at `0` unless a rule or override sets `severity: error`. `--fail-on warn` makes warnings fail too, and a check in which no source file matched. `--fail-on never` always exits `0` when the check completes.
 
 An existing project rarely starts clean. `archmonitor baseline` accepts the current findings so that only new ones fail. See [Accept existing findings](configuration.md#accept-existing-findings).
 

@@ -108,7 +108,7 @@ fn init_writes_commented_config_with_warn_defaults() {
     assert!(yaml.contains("# Detected languages: java"));
     assert!(yaml.contains("# Detected build files: pom.xml"));
     assert!(yaml.contains("severity: warn"));
-    assert!(yaml.contains("**/bin/**"));
+    assert!(!yaml.contains("**/bin/**"));
     assert!(yaml.contains("**/obj/**"));
     assert!(yaml.contains("max_package_width: 20"));
     assert!(yaml.contains("max_package_depth: 8"));
@@ -308,14 +308,23 @@ fn detect_languages_skips_dependency_trees() {
     write(&dir.path().join("target/debug/build.rs"), "fn main() {}");
     write(&dir.path().join("src/lib.rs"), "pub fn n() {}");
     write(
-        &dir.path().join("bin/Debug/Generated.cs"),
-        "namespace Generated; class G {}",
-    );
-    write(
         &dir.path().join("obj/Debug/Generated.cs"),
         "namespace Generated; class G {}",
     );
     assert_eq!(detect_languages(dir.path()), vec!["rust".to_string()]);
+}
+
+#[test]
+fn detect_languages_reads_a_bin_directory() {
+    // Node keeps its commands in `bin`, and a check reads them.
+    let dir = TempDir::new().unwrap();
+    write(&dir.path().join("package.json"), "{}");
+    write(&dir.path().join("bin/cli.ts"), "export {};");
+    assert_eq!(detect_languages(dir.path()), vec!["typescript".to_string()]);
+
+    let dir = TempDir::new().unwrap();
+    write(&dir.path().join("bin/tool.py"), "x = 1");
+    assert_eq!(detect_languages(dir.path()), vec!["python".to_string()]);
 }
 
 /// The published crate cannot reach files outside its directory, so the CMake

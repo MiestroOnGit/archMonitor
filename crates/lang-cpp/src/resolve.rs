@@ -1,15 +1,14 @@
 use crate::contracts::resolve_contracts;
-use crate::includes::resolve_includes;
 use crate::lookup::lookup_type;
-use crate::packages::build_directory_packages;
 use crate::pending::{Pending, PendingCtor};
 use crate::plain::PLAIN_TYPES;
 use archmonitor_plugin_api::{
     ExtractContext, InjectionFact, InjectionSite, LanguageFacts, LanguageId, SourceFile, TypeId,
     TypeKind,
 };
+use extract_common::c_family::{build_directory_packages, resolve_includes};
 use extract_common::DataTypes;
-use std::collections::HashMap;
+use std::collections::HashSet;
 
 pub(crate) fn resolve(
     cx: &ExtractContext,
@@ -28,24 +27,26 @@ pub(crate) fn resolve(
     data_types.drop_collaborators(&PLAIN_TYPES, facts);
 }
 
+/// One injection for each constructor, in the order of the source, so every
+/// run gives the same facts.
 fn resolve_constructors(pending: &Pending, facts: &mut LanguageFacts) {
-    let chosen = group_constructors(pending, facts);
-    for (type_id, ctors) in chosen {
-        emit_constructor_injections(&type_id, &ctors, facts);
-    }
-}
-
-fn group_constructors<'a>(
-    pending: &'a Pending,
-    facts: &LanguageFacts,
-) -> HashMap<TypeId, Vec<&'a PendingCtor>> {
-    let mut chosen: HashMap<TypeId, Vec<&PendingCtor>> = HashMap::new();
-    for ctor in &pending.constructors {
-        if let Some(type_id) = constructor_type_id(facts, ctor) {
-            chosen.entry(type_id).or_default().push(ctor);
+    let constructors: Vec<(TypeId, &PendingCtor)> = pending
+        .constructors
+        .iter()
+        .filter_map(|ctor| Some((constructor_type_id(facts, ctor)?, ctor)))
+        .collect();
+    // The declarations of a class whose constructors have a body somewhere
+    // would only repeat them.
+    let defined: HashSet<&TypeId> = constructors
+        .iter()
+        .filter(|(_, ctor)| ctor.is_definition)
+        .map(|(type_id, _)| type_id)
+        .collect();
+    for (type_id, ctor) in &constructors {
+        if ctor.is_definition || !defined.contains(type_id) {
+            facts.injections.push(constructor_injection(type_id, ctor));
         }
     }
-    chosen
 }
 
 fn constructor_type_id(facts: &LanguageFacts, ctor: &PendingCtor) -> Option<TypeId> {
@@ -53,23 +54,13 @@ fn constructor_type_id(facts: &LanguageFacts, ctor: &PendingCtor) -> Option<Type
         .or_else(|| lookup_type(facts, &ctor.file, &ctor.class_name))
 }
 
-fn emit_constructor_injections(
-    type_id: &TypeId,
-    ctors: &[&PendingCtor],
-    facts: &mut LanguageFacts,
-) {
-    let has_definition = ctors.iter().any(|ctor| ctor.is_definition);
-    for ctor in ctors {
-        if has_definition && !ctor.is_definition {
-            continue;
-        }
-        facts.injections.push(InjectionFact {
-            type_id: type_id.clone(),
-            site: InjectionSite::Constructor,
-            collaborator_count: ctor.collaborators.len() as u32,
-            collaborators: ctor.collaborators.clone(),
-            file: ctor.file.clone(),
-            line: ctor.line,
-        });
+fn constructor_injection(type_id: &TypeId, ctor: &PendingCtor) -> InjectionFact {
+    InjectionFact {
+        type_id: type_id.clone(),
+        site: InjectionSite::Constructor,
+        collaborator_count: ctor.collaborators.len() as u32,
+        collaborators: ctor.collaborators.clone(),
+        file: ctor.file.clone(),
+        line: ctor.line,
     }
 }

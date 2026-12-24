@@ -89,7 +89,7 @@ fn init_writes_config_and_exclude() {
     let yaml = fs::read_to_string(dir.path().join("archmonitor.yaml")).unwrap();
     assert!(yaml.contains("severity: warn"));
     assert!(yaml.contains("  # no_nested_types:"));
-    assert!(yaml.contains("**/bin/**"));
+    assert!(!yaml.contains("**/bin/**"));
     assert!(yaml.contains("**/obj/**"));
     assert!(dir.path().join("archmonitor.exclude").exists());
 }
@@ -196,4 +196,30 @@ fn check_after_init_does_not_require_language_extractors() {
     let stdout = String::from_utf8_lossy(&output.stdout);
     let value: serde_json::Value = serde_json::from_str(&stdout).expect("json report");
     assert!(value.get("findings").is_some());
+}
+
+#[test]
+fn graph_prints_the_same_on_every_run() {
+    let dir = TempDir::new().unwrap();
+    let services: String = (0..40)
+        .map(|n| format!("class Svc{n} {{ public: Svc{n}(Repo& r, Bus& b); }};\n"))
+        .collect();
+    write(&dir.path().join("archmonitor.yaml"), "roots: [src]\n");
+    write(
+        &dir.path().join("src/services.hpp"),
+        &format!("class Repo;\nclass Bus;\n{services}"),
+    );
+    let graph = || {
+        let run = bin()
+            .current_dir(dir.path())
+            .args(["graph", "--format", "json"])
+            .output()
+            .unwrap();
+        String::from_utf8(run.stdout).unwrap()
+    };
+    let first = graph();
+    assert_eq!(first.matches("\"site\": \"constructor\"").count(), 40);
+    for _ in 0..3 {
+        assert_eq!(graph(), first);
+    }
 }

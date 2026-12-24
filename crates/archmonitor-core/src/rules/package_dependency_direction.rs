@@ -1,6 +1,5 @@
-use super::support::{
-    edge_is_resolved, finding, import_rule, matching_layer, name_or_path_matches_layer,
-};
+use super::layers::{matching_layer, package_is_in_layer};
+use super::support::{edge_is_resolved, finding, import_rule};
 use super::test_paths::InTestCode;
 use super::Rule;
 use crate::graph::{ArchGraph, GraphPackage};
@@ -72,7 +71,7 @@ fn dependency_allowed(from: &GraphPackage, to: &GraphPackage, params: &RuleParam
         return is_same_layer
             || allowed
                 .iter()
-                .any(|target| name_or_path_matches_layer(&to, target));
+                .any(|target| package_is_in_layer(&to, target));
     }
 
     let layers = &params.layers.value;
@@ -101,6 +100,6 @@ fn matching_may_depend_on<'a>(
 ) -> Option<(&'a String, &'a Vec<String>)> {
     may_depend_on
         .iter()
-        .filter(|(key, _)| name_or_path_matches_layer(package, key))
+        .filter(|(key, _)| package_is_in_layer(package, key))
         .max_by_key(|(key, _)| key.len())
 }

@@ -26,13 +26,14 @@ expect integrations/npm/package.json "\"version\": \"${version}\""
 expect integrations/gradle/build.gradle "version = \"${version}\""
 expect integrations/maven/pom.xml "<version>${version}</version>"
 expect integrations/maven/fixture/pom.xml "        <version>${version}</version>"
-expect integrations/maven/src/main/resources/META-INF/maven/plugin.xml "<version>${version}</version>"
 expect docs/integrations/maven.md "<version>${version}</version>"
 expect docs-site/content/integrations/maven.html "&lt;version&gt;${version}&lt;/version&gt;"
 expect CHANGELOG.md "## ${version}"
 for file in README.md docs-site/content/ci.html docs-site/content/integrations/github-actions.html docs/integrations/github-actions.md; do
   expect "${file}" "archMonitor@v${version}"
 done
+expect docs/getting-started.md "a version such as \`${version}\`"
+expect docs-site/content/first-check.html "ARCHMONITOR_VERSION=${version} sh"
 
 # The crates of the workspace depend on each other by version when published.
 while read -r line; do

@@ -1,5 +1,67 @@
 # Changelog
 
+## Unreleased
+
+### Behavior changes
+
+- In `package_dependency_direction`, a layer or a `may_depend_on` name that is a path, such as `src/api`, covers the packages below it too. It used to match `src/api` alone, so `src/api/web` was in no layer and could depend on anything. An existing project can get new findings. Use a baseline to accept them.
+- `**/bin/**` is no longer a default exclude, so Cargo's `src/bin/*.rs` and Node's `bin/*.js` are checked. An existing project can get new findings. `archmonitor init` no longer writes the glob. A config that an earlier `init` wrote still lists it, so remove it there.
+- `exclude: []` turns the default excludes off. It used to count as not set, so the defaults still applied. Remove the line to keep them.
+- `--fail-on warn` exits with code 1 when no source file matched, so a check that read nothing does not pass. The default `--fail-on error` and `--fail-on never` are unchanged.
+- In the `archmonitor-core` crate, `exclude` of `RawConfig` is optional, and `CheckReport` and `DiscoveryResult` have new fields. `excluded` of `DiscoveryResult` replaces `skipped`. It holds the excluded directories, and of the excluded files only the source files.
+- External plugins have a time limit: 10 seconds to answer the start-up request and 300 seconds to answer a request with files. A plugin that takes longer is stopped. At startup it is skipped with a warning, and with files the run fails. `ARCHMONITOR_PLUGIN_TIMEOUT` sets both limits in whole seconds, and `0` turns them off.
+- In a Rust binary beside a library, such as `src/main.rs` beside `src/lib.rs`, `crate::` and `super::` stay inside the binary. They used to lead into the library, so dependencies between the modules of the binary were missed. An existing project can get new findings. Use a baseline to accept them.
+- `src/bin/tool/main.rs` is the root of the Rust binary `tool`, as `src/bin/tool.rs` is. Its modules are packages such as `tool::args`, so an existing project can get new package names and new findings. Use a baseline to accept them.
+- A glob in the `members` of a Rust workspace matches each directory name on its own, as in Cargo, so `shop-*` and `plugins/*/core` work. Only patterns that end in `/*` or `/**` did. Crates that were skipped are checked now, so an existing project can get new findings. Use a baseline to accept them.
+- Path dependencies inside a Rust workspace are members of it, as in Cargo, whether `members` names them or not. Their crates were skipped and are checked now, so an existing project can get new findings. Use a baseline to accept them.
+- `exclude` of a Rust workspace is read as Cargo reads it. An entry is a directory and no glob, covers all crates below it, and does not take out a crate that `members` names in full.
+- In C#, a `using` inside a namespace may start at an enclosing one, as `using Api;` does for `Shop.Api` in `Shop.Web`. It used to be listed as an external library. It is an edge now, so an existing project can get new findings. Use a baseline to accept them.
+- An import of a Java type that two source trees declare, such as two modules or build flavors, is an edge to its package. It used to be listed as unresolved, so an existing project can get new findings. Use a baseline to accept them.
+- A Go struct that embeds a library type counts as an implementation of each interface that no other type implements, because library code is not read and the type may have the missing methods. An interface whose methods are all exported is therefore no longer reported as unimplemented once any struct in the project embeds a library type that archMonitor cannot read, so findings of `min_interface_implementations` can disappear. To state an implementation exactly, write an assertion such as `var _ I = (*T)(nil)`.
+- A `tsconfig.json` or `jsconfig.json` that starts with a byte order mark is read. Its path aliases used to count as external libraries, so an existing project can get new findings. Use a baseline to accept them.
+- `"extends": "./tsconfig.base"` in a `tsconfig.json` or `jsconfig.json` finds `tsconfig.base.json`, as it does in TypeScript. The path aliases of that file used to count as external libraries, so an existing project can get new findings. Use a baseline to accept them.
+- Path aliases that a `tsconfig.json` or `jsconfig.json` inherits through `extends` start at `baseUrl`, or else at the directory of the config that declares them, as in TypeScript. They used to start at the directory of the inheriting config and to stay unresolved, as `$lib` did in a SvelteKit app below the project root, so an existing project can get new findings. Use a baseline to accept them.
+- TypeScript and JavaScript path aliases are also read from the configs that a `tsconfig.json` or `jsconfig.json` names in `references`, as in a Vite project. Imports through them used to count as external libraries, so an existing project can get new findings. Use a baseline to accept them.
+- An `import()` or `require()` with a comment before the module name, such as `import(/* webpackChunkName: "about" */ './About')`, counts as an import in TypeScript and JavaScript. It used to be passed over, so an existing project can get new findings. Use a baseline to accept them.
+- A C or C++ type with a macro before its name, such as `class MYLIB_EXPORT Sink` or `struct PACKED point`, is read as a type, with its bases and members. It used to be reported as a function, with syntax errors. An existing project can get new findings about these types. Use a baseline to accept them.
+- A Python relative import that climbs to the project root finds its module, such as `from .. import shared` in `pkg/a.py`. It used to stay unresolved, so a project whose packages lie in the project root can get new findings. Use a baseline to accept them.
+
+### Added
+
+- The JSON report has `directories_excluded`, the number of directories that `exclude` kept the check out of, and `files_excluded`, the number of source files that it kept out one by one. `--verbose` lists them in the text report as `note excluded_directory` and `note excluded_file`.
+- A note gives the number of directories and source files that the default excludes leave out, when the config sets no `exclude` of its own.
+
+### Fixed
+
+- A check that finds `archmonitor.yaml` beside `archmonitor.toml` names the ignored TOML config again. 0.5.0 had dropped that note for every check, not only for `--config`.
+- A nested config that does not set `encapsulation.internal_names` keeps the names from the configs above it. It used to put `internal` and `impl` back for its directory. In the `archmonitor-core` crate, `EncapsulationConfig::default()` sets no names.
+- A rule that its own `severity: off` turns off stays off where an override or a nested config sets a `severity`. Only an entry for that rule turns it on again, as after `false`. The check used to report findings of such a rule and say that the config enables no rule.
+- `exclude` of `max_package_fan_out` skips imports in the files that it names, as it does for the other dependency rules. The finding no longer names such a file.
+- A root outside the project, such as `../shared`, is checked when the project is not in a Git repository. It used to be passed over without a note.
+- A root outside the repository of the project reads its own `.gitignore` files, as a project without a repository does.
+- A root that is a link to a directory, or lies below one, is walked when the project is not in a Git repository, as it already was inside one. The `.gitignore` files of the directory that the link points to count for it. Links to directories inside a root are still not followed.
+- A directory that cannot be read gets a note that names it. Its files used to be left out without a word.
+- `archmonitor init` looks at the sources in a `bin` directory when it detects the languages of a project. It used to pass them over, so a project with `bin/cli.ts` and a `package.json` was taken for JavaScript.
+- A file named like an external plugin that is not executable no longer hides a plugin of the same name later on `PATH`.
+- A run waits for the slowest external plugin at startup, and no longer for one after the other. A plugin that never answers no longer hangs the CLI.
+- External plugins in one directory are started in the order of their names, so the same one gets a language id that two of them report.
+- A check of a Rust project no longer hangs when two or more links in it lead to a directory above them. The search for `Cargo.toml` files followed links to directories and does not anymore.
+- `min_interface_implementations` no longer reports a C# contract whose implementations name it from an enclosing namespace, such as `class OrderRepository : IRepository` in `Shop.Orders` for `Shop.IRepository`, or `Api.IPort` in `Shop.Web` for `Shop.Api.IPort`.
+- In a project with Java and Kotlin, an import of a package that no file declares is no longer an edge to the package above it. An import of the generated `com.shop.databinding.Views` made `com.shop` a dependency, which `no_package_cycles` could report as a cycle.
+- `min_interface_implementations` no longer reports a Java contract that two source trees declare when a class implements it. The class counts for every copy.
+- `min_interface_implementations` no longer reports a Go interface that a struct implements with the methods of an embedded `sync.Mutex`, `sync.RWMutex`, `sync.Once`, or `sync.WaitGroup`, such as `Lock` and `Unlock` for `type Guard struct{ sync.Mutex }`.
+- A letter outside ASCII right before a `->` in a Kotlin file, as in `maß-> 1`, no longer stops the whole check.
+- A Kotlin `when` guard without a blank before its arrow, such as `is Int if ok-> 1`, is read without a syntax error.
+- A Kotlin line with an `if` before a lambda, such as `return if (ok) items.map { item -> item + 1 } else emptyList()`, no longer gets a syntax error that hid the class around it from `min_interface_implementations` and other rules.
+- Kotlin `when` guards after `else` or after a condition that is more than a name, such as `else if ok ->` and `"a" if ok ->`, are read without a syntax error.
+- A Kotlin function type without a blank after `suspend`, such as `suspend() -> Unit`, no longer gets a syntax error.
+- An `archmonitor:ignore` comment is obeyed, and comment lines stay out of `max_lines_per_file`, also below Kotlin code such as a call of `open()`, `suspend { … }`, or a `when` guard. Both used to be lost for the rest of such a file.
+- A TypeScript or JavaScript path alias that points outside the project is no longer taken for a file with the same path inside it.
+- An include of a system header in angle brackets, such as `#include <string.h>`, is no longer a dependency on a project file of that name. It could report a package cycle that the code does not have. A project that has such a header of its own finds it through the include paths of `compile_commands.json`.
+- `archmonitor graph` lists the constructors of C++ classes in the order of the source. The order used to differ from run to run.
+- A Python project with many files is read much faster. Each import used to search through all files, so 2,000 files took 20 seconds. They now take less than one.
+- The GitHub Action pinned to a commit installs the release that the commit names. It used to install the latest release.
+
 ## 0.5.0
 
 ### Behavior changes

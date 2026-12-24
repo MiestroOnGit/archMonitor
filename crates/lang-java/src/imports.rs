@@ -1,7 +1,7 @@
 use crate::index::{is_external_import, package_of_type, TypeIndex};
 use crate::syntax::{line_of, named_children};
 use archmonitor_plugin_api::{
-    EdgeFact, LanguageFacts, LanguageId, PackageId, UnresolvedDependency,
+    EdgeFact, LanguageFacts, LanguageId, PackageId, TypeFact, UnresolvedDependency,
 };
 use extract_common::JvmPeers;
 use std::path::{Path, PathBuf};
@@ -128,21 +128,15 @@ fn resolve_wildcard_import(path: &str, index: &TypeIndex) -> ImportResolution {
             file: None,
         };
     }
-    if let Some(ty) = index.unique_qualified(path) {
-        return ImportResolution::Package {
-            package: package_of_type(ty).to_string(),
-            file: Some(ty.file.clone()),
-        };
+    if let Some(found) = type_import(path, index) {
+        return found;
     }
     unresolved_import(path, index)
 }
 
 fn resolve_exact_import(path: &str, index: &TypeIndex) -> ImportResolution {
-    if let Some(ty) = index.unique_qualified(path) {
-        return ImportResolution::Package {
-            package: package_of_type(ty).to_string(),
-            file: Some(ty.file.clone()),
-        };
+    if let Some(found) = type_import(path, index) {
+        return found;
     }
 
     if let Some(resolution) = resolve_member_import(path, index) {
@@ -159,13 +153,28 @@ fn resolve_exact_import(path: &str, index: &TypeIndex) -> ImportResolution {
     unresolved_import(path, index)
 }
 
+/// The import of a type by its name. Two source trees may declare the same
+/// type, and its package is then the dependency, whichever copy a build uses.
+fn type_import(name: &str, index: &TypeIndex) -> Option<ImportResolution> {
+    let copies = index.copies(name);
+    Some(ImportResolution::Package {
+        package: package_of_type(copies.first()?).to_string(),
+        file: only_file(&copies),
+    })
+}
+
+/// The file of a type, unless it has copies in several.
+fn only_file(copies: &[&TypeFact]) -> Option<PathBuf> {
+    match copies {
+        [only] => Some(only.file.clone()),
+        _ => None,
+    }
+}
+
 fn resolve_member_import(path: &str, index: &TypeIndex) -> Option<ImportResolution> {
     let (parent, _) = path.rsplit_once('.')?;
-    if let Some(ty) = index.unique_qualified(parent) {
-        return Some(ImportResolution::Package {
-            package: package_of_type(ty).to_string(),
-            file: Some(ty.file.clone()),
-        });
+    if let Some(found) = type_import(parent, index) {
+        return Some(found);
     }
     if !index.packages.contains(parent) {
         return None;
@@ -176,10 +185,10 @@ fn resolve_member_import(path: &str, index: &TypeIndex) -> Option<ImportResoluti
 fn resolve_package_member(path: &str, parent: &str, index: &TypeIndex) -> ImportResolution {
     let simple = path.rsplit('.').next().unwrap_or(path);
     let matches = index.types_in_package(parent, simple);
-    if matches.len() == 1 {
+    if !matches.is_empty() {
         return ImportResolution::Package {
             package: parent.to_string(),
-            file: Some(matches[0].file.clone()),
+            file: only_file(&matches),
         };
     }
     ImportResolution::Unresolved {

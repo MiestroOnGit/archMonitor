@@ -20,7 +20,7 @@ Without a config in the current directory, `check`, `baseline`, and `graph` look
 version: 1
 roots: [src]
 severity: warn
-exclude: ["**/node_modules/**", "**/target/**", "**/build/**", "**/dist/**", "**/bin/**", "**/obj/**", "**/.venv/**", "**/venv/**"]
+exclude: ["**/node_modules/**", "**/target/**", "**/build/**", "**/dist/**", "**/obj/**", "**/.venv/**", "**/venv/**"]
 exclude_from: archmonitor.exclude
 rules:
   min_interface_implementations:
@@ -53,7 +53,7 @@ rules:
 | `overrides` | Language and/or path replacements for selected rules and encapsulation. |
 | `encapsulation` | Public entry points and internal names used by `no_internal_imports`. |
 
-The config is checked before anything runs. An unknown field, an unknown rule id, a setting that a rule does not read, a glob that does not compile, or a root that does not exist is a config error with exit code `2`. A run that finds no source files, or an override for a language that no frontend provides, still completes and prints a note.
+The config is checked before anything runs. An unknown field, an unknown rule id, a setting that a rule does not read, a glob that does not compile, or a root that does not exist is a config error with exit code `2`. A run that finds no source files, or an override for a language that no frontend provides, still completes and prints a note. So does a run that cannot read a directory: the note names the directory, and its files are not checked. With `--fail-on warn`, a run that finds no source files exits with code `1`.
 
 `init` writes every built-in rule. Enabled rules are uncommented. Rules that start off stay commented with their defaults.
 
@@ -86,7 +86,7 @@ Table fields:
 | Field | Role |
 | --- | --- |
 | `enabled` | Turn the rule on or off. |
-| `severity` | `error`, `warn`, or `off`. Omitted severity inherits the top-level value. |
+| `severity` | `error`, `warn`, or `off`. Omitted severity inherits the top-level value. `off` turns the rule off, as `enabled: false` does. |
 | `exclude` | Path globs skipped by this rule. For a dependency, the importing file counts. |
 | `min` / `max` | Numeric thresholds. |
 | `allow_static_nested` | Used by `no_nested_types`. |
@@ -99,6 +99,24 @@ Table fields:
 | `layers` | Ordered layers for `package_dependency_direction`. |
 | `may_depend_on` | Explicit allowed edges for `package_dependency_direction`. |
 | `forbidden` | `{from, to}` or `{from, external}` pairs for `forbidden_dependencies`. |
+
+Every rule starts disabled. `true`, a number, or a table enables it, unless the table sets `enabled: false`. `severity: off` disables it.
+
+An enabled rule that sets no `min` or `max` gets this one:
+
+| Rule | Default |
+| --- | --- |
+| `min_interface_implementations` | `min: 1` |
+| `max_package_width` | `max: 20` |
+| `max_package_depth` | `max: 8` |
+| `max_injected_dependencies` | `max: 8` |
+| `max_package_fan_out` | `max: 12` |
+| `max_types_per_package` | `max: 12` |
+| `max_types_per_file` | `max: 8` |
+| `max_lines_per_file` | `max: 400` |
+| `max_function_lines` | `max: 80` |
+| `max_nesting_depth` | `max: 4` |
+| `max_cyclomatic_complexity` | `max: 15` |
 
 ## Overrides
 
@@ -134,7 +152,9 @@ Resolution for each package or type:
 3. Within the same specificity, later overrides win.
 4. Unmentioned keys inherit the current resolved value.
 
-`severity` in an override applies to every rule for the matching code, including rules that set their own severity at the top level. To change one rule, set `severity` in the table of that rule.
+`severity` in an override applies to every rule that is on for the matching code, including rules that set their own severity at the top level. To change one rule, set `severity` in the table of that rule.
+
+It does not turn a rule on. A rule that is off, through `false`, `enabled: false`, or its own `severity: off`, stays off until an override or a nested config names that rule again. Top-level `severity: off` is different: it leaves the rules on and silent, so an override with another `severity` makes them report for its code.
 
 Packages are language-scoped. A Java package uses the Java-resolved limits. A TypeScript directory uses the TypeScript-resolved limits. Type-level rules such as `max_injected_dependencies` resolve against the type’s language and file path.
 
@@ -158,9 +178,9 @@ A check of the project applies it to `modules/billing` and everything below. It 
 
 1. The root config applies first, with all its overrides.
 2. Each nested config on the way down to the file applies next, so the one closest to the file wins. Its top-level settings come before its own `overrides`.
-3. Unmentioned rules and settings inherit the current resolved value. A list such as `layers` or `forbidden` replaces the inherited one. An empty list, as in `layers: []`, clears it.
+3. Unmentioned rules and settings inherit the current resolved value. So does `encapsulation`: a nested config without `internal_names` of its own keeps the names from above. A list such as `layers` or `forbidden` replaces the inherited one. An empty list, as in `layers: []`, clears it.
 
-A nested config can therefore relax a rule of the root config, or turn it off. Its `severity` applies to every rule in the directory, inherited ones included.
+A nested config can therefore relax a rule of the root config, or turn it off. Its `severity` applies to every rule that is on in the directory, inherited ones included. As in an override, it does not turn on a rule that is off.
 
 Paths and globs are relative to the directory of the nested config. `../` reaches other modules, and a plain name matches a package of that name anywhere:
 
@@ -219,13 +239,38 @@ exclude: ["**/node_modules/**", "**/generated/**"]
 exclude_from: archmonitor.exclude
 ```
 
+If `exclude` is not set, discovery uses `**/node_modules/**`, `**/target/**`, `**/build/**`, `**/dist/**`, `**/obj/**`, `**/.venv/**`, and `**/venv/**`. Your own `exclude` list replaces these defaults, so repeat the ones you need. An empty list, `exclude: []`, turns them off. Globs in `exclude_from` are added to the list.
+
 Files that `.gitignore` names are skipped too. Like Git, archMonitor reads each `.gitignore` from the file up to the root of its repository, and none above that. Global ignore files do not count, so every machine checks the same files. Set `respect_gitignore: false` to check ignored files.
 
-A link to a file is checked like the file, unless the file itself is in the project too. Links to directories are not followed.
+A link to a file is checked like the file, unless the file itself is in the project too. Links to directories are not followed. A root is the exception: `roots: [src]` is walked when `src`, or a directory above it, is a link. The `.gitignore` files that count there are those of the directory that the link points to.
 
 `archmonitor.exclude` is a newline-delimited list. Each line is a glob or a concrete path. Blank lines and `#` comments are ignored.
 
 A finding in an excluded file is omitted. Package metrics ignore excluded files.
+
+archMonitor does not read a directory that `exclude` names. `archmonitor check --verbose` lists each of these directories, and each source file that an exclude names on its own, as `**/*.generated.ts` does. A source file is a file that one of the languages reads.
+
+```text
+note excluded_directory build
+note excluded_file src/api/client.generated.ts
+```
+
+The JSON report has their numbers as `directories_excluded` and `files_excluded`. The files in an excluded directory are not counted, because nothing reads them. A directory or file that `.gitignore` names does not count either.
+
+The default excludes can hide code that you want checked, such as a Python package named `build`. When `exclude` is not set and they leave something out, the report says so:
+
+```text
+note the default excludes left out 2 directories; list them with --verbose
+```
+
+A root is walked even when it lies in one of these directories, as `roots: [build]` does. Each of its source files is then left out, and the note gives their number as well:
+
+```text
+note the default excludes left out 1 directory and 2 source file(s); list them with --verbose
+```
+
+Set `exclude` to make the choice your own. The note is then gone.
 
 ## Editor completion
 

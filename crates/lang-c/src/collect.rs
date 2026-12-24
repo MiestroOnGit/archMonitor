@@ -1,7 +1,7 @@
-use crate::includes::{package_name_for_file, parse_include_path, PendingInclude};
 use archmonitor_plugin_api::{
     slash_path, LanguageFacts, LanguageId, PackageId, SourceFile, TypeFact, TypeId, TypeKind,
 };
+use extract_common::c_family::{package_name_for_file, parse_include_path, PendingInclude};
 use extract_common::node_text;
 use tree_sitter::{Node, Tree};
 

@@ -1,0 +1,95 @@
+//! Which language reads a file.
+
+use archmonitor_plugin_api::{LanguageFrontend, LanguageId};
+use std::path::Path;
+
+fn language_for_extension<'a>(
+    extension: &str,
+    frontends: &'a [&dyn LanguageFrontend],
+) -> Option<(LanguageId, &'a dyn LanguageFrontend)> {
+    let extension = extension.trim_start_matches('.');
+    if let Some(language) = language_id_for_extension(extension, false) {
+        if let Some(frontend) = frontends
+            .iter()
+            .copied()
+            .find(|frontend| frontend.id().as_str() == language)
+        {
+            return Some((LanguageId::new(language), frontend));
+        }
+    }
+    for frontend in frontends {
+        if frontend
+            .file_extensions()
+            .iter()
+            .any(|ext| ext.trim_start_matches('.') == extension)
+        {
+            return Some((frontend.id(), *frontend));
+        }
+    }
+    None
+}
+
+pub(super) fn extension_of(path: &Path) -> Option<String> {
+    path.extension()
+        .and_then(|ext| ext.to_str())
+        .map(|ext| ext.to_ascii_lowercase())
+}
+
+/// Whether a frontend reads files with the extension of `path`.
+pub(super) fn is_source(path: &Path, frontends: &[&dyn LanguageFrontend]) -> bool {
+    extension_of(path).is_some_and(|ext| assign_language(&ext, false, frontends).is_some())
+}
+
+pub(super) fn is_cpp_source_ext(ext: &str) -> bool {
+    matches!(ext, "cc" | "cpp" | "cxx" | "hpp" | "hh" | "hxx")
+}
+
+fn language_id_for_extension(ext: &str, cpp_present: bool) -> Option<&'static str> {
+    Some(match ext {
+        "java" => "java",
+        "ts" | "tsx" | "mts" | "cts" | "vue" | "svelte" => "typescript",
+        "js" | "jsx" | "mjs" | "cjs" => "javascript",
+        "py" => "python",
+        "c" => "c",
+        "cc" | "cpp" | "cxx" | "hpp" | "hh" | "hxx" => "cpp",
+        "rs" => "rust",
+        "cs" => "csharp",
+        "go" => "go",
+        "kt" => "kotlin",
+        "stub" => "stub",
+        "h" => {
+            if cpp_present {
+                "cpp"
+            } else {
+                "c"
+            }
+        }
+        _ => return None,
+    })
+}
+
+pub(super) fn assign_language(
+    ext: &str,
+    cpp_present: bool,
+    frontends: &[&dyn LanguageFrontend],
+) -> Option<LanguageId> {
+    if let Some(id) = language_id_for_extension(ext, cpp_present) {
+        if frontends
+            .iter()
+            .any(|frontend| frontend.id().as_str() == id)
+        {
+            return Some(LanguageId::new(id));
+        }
+        if ext == "h" {
+            let fallback = if id == "cpp" { "c" } else { "cpp" };
+            if frontends
+                .iter()
+                .any(|frontend| frontend.id().as_str() == fallback)
+            {
+                return Some(LanguageId::new(fallback));
+            }
+        }
+        return None;
+    }
+    language_for_extension(ext, frontends).map(|(id, _)| id)
+}

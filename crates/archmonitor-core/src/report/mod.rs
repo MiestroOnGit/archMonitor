@@ -3,6 +3,7 @@ mod sarif;
 mod text;
 
 use crate::config::Severity;
+use crate::discovery::Excluded;
 use archmonitor_plugin_api::{ParseDiagnostic, UnresolvedDependency};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -51,6 +52,13 @@ pub struct CheckReport {
     /// Number of source files the rules looked at.
     #[serde(default)]
     pub files_checked: usize,
+    /// Number of source files that `exclude` kept out of the check one by one.
+    /// Those in an excluded directory are not counted.
+    #[serde(default)]
+    pub files_excluded: usize,
+    /// Number of directories that `exclude` kept the check out of.
+    #[serde(default)]
+    pub directories_excluded: usize,
     /// Findings accepted by the baseline.
     #[serde(default)]
     pub baselined: usize,
@@ -61,6 +69,9 @@ pub struct CheckReport {
     pub diagnostics: Vec<ParseDiagnostic>,
     pub unresolved: Vec<UnresolvedDependency>,
     pub notes: Vec<String>,
+    /// The excluded directories and source files, which only the text report names.
+    #[serde(skip)]
+    pub excluded: Excluded,
 }
 
 impl CheckReport {
@@ -85,7 +96,8 @@ impl CheckReport {
 pub enum TextDetail {
     #[default]
     Findings,
-    /// Also list every external and unresolved import.
+    /// Also list every external and unresolved import, and every excluded
+    /// directory and source file.
     Verbose,
 }
 

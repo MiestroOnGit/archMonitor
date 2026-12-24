@@ -107,6 +107,7 @@ fn resolve_with_overrides(
         let override_cfg = &item.settings;
         let override_severity = override_cfg.severity.unwrap_or(top_severity);
         if let Some(severity) = override_cfg.severity {
+            // A rule that is off stays off, whatever its severity.
             for rule in policy.rules.values_mut() {
                 rule.severity = severity;
             }
@@ -256,58 +257,43 @@ fn apply_rule_value(
     value: &RuleValue,
     inherited_severity: Severity,
 ) {
+    rule.enabled = turns_on(value);
+    let mut own_severity = None;
     match value {
-        RuleValue::Bool(false) => {
-            rule.enabled = false;
-        }
-        RuleValue::Bool(true) => {
-            rule.enabled = true;
-            if rule.severity == Severity::Off {
-                rule.severity = inherited_severity;
-            }
-        }
-        RuleValue::Number(number) => {
-            rule.enabled = true;
-            apply_number(rule, id, *number);
-            if rule.severity == Severity::Off {
-                rule.severity = inherited_severity;
-            }
-        }
+        RuleValue::Bool(_) => {}
+        RuleValue::Number(number) => apply_number(rule, id, *number),
         RuleValue::Table(table) => {
-            apply_table(rule, directory, table, inherited_severity);
+            own_severity = table.severity.filter(|severity| *severity != Severity::Off);
+            apply_table(&mut rule.params, directory, table);
+        }
+    }
+    if let Some(severity) = own_severity {
+        rule.severity = severity;
+    } else if rule.enabled && rule.severity == Severity::Off {
+        rule.severity = inherited_severity;
+    }
+}
+
+/// Whether an entry turns its rule on. `false`, `enabled: false`, and a
+/// `severity: off` of the rule itself turn it off. Then only another entry of
+/// that rule turns it on again, and no severity of an override or a nested config.
+pub(crate) fn turns_on(value: &RuleValue) -> bool {
+    match value {
+        RuleValue::Bool(enabled) => *enabled,
+        RuleValue::Number(_) => true,
+        RuleValue::Table(table) => {
+            table.enabled != Some(false) && table.severity != Some(Severity::Off)
         }
     }
 }
 
-fn apply_table(
-    rule: &mut ResolvedRule,
-    directory: &Path,
-    table: &RuleTable,
-    inherited_severity: Severity,
-) {
-    if let Some(enabled) = table.enabled {
-        rule.enabled = enabled;
-    } else if !rule.enabled {
-        rule.enabled = true;
-    }
-    if let Some(severity) = table.severity {
-        rule.severity = severity;
-    } else if rule.severity == Severity::Off {
-        rule.severity = inherited_severity;
-    }
+fn apply_table(params: &mut RuleParams, directory: &Path, table: &RuleTable) {
     if let Some(min) = table.min {
-        rule.params.min = Some(min);
-        if table.enabled.is_none() {
-            rule.enabled = true;
-        }
+        params.min = Some(min);
     }
     if let Some(max) = table.max {
-        rule.params.max = Some(max);
-        if table.enabled.is_none() {
-            rule.enabled = true;
-        }
+        params.max = Some(max);
     }
-    let params = &mut rule.params;
     overwrite_if_configured(&mut params.allow_static_nested, &table.allow_static_nested);
     overwrite_if_configured(&mut params.allow_parent, &table.allow_parent);
     overwrite_if_configured(&mut params.allow_within, &table.allow_within);

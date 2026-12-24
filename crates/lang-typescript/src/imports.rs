@@ -79,11 +79,18 @@ pub(crate) fn collect_call_import(
     let Some(arguments) = node.child_by_field_name("arguments") else {
         return;
     };
-    if let Some(first) = arguments.named_child(0) {
+    if let Some(first) = first_argument(arguments) {
         if first.kind() == "string" {
             push_import(ctx, first, source, false, pending);
         }
     }
+}
+
+/// A comment may stand before the argument, as in
+/// `import(/* webpackChunkName: "about" */ './About')`.
+fn first_argument(arguments: Node<'_>) -> Option<Node<'_>> {
+    let mut arguments = named_children(arguments).into_iter();
+    arguments.find(|argument| argument.kind() != "comment")
 }
 
 pub(crate) fn collect_import_require(

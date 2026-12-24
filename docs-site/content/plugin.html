@@ -2,18 +2,22 @@
 <p>Rust is a built-in analyzed language in <code>crates/lang-rust</code>. C# is a built-in analyzed language in <code>crates/lang-csharp</code>. The stub language in <code>crates/lang-stub</code> is the executable example.</p>
 
 <h2>Implement the contract</h2>
-<pre><code>trait LanguageFrontend {
+<p>A frontend implements this trait. For an external plugin, the CLI implements it on top of the JSON protocol.</p>
+<pre><code>trait LanguageFrontend: Send + Sync {
     fn id(&amp;self) -&gt; LanguageId;
     fn file_extensions(&amp;self) -&gt; &amp;[&amp;str];
-    fn extract(&amp;self, cx: &amp;ExtractContext, files: &amp;[SourceFile]) -&gt; Result&lt;LanguageFacts&gt;;
+    fn extract(&amp;self, cx: &amp;ExtractContext, files: &amp;[SourceFile]) -&gt; Result&lt;LanguageFacts, FrontendError&gt;;
     fn file_metrics(&amp;self, file: &amp;SourceFile) -&gt; FileMetrics;
+    fn comments(&amp;self, file: &amp;SourceFile) -&gt; Option&lt;Vec&lt;SourceComment&gt;&gt;;
 }</code></pre>
 <ul>
 	<li><code>ExtractContext</code> contains roots, the discovered file index, and language-neutral path helpers. It does not contain rule config.</li>
 	<li><code>LanguageFacts</code> contains resolved packages, types, nesting parents, edges, implementations, injections, and function metrics, with file and line locations.</li>
-	<li><code>file_metrics</code> reports physical lines and comment-aware lines. The default counts every physical line.</li>
+	<li><code>file_metrics</code> reports physical lines and comment-aware lines for <code>max_lines_per_file</code>. The default implementation counts every physical line. Built-in frontends omit comment-only lines from <code>code_line_count</code>.</li>
+	<li><code>comments</code> returns the comments of a file. The core looks in them for <a href="accept.html"><code>archmonitor:ignore</code></a>. The default implementation returns <code>None</code>, which says that the frontend cannot tell comments from strings. The core then looks for common comment markers in the text.</li>
 	<li>Unresolved imports stay in <code>unresolved</code>. External libraries stay marked external. Frontends do not guess edges.</li>
 </ul>
+<p><code>LanguageFrontend</code> is defined in <code>crates/archmonitor-plugin-api</code>.</p>
 
 <h2>Map language concepts</h2>
 <table>
@@ -77,8 +81,28 @@
     "diagnostics": []
   }
 }</code></pre>
-<p><code>file_extensions</code> defaults to the language id. Every list in <code>facts</code> is required, except <code>functions</code>. Without one of them, the plugin counts as broken. An external plugin cannot report comment lines, so <code>skip_comments</code> has no effect on its files.</p>
-<p>At startup the CLI sends each plugin a request with no files. The answer sets the language id and <code>file_extensions</code>. A plugin that fails this request, or that reports the id of another language, is skipped with a warning, and <code>archmonitor languages</code> lists it as broken. The teaching binary is <code>fixtures/stub/archmonitor-plugin-stub</code>. It shows the protocol only. The CLI ignores it, because <code>stub</code> is built in. To try it, copy it to another name and change the language id that it reports.</p>
+<p><code>file_extensions</code> defaults to the language id. Every field of <code>facts</code> in this example is required. Without one of them, the plugin counts as broken. Three more fields may be left out:</p>
+<ul>
+	<li><code>functions</code>: function and method metrics.</li>
+	<li><code>import_paths</code>: for each package id, the path that code imports the package by, where a language has rules about it. Of the built-in languages, only Go does.</li>
+	<li><code>supertypes</code>: supertypes that a related language may declare. Of the built-in languages, only Java and Kotlin report them, in a project that holds both.</li>
+</ul>
+<p>The protocol has no request for <code>file_metrics</code> or <code>comments</code>, so an external plugin gets the defaults of both:</p>
+<ul>
+	<li><code>max_lines_per_file</code> counts every physical line of its files, and <code>skip_comments</code> has no effect on them.</li>
+	<li><code>archmonitor:ignore</code> counts wherever <code>//</code>, <code>/*</code>, <code>*</code>, <code>#</code>, or <code>&lt;!--</code> stands right before it, also inside a string.</li>
+</ul>
+<h3>Discovery and startup</h3>
+<p><code>check</code>, <code>graph</code>, <code>baseline</code>, and <code>languages</code> look for plugins. They go through the directories on <code>PATH</code> in order, and through the files named <code>archmonitor-plugin-&lt;lang&gt;</code> in each directory by name. On Windows the name ends in <code>.exe</code>.</p>
+<ul>
+	<li>A file with a dot in <code>&lt;lang&gt;</code>, such as <code>archmonitor-plugin-demo.sh</code>, is not a plugin.</li>
+	<li>As in a shell, a file that is not executable is passed over. The first executable file for a <code>&lt;lang&gt;</code> is the plugin, and later files of that name are ignored.</li>
+	<li>A plugin that is named after a built-in language, such as <code>archmonitor-plugin-java</code>, is never started.</li>
+</ul>
+<p>At startup the CLI sends each plugin a request with no files, whether the project has files for it or not. All plugins get it at the same time, so the CLI waits as long as the slowest one takes. The answer sets the language id and <code>file_extensions</code>. A plugin that fails this request, or that reports the id of another language, is skipped with a warning, and <code>archmonitor languages</code> lists it as broken.</p>
+<p>A plugin has 10 seconds to answer the start-up request, and 300 seconds to answer a request with files. The CLI stops a plugin that takes longer. At startup, that plugin counts as broken. With files, the run ends with exit code <code>2</code>. Set <code>ARCHMONITOR_PLUGIN_TIMEOUT</code> to a whole number of seconds to change both limits. <code>0</code> turns them off, and an empty value is the same as none. Any other value is an error.</p>
+<p>The CLI stops only the process that it started. A wrapper script should <code>exec</code> the real plugin, so that no second process stays behind.</p>
+<p>The teaching binary is <code>fixtures/stub/archmonitor-plugin-stub</code>. It shows the protocol only. The CLI never starts it, because <code>stub</code> is built in. To try it, copy it to another name and change the language id that it reports.</p>
 
 <h2>Add the language</h2>
 <ol>

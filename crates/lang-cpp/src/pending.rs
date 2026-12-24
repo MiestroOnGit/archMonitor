@@ -1,8 +1,7 @@
 use archmonitor_plugin_api::TypeId;
+use extract_common::c_family::PendingInclude;
 use std::collections::{BTreeSet, HashMap};
 use std::path::PathBuf;
-
-use crate::includes::PendingInclude;
 
 #[derive(Default)]
 pub(crate) struct Pending {

@@ -17,13 +17,14 @@ pub use raw::{LoadedConfig, NestedConfig, RawConfig};
 pub use rule::{EncapsulationConfig, ForbiddenDependency, RuleTable, RuleValue, Severity};
 pub use schema::{config_schema, SCHEMA_URL};
 
+/// The excludes of a config without `exclude`. `bin` is not among them: Cargo
+/// and Node keep sources there.
 pub fn default_exclude_patterns() -> Vec<String> {
     vec![
         "**/node_modules/**".into(),
         "**/target/**".into(),
         "**/build/**".into(),
         "**/dist/**".into(),
-        "**/bin/**".into(),
         "**/obj/**".into(),
         "**/.venv/**".into(),
         "**/venv/**".into(),
@@ -215,11 +216,8 @@ fn collect_exclude_patterns(
     raw: &RawConfig,
     default_exclude: Vec<String>,
 ) -> Result<Vec<String>, ConfigError> {
-    let mut patterns = if raw.exclude.is_empty() {
-        default_exclude
-    } else {
-        raw.exclude.clone()
-    };
+    // An empty list is a choice, so only a config without the key gets the defaults.
+    let mut patterns = raw.exclude.clone().unwrap_or(default_exclude);
     if let Some(exclude_from) = &raw.exclude_from {
         append_exclude_file(project_root, config_path, exclude_from, &mut patterns)?;
     }

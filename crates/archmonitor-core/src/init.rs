@@ -7,6 +7,8 @@ use walkdir::WalkDir;
 
 pub use crate::init_hooks::InitError;
 
+/// Directories that hold no sources of the project. `bin` is not among them:
+/// Cargo and Node keep sources there, and a check reads them.
 const SKIP_DIRS: &[&str] = &[
     ".git",
     ".idea",
@@ -19,7 +21,6 @@ const SKIP_DIRS: &[&str] = &[
     "__pycache__",
     ".venv",
     "venv",
-    "bin",
     "obj",
 ];
 

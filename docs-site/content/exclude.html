@@ -5,13 +5,13 @@
   - "**/node_modules/**"
   - "**/target/**"
   - "**/generated/**"</code></pre>
-<p>If <code>exclude</code> is empty, discovery uses <code>**/node_modules/**</code>, <code>**/target/**</code>, <code>**/build/**</code>, <code>**/dist/**</code>, <code>**/bin/**</code>, <code>**/obj/**</code>, <code>**/.venv/**</code>, and <code>**/venv/**</code>. Your own <code>exclude</code> list replaces these defaults, so repeat the ones you need. Globs in <code>exclude_from</code> are added to the list.</p>
+<p>If <code>exclude</code> is not set, discovery uses <code>**/node_modules/**</code>, <code>**/target/**</code>, <code>**/build/**</code>, <code>**/dist/**</code>, <code>**/obj/**</code>, <code>**/.venv/**</code>, and <code>**/venv/**</code>. Your own <code>exclude</code> list replaces these defaults, so repeat the ones you need. An empty list, <code>exclude: []</code>, turns them off. Globs in <code>exclude_from</code> are added to the list.</p>
 
 <h2>Ignored files</h2>
 <p>Files that <code>.gitignore</code> names are skipped too. Like Git, archMonitor reads each <code>.gitignore</code> from the file up to the root of its repository, and none above that. Global ignore files do not count, so every machine checks the same files. Set <code>respect_gitignore: false</code> to check ignored files.</p>
 
 <h2>Links</h2>
-<p>A link to a file is checked like the file, unless the file itself is in the project too. Links to directories are not followed.</p>
+<p>A link to a file is checked like the file, unless the file itself is in the project too. Links to directories are not followed. A root is the exception: <code>roots: [src]</code> is walked when <code>src</code>, or a directory above it, is a link. The <code>.gitignore</code> files that count there are those of the directory that the link points to.</p>
 
 <h2>Keep a long list in a separate file</h2>
 <pre><code>exclude_from: archmonitor.exclude</code></pre>
@@ -24,6 +24,17 @@
     max: 400
     exclude: ["**/generated/**"]</code></pre>
 <p>A rule exclude skips that subject for that rule. Discovery still walks the file unless a top-level exclude also matches.</p>
+
+<h2>See what is excluded</h2>
+<p>archMonitor does not read a directory that <code>exclude</code> names. <code>archmonitor check --verbose</code> lists each of these directories, and each source file that an exclude names on its own, as <code>**/*.generated.ts</code> does. A source file is a file that one of the languages reads.</p>
+<pre><code>note excluded_directory build
+note excluded_file src/api/client.generated.ts</code></pre>
+<p>The JSON report has their numbers as <code>directories_excluded</code> and <code>files_excluded</code>. The files in an excluded directory are not counted, because nothing reads them. A directory or file that <code>.gitignore</code> names does not count either.</p>
+<p>The default excludes can hide code that you want checked, such as a Python package named <code>build</code>. When <code>exclude</code> is not set and they leave something out, the report says so:</p>
+<pre><code>note the default excludes left out 2 directories; list them with --verbose</code></pre>
+<p>A root is walked even when it lies in one of these directories, as <code>roots: [build]</code> does. Each of its source files is then left out, and the note gives their number as well:</p>
+<pre><code>note the default excludes left out 1 directory and 2 source file(s); list them with --verbose</code></pre>
+<p>Set <code>exclude</code> to make the choice your own. The note is then gone.</p>
 
 <h2>What exclusion changes</h2>
 <p>A finding in an excluded file is omitted. Package metrics ignore excluded files. See <a href="config.html">configuration reference</a> for the field list.</p>

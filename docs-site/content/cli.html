@@ -27,9 +27,9 @@
 		<tr><td><code>--format</code></td><td><code>text</code>, <code>json</code>, or <code>sarif</code>. Default is <code>text</code>.</td></tr>
 		<tr><td><code>--config</code></td><td>Explicit config path. The current directory stays the project root. Without this flag, discovery looks in the current directory and its parents.</td></tr>
 		<tr><td><code>--output</code></td><td>Write the report to a file and print the text report as well.</td></tr>
-		<tr><td><code>--fail-on</code></td><td><code>error</code>, <code>warn</code>, or <code>never</code>. Default is <code>error</code>.</td></tr>
+		<tr><td><code>--fail-on</code></td><td><code>error</code>, <code>warn</code>, or <code>never</code>. Default is <code>error</code>. <code>warn</code> also fails a check in which no source file matched.</td></tr>
 		<tr><td><code>--no-baseline</code></td><td>Report findings that the baseline accepts.</td></tr>
-		<tr><td><code>--verbose</code></td><td>List every unresolved and external import in the text report.</td></tr>
+		<tr><td><code>--verbose</code></td><td>List every unresolved and external import, and every excluded directory and source file, in the text report.</td></tr>
 	</tbody>
 </table>
 
@@ -50,7 +50,7 @@
 	<li><code>archmonitor.yml</code></li>
 	<li><code>archmonitor.toml</code></li>
 </ol>
-<p>If YAML and TOML both exist, YAML wins and the run reports the ignored TOML file. Configs in subdirectories apply as <a href="nested.html">nested configs</a>, with or without <code>--config</code>.</p>
+<p>If YAML and TOML both exist, YAML wins and the run reports the ignored TOML file. A config that <code>--config</code> names gets no such note. Configs in subdirectories apply as <a href="nested.html">nested configs</a>, with or without <code>--config</code>.</p>
 
 <h2>Exit codes</h2>
 <table>
@@ -59,8 +59,18 @@
 	</thead>
 	<tbody>
 		<tr><td><code>0</code></td><td>The check completed with no error-severity findings, or <code>--fail-on</code> allowed them.</td></tr>
-		<tr><td><code>1</code></td><td>One or more findings have <code>severity: error</code>, or <code>--fail-on warn</code> is set and there is any finding or parse diagnostic.</td></tr>
+		<tr><td><code>1</code></td><td>One or more findings have <code>severity: error</code>, or <code>--fail-on warn</code> is set and there is any finding or parse diagnostic, or no source file matched.</td></tr>
 		<tr><td><code>2</code></td><td>A config or tool error occurred, including a missing binary in adapters.</td></tr>
+	</tbody>
+</table>
+
+<h2>Environment</h2>
+<table>
+	<thead>
+		<tr><th>Variable</th><th>Effect</th></tr>
+	</thead>
+	<tbody>
+		<tr><td><code>ARCHMONITOR_PLUGIN_TIMEOUT</code></td><td>Whole seconds that an <a href="plugin.html">external plugin</a> may take to answer. Without it, a plugin has 10 seconds at startup and 300 seconds for a request with files. <code>0</code> turns the limits off.</td></tr>
 	</tbody>
 </table>
 

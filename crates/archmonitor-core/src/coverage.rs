@@ -3,6 +3,7 @@
 
 use crate::config::{LoadedConfig, RawConfig, RuleTable, RuleValue, Severity};
 use crate::graph::ArchGraph;
+use crate::policy::turns_on;
 use crate::policy_paths::any_path_matches;
 use crate::rules::{package_is_in_layer, package_matches_glob, path_excluded};
 use crate::scope::{PackageNames, Scoped};
@@ -11,11 +12,7 @@ use std::path::Path;
 
 pub(crate) fn unmatched_setting_notes(config: &LoadedConfig, graph: &ArchGraph) -> Vec<String> {
     let mut notes = unmatched_paths(Path::new(""), &config.raw, graph);
-    let is_off = is_off_everywhere(config);
-    if !config
-        .rule_maps()
-        .any(|rules| enables_a_rule(rules, is_off))
-    {
+    if !enables_a_rule(config) {
         notes.push("the config enables no rule; nothing was checked".into());
     }
     let forbidden: Vec<&RuleValue> = config
@@ -87,16 +84,24 @@ fn is_off_everywhere(config: &LoadedConfig) -> bool {
     config.raw.severity == Some(Severity::Off) && others.all(|it| it == Severity::Off)
 }
 
-/// `is_off` is about rules without a severity of their own.
-fn enables_a_rule(rules: &BTreeMap<String, RuleValue>, is_off: bool) -> bool {
-    rules.values().any(|value| match value {
-        RuleValue::Bool(enabled) => *enabled && !is_off,
-        RuleValue::Number(_) => !is_off,
-        RuleValue::Table(table) => {
-            let is_off = table.severity.map_or(is_off, |it| it == Severity::Off);
-            table.enabled != Some(false) && !is_off
-        }
-    })
+/// Whether some rule can report somewhere, as the policy resolves it. An entry
+/// turns its rule on. The severity comes from that entry, from another entry of
+/// the rule, or from the configs and overrides around it.
+fn enables_a_rule(config: &LoadedConfig) -> bool {
+    let is_off = is_off_everywhere(config);
+    let entries = || config.rule_maps().flatten();
+    let has_severity =
+        |id: &String| entries().any(|(other, value)| other == id && sets_severity(value));
+    entries().any(|(id, value)| turns_on(value) && (!is_off || has_severity(id)))
+}
+
+/// Whether an entry gives its rule a severity that reports.
+fn sets_severity(value: &RuleValue) -> bool {
+    let severity = match value {
+        RuleValue::Table(table) => table.severity,
+        _ => None,
+    };
+    severity.is_some_and(|severity| severity != Severity::Off)
 }
 
 fn names_a_pair(value: &RuleValue) -> bool {

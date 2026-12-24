@@ -1,5 +1,4 @@
 use crate::contracts::class_meta;
-use crate::includes::{package_name_for_file, parse_include_path, PendingInclude};
 use crate::pending::{Pending, PendingBase, PendingCtor};
 use crate::syntax::{
     base_names, find_base_clause, function_info, is_type_specifier, line_of, type_kind, type_name,
@@ -8,6 +7,7 @@ use crate::syntax::{
 use archmonitor_plugin_api::{
     slash_path, LanguageFacts, LanguageId, PackageId, SourceFile, TypeFact, TypeId, TypeKind,
 };
+use extract_common::c_family::{package_name_for_file, parse_include_path, PendingInclude};
 use extract_common::node_text;
 use tree_sitter::{Node, Tree};
 

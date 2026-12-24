@@ -91,15 +91,17 @@ Ordinary Rust struct fields are outside this count. Injected fields and methods 
 
 ### `package_dependency_direction`
 
-Named layers or packages may depend only in the configured direction. The rule accepts ordered `layers` and explicit `may_depend_on` lists. Packages of the same layer, or of the same `may_depend_on` key, may use each other. Rust `mod` declarations do not count.
+Named layers or packages may depend only in the configured direction. The rule accepts ordered `layers` and explicit `may_depend_on` lists. Rust `mod` declarations do not count, and libraries are not checked.
 
-`init` leaves this rule commented until layers are named.
+`init` leaves this rule commented until layers are named. If both lists are empty, the rule does nothing.
 
 ```yaml
 package_dependency_direction:
   severity: error
   layers: [api, domain, infrastructure]
 ```
+
+`layers` are ordered from highest to lowest. A package may depend on its own layer or on a later one: here `api` may use `domain` and `infrastructure`, and `domain` may not use `api`. A package that matches no layer is allowed.
 
 ```yaml
 package_dependency_direction:
@@ -108,6 +110,17 @@ package_dependency_direction:
     domain: []
     infrastructure: [domain]
 ```
+
+With `may_depend_on`, a package that matches a key may depend only on the listed targets. Any other project package is rejected, even one that no key names. Packages that match the same key may use each other. If a package matches a key, `layers` does not apply to it.
+
+A layer, a key, or a target is a name or a path:
+
+- A one-word name such as `domain` matches a package when any part of its name or path is `domain`, so it covers `com.example.domain.order`.
+- A path such as `src/domain` matches the package in that directory and every package below it. The path may start at any directory, so `domain/order` covers `src/domain/order` and what is below it.
+- A longer name with dots or `::`, such as `com.example.domain`, matches only that package, not the packages inside it.
+- Globs do not work here. A layer or a key that matches no package gets a note.
+
+When several match a package, the longest one wins. With the layers `src/api` and `src/api/web`, the packages below `src/api/web` are in the second one.
 
 Imports in [test code](#no_production_depends_on_test) are skipped. Set `skip_tests: false` to check them, too.
 
@@ -130,7 +143,7 @@ These are `import type`, `import { type X }`, and `export type` in TypeScript, a
 
 ### `max_package_fan_out`
 
-A package may depend on at most N other project packages. Imports in [test code](#no_production_depends_on_test) do not count. In Rust, `mod child;` counts as a dependency on the child module.
+A package may depend on at most N other project packages. Imports in [test code](#no_production_depends_on_test) do not count, and neither do imports in files that the `exclude` of the rule names. In Rust, `mod child;` counts as a dependency on the child module.
 
 `init` default: `12`. The rule starts commented out.
 
@@ -271,3 +284,5 @@ If a frontend cannot resolve an import, include, or `use` to a project unit, it 
 Findings include rule id, message, file/line, and the offending package or type. Use `--format text`, `--format json`, or `--format sarif`.
 
 The text report counts imports that did not resolve. `--verbose` lists them together with external imports. The JSON report always contains both. The SARIF report carries unresolved imports as run notifications, so code scanning does not open an alert for them, and leaves external imports out.
+
+The JSON report has the number of directories that `exclude` kept the check out of as `directories_excluded`, and the number of source files that it kept out one by one as `files_excluded`. `--verbose` lists both in the text report. See [Legacy exclusions](configuration.md#legacy-exclusions).

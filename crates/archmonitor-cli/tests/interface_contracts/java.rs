@@ -131,4 +131,30 @@ interface G { void x(); }
         )],
         reported: &["G"],
     },
+    Case {
+        name: "contract in two source trees",
+        min: 1,
+        files: &[
+            (
+                "src/modA/src/main/java/com/acme/api/Port.java",
+                r"package com.acme.api;
+public interface Port { void run(); }
+",
+            ),
+            (
+                "src/modB/src/main/java/com/acme/api/Port.java",
+                r"package com.acme.api;
+public interface Port { void run(); }
+",
+            ),
+            (
+                "src/modB/src/main/java/com/acme/impl/PortImpl.java",
+                r"package com.acme.impl;
+import com.acme.api.Port;
+public class PortImpl implements Port { public void run() {} }
+",
+            ),
+        ],
+        reported: &[],
+    },
 ];

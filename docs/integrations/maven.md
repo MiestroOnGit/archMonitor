@@ -4,7 +4,7 @@ The plugin artifact is `archmonitor-maven-plugin`. Goal `check` is bound to the 
 
 Sources and a fixture POM live in [`integrations/maven`](../../integrations/maven).
 
-v1 does not publish this plugin to Maven Central.
+The plugin is not on Maven Central.
 
 ## POM
 
@@ -27,6 +27,17 @@ v1 does not publish this plugin to Maven Central.
   </configuration>
 </plugin>
 ```
+
+In a build with several modules, declare the plugin in the root POM and add `<inherited>false</inherited>` below `<version>`. `archmonitor check` reads the whole project wherever it starts, so a plugin that every module inherits runs the same check once per module.
+
+Each setting is also a property for the command line:
+
+| Setting | Property | Meaning |
+| --- | --- | --- |
+| `<binary>` | `archmonitor.binary` | Path or command name of the native binary. |
+| `<config>` | `archmonitor.config` | Passed as `--config`. |
+| `<format>` | `archmonitor.format` | Passed as `--format`. Default `text`. |
+| `<skip>` | `archmonitor.skip` | `true` skips the check, as in `mvn verify -Darchmonitor.skip=true`. |
 
 Because `check` is bound to `verify`, this also runs:
 
