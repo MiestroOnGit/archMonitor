@@ -40,7 +40,10 @@ fn sarif_document(report: &CheckReport) -> Value {
 fn sarif_rules(report: &CheckReport) -> Vec<Value> {
     let mut rules: Vec<Value> = BUILTIN_RULE_IDS
         .iter()
-        .filter(|id| report.findings.iter().any(|item| item.rule_id == **id))
+        .filter(|id| {
+            let mut findings = report.findings.iter().chain(&report.allowed);
+            findings.any(|item| item.rule_id == **id)
+        })
         .map(|id| rule_descriptor(id))
         .collect();
     if !report.diagnostics.is_empty() {
@@ -88,7 +91,16 @@ fn unresolved_notification(item: &UnresolvedDependency) -> Value {
 fn sarif_results(report: &CheckReport) -> Vec<Value> {
     let findings = report.findings.iter().map(finding_result);
     let diagnostics = report.diagnostics.iter().map(diagnostic_result);
-    findings.chain(diagnostics).collect()
+    let allowed = report.allowed.iter().map(allowed_result);
+    findings.chain(allowed).chain(diagnostics).collect()
+}
+
+/// A finding that a change hides, and that this check was told to allow.
+fn allowed_result(finding: &Finding) -> Value {
+    let mut result = finding_result(finding);
+    result["level"] = json!("note");
+    result["suppressions"] = json!([{ "kind": "external", "status": "accepted" }]);
+    result
 }
 
 fn diagnostic_result(diagnostic: &ParseDiagnostic) -> Value {

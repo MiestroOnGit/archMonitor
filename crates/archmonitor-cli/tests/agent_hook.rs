@@ -49,6 +49,10 @@ impl Project {
         let identity = ["-c", "user.name=t", "-c", "user.email=t@example.com"];
         let mut command = Command::new("git");
         command.current_dir(self.root.path());
+        // A hook that runs the tests must not lend them its repository.
+        for name in ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX"] {
+            command.env_remove(name);
+        }
         let output = command.args(identity).args(args).output().unwrap();
         assert!(output.status.success(), "git {args:?}");
     }

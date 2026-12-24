@@ -10,11 +10,19 @@ use std::time::{SystemTime, UNIX_EPOCH};
 pub struct TemporaryDirectory(PathBuf);
 
 impl TemporaryDirectory {
-    pub fn new() -> Result<Self> {
+    /// Create one in the temporary directory of the system, or in `instead` if that
+    /// one lies in `directory`.
+    pub fn outside(directory: &Path, instead: &Path) -> Result<Self> {
+        let temporary = env::temp_dir();
+        let is_inside = fs::canonicalize(&temporary).is_ok_and(|it| it.starts_with(directory));
+        Self::create_in(if is_inside { instead } else { &temporary })
+    }
+
+    fn create_in(parent: &Path) -> Result<Self> {
         let now = SystemTime::now().duration_since(UNIX_EPOCH);
         let now = now.map_or(0, |now| now.as_nanos());
         let name = format!("archmonitor-{}-{now}", process::id());
-        let path = env::temp_dir().join(name);
+        let path = parent.join(name);
         // This fails when the path exists, so nobody can prepare a directory or a
         // link there.
         private_directory()
@@ -55,7 +63,7 @@ mod tests {
 
     #[test]
     fn the_directory_is_removed_after_use() {
-        let directory = TemporaryDirectory::new().unwrap();
+        let directory = TemporaryDirectory::create_in(&env::temp_dir()).unwrap();
         let path = directory.path().to_path_buf();
         fs::create_dir(path.join("inside")).unwrap();
         fs::write(path.join("inside/file"), "x").unwrap();

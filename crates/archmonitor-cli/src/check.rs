@@ -118,14 +118,28 @@ pub fn compare_with(commit: &str) -> Result<CheckReport> {
 }
 
 fn compare(options: &CheckOptions, commit: &str, allow_loosened: bool) -> Result<CheckReport> {
-    let old = OldVersion::unpack(options, commit)?;
+    let mut old = OldVersion::unpack(options, commit)?;
+    let around = old.project_around(options)?;
+    if let Some(around) = &around {
+        old = OldVersion::unpack(around, commit)?;
+    }
+    let options = around.as_ref().unwrap_or(options);
+    let facade = CheckFacade::new(registry::frontends());
+    old.add_ignored_files(options, facade.frontends())?;
     let base = Base {
         project_root: old.project_root()?,
         config_path: old.config_path(),
         renames: old.renames()?,
         allow_loosened,
     };
-    Ok(CheckFacade::new(registry::frontends()).check_change(options, &base)?)
+    let mut report = facade.check_change(options, &base)?;
+    if around.is_some() {
+        report.notes.push(format!(
+            "the base has its config in {}, so the check covers that project",
+            options.project_root.display()
+        ));
+    }
+    Ok(report)
 }
 
 pub fn run_baseline(config: Option<PathBuf>) -> Result<u8> {

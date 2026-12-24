@@ -2,13 +2,14 @@
 
 mod merge;
 
+use super::code::Code;
 use super::{CheckFacade, CheckOptions, Checked, FacadeError};
 use crate::baseline::Baseline;
 use crate::config::{Growth, LoadedConfig, Response, Severity};
 use crate::report::{Change, CheckReport, Finding};
 use merge::{follow_rename, has_config, hidden_by_comments, is_same_finding};
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// The code from before a change.
 #[derive(Clone, Debug)]
@@ -67,8 +68,8 @@ impl CheckFacade {
         base_options: &CheckOptions,
         base: &Base,
     ) -> Result<CheckReport, FacadeError> {
-        let before = self.run_before(base_options, base)?;
-        let after = self.run(&options.project_root, options)?;
+        let before = self.run_before(base_options, base, Vec::new())?;
+        let after = self.run(&Code::current(options), options)?;
         let recorded = Accepted::beside(&before.config)?;
         let accepted_now = Accepted::beside(&after.config)?;
         let response = before.config.raw.change_check.clone().unwrap_or_default();
@@ -77,22 +78,33 @@ impl CheckFacade {
         let (old_rules, new_rules) = if is_same_config {
             (None, Comparison { before, after })
         } else {
+            let renames = base.renames.iter();
+            let moved = renames.map(|(old, new)| (old.as_path(), new.as_path()));
+            let moved: Vec<_> = moved.collect();
+            let back = moved.iter().map(|(old, new)| (*new, *old)).collect();
+            let now = Code {
+                root: &options.project_root,
+                has_all_roots: false,
+                moved,
+            };
             let old_rules = Comparison {
                 before,
-                after: self.run(&options.project_root, base_options)?,
+                after: self.run(&now, base_options)?,
             };
-            let before = self.run_before(options, base)?;
+            let before = self.run_before(options, base, back)?;
             (Some(old_rules), Comparison { before, after })
         };
 
         let mut findings = new_rules.worse(&recorded);
         let known = new_rules.after.report.findings.len() - findings.len();
         let mut loosened = Vec::new();
+        let mut lowered = Vec::new();
         if let Some(old_rules) = &old_rules {
-            loosened = new_rules.hidden_by_config(&mut findings, old_rules.worse(&recorded));
+            let worse = old_rules.worse(&recorded);
+            (loosened, lowered) = new_rules.hidden_by_config(&mut findings, worse);
         }
         loosened.extend(new_rules.hidden_by_baseline(&mut findings, &recorded, &accepted_now));
-        let ignored = hidden_by_comments(old_rules.as_ref(), &new_rules);
+        let ignored = hidden_by_comments(old_rules.as_ref(), &new_rules, &recorded);
 
         let mut report = new_rules.into_report();
         report.known = known;
@@ -102,12 +114,16 @@ impl CheckFacade {
             let note = "this change edits the config, and that hides no new finding";
             report.notes.push(note.into());
         }
+        let is_allowed = |response| base.allow_loosened || response == Some(Response::Report);
+        if is_allowed(response.loosened_rules) {
+            // The new rules still warn about these.
+            report.findings.extend(lowered);
+        }
         for (hidden, response) in [
             (loosened, response.loosened_rules),
             (ignored, response.ignore_comments),
         ] {
-            let is_allowed = base.allow_loosened || response == Some(Response::Report);
-            let list = if is_allowed {
+            let list = if is_allowed(response) {
                 &mut report.allowed
             } else {
                 &mut report.findings
@@ -117,9 +133,20 @@ impl CheckFacade {
         Ok(report)
     }
 
-    /// Check the old code, and name its files as the change does.
-    fn run_before(&self, options: &CheckOptions, base: &Base) -> Result<Checked, FacadeError> {
-        let mut checked = self.run(&base.project_root, options)?;
+    /// Check the old code, and name its files as the change does. `moved` is for the
+    /// config of the change.
+    fn run_before(
+        &self,
+        options: &CheckOptions,
+        base: &Base,
+        moved: Vec<(&Path, &Path)>,
+    ) -> Result<Checked, FacadeError> {
+        let code = Code {
+            root: &base.project_root,
+            has_all_roots: false,
+            moved,
+        };
+        let mut checked = self.run(&code, options)?;
         let findings = checked.report.findings.iter_mut();
         for finding in findings.chain(checked.accepted.iter_mut().map(|(finding, _)| finding)) {
             follow_rename(finding, &base.renames);
@@ -187,9 +214,15 @@ impl Comparison {
     }
 
     /// Of the findings that are `worse` under the old rules, those that the new
-    /// rules do not report, or not as severely.
-    fn hidden_by_config(&self, findings: &mut Vec<Finding>, worse: Vec<Finding>) -> Vec<Finding> {
+    /// rules do not report, or not as severely. Those that they still report as a
+    /// warning are taken out of `findings` and returned as well.
+    fn hidden_by_config(
+        &self,
+        findings: &mut Vec<Finding>,
+        worse: Vec<Finding>,
+    ) -> (Vec<Finding>, Vec<Finding>) {
         let mut loosened = Vec::new();
+        let mut lowered = Vec::new();
         for finding in worse {
             let is_same = |other: &&Finding| is_same_finding(&finding, other);
             let now = self.after.report.findings.iter().find(is_same);
@@ -203,10 +236,14 @@ impl Comparison {
                     continue;
                 }
             };
-            findings.retain(|other| !is_same_finding(&finding, other));
+            let all = std::mem::take(findings).into_iter();
+            let (same, others): (Vec<_>, Vec<_>) =
+                all.partition(|other| is_same_finding(&finding, other));
+            *findings = others;
+            lowered.extend(same);
             loosened.push(finding.hidden_by(Change::Loosened, note));
         }
-        loosened
+        (loosened, lowered)
     }
 
     /// The report about the new code, without the parse problems of the old one.
