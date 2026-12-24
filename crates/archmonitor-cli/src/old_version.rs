@@ -1,12 +1,15 @@
 //! A copy of the project from before a change, taken from Git.
 
+mod ignored;
+
+use crate::git::{git, git_line, git_with_index};
 use crate::temporary::TemporaryDirectory;
 use anyhow::{bail, Context, Result};
-use archmonitor_core::CheckOptions;
+use archmonitor_core::{find_project_root, CheckOptions};
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Output;
 
 /// The files of a commit in a temporary directory. The working tree and the index
 /// of the repository stay as they are.
@@ -25,11 +28,14 @@ impl OldVersion {
         let working_tree = git_line(&options.project_root, &["rev-parse", "--show-toplevel"])
             .context("--base needs a Git repository")?;
         let working_tree = PathBuf::from(working_tree);
+        let repository = canonical(&working_tree)?;
+        // A check of the project would read a copy that lies in it.
+        let git_directory = git_line(&working_tree, &["rev-parse", "--absolute-git-dir"])?;
         let old = Self {
-            directory: TemporaryDirectory::new()?,
-            repository: canonical(&working_tree)?,
+            directory: TemporaryDirectory::outside(&repository, Path::new(&git_directory))?,
             config_path: options.config_path.as_deref().map(canonical).transpose()?,
             project_root: canonical(&options.project_root)?,
+            repository,
             working_tree,
         };
         // The check looks for this directory to learn where a repository starts,
@@ -42,6 +48,27 @@ impl OldVersion {
         let tree = old.tree().to_string_lossy().replace('\\', "/");
         old.git(&["checkout-index", "--all", &format!("--prefix={tree}/")])?;
         Ok(old)
+    }
+
+    /// The project that held this one before the change gave it a config of its own.
+    /// The old rules for the code are those of that project, so the check has to
+    /// start there.
+    pub fn project_around(&self, options: &CheckOptions) -> Result<Option<CheckOptions>> {
+        let root = self.project_root()?;
+        let above = match find_project_root(&root) {
+            Ok((above, _)) if options.config_path.is_none() && above != root => above,
+            _ => return Ok(None),
+        };
+        let levels = root.components().count() - above.components().count();
+        let Some(now) = options.project_root.ancestors().nth(levels) else {
+            return Ok(None);
+        };
+        // The change can have moved the config.
+        let has_config = find_project_root(now).is_ok_and(|(found, _)| found == now);
+        Ok(has_config.then(|| CheckOptions {
+            project_root: now.to_path_buf(),
+            ..options.clone()
+        }))
     }
 
     /// The project root in the copy.
@@ -66,7 +93,14 @@ impl OldVersion {
     pub fn renames(&self) -> Result<HashMap<PathBuf, PathBuf>> {
         // Files that Git does not know yet can be the new name of another one. A
         // directory that Git cannot add holds none, so a failure is fine.
-        let _ = self.git(&["add", "--intent-to-add", "--ignore-removal", "--", "."]);
+        let _ = self.git(&[
+            "add",
+            "--intent-to-add",
+            "--ignore-removal",
+            "--ignore-errors",
+            "--",
+            ".",
+        ]);
         let args = [
             "diff",
             "--find-renames",
@@ -104,44 +138,19 @@ impl OldVersion {
     /// Run Git with an index of its own.
     fn git(&self, args: &[&str]) -> Result<Output> {
         let index = self.directory.path().join("index");
-        git(&self.working_tree, args, Some(&index))
+        git_with_index(&self.working_tree, args, &index)
     }
 }
 
 /// The commit that `commit` and the current one have in common.
 fn fork_point(repository: &Path, commit: &str) -> Result<String> {
     let wanted = format!("{commit}^{{commit}}");
-    if git(
-        repository,
-        &["rev-parse", "--verify", "--quiet", &wanted],
-        None,
-    )
-    .is_err()
-    {
+    if git(repository, &["rev-parse", "--verify", "--quiet", &wanted]).is_err() {
         bail!("Git does not know the base '{commit}'; fetch it first, with its history");
     }
     git_line(repository, &["merge-base", commit, "HEAD"]).with_context(|| {
         format!("found no commit that '{commit}' and HEAD share; fetch the full history first")
     })
-}
-
-fn git_line(directory: &Path, args: &[&str]) -> Result<String> {
-    let output = git(directory, args, None)?;
-    Ok(String::from_utf8_lossy(&output.stdout).trim_end().into())
-}
-
-fn git(directory: &Path, args: &[&str], index: Option<&Path>) -> Result<Output> {
-    let mut command = Command::new("git");
-    command.current_dir(directory).args(args);
-    if let Some(index) = index {
-        command.env("GIT_INDEX_FILE", index);
-    }
-    let output = command.output().context("failed to run git")?;
-    if !output.status.success() {
-        let message = String::from_utf8_lossy(&output.stderr);
-        bail!("git {} failed: {}", args[0], message.trim());
-    }
-    Ok(output)
 }
 
 fn canonical(path: &Path) -> Result<PathBuf> {
