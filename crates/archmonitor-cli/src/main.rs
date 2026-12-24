@@ -3,6 +3,7 @@ mod old_version;
 mod output;
 mod plugin;
 mod registry;
+mod temporary;
 
 use anyhow::{Context, Result};
 use archmonitor_core::{
