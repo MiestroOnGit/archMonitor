@@ -83,7 +83,7 @@
 }</code></pre>
 <p><code>file_extensions</code> defaults to the language id. Every field of <code>facts</code> in this example is required. Without one of them, the plugin counts as broken. Three more fields may be left out:</p>
 <ul>
-	<li><code>functions</code>: function and method metrics.</li>
+	<li><code>functions</code>: function and method metrics. Their <code>scope</code>, the names of the types and functions around one, tells functions of the same name apart in a baseline.</li>
 	<li><code>import_paths</code>: for each package id, the path that code imports the package by, where a language has rules about it. Of the built-in languages, only Go does.</li>
 	<li><code>supertypes</code>: supertypes that a related language may declare. Of the built-in languages, only Java and Kotlin report them, in a project that holds both.</li>
 </ul>
@@ -111,6 +111,7 @@
 	<li>Ship either an in-tree crate or an external plugin binary.</li>
 	<li>Add pass and fail fixtures and a capability matrix entry.</li>
 </ol>
+<p><code>to_file</code> of an edge names the file that an import leads to. Leave it out when the files of a package use each other without an import, because a path of <a href="rules/forbidden-dependencies.html"><code>indirect: true</code></a> then has to go on from the whole package.</p>
 <p>Package identity follows the language:</p>
 <ul>
 	<li>Java: <code>package</code> declarations</li>

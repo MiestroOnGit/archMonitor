@@ -48,18 +48,18 @@ pub(crate) fn function_limit_findings(
         let max = resolved_max(&rule.params, default_max);
         let value = value_of(function);
         if value > max {
-            findings.push(
-                finding(
-                    rule_id,
-                    rule.severity,
-                    message(function, value, max),
-                    Some(function.file.clone()),
-                    Some(function.line),
-                    None,
-                    None,
-                )
-                .measured(value, max),
-            );
+            let mut finding = finding(
+                rule_id,
+                rule.severity,
+                message(function, value, max),
+                Some(function.file.clone()),
+                Some(function.line),
+                None,
+                None,
+            )
+            .measured(value, max);
+            finding.scope.clone_from(&function.scope);
+            findings.push(finding);
         }
     }
     findings

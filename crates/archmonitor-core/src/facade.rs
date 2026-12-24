@@ -71,8 +71,7 @@ impl CheckFacade {
         self.classify_packages(&graph, &policies);
         let suppressions =
             Suppressions::read(&pipeline.files, &self.frontends, &mut graph.diagnostics);
-        graph
-            .accept_cycle_imports(|file, line| suppressions.cover("no_package_cycles", file, line));
+        graph.accept_imports(|rule, file, line| suppressions.cover(rule, file, line));
 
         let engine = RuleEngine::new(builtin_rules());
         let findings = engine.evaluate(&graph, &policies);

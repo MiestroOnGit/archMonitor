@@ -25,6 +25,8 @@ pub struct ArchGraph {
     pub(crate) import_paths: BTreeMap<PackageId, String>,
     /// Imports that a comment accepts as part of a cycle, as file and line.
     pub(crate) accepted_cycle_imports: BTreeSet<(PathBuf, u32)>,
+    /// Imports that a comment accepts as the start of a forbidden path.
+    pub(crate) accepted_paths: BTreeSet<(PathBuf, u32)>,
 }
 
 #[derive(Clone, Debug)]
@@ -67,6 +69,8 @@ pub struct GraphFile {
 #[derive(Clone, Debug)]
 pub struct GraphFunction {
     pub name: String,
+    /// See [`FunctionFact::scope`].
+    pub scope: Option<String>,
     pub language: LanguageId,
     pub file: PathBuf,
     pub line: u32,
@@ -107,12 +111,18 @@ const SHARED_PACKAGES: &[&[&str]] = &[
 ];
 
 impl ArchGraph {
-    pub(crate) fn accept_cycle_imports(&mut self, accepts: impl Fn(&Path, u32) -> bool) {
-        let edges = self.edges.iter();
-        self.accepted_cycle_imports = edges
-            .filter(|edge| accepts(&edge.from_file, edge.line))
-            .map(|edge| (edge.from_file.clone(), edge.line))
-            .collect();
+    /// Remember the imports that comments accept, where `accepts` gets a rule with a
+    /// file and a line.
+    pub(crate) fn accept_imports(&mut self, accepts: impl Fn(&str, &Path, u32) -> bool) {
+        let accepted = |rule: &str| {
+            let edges = self.edges.iter();
+            edges
+                .filter(|edge| accepts(rule, &edge.from_file, edge.line))
+                .map(|edge| (edge.from_file.clone(), edge.line))
+                .collect()
+        };
+        self.accepted_paths = accepted("forbidden_dependencies");
+        self.accepted_cycle_imports = accepted("no_package_cycles");
     }
 
     /// Add a package, unless the graph has it.
@@ -317,6 +327,7 @@ fn graph_file(file: &SourceFile, frontends: &[&dyn LanguageFrontend]) -> GraphFi
 fn graph_function(item: &LanguageFacts, function: &FunctionFact) -> GraphFunction {
     GraphFunction {
         name: function.name.clone(),
+        scope: function.scope.clone(),
         language: item.language.clone(),
         file: function.file.clone(),
         line: function.line,

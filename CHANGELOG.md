@@ -5,7 +5,7 @@
 ### Behavior changes
 
 - A finding that the baseline accepts is reported again once it gets more than 10% worse than its recorded value. It used to stay accepted however much it grew. This starts when `archmonitor baseline` writes the baseline again, because older baselines have no values. Set `baseline.growth` to another percentage, or to `any` for the old behavior.
-- In the `archmonitor-core` crate, `Finding`, `CheckReport`, and `RawConfig` have new fields.
+- In the `archmonitor-core` crate, `Finding`, `CheckReport`, `RawConfig`, and `GraphFunction` have new fields, as `FunctionFact` has in `archmonitor-plugin-api`.
 
 ### Added
 
@@ -16,6 +16,8 @@
 - `archmonitor rules --active` prints the rules that are on, with their settings, for the project or for one path.
 - `archmonitor agent-setup` adds a section for coding agents to `AGENTS.md`. With `--claude-hook`, Claude Code checks its change before it finishes.
 - `indirect: true` on a pair of `forbidden_dependencies` also reports paths through other packages of the project, with the import behind each step.
+- The baseline tells functions of the same name apart by the class or function around them. Older baselines still apply.
+- `archmonitor baseline` keeps the recorded value of a finding that got worse within the allowance, so writing it again does not start the allowance over.
 - The JSON report has the measured `value` and the `limit` of each finding of a rule with a limit.
 - The release archives contain `LICENSE` and `THIRD-PARTY-LICENSES.txt`, with the license texts of the crates in the binaries. CI fails when a crate has a license that does not allow it to ship with archMonitor.
 

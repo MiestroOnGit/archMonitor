@@ -193,6 +193,7 @@ pub(crate) fn finding(
         line,
         package,
         type_name,
+        scope: None,
         value: None,
         limit: None,
         change: None,
