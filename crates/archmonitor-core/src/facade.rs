@@ -1,20 +1,23 @@
+mod change;
 mod snapshot;
 
 use crate::config::{load_config, LoadedConfig, RawConfig};
 use crate::coverage::unmatched_setting_notes;
-use crate::discovery::{discover_files, Excluded};
+use crate::discovery::{discover_with_configs_of, Excluded};
 use crate::encapsulation::classify_visibility;
 use crate::graph::{attach_file_metrics, merge_graph, ArchGraph};
 use crate::policy::PolicyIndex;
-use crate::report::{CheckReport, OutputFormat};
+use crate::report::{CheckReport, Finding, OutputFormat};
 use crate::rules::{builtin_rules, RuleEngine};
-use crate::suppressions::Suppressions;
+use crate::suppressions::{Comment, Suppressions};
 use archmonitor_plugin_api::{
     ExtractContext, FrontendError, LanguageFacts, LanguageFrontend, SourceFile,
 };
 use snapshot::{render_dot, GraphSnapshot};
 use std::path::{Path, PathBuf};
 use thiserror::Error;
+
+pub use change::Base;
 
 #[derive(Debug, Error)]
 pub enum FacadeError {
@@ -26,6 +29,8 @@ pub enum FacadeError {
         #[source]
         source: FrontendError,
     },
+    #[error(transparent)]
+    Baseline(#[from] crate::baseline::BaselineError),
     #[error("{0}")]
     Message(String),
 }
@@ -52,7 +57,12 @@ impl CheckFacade {
     }
 
     pub fn check(&self, options: &CheckOptions) -> Result<CheckReport, FacadeError> {
-        let pipeline = self.run_pipeline(options)?;
+        Ok(self.run(&options.project_root, options)?.report)
+    }
+
+    /// Check the code below `source_root` with the config that `options` names.
+    fn run(&self, source_root: &Path, options: &CheckOptions) -> Result<Checked, FacadeError> {
+        let pipeline = self.run_pipeline_on(source_root, options)?;
         let mut graph = pipeline.graph;
         let policies = PolicyIndex::new(pipeline.config);
         self.classify_packages(&graph, &policies);
@@ -76,8 +86,13 @@ impl CheckFacade {
             baseline_growth: policies.config().raw.baseline_growth(),
             ..CheckReport::default()
         };
-        suppressions.apply(&mut report, policies.config(), &graph);
-        Ok(report)
+        let accepted = suppressions.apply(&mut report, policies.config(), &graph);
+        Ok(Checked {
+            report,
+            accepted,
+            comments: suppressions.comments(),
+            config: policies.config().clone(),
+        })
     }
 
     pub fn graph_json(&self, options: &CheckOptions) -> Result<String, FacadeError> {
@@ -93,6 +108,14 @@ impl CheckFacade {
     }
 
     fn run_pipeline(&self, options: &CheckOptions) -> Result<Pipeline, FacadeError> {
+        self.run_pipeline_on(&options.project_root, options)
+    }
+
+    fn run_pipeline_on(
+        &self,
+        source_root: &Path,
+        options: &CheckOptions,
+    ) -> Result<Pipeline, FacadeError> {
         let config_path = resolved_config_path(options);
         let mut config = load_config(&options.project_root, config_path.as_deref())?;
         let frontend_refs: Vec<&dyn LanguageFrontend> = self
@@ -100,15 +123,16 @@ impl CheckFacade {
             .iter()
             .map(|frontend| frontend.as_ref())
             .collect();
-        let discovery = discover_files(&options.project_root, &config, &frontend_refs)?;
+        let discovery =
+            discover_with_configs_of(&options.project_root, source_root, &config, &frontend_refs)?;
         config.nested = discovery.nested;
         let mut notes = ignored_config_notes(&config);
         notes.extend(discovery.unreadable);
         notes.extend(coverage_notes(&config, &frontend_refs, &discovery.files));
 
-        let roots = extract_roots(&options.project_root, &config);
+        let roots = extract_roots(source_root, &config);
         let extract_cx = ExtractContext {
-            project_root: options.project_root.clone(),
+            project_root: source_root.to_path_buf(),
             roots,
             files: discovery.files.clone(),
         };
@@ -156,6 +180,15 @@ impl CheckFacade {
     }
 }
 
+/// The outcome of one check, with what a comparison of two needs.
+struct Checked {
+    report: CheckReport,
+    /// Findings that a comment accepts.
+    accepted: Vec<(Finding, Comment)>,
+    comments: Vec<Comment>,
+    config: LoadedConfig,
+}
+
 struct Pipeline {
     config: LoadedConfig,
     graph: ArchGraph,
@@ -187,6 +220,7 @@ fn ignored_config_notes(config: &LoadedConfig) -> Vec<String> {
             ),
             ("respect_gitignore", !raw.respect_gitignore),
             ("baseline", raw.baseline.is_some()),
+            ("change_check", raw.change_check.is_some()),
         ];
         for (setting, _) in settings.iter().filter(|(_, is_set)| *is_set) {
             notes.push(format!(

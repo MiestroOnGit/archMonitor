@@ -1,4 +1,5 @@
 mod baseline;
+mod change_check;
 mod error;
 mod normalize;
 mod overrides;
@@ -12,6 +13,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 pub use baseline::{BaselineConfig, Growth};
+pub use change_check::{ChangeCheckConfig, Response};
 pub(crate) use error::config_in;
 pub use error::{ConfigError, ConfigFormat, CONFIG_FILES};
 pub use overrides::OverrideConfig;

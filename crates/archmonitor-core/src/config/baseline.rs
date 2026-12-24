@@ -25,17 +25,17 @@ impl Default for Growth {
 }
 
 impl Growth {
-    /// Whether a value of `recorded` may have become `value`. Below a minimum,
-    /// lower is worse.
-    pub(crate) fn allows(self, recorded: u64, value: u64, lower_is_worse: bool) -> bool {
-        let Self::Percent(percent) = self else {
-            return true;
+    /// The worst value that one of `recorded` may become. Below a minimum, lower
+    /// is worse.
+    pub(crate) fn worst(self, recorded: u64, lower_is_worse: bool) -> u64 {
+        let room = match self {
+            Self::Percent(percent) => recorded.saturating_mul(percent) / 100,
+            Self::Any => u64::MAX,
         };
-        let room = recorded.saturating_mul(percent) / 100;
         if lower_is_worse {
-            value >= recorded.saturating_sub(room)
+            recorded.saturating_sub(room)
         } else {
-            value <= recorded.saturating_add(room)
+            recorded.saturating_add(room)
         }
     }
 }
@@ -88,26 +88,17 @@ mod tests {
     #[test]
     fn the_allowance_is_rounded_down() {
         let growth = Growth::default();
-        assert!(growth.allows(100, 110, false));
-        assert!(!growth.allows(100, 111, false));
-        assert!(growth.allows(5, 5, false));
-        assert!(!growth.allows(5, 6, false));
-        assert!(growth.allows(100, 3, false), "an improvement");
-    }
-
-    #[test]
-    fn below_a_minimum_lower_is_worse() {
-        let growth = Growth::default();
-        assert!(growth.allows(1, 2, true));
-        assert!(!growth.allows(1, 0, true));
-        assert!(growth.allows(20, 18, true));
-        assert!(!growth.allows(20, 17, true));
+        assert_eq!(growth.worst(100, false), 110);
+        assert_eq!(growth.worst(5, false), 5);
+        assert_eq!(growth.worst(1, true), 1);
+        assert_eq!(growth.worst(20, true), 18);
     }
 
     #[test]
     fn any_and_huge_numbers_have_no_limit() {
-        assert!(Growth::Any.allows(1, u64::MAX, false));
-        assert!(Growth::Percent(u64::MAX).allows(u64::MAX, u64::MAX, false));
-        assert!(!Growth::Percent(0).allows(100, 101, false));
+        assert_eq!(Growth::Any.worst(1, false), u64::MAX);
+        assert_eq!(Growth::Any.worst(7, true), 0);
+        assert_eq!(Growth::Percent(u64::MAX).worst(u64::MAX, false), u64::MAX);
+        assert_eq!(Growth::Percent(0).worst(100, false), 100);
     }
 }

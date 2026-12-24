@@ -8,7 +8,7 @@ use globset::{Glob, GlobSet, GlobSetBuilder};
 use ignore::DirEntry;
 use language::{assign_language, extension_of, is_cpp_source_ext, is_source};
 use nested::{config_directories, load_nested_configs, shows_config};
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use walk::{unreadable_note, walk_root, walk_start, Pruned};
@@ -54,8 +54,24 @@ pub fn discover_files(
     config: &LoadedConfig,
     frontends: &[&dyn LanguageFrontend],
 ) -> Result<DiscoveryResult, ConfigError> {
+    discover_with_configs_of(project_root, project_root, config, frontends)
+}
+
+/// Find the files below `project_root`, and the nested configs below `config_root`.
+/// The two differ when the config of one version judges the code of another.
+pub(crate) fn discover_with_configs_of(
+    config_root: &Path,
+    project_root: &Path,
+    config: &LoadedConfig,
+    frontends: &[&dyn LanguageFrontend],
+) -> Result<DiscoveryResult, ConfigError> {
     let globs = compile_globs(config)?;
-    let roots = discovery_roots(project_root, config)?;
+    let is_same_version = config_root == project_root;
+    let roots = if is_same_version {
+        discovery_roots(project_root, config)?
+    } else {
+        existing_roots(project_root, config)
+    };
     let sieve = Sieve {
         project_root,
         globs: &globs,
@@ -69,17 +85,21 @@ pub fn discover_files(
         unreadable,
         ..
     } = find_candidates(&sieve, config, &roots);
-    let shows_config = |directory: &Path| {
-        let directory = project_root.join(directory);
-        // This walk looks above the roots, so what it leaves out is not reported.
-        let unreported = Pruned::default();
-        let gitignore = config.raw.respect_gitignore;
-        let walker = walk_root(project_root, &directory, &globs, gitignore, &unreported);
-        shows_config(walker, project_root, &directory)
+    let directories = if is_same_version {
+        nested_directories(&sieve, config, &roots, &candidates)
+    } else {
+        let sieve = Sieve {
+            project_root: config_root,
+            globs: &globs,
+            defaults: GlobSet::empty(),
+            frontends,
+        };
+        let roots = existing_roots(config_root, config);
+        let found = find_candidates(&sieve, config, &roots);
+        nested_directories(&sieve, config, &roots, &found.candidates)
     };
-    let directories = config_directories(project_root, &roots, &candidates, shows_config);
     let nested = load_nested_configs(
-        project_root,
+        config_root,
         config,
         globs,
         directories,
@@ -105,6 +125,30 @@ pub fn discover_files(
         unreadable,
         nested,
     })
+}
+
+/// The directories that hold a nested config.
+fn nested_directories(
+    sieve: &Sieve,
+    config: &LoadedConfig,
+    roots: &[PathBuf],
+    candidates: &[Candidate],
+) -> BTreeSet<PathBuf> {
+    let shows_config = |directory: &Path| {
+        let directory = sieve.project_root.join(directory);
+        // This walk looks above the roots, so what it leaves out is not reported.
+        let unreported = Pruned::default();
+        let gitignore = config.raw.respect_gitignore;
+        let walker = walk_root(
+            sieve.project_root,
+            &directory,
+            sieve.globs,
+            gitignore,
+            &unreported,
+        );
+        shows_config(walker, sieve.project_root, &directory)
+    };
+    config_directories(sieve.project_root, roots, candidates, shows_config)
 }
 
 /// What decides whether the walk keeps a file.
@@ -253,6 +297,16 @@ fn discovery_roots(
         .iter()
         .map(|root| existing_root(project_root, config, root))
         .collect()
+}
+
+/// The roots that this version of the code has. Another version may have added or
+/// removed one.
+fn existing_roots(project_root: &Path, config: &LoadedConfig) -> Vec<PathBuf> {
+    if config.raw.roots.is_empty() {
+        return vec![project_root.to_path_buf()];
+    }
+    let roots = config.raw.roots.iter().map(|root| project_root.join(root));
+    roots.filter(|root| root.exists()).collect()
 }
 
 fn existing_root(

@@ -1,4 +1,4 @@
-use super::{location_label, severity_label, subject_label, CheckReport, TextDetail};
+use super::{location_label, severity_label, subject_label, CheckReport, Finding, TextDetail};
 
 pub(crate) fn render_text(report: &CheckReport, detail: TextDetail) -> String {
     let mut out = String::new();
@@ -8,29 +8,10 @@ pub(crate) fn render_text(report: &CheckReport, detail: TextDetail) -> String {
     }
 
     for finding in &report.findings {
-        let location = location_label(finding.file.as_deref(), finding.line);
-        let subject = subject_label(finding.package.as_deref(), finding.type_name.as_deref());
-        match subject {
-            Some(subject) => out.push_str(&format!(
-                "{} {} {} {}: {}\n",
-                severity_label(finding.severity),
-                finding.rule_id,
-                location,
-                subject,
-                finding.message
-            )),
-            None => out.push_str(&format!(
-                "{} {} {} {}\n",
-                severity_label(finding.severity),
-                finding.rule_id,
-                location,
-                finding.message
-            )),
-        }
-        for related in &finding.related {
-            let location = location_label(Some(related.file.as_path()), related.line);
-            out.push_str(&format!("  at {location} {}\n", related.message));
-        }
+        push_finding(&mut out, severity_label(finding.severity), finding);
+    }
+    for finding in &report.allowed {
+        push_finding(&mut out, "allowed", finding);
     }
 
     for diagnostic in &report.diagnostics {
@@ -60,6 +41,22 @@ pub(crate) fn render_text(report: &CheckReport, detail: TextDetail) -> String {
         accepted_label(report)
     ));
     out
+}
+
+fn push_finding(out: &mut String, label: &str, finding: &Finding) {
+    let location = location_label(finding.file.as_deref(), finding.line);
+    let subject = subject_label(finding.package.as_deref(), finding.type_name.as_deref());
+    let subject = subject.map(|subject| format!("{subject}: "));
+    out.push_str(&format!(
+        "{label} {} {location} {}{}\n",
+        finding.rule_id,
+        subject.unwrap_or_default(),
+        finding.message
+    ));
+    for related in &finding.related {
+        let location = location_label(Some(related.file.as_path()), related.line);
+        out.push_str(&format!("  at {location} {}\n", related.message));
+    }
 }
 
 fn push_unresolved(out: &mut String, report: &CheckReport) {
@@ -137,6 +134,8 @@ fn accepted_label(report: &CheckReport) -> String {
     for (count, name) in [
         (report.baselined, "in the baseline"),
         (report.suppressed, "suppressed"),
+        (report.known, "from before this change"),
+        (report.allowed.len(), "allowed"),
     ] {
         if count > 0 {
             label.push_str(&format!(", {count} {name}"));

@@ -45,6 +45,37 @@ jobs:
           sarif_file: archmonitor.sarif
 ```
 
+## Check only what a pull request changes
+
+With `--base`, the check reports only what the pull request makes worse, and it fails when the pull request loosens the rules to pass. It needs a release after 0.6.0, and the whole history, which `fetch-depth: 0` fetches:
+
+```yaml
+jobs:
+  archmonitor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: MiestroOnGit/archMonitor@v0.6.0
+        with:
+          args: check --base origin/${{ github.base_ref }}
+```
+
+To let a person accept loosened rules, start the workflow on labels too, and pass `--allow-loosened` when the label is there:
+
+```yaml
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+```
+
+```yaml
+          args: check --base origin/${{ github.base_ref }} ${{ contains(github.event.pull_request.labels.*.name, 'rules-approved') && '--allow-loosened' || '' }}
+```
+
+Use this in a workflow for pull requests, because other events have no `github.base_ref`. Anyone who can add the label can accept loosened rules. See [Check a change](../configuration.md#check-a-change).
+
 ## Preinstalled binary
 
 ```yaml

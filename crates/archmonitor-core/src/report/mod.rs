@@ -30,6 +30,9 @@ pub struct Finding {
     /// The limit that `value` breaks.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub limit: Option<u64>,
+    /// How the finding relates to the change, for a check against a base.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub change: Option<Change>,
     /// Other places that explain the finding, such as each import of a cycle.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub related: Vec<RelatedLocation>,
@@ -45,11 +48,31 @@ impl Finding {
         self
     }
 
+    /// Say what a change did to hide this finding.
+    pub(crate) fn hidden_by(mut self, change: Change, note: &str) -> Self {
+        self.message.push_str(&format!("; {note}"));
+        self.change = Some(change);
+        self
+    }
+
     /// Whether the finding is about a package as a whole. Its file is then only
     /// an example.
     pub(crate) fn is_about_package(&self) -> bool {
         self.package.is_some() && self.type_name.is_none() && self.line.is_none()
     }
+}
+
+/// What a change has to do with a finding.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Change {
+    New,
+    /// It was there before, with a better value.
+    Worse,
+    /// The config or the baseline of the change accepts it, and those before did not.
+    Loosened,
+    /// A comment that the change adds accepts it.
+    Ignored,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -77,7 +100,15 @@ pub struct CheckReport {
     /// Findings accepted by a comment in the source.
     #[serde(default)]
     pub suppressed: usize,
+    /// Findings that a check against a base left out, because they were there
+    /// before the change.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub known: usize,
     pub findings: Vec<Finding>,
+    /// Findings that changed rules or new comments accept, where the config or
+    /// the command line allows that. They do not count.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub allowed: Vec<Finding>,
     pub diagnostics: Vec<ParseDiagnostic>,
     pub unresolved: Vec<UnresolvedDependency>,
     pub notes: Vec<String>,
@@ -87,6 +118,10 @@ pub struct CheckReport {
     /// How much worse the config lets a finding of the baseline get.
     #[serde(skip)]
     pub baseline_growth: Growth,
+}
+
+fn is_zero(count: &usize) -> bool {
+    *count == 0
 }
 
 impl CheckReport {

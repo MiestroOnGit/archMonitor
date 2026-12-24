@@ -1,4 +1,5 @@
 mod check;
+mod old_version;
 mod output;
 mod plugin;
 mod registry;

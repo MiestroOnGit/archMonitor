@@ -40,6 +40,7 @@ pub fn config_schema() -> String {
             },
             "encapsulation": { "$ref": "#/definitions/encapsulation" },
             "baseline": baseline_schema(),
+            "change_check": change_check_schema(),
         },
         "definitions": {
             "rules": rules_schema(&severity, false),
@@ -61,6 +62,24 @@ fn baseline_schema() -> Value {
             "growth": described(
                 growth,
                 "Percent by which an accepted finding may get worse, or any. 10 when not set.",
+            ),
+        },
+    })
+}
+
+fn change_check_schema() -> Value {
+    let response = json!({ "enum": ["fail", "report", null] });
+    json!({
+        "type": ["object", "null"],
+        "additionalProperties": false,
+        "properties": {
+            "loosened_rules": described(
+                response.clone(),
+                "What check --base does with findings that changed rules accept. fail when not set.",
+            ),
+            "ignore_comments": described(
+                response,
+                "What check --base does with findings that new comments accept. fail when not set.",
             ),
         },
     })

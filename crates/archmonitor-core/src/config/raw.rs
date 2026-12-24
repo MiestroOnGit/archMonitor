@@ -1,4 +1,5 @@
 use super::baseline::{BaselineConfig, Growth};
+use super::change_check::ChangeCheckConfig;
 use super::overrides::OverrideConfig;
 use super::rule::{EncapsulationConfig, RuleValue, Severity};
 use super::{unique_keys, ConfigFormat};
@@ -32,6 +33,8 @@ pub struct RawConfig {
     pub encapsulation: EncapsulationConfig,
     #[serde(default)]
     pub baseline: Option<BaselineConfig>,
+    #[serde(default)]
+    pub change_check: Option<ChangeCheckConfig>,
 }
 
 impl RawConfig {
@@ -62,6 +65,7 @@ impl Default for RawConfig {
             overrides: Vec::new(),
             encapsulation: EncapsulationConfig::default(),
             baseline: None,
+            change_check: None,
         }
     }
 }
@@ -94,6 +98,19 @@ impl NestedConfig {
 }
 
 impl LoadedConfig {
+    /// Whether both configs, with their nested ones, ask for the same.
+    pub(crate) fn asks_the_same_as(&self, other: &Self) -> bool {
+        let is_same = |left: &Self, right: &Self| {
+            left.raw == right.raw && left.exclude_patterns == right.exclude_patterns
+        };
+        let mut nested = self.nested.iter().zip(&other.nested);
+        is_same(self, other)
+            && self.nested.len() == other.nested.len()
+            && nested.all(|(left, right)| {
+                left.directory == right.directory && is_same(&left.config, &right.config)
+            })
+    }
+
     /// Every rule map of the project: top-level ones, and those of overrides.
     pub(crate) fn rule_maps(&self) -> impl Iterator<Item = &BTreeMap<String, RuleValue>> {
         let nested = self.nested.iter().map(|nested| &nested.config.raw);
