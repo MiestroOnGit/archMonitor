@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- The release archives contain `LICENSE` and `THIRD-PARTY-LICENSES.txt`, with the license texts of the crates in the binaries. CI fails when a crate has a license that does not allow it to ship with archMonitor.
+
 ## 0.6.0
 
 ### Behavior changes

@@ -76,7 +76,8 @@ main() {
     # As root, tar would keep the owner that the files had on the build machine.
     *) tar -xzo -f "${work}/${archive}" -C "${work}/bin" ;;
   esac
-  for binary in "${work}/bin"/*; do
+  # The archive also holds the licenses, which do not belong on PATH.
+  for binary in "${work}/bin"/archmonitor* "${work}/bin"/cargo-archmonitor*; do
     # Replace a running binary instead of writing into it.
     mv -f "${binary}" "${dir}/"
   done

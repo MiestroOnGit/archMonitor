@@ -33,7 +33,7 @@ Download the archive for your platform from [GitHub Releases](https://github.com
 | Windows x86_64 | `archmonitor-windows-x86_64.zip` |
 | Windows ARM64 | `archmonitor-windows-aarch64.zip` |
 
-Each archive contains `archmonitor` and `cargo-archmonitor`. Windows binaries use the `.exe` suffix.
+Each archive contains `archmonitor` and `cargo-archmonitor`, and the licenses of archMonitor and of the crates in it. Windows binaries use the `.exe` suffix.
 
 The Linux binaries are static from version 0.3.0 on and run on any distribution. Version 0.2.0 needs glibc 2.39 or later.
 
