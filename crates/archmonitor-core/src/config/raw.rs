@@ -114,11 +114,7 @@ impl LoadedConfig {
     /// Whether a rule is on for any part of the project.
     pub(crate) fn turns_on(&self, rule: &str) -> bool {
         let mut values = self.rule_maps().filter_map(|rules| rules.get(rule));
-        values.any(|value| match value {
-            RuleValue::Bool(on) => *on,
-            RuleValue::Number(_) => true,
-            RuleValue::Table(table) => table.severity != Some(Severity::Off),
-        })
+        values.any(RuleValue::turns_on)
     }
 
     /// Every rule map of the project: top-level ones, and those of overrides.

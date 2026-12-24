@@ -28,11 +28,30 @@ pub(super) fn follow_rename(finding: &mut Finding, renames: &HashMap<PathBuf, Pa
     let related = finding.related.iter_mut().map(|item| &mut item.file);
     for file in finding.file.iter_mut().chain(related) {
         if let Some(new) = renames.get(file) {
-            let message = &finding.message;
-            finding.message = message.replace(&slash_path(file), &slash_path(new));
+            finding.message = with_path(&finding.message, &slash_path(file), &slash_path(new));
             file.clone_from(new);
         }
     }
+}
+
+/// Replace the path `old` in a message, and not the end or the start of a longer one.
+fn with_path(message: &str, old: &str, new: &str) -> String {
+    let is_in_path = |ch: char| ch.is_alphanumeric() || "_-/".contains(ch);
+    let mut out = String::new();
+    let mut rest = message;
+    while let Some(at) = rest.find(old) {
+        let (before, after) = (&rest[..at], &rest[at + old.len()..]);
+        let is_start = !before.ends_with(|ch: char| is_in_path(ch) || ch == '.');
+        // A sentence can end with a path.
+        let is_longer = after
+            .strip_prefix('.')
+            .unwrap_or(after)
+            .starts_with(is_in_path);
+        out.push_str(before);
+        out.push_str(if is_start && !is_longer { new } else { old });
+        rest = after;
+    }
+    out + rest
 }
 
 /// Whether two checks of the same code found the same thing. The message of a
@@ -98,4 +117,16 @@ fn added_comments<'a>(before: &Checked, after: &'a Checked) -> BTreeSet<&'a Comm
         }
     }
     added
+}
+
+#[cfg(test)]
+mod tests {
+    use super::with_path;
+
+    #[test]
+    fn only_whole_paths_get_another_name() {
+        let message = "a.py: also in src/a.py, a.pyi, a.py.in, x-a.py, a.py.";
+        let expected = "b.py: also in src/a.py, a.pyi, a.py.in, x-a.py, b.py.";
+        assert_eq!(with_path(message, "a.py", "b.py"), expected);
+    }
 }

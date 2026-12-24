@@ -268,7 +268,7 @@ fn apply_rule_value(
     value: &RuleValue,
     inherited_severity: Severity,
 ) {
-    rule.enabled = turns_on(value);
+    rule.enabled = value.turns_on();
     let mut own_severity = None;
     match value {
         RuleValue::Bool(_) => {}
@@ -282,19 +282,6 @@ fn apply_rule_value(
         rule.severity = severity;
     } else if rule.enabled && rule.severity == Severity::Off {
         rule.severity = inherited_severity;
-    }
-}
-
-/// Whether an entry turns its rule on. `false`, `enabled: false`, and a
-/// `severity: off` of the rule itself turn it off. Then only another entry of
-/// that rule turns it on again, and no severity of an override or a nested config.
-pub(crate) fn turns_on(value: &RuleValue) -> bool {
-    match value {
-        RuleValue::Bool(enabled) => *enabled,
-        RuleValue::Number(_) => true,
-        RuleValue::Table(table) => {
-            table.enabled != Some(false) && table.severity != Some(Severity::Off)
-        }
     }
 }
 

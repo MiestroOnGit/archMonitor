@@ -83,11 +83,12 @@
     "diagnostics": []
   }
 }</code></pre>
-<p><code>file_extensions</code> defaults to the language id. Every field of <code>facts</code> in this example is required. Without one of them, the plugin counts as broken. Three more fields may be left out:</p>
+<p><code>file_extensions</code> defaults to the language id. Every field of <code>facts</code> in this example is required. Without one of them, the plugin counts as broken. Four more fields may be left out:</p>
 <ul>
 	<li><code>functions</code>: function and method metrics. Their <code>scope</code>, the names of the types and functions around one, tells functions of the same name apart in a baseline.</li>
 	<li><code>import_paths</code>: for each package id, the path that code imports the package by, where a language has rules about it. Of the built-in languages, only Go does.</li>
 	<li><code>supertypes</code>: supertypes that a related language may declare. Of the built-in languages, only Java and Kotlin report them, in a project that holds both.</li>
+	<li><code>test_files</code>: files that only a test build compiles, where another file says so, as <code>#[cfg(test)] mod tests;</code> does in Rust. <code>no_duplicate_code</code> skips them.</li>
 </ul>
 <p>The protocol has no request for <code>file_metrics</code>, <code>comments</code>, or <code>tokens</code>, so an external plugin gets their defaults:</p>
 <ul>

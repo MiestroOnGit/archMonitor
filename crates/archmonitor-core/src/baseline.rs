@@ -1,12 +1,13 @@
 //! Accept the findings a project already has, so only new ones fail the check.
 
 mod accepted;
+mod key;
 mod records;
 
 use crate::config::Growth;
 use crate::report::{CheckReport, Finding};
 use accepted::AcceptedFindings;
-use archmonitor_plugin_api::slash_path;
+use key::FindingKey;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -44,85 +45,6 @@ struct BaselineEntry {
     /// rule without a limit, and in a baseline of 0.6.0 or earlier.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     values: Vec<u64>,
-}
-
-/// What makes a finding the same one after unrelated edits. Line numbers and
-/// measured values move, so they are not part of it.
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-struct FindingKey {
-    rule: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    file: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    package: Option<String>,
-    #[serde(rename = "type", default, skip_serializing_if = "Option::is_none")]
-    type_name: Option<String>,
-    message: String,
-    /// The dependencies of an accepted cycle. The message names only one path
-    /// through them.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    dependencies: Vec<String>,
-    /// The types and functions around a function. Last, so that functions which
-    /// differ in nothing else are next to each other.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    scope: Option<String>,
-}
-
-impl FindingKey {
-    fn new(finding: &Finding) -> Self {
-        if !finding.dependencies.is_empty() {
-            return Self {
-                rule: finding.rule_id.clone(),
-                file: None,
-                package: None,
-                type_name: None,
-                message: "package cycle".into(),
-                dependencies: finding.dependencies.clone(),
-                scope: None,
-            };
-        }
-        // A finding about a whole package names one of its files, and one about a
-        // path names its first import. Which one that is changes when files are
-        // added or renamed.
-        let file = finding
-            .file
-            .as_deref()
-            .filter(|_| !finding.names_an_example());
-        Self {
-            rule: finding.rule_id.clone(),
-            file: file.map(slash_path),
-            package: finding.package.clone(),
-            type_name: finding.type_name.clone(),
-            message: without_numbers(&finding.message),
-            dependencies: Vec::new(),
-            scope: finding.scope.clone(),
-        }
-    }
-}
-
-impl FindingKey {
-    /// Whether a lower value is worse.
-    fn breaks_a_minimum(&self) -> bool {
-        self.rule == "min_interface_implementations"
-    }
-
-    /// Whether the keys differ in nothing but the scope.
-    fn is_like(&self, other: &Self) -> bool {
-        let without_scope = |key: &Self| Self {
-            scope: None,
-            ..key.clone()
-        };
-        without_scope(self) == without_scope(other)
-    }
-
-    /// Read an entry that an earlier version wrote as the current one words it.
-    fn upgrade(&mut self) {
-        // Functions used to be recorded as types.
-        if self.message.starts_with("function ") {
-            self.type_name = None;
-        }
-        self.message = self.message.replace(" from its source root;", ";");
-    }
 }
 
 impl Baseline {
@@ -325,48 +247,5 @@ fn io_error(path: &Path, source: std::io::Error) -> BaselineError {
     BaselineError::Io {
         path: path.to_path_buf(),
         source,
-    }
-}
-
-/// Replace free-standing numbers. Digits inside a name such as `api_v2` stay.
-fn without_numbers(message: &str) -> String {
-    let mut out = String::with_capacity(message.len());
-    let mut word = String::new();
-    for ch in message.chars() {
-        if is_word(ch) {
-            word.push(ch);
-        } else {
-            push_word(&mut out, &word);
-            word.clear();
-            out.push(ch);
-        }
-    }
-    push_word(&mut out, &word);
-    out
-}
-
-fn is_word(ch: char) -> bool {
-    ch.is_alphanumeric() || matches!(ch, '_' | '.' | '/' | '-' | ':')
-}
-
-fn push_word(out: &mut String, word: &str) {
-    if !word.is_empty() && word.chars().all(|ch| ch.is_ascii_digit()) {
-        out.push('#');
-    } else {
-        out.push_str(word);
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::without_numbers;
-
-    #[test]
-    fn only_free_standing_numbers_are_replaced() {
-        assert_eq!(
-            without_numbers("file src/v2.ts has 413 line(s); maximum is 400"),
-            "file src/v2.ts has # line(s); maximum is #"
-        );
-        assert_eq!(without_numbers("p1 -> p2"), "p1 -> p2");
     }
 }

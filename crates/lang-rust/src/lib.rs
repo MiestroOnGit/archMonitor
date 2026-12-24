@@ -82,6 +82,7 @@ impl LanguageFrontend for RustFrontend {
         let index = hooks.index.into_inner();
         let collected = hooks.collected.into_inner();
         resolve_facts(&index, &collected, &mut facts);
+        facts.test_files = index.test_files.into_iter().collect();
         Ok(facts)
     }
 

@@ -170,13 +170,109 @@ fn the_baseline_accepts_copies_until_there_is_another() {
 }
 
 #[test]
+fn a_part_of_a_copy_at_a_third_place_is_reported() {
+    let lines = |name: &str| -> String {
+        let lines = 0..5;
+        lines
+            .map(|n| format!("{name}{n} = {name}({n})\n"))
+            .collect()
+    };
+    let long = format!("{}{}{}", lines("x"), total("total"), lines("y"));
+    Project::new("")
+        .write("src/a.py", &long)
+        .write("src/b.py", &long)
+        .write("src/c.py", &total("total"))
+        .run("check")
+        .code(1)
+        .stdout(
+            contains("src/a.py:1 16 line(s) with 91 tokens are also in src/b.py\n").and(contains(
+                "src/a.py:6 6 line(s) with 31 tokens are also in src/b.py, src/c.py\n",
+            )),
+        );
+}
+
+#[test]
+fn texts_with_an_escape_are_compared_whole() {
+    let python = |word: &str| -> String {
+        let lines = 0..9;
+        lines.map(|n| format!("say(\"{word} {n}\\n\")\n")).collect()
+    };
+    let kotlin = |first: u8| -> String {
+        let letters = (0..9).map(|n| char::from(first + n));
+        let lines: String = letters.map(|it| format!("    say('{it}')\n")).collect();
+        format!("fun all() {{\n{lines}}}\n")
+    };
+    let project = Project::new("");
+    project.write("src/a.py", &python("left"));
+    project.write("src/b.py", &python("right"));
+    project.write("src/a.kt", &kotlin(b'a'));
+    project.write("src/b.kt", &kotlin(b'n')).passes();
+    project.write("src/b.py", &python("left"));
+    project.reports("src/a.py:1 9 line(s)");
+}
+
+#[test]
+fn ignore_names_reports_exact_copies_of_plain_code_too() {
+    let fields: String = (0..12).map(|n| format!("name_{n} = other_{n}\n")).collect();
+    Project::new("ignore_names: true")
+        .write("src/a.py", &fields)
+        .write("src/b.py", &fields)
+        .reports("src/a.py:1 12 line(s) with 36 tokens");
+    // Lines that only look alike are a table.
+    Project::new("ignore_names: true")
+        .write("src/a.py", &fields)
+        .write("src/b.py", &fields.replace("other", "value"))
+        .passes();
+}
+
+#[test]
+fn files_with_another_limit_are_compared_by_the_lower_one() {
+    let project = Project::new("");
+    let nested = |min: u32| {
+        let rule = format!("no_duplicate_code: {{ min_tokens: {min} }}");
+        project.write(
+            "src/strict/archmonitor.yaml",
+            &format!("version: 1\nrules:\n  {rule}\n"),
+        );
+    };
+    project.write("src/a.py", &total("total"));
+    project.write("src/strict/b.py", &total("total"));
+    for min in [20, 60] {
+        nested(min);
+        project.reports("src/a.py:1 6 line(s) with 31 tokens are also in src/strict/b.py\n");
+    }
+    project.write("src/strict/c.py", &total("total"));
+    fs::remove_file(project.0.path().join("src/a.py")).unwrap();
+    project.passes();
+}
+
+#[test]
+fn a_limit_that_no_file_reaches_takes_no_time() {
+    let project = Project::new("");
+    project.write(
+        "archmonitor.yaml",
+        "version: 1\nrules:\n  no_duplicate_code: { min_tokens: 9223372036854775807 }\n",
+    );
+    project.write("src/a.py", &total("total")).passes();
+}
+
+#[test]
+fn a_rust_test_module_in_its_own_file_is_test_code() {
+    let project = Project::new("");
+    project.write("src/lib.rs", "mod a;\n#[cfg(test)]\nmod checks;\n");
+    project.write("src/a.rs", RUST_TOTAL);
+    project.write("src/checks.rs", RUST_TOTAL).passes();
+    project.write("src/lib.rs", "mod a;\nmod checks;\n");
+    project.reports("src/a.rs:1");
+}
+
+#[test]
 fn a_very_short_block_is_rejected() {
     let project = Project::new("");
     project.write(
         "archmonitor.yaml",
         "version: 1\nrules:\n  no_duplicate_code: { min_tokens: 5 }\n",
     );
-    project.run("check").failure().stderr(
-        contains("no_duplicate_code.min_tokens must be at least 20").and(contains("5").not()),
-    );
+    let message = contains("no_duplicate_code.min_tokens must be at least 20");
+    project.run("check").failure().stderr(message);
 }

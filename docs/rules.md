@@ -268,11 +268,15 @@ warn no_duplicate_code src/orders/export.py:12 24 line(s) with 131 tokens are al
   at src/refunds/export.py:40 to line 66
 ```
 
-Comments, blank lines, and line breaks do not count, and neither do imports. Only files of the same language are compared. A block gets one finding, however many copies it has. The finding stands at the first place, so an ignore comment there accepts all of them. Copies that differ by a small edit in the middle are one finding too, and the tokens of the edit do not count.
+Comments, blank lines, and line breaks do not count, and neither do imports. Only files of the same language are compared. A block gets one finding, however many copies it has. A part of it that is at more places gets its own. The finding stands at the first place, so an ignore comment there accepts all of them. Copies that differ by a small edit in the middle are one finding too, and the tokens of the edit do not count.
 
 `ignore_names: true` also finds copies with other names and values, because it takes all names for the same one and all literals too. It reports more code that only looks alike.
 
-[Test code](#no_production_depends_on_test) is skipped, and so are `#[cfg(test)]` modules in Rust. Set `skip_tests: false` to check it, too. Long tables of numbers do not count as code. Use `exclude` for generated and copied library code.
+Where an override or a nested config sets another `min_tokens`, a block counts if it is long enough for one of its files. `ignore_names` applies among the files that set it.
+
+In a baseline, a block goes by the files of its copies. One copy less is not a new finding, and one more is, in the same file too.
+
+[Test code](#no_production_depends_on_test) is skipped, and so are `#[cfg(test)]` modules in Rust, in the same file or in their own. Set `skip_tests: false` to check it, too. Long tables of numbers do not count as code. Use `exclude` for generated and copied library code.
 
 `min_tokens` must be at least 20. An external plugin reports no tokens, so the check skips its files and says so in a note.
 

@@ -76,7 +76,11 @@ impl<'a> AcceptedFindings<'a> {
             *accepted |= recorded.is_some();
         }
         for (key, index) in unknown {
-            accepted[index] = self.accept_moved(key, index, &findings[index], &found);
+            accepted[index] = if key.places.is_empty() {
+                self.accept_moved(key, index, &findings[index], &found)
+            } else {
+                self.accept_fewer_copies(key, index, &findings[index])
+            };
         }
         accepted
     }
@@ -163,6 +167,18 @@ impl<'a> AcceptedFindings<'a> {
             return true;
         }
         false
+    }
+
+    /// Accept duplicate code that had more copies when it was recorded.
+    fn accept_fewer_copies(&mut self, key: &FindingKey, index: usize, finding: &Finding) -> bool {
+        let Some(value) = finding.value else {
+            return false;
+        };
+        let entries = self.remaining.iter_mut();
+        let mut wider = entries.filter(|(other, _)| other.has_the_places_of(key));
+        let recorded = wider.find_map(|(_, records)| records.take(value));
+        self.recorded[index] = recorded.map(|recorded| recorded.value);
+        recorded.is_some()
     }
 
     pub(super) fn notes(&self) -> Vec<String> {
