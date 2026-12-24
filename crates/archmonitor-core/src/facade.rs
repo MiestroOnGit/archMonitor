@@ -1,5 +1,6 @@
 mod active;
 mod change;
+mod code;
 mod question;
 mod snapshot;
 
@@ -15,6 +16,7 @@ use crate::suppressions::{Comment, Suppressions};
 use archmonitor_plugin_api::{
     ExtractContext, FrontendError, LanguageFacts, LanguageFrontend, SourceFile,
 };
+use code::Code;
 use snapshot::{render_dot, GraphSnapshot};
 use std::path::{Path, PathBuf};
 use thiserror::Error;
@@ -60,12 +62,12 @@ impl CheckFacade {
     }
 
     pub fn check(&self, options: &CheckOptions) -> Result<CheckReport, FacadeError> {
-        Ok(self.run(&options.project_root, options)?.report)
+        Ok(self.run(&Code::current(options), options)?.report)
     }
 
-    /// Check the code below `source_root` with the config that `options` names.
-    fn run(&self, source_root: &Path, options: &CheckOptions) -> Result<Checked, FacadeError> {
-        let pipeline = self.run_pipeline_on(source_root, options)?;
+    /// Check `code` with the config that `options` names.
+    fn run(&self, code: &Code, options: &CheckOptions) -> Result<Checked, FacadeError> {
+        let pipeline = self.run_pipeline_on(code, options)?;
         let mut graph = pipeline.graph;
         let policies = PolicyIndex::new(pipeline.config);
         self.classify_packages(&graph, &policies);
@@ -117,12 +119,12 @@ impl CheckFacade {
     }
 
     fn run_pipeline(&self, options: &CheckOptions) -> Result<Pipeline, FacadeError> {
-        self.run_pipeline_on(&options.project_root, options)
+        self.run_pipeline_on(&Code::current(options), options)
     }
 
     fn run_pipeline_on(
         &self,
-        source_root: &Path,
+        code: &Code,
         options: &CheckOptions,
     ) -> Result<Pipeline, FacadeError> {
         let config_path = resolved_config_path(options);
@@ -132,8 +134,15 @@ impl CheckFacade {
             .iter()
             .map(|frontend| frontend.as_ref())
             .collect();
-        let discovery =
-            discover_with_configs_of(&options.project_root, source_root, &config, &frontend_refs)?;
+        let source_root = code.root;
+        config.raw.roots = code.roots(&config.raw.roots);
+        let discovery = discover_with_configs_of(
+            &options.project_root,
+            source_root,
+            &config,
+            code.has_all_roots,
+            &frontend_refs,
+        )?;
         config.nested = discovery.nested;
         let mut notes = ignored_config_notes(&config);
         notes.extend(discovery.unreadable);

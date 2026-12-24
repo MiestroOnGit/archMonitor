@@ -1,6 +1,6 @@
 //! Match the findings and comments of two checks.
 
-use super::Comparison;
+use super::{Accepted, Comparison};
 use crate::baseline::Baseline;
 use crate::config::{load_config, ConfigError, Growth};
 use crate::facade::{resolved_config_path, CheckOptions, Checked, FacadeError};
@@ -68,15 +68,20 @@ pub(super) fn is_same_finding(left: &Finding, right: &Finding) -> bool {
         && (&left.package, &left.type_name) == (&right.package, &right.type_name)
 }
 
-/// The findings that only a comment of the change accepts. Those of the old rules
-/// come first, because the new ones may not have them.
-pub(super) fn hidden_by_comments(old: Option<&Comparison>, new: &Comparison) -> Vec<Finding> {
+/// The findings that are new or got worse, and that only a comment of the change
+/// accepts. Those of the old rules come first, because the new ones may not have them.
+pub(super) fn hidden_by_comments(
+    old: Option<&Comparison>,
+    new: &Comparison,
+    recorded: &Accepted,
+) -> Vec<Finding> {
     let mut hidden: Vec<Finding> = Vec::new();
     for comparison in old.into_iter().chain([new]) {
-        let added = added_comments(&comparison.before, &comparison.after);
-        for (finding, comment) in &comparison.after.accepted {
+        let known = known_behind_comments(comparison, recorded);
+        let added = added_comments(comparison, &known);
+        for ((finding, comment), is_known) in comparison.after.accepted.iter().zip(&known) {
             let is_listed = hidden.iter().any(|other| is_same_finding(finding, other));
-            if added.contains(comment) && !is_listed {
+            if !is_known && added.contains(comment) && !is_listed {
                 hidden.push(finding.clone());
             }
         }
@@ -87,26 +92,50 @@ pub(super) fn hidden_by_comments(old: Option<&Comparison>, new: &Comparison) -> 
         .collect()
 }
 
-/// The comments that the old code does not have. Of several with the same text in
-/// one file, those that accept what one accepted before are the old ones.
-fn added_comments<'a>(before: &Checked, after: &'a Checked) -> BTreeSet<&'a Comment> {
-    let findings = |checked: &Checked| -> Vec<Finding> {
+/// Whether the old code had each finding that a comment accepts now. One that a
+/// comment accepted then may have grown, and any other only within the allowance.
+fn known_behind_comments(comparison: &Comparison, recorded: &Accepted) -> Vec<bool> {
+    let (before, after) = (&comparison.before, &comparison.after);
+    let behind_comments = |checked: &Checked| -> Vec<Finding> {
         let accepted = checked.accepted.iter();
         accepted.map(|(finding, _)| finding.clone()).collect()
     };
-    let known = Baseline::from_findings(&findings(before)).accepted(&findings(after), Growth::Any);
-    let accepted = after.accepted.iter().zip(known);
-    let in_use: BTreeSet<&Comment> = accepted
-        .filter(|(_, is_known)| *is_known)
-        .map(|((_, comment), _)| comment)
-        .collect();
+    let accepted = behind_comments(after);
+    let was_accepted =
+        Baseline::from_findings(&behind_comments(before)).accepted(&accepted, Growth::Any);
+    // A finding without a comment may be one that the old code had, too.
+    let mut all = after.report.findings.clone();
+    let open = all.len();
+    all.extend(accepted);
+    let was_open = Baseline::from_findings(&before.report.findings).known(
+        &mut all,
+        &recorded.baseline,
+        recorded.growth,
+    );
+    let pairs = was_accepted.into_iter().zip(&was_open[open..]);
+    pairs.map(|(accepted, open)| accepted || *open).collect()
+}
+
+/// The comments that the old code does not have. Of several with the same text in
+/// one file, the new ones are those that accept what it did not have.
+fn added_comments<'a>(comparison: &'a Comparison, known: &[bool]) -> BTreeSet<&'a Comment> {
+    let (before, after) = (&comparison.before, &comparison.after);
+    let accepts = |wanted: bool| -> BTreeSet<&Comment> {
+        let accepted = after.accepted.iter().zip(known);
+        let accepted = accepted.filter(|(_, is_known)| **is_known == wanted);
+        accepted.map(|((_, comment), _)| comment).collect()
+    };
+    let (accepts_known, accepts_new) = (accepts(true), accepts(false));
 
     let mut left: BTreeMap<_, usize> = BTreeMap::new();
     for comment in &before.comments {
         *left.entry((&comment.file, &comment.text)).or_default() += 1;
     }
     let mut comments: Vec<&Comment> = after.comments.iter().collect();
-    comments.sort_by_key(|comment| !in_use.contains(comment));
+    comments.sort_by_key(|comment| {
+        let is_in_use = accepts_known.contains(comment);
+        (!is_in_use, accepts_new.contains(comment))
+    });
     let mut added = BTreeSet::new();
     for comment in comments {
         match left.get_mut(&(&comment.file, &comment.text)) {

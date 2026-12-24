@@ -56,20 +56,22 @@ pub fn discover_files(
     config: &LoadedConfig,
     frontends: &[&dyn LanguageFrontend],
 ) -> Result<DiscoveryResult, ConfigError> {
-    discover_with_configs_of(project_root, project_root, config, frontends)
+    discover_with_configs_of(project_root, project_root, config, true, frontends)
 }
 
 /// Find the files below `project_root`, and the nested configs below `config_root`.
-/// The two differ when the config of one version judges the code of another.
+/// The two differ when the config of one version judges the code of another. A source
+/// root that is missing is an error if the code `has_all_roots`.
 pub(crate) fn discover_with_configs_of(
     config_root: &Path,
     project_root: &Path,
     config: &LoadedConfig,
+    has_all_roots: bool,
     frontends: &[&dyn LanguageFrontend],
 ) -> Result<DiscoveryResult, ConfigError> {
     let globs = compile_globs(config)?;
     let is_same_version = config_root == project_root;
-    let roots = if is_same_version {
+    let roots = if has_all_roots {
         discovery_roots(project_root, config)?
     } else {
         existing_roots(project_root, config)

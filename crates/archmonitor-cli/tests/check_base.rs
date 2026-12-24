@@ -45,7 +45,7 @@ impl Repository {
         let identity = ["-c", "user.name=t", "-c", "user.email=t@example.com"];
         let mut command = Command::new("git");
         command.current_dir(self.path()).args(identity).args(args);
-        let output = command.output().unwrap();
+        let output = without_hook(&mut command).output().unwrap();
         let message = String::from_utf8_lossy(&output.stderr);
         assert!(output.status.success(), "git {args:?}: {message}");
     }
@@ -73,6 +73,21 @@ impl Repository {
     fn check_allowing(&self) -> Assert {
         self.run(&["check", "--base", "main", "--allow-loosened"])
     }
+}
+
+/// Git tells the commands of a hook which repository to use. A test that runs in one
+/// must not touch that repository.
+fn without_hook(command: &mut Command) -> &mut Command {
+    let names = [
+        "GIT_DIR",
+        "GIT_WORK_TREE",
+        "GIT_INDEX_FILE",
+        "GIT_PREFIX",
+        "GIT_COMMON_DIR",
+    ];
+    names
+        .iter()
+        .fold(command, |command, name| command.env_remove(name))
 }
 
 fn config(limit: u32, settings: &str) -> String {
@@ -271,7 +286,8 @@ fn a_renamed_file_keeps_its_findings() {
     )
     .unwrap();
     repository.check().success();
-    let status = Command::new("git")
+    let mut status = Command::new("git");
+    let status = without_hook(&mut status)
         .current_dir(repository.path())
         .args(["status", "--porcelain"])
         .output()
