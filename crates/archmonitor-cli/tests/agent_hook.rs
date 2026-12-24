@@ -112,6 +112,92 @@ fn a_finding_that_was_fixed_and_comes_back_is_new_in_a_later_turn_only() {
     project.stop("one", false).success();
     bad();
     project.stop("one", false).code(2);
+    // It counts as fixed also when the agent did that after the hook sent it back.
+    good();
+    project.stop("one", true).success();
+    bad();
+    project.stop("one", false).code(2);
+}
+
+#[test]
+fn a_second_finding_like_a_known_one_is_new() {
+    let project = Project::new();
+    project.write("src/infra/a.py", "import api.a\n");
+    project.stop("one", false).code(2);
+    project.stop("one", true).code(1);
+    project.write("src/infra/a.py", "import api.a\nimport api.a as b\n");
+    project.stop("one", false).code(2);
+}
+
+#[test]
+fn the_agent_gets_only_the_new_findings() {
+    let project = Project::new();
+    project.write("src/infra/a.py", "import api.a\n");
+    project.stop("one", false).code(2);
+    project.write("src/domain/a.py", "import api.a\n");
+    let shown = contains("src/domain/a.py")
+        .and(contains("src/infra/a.py").not())
+        .and(contains("1 error(s) that you got before are still there"));
+    project.stop("one", true).code(2).stderr(shown);
+}
+
+#[test]
+fn without_a_memory_the_mark_of_claude_code_ends_the_loop() {
+    let mut project = Project::new();
+    project.write("src/infra/a.py", "import api.a\n");
+    project.stop("one", false).code(2);
+    // As in a container that starts anew for each run.
+    project.temporary = TempDir::new().unwrap();
+    project.stop("one", true).code(1);
+}
+
+#[test]
+fn projects_in_one_session_are_remembered_apart() {
+    let first = Project::new();
+    let second = Project::new();
+    first.write("src/infra/a.py", "import api.a\n");
+    let stop = |project: &Project, was_sent_back: bool| {
+        let input = format!(r#"{{"session_id": "one", "stop_hook_active": {was_sent_back}}}"#);
+        let mut command = cargo_bin_cmd!("archmonitor");
+        command.current_dir(project.root.path());
+        for name in ["TMPDIR", "TMP", "TEMP"] {
+            command.env(name, second.temporary.path());
+        }
+        command.args(["agent-hook", "--base", "main"]);
+        command.write_stdin(input).assert()
+    };
+    stop(&first, false).code(2);
+    stop(&second, false).success();
+    stop(&first, true).code(1);
+    stop(&second, true).success();
+    stop(&first, false).code(1);
+}
+
+#[test]
+fn a_finding_fixed_while_the_check_cannot_run_is_new_when_it_comes_back() {
+    let project = Project::new();
+    project.write("src/infra/a.py", "import api.a\n");
+    project.stop("one", false).code(2);
+    project.write("archmonitor.yaml", "version: 1\nrulez: {}\n");
+    project.stop("one", true).code(1);
+    project.write("archmonitor.yaml", RULES);
+    project.stop("one", false).code(2);
+}
+
+#[cfg(unix)]
+#[test]
+fn a_link_in_place_of_the_memory_leads_nowhere() {
+    let project = Project::new();
+    project.write("src/infra/a.py", "import api.a\n");
+    project.stop("one", false).code(2);
+    let entry = fs::read_dir(project.temporary.path()).unwrap().next();
+    let memory = entry.unwrap().unwrap().path();
+    fs::remove_file(&memory).unwrap();
+    let other = project.root.path().join("other.txt");
+    fs::write(&other, "mine").unwrap();
+    std::os::unix::fs::symlink(&other, &memory).unwrap();
+    project.stop("one", false).code(2);
+    assert_eq!(fs::read_to_string(other).unwrap(), "mine");
 }
 
 #[test]

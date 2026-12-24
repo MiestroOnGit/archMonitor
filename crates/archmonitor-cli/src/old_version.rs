@@ -1,11 +1,14 @@
 //! A copy of the project from before a change, taken from Git.
 
+mod copy;
 mod ignored;
+mod places;
+mod settings;
 
 use crate::git::{git, git_line, git_with_index};
 use crate::temporary::TemporaryDirectory;
 use anyhow::{bail, Context, Result};
-use archmonitor_core::{find_project_root, CheckOptions};
+use archmonitor_core::{find_project_root, load_config, CheckOptions};
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -44,9 +47,7 @@ impl OldVersion {
             .context("failed to create a temporary directory")?;
         let start = fork_point(&old.working_tree, commit)?;
         old.git(&["read-tree", &start])?;
-        // Forward slashes, because Git takes the prefix as it is.
-        let tree = old.tree().to_string_lossy().replace('\\', "/");
-        old.git(&["checkout-index", "--all", &format!("--prefix={tree}/")])?;
+        old.git(&["checkout-index", "--all", &old.prefix()])?;
         Ok(old)
     }
 
@@ -59,6 +60,9 @@ impl OldVersion {
             Ok((above, _)) if options.config_path.is_none() && above != root => above,
             _ => return Ok(None),
         };
+        if !covers(&above, &root)? {
+            return Ok(None);
+        }
         let levels = root.components().count() - above.components().count();
         let Some(now) = options.project_root.ancestors().nth(levels) else {
             return Ok(None);
@@ -124,6 +128,12 @@ impl OldVersion {
             .collect())
     }
 
+    /// Where Git unpacks files. Forward slashes, because it takes the prefix as it is.
+    fn prefix(&self) -> String {
+        let tree = self.tree().to_string_lossy().replace('\\', "/");
+        format!("--prefix={tree}/")
+    }
+
     fn tree(&self) -> PathBuf {
         self.directory.path().join("tree")
     }
@@ -137,9 +147,24 @@ impl OldVersion {
 
     /// Run Git with an index of its own.
     fn git(&self, args: &[&str]) -> Result<Output> {
-        let index = self.directory.path().join("index");
-        git_with_index(&self.working_tree, args, &index)
+        git_with_index(&self.working_tree, args, &self.index())
     }
+
+    fn index(&self) -> PathBuf {
+        self.directory.path().join("index")
+    }
+}
+
+/// Whether the check of the project at `above` reads files in `directory`.
+fn covers(above: &Path, directory: &Path) -> Result<bool> {
+    let config = load_config(above, None)?;
+    // An exclude or a root can name a part of the directory only, so ask for a file in it.
+    let roots = config.raw.roots.iter().map(|root| above.join(root));
+    let roots: Vec<PathBuf> = roots.map(|root| root.components().collect()).collect();
+    let is_in_root = |root: &PathBuf| directory.starts_with(root) || root.starts_with(directory);
+    let is_in_roots = roots.is_empty() || roots.iter().any(is_in_root);
+    let inside = directory.strip_prefix(above).unwrap_or(directory);
+    Ok(is_in_roots && !config.excludes(inside)?)
 }
 
 /// The commit that `commit` and the current one have in common.

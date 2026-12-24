@@ -1,5 +1,8 @@
 //! What coding agents ask before a change: `allows` and `rules --active`.
 
+#[path = "agent_commands/names.rs"]
+mod names;
+
 use assert_cmd::assert::Assert;
 use assert_cmd::cargo::cargo_bin_cmd;
 use predicates::prelude::*;
@@ -120,6 +123,17 @@ fn a_path_through_other_packages_says_no() {
         .run(&["allows", "tools", "domain"])
         .code(1)
         .stdout(contains("forbidden from reaching package src/infra"));
+}
+
+#[test]
+fn another_path_to_a_forbidden_package_says_no() {
+    let project = Project::layered();
+    project.write("src/tools/a.py", "import domain.a\n");
+    let message = contains("reaching package src/infra through other packages");
+    project
+        .run(&["allows", "tools", "api"])
+        .code(1)
+        .stdout(message);
 }
 
 #[test]
@@ -255,59 +269,6 @@ fn files_that_the_config_calls_tests_do_not_answer_for_a_package() {
 }
 
 #[test]
-fn a_new_package_gets_the_name_that_its_language_would_give_it() {
-    let java = Project::new(&[
-        ("src/com/x/api/A.java", "package com.x.api;\nclass A {}\n"),
-        (
-            "src/com/x/domain/B.java",
-            "package com.x.domain;\nclass B {}\n",
-        ),
-    ]);
-    let no = |project: &Project, args: [&str; 2], message: &str| {
-        let args = ["allows", args[0], args[1]];
-        project.run(&args).code(1).stdout(contains(message));
-    };
-    let message = "package com.x.domain.orders may not depend on package com.x.api";
-    no(&java, ["src/com/x/domain/orders", "api"], message);
-    no(&java, ["src/com/x/domain/orders/New.java", "api"], message);
-
-    let rust = Project::new(&[
-        (
-            "Cargo.toml",
-            "[package]\nname = \"shop\"\nversion = \"0.1.0\"\n",
-        ),
-        ("src/lib.rs", "mod api;\nmod domain;\n"),
-        ("src/api.rs", ""),
-        ("src/domain/mod.rs", ""),
-    ]);
-    let message = "package shop::domain::orders may not depend on package shop::api";
-    no(&rust, ["src/domain/orders.rs", "api"], message);
-    no(&rust, ["src/domain/orders", "src/api.rs"], message);
-    let message = "package shop::domain may not depend on package shop::api::forms";
-    no(&rust, ["src/domain", "src/api/forms/mod.rs"], message);
-}
-
-#[test]
-fn java_packages_go_by_name() {
-    let project = Project::new(&[
-        ("src/com/x/api/A.java", "package com.x.api;\nclass A {}\n"),
-        (
-            "src/com/x/domain/B.java",
-            "package com.x.domain;\nclass B {}\n",
-        ),
-    ]);
-    for (from, to) in [
-        ("com.x.domain", "com.x.api"),
-        ("domain", "api"),
-        ("src/com/x/domain/B.java", "src/com/x/api/A.java"),
-    ] {
-        project.run(&["allows", from, to]).code(1).stdout(contains(
-            "package com.x.domain may not depend on package com.x.api",
-        ));
-    }
-}
-
-#[test]
 fn active_rules_show_what_is_on_and_how() {
     let project = Project::layered();
     let shown = contains("error max_function_lines: 10\n")
@@ -359,11 +320,15 @@ fn active_rules_of_a_file_that_no_check_reads_are_an_error() {
         "version: 1\nexclude: [drafts]\n",
     );
     project.write("src/api/build/old.py", "");
+    project.write("src/secret/old.py", "");
+    project.write(".gitignore", "secret/\n");
     for path in [
         "lib/new.py",
         "src/api/build/new.py",
         "src/api/build/old.py",
         "src/domain/drafts/new.py",
+        "src/secret/old.py",
+        "src/secret/new.py",
     ] {
         project
             .run(&["rules", "--active", path])

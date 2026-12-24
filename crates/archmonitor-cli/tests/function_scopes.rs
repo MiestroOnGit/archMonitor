@@ -61,3 +61,48 @@ fn functions_outside_of_their_type_name_it_too() {
     let found = scopes(&lang_cpp::CppFrontend, "shop.cpp", cpp);
     assert_eq!(found, ["Shop/run", "Shop/run", "Cart/run", "/run"]);
 }
+
+#[test]
+fn a_function_names_all_that_its_declaration_says_about_its_place() {
+    let cpp = "void ns::Shop::run() {}\nvoid ns::Cart::run() {}\nShop& Shop::self() {}\nCart&& Cart::self() {}\n";
+    let found = scopes(&lang_cpp::CppFrontend, "shop.cpp", cpp);
+    assert_eq!(
+        found,
+        ["ns.Shop/run", "ns.Cart/run", "Shop/self", "Cart/self"]
+    );
+    let kotlin = "package a\nfun Shop.toDto() { }\nfun Cart?.toDto() { }\nclass Item {\n  fun run() { }\n  companion object { fun run() { } }\n}\n";
+    let found = scopes(&lang_kotlin::KotlinFrontend, "Shop.kt", kotlin);
+    let expected = [
+        "Shop/toDto",
+        "Cart?/toDto",
+        "Item/run",
+        "Item.Companion/run",
+    ];
+    assert_eq!(found, expected);
+    let csharp = "class Shop : IA, IB {\n void IA.Dispose() {}\n void IB.Dispose() {}\n}\n";
+    let found = scopes(&lang_csharp::CSharpFrontend, "Shop.cs", csharp);
+    assert_eq!(found, ["Shop.IA./Dispose", "Shop.IB./Dispose"]);
+}
+
+#[test]
+fn unnamed_javascript_code_is_named_by_what_it_is_for() {
+    let script = "const a = { load() {} };\nconst b = { load() {} };\nconst C = class { load() {} };\nit('adds', () => {});\nit('removes', () => {});\napp.get(`/users`, function () {});\nrun(() => {});\n";
+    let expected = [
+        "a/load",
+        "b/load",
+        "C/load",
+        "it(adds)/<anonymous>",
+        "it(removes)/<anonymous>",
+        "app.get(/users)/<anonymous>",
+        "/<anonymous>",
+    ];
+    for (frontend, name) in [
+        (
+            &lang_typescript::TypeScriptFrontend as &dyn LanguageFrontend,
+            "a.ts",
+        ),
+        (&lang_javascript::JavaScriptFrontend, "a.js"),
+    ] {
+        assert_eq!(scopes(frontend, name, script), expected);
+    }
+}

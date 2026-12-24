@@ -1,6 +1,9 @@
 //! `forbidden_dependencies` pairs with `indirect: true`.
 
-use archmonitor_core::{CheckFacade, CheckOptions, Finding, OutputFormat};
+#[path = "indirect_dependencies/files.rs"]
+mod files;
+
+use archmonitor_core::{CheckFacade, CheckOptions, CheckReport, Finding, OutputFormat};
 use archmonitor_plugin_api::LanguageFrontend;
 use std::fs;
 use tempfile::TempDir;
@@ -9,8 +12,17 @@ const TO_INFRA: &str = "{ from: domain, to: infra, indirect: true }";
 const TO_DJANGO: &str = "{ from: domain, external: django, indirect: true }";
 
 fn check(frontend: Box<dyn LanguageFrontend>, rule: &str, files: &[(&str, &str)]) -> Vec<Finding> {
+    report(frontend, rule, files).findings
+}
+
+fn report(frontend: Box<dyn LanguageFrontend>, rule: &str, files: &[(&str, &str)]) -> CheckReport {
     let dir = TempDir::new().unwrap();
-    let config = format!("roots: [.]\nrules:\n  forbidden_dependencies:\n    {rule}\n");
+    let roots = if rule.contains("roots:") {
+        ""
+    } else {
+        "roots: [.]\n"
+    };
+    let config = format!("{roots}rules:\n  forbidden_dependencies:\n    {rule}\n");
     fs::write(dir.path().join("archmonitor.yaml"), config).unwrap();
     for (path, contents) in files {
         let path = dir.path().join(path);
@@ -22,8 +34,7 @@ fn check(frontend: Box<dyn LanguageFrontend>, rule: &str, files: &[(&str, &str)]
         config_path: None,
         format: OutputFormat::Text,
     };
-    let report = CheckFacade::new(vec![frontend]).check(&options).unwrap();
-    report.findings
+    CheckFacade::new(vec![frontend]).check(&options).unwrap()
 }
 
 /// Each finding with the files and lines on its path.
@@ -178,6 +189,15 @@ fn a_path_does_not_go_through_an_excluded_file() {
         let rule = format!("{excluded}\n    forbidden: [{pair}]");
         let findings = check(Box::new(lang_python::PythonFrontend), &rule, &files);
         assert!(findings.is_empty(), "{findings:?}");
+        // The patterns can name directories, too.
+        for excluded in ["domain/orm, shared", "domain/orm/**, shared/**"] {
+            let rule = format!(
+                "exclude: ['{}']\n    forbidden: [{pair}]",
+                excluded.replace(", ", "', '")
+            );
+            let findings = check(Box::new(lang_python::PythonFrontend), &rule, &files);
+            assert!(findings.is_empty(), "{findings:?}");
+        }
     }
 }
 
@@ -198,45 +218,52 @@ fn an_accepted_import_does_not_hide_another_way() {
 }
 
 #[test]
-fn a_python_module_brings_its_packages() {
-    let mut files = vec![
-        ("domain/a.py", "import shared.text\n"),
-        ("shared/__init__.py", "import infra.sql\n"),
-        ("shared/text.py", ""),
-        ("infra/sql.py", ""),
-    ];
-    let expected = format!("{REACHES_INFRA} at domain/a.py:1, shared/__init__.py:1");
-    assert_eq!(python(TO_INFRA, &files), [expected]);
-    // The package around both files has run before, whatever `a.py` imports.
-    files = vec![
-        ("app/domain/a.py", "import app.shared.text\n"),
-        ("app/__init__.py", "import app.infra.sql\n"),
-        ("app/shared/text.py", ""),
-        ("app/infra/sql.py", ""),
-    ];
-    assert!(python(TO_INFRA, &files).is_empty());
+fn a_comment_on_a_later_import_accepts_the_paths_through_it() {
+    let ignored =
+        |line: &str| format!("{line}  # archmonitor:ignore forbidden_dependencies -- ok\n");
+    for (pair, import) in [(TO_INFRA, "import infra.sql"), (TO_DJANGO, "import django")] {
+        let accepted = ignored(import);
+        let mut files = vec![
+            ("domain/a.py", "import shared.db\n"),
+            ("domain/b.py", "import shared.db\n"),
+            ("shared/db.py", &*accepted),
+            ("infra/sql.py", ""),
+        ];
+        let rule = format!("forbidden: [{pair}]");
+        let report = report(Box::new(lang_python::PythonFrontend), &rule, &files);
+        assert!(report.findings.is_empty(), "{:?}", report.findings);
+        assert!(report.notes.is_empty(), "{:?}", report.notes);
+        assert_eq!(report.suppressed, 1);
+        // Another way there is still found.
+        let other = format!("{import}\n");
+        files.push(("domain/c.py", "import other.db\n"));
+        files.push(("other/db.py", &other));
+        let found = python(pair, &files);
+        assert_eq!(found.len(), 1);
+        assert!(
+            found[0].contains("domain/c.py:1, other/db.py:1"),
+            "{found:?}"
+        );
+    }
 }
 
 #[test]
-fn a_header_leads_to_the_file_that_implements_it() {
-    let rule = format!("forbidden: [{TO_INFRA}]");
-    let files = [
-        ("domain/a.c", "#include \"../shared/b.h\"\n"),
-        ("shared/b.h", "int b(void);\n"),
-        (
-            "shared/b.c",
-            "#include \"b.h\"\n#include \"../infra/sql.h\"\n",
-        ),
-        (
-            "shared/c.c",
-            "#include \"b.h\"\n#include \"../infra/web.h\"\n",
-        ),
-        ("infra/sql.h", "int s;\n"),
-        ("infra/web.h", "int w;\n"),
+fn a_way_back_to_the_start_is_no_path() {
+    let pair = "{ from: 'features/*', to: 'features/*', indirect: true }";
+    let mut files = vec![
+        ("features/a/x.py", "import shared.util\n"),
+        ("features/a/y.py", ""),
+        ("features/b/z.py", ""),
+        ("shared/util.py", "import features.a.y\n"),
     ];
-    let findings = check(Box::new(lang_c::CFrontend), &rule, &files);
-    let expected = format!("{REACHES_INFRA} at domain/a.c:1, shared/b.c:2");
-    assert_eq!(paths(&findings), [expected]);
+    assert!(python(pair, &files).is_empty());
+    files[3].1 = "import features.a.y\nimport features.b.z\n";
+    let found = python(pair, &files);
+    assert_eq!(found.len(), 1);
+    assert!(
+        found[0].contains("reaching package features/b"),
+        "{found:?}"
+    );
 }
 
 #[test]
@@ -247,113 +274,4 @@ fn a_test_in_the_middle_ends_the_path() {
         ("infra/sql.py", ""),
     ];
     assert!(python(TO_INFRA, &files).is_empty());
-}
-
-#[test]
-fn languages_with_imports_between_files_follow_files() {
-    let rule = format!("forbidden: [{TO_INFRA}]");
-    let typescript = check(
-        Box::new(lang_typescript::TypeScriptFrontend),
-        &rule,
-        &[
-            ("domain/a.ts", "import { b } from '../shared';\n"),
-            ("shared/index.ts", "export { b } from './b';\n"),
-            (
-                "shared/b.ts",
-                "import '../infra/sql';\nexport const b = 1;\n",
-            ),
-            ("infra/sql.ts", "export const s = 1;\n"),
-        ],
-    );
-    assert_eq!(
-        paths(&typescript),
-        [format!(
-            "{REACHES_INFRA} at domain/a.ts:1, shared/index.ts:1, shared/b.ts:1"
-        )]
-    );
-    let c = check(
-        Box::new(lang_c::CFrontend),
-        &rule,
-        &[
-            ("domain/a.c", "#include \"../shared/b.h\"\n"),
-            ("shared/b.h", "#include \"../infra/sql.h\"\n"),
-            ("infra/sql.h", "int s;\n"),
-        ],
-    );
-    assert_eq!(
-        paths(&c),
-        [format!("{REACHES_INFRA} at domain/a.c:1, shared/b.h:1")]
-    );
-}
-
-#[test]
-fn rust_module_declarations_are_no_path() {
-    let files = [
-        (
-            "Cargo.toml",
-            "[package]\nname = \"app\"\nversion = \"0.1.0\"\n",
-        ),
-        (
-            "src/lib.rs",
-            "mod domain;\nmod infra;\nmod shared;\nfn root() {}\n",
-        ),
-        ("src/domain.rs", "use crate::shared::S;\npub struct D(S);\n"),
-        ("src/shared.rs", "use crate::infra::I;\npub struct S(I);\n"),
-        ("src/infra.rs", "pub struct I;\n"),
-    ];
-    let rule = format!("forbidden: [{TO_INFRA}]");
-    let findings = check(Box::new(lang_rust::RustFrontend), &rule, &files);
-    assert_eq!(findings.len(), 1, "{findings:?}");
-    assert_eq!(findings[0].related.len(), 2);
-
-    let mut apart = files;
-    apart[2].1 = "use crate::root;\npub struct D;\n";
-    let findings = check(Box::new(lang_rust::RustFrontend), &rule, &apart);
-    assert!(findings.is_empty(), "{findings:?}");
-}
-
-#[test]
-fn languages_without_imports_inside_a_package_follow_packages() {
-    let rule = format!("forbidden: [{TO_INFRA}]");
-    // `Api` uses `Db` without an import, because they share a package.
-    let java = check(
-        Box::new(lang_java::JavaFrontend),
-        &rule,
-        &[
-            (
-                "domain/A.java",
-                "package domain;\nimport shared.Api;\nclass A {}\n",
-            ),
-            (
-                "shared/Api.java",
-                "package shared;\npublic class Api { Db db; }\n",
-            ),
-            (
-                "shared/Db.java",
-                "package shared;\nimport infra.Sql;\nclass Db {}\n",
-            ),
-            ("infra/Sql.java", "package infra;\npublic class Sql {}\n"),
-        ],
-    );
-    assert_eq!(
-        paths(&java),
-        [format!(
-            "{REACHES_INFRA} at domain/A.java:2, shared/Db.java:2"
-        )]
-    );
-    let go = check(
-        Box::new(lang_go::GoFrontend),
-        &rule,
-        &[
-            ("go.mod", "module app\n"),
-            ("domain/a.go", "package domain\n\nimport \"app/shared\"\n"),
-            ("shared/api.go", "package shared\n"),
-            ("shared/db.go", "package shared\n\nimport \"app/infra\"\n"),
-            ("infra/sql.go", "package infra\n"),
-        ],
-    );
-    assert_eq!(
-        paths(&go),
-        [format!("{REACHES_INFRA} at domain/a.go:3, shared/db.go:3")]
-    );
 }

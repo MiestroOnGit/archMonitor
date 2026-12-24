@@ -3,6 +3,7 @@
 
 use crate::graph::{ArchGraph, GraphPackage};
 use archmonitor_plugin_api::{slash_path, LanguageId, PackageId};
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 /// Languages whose code declares the package name. The others take it from the path.
@@ -15,6 +16,17 @@ const MODULE_FILES: &[&str] = &["mod.rs", "lib.rs", "main.rs"];
 pub(super) fn package_at(graph: &ArchGraph, place: &Path, language: LanguageId) -> GraphPackage {
     let packages = graph.packages.values();
     let packages: Vec<_> = packages.filter(|it| it.language == language).collect();
+    if language.as_str() != "rust" {
+        // Whatever the language calls it, a new file here belongs to the same package.
+        let files_here = |package: &&&GraphPackage| {
+            let files = package.files.iter();
+            files.filter(|file| file.parent() == Some(place)).count()
+        };
+        let here = packages.iter().filter(|it| files_here(it) > 0);
+        if let Some(package) = here.max_by_key(files_here) {
+            return (*package).clone();
+        }
+    }
     let name = match language.as_str() {
         "rust" => module_name(&packages, &module_path(place)),
         id if DOTTED.contains(&id) => dotted_name(&packages, place),
@@ -43,37 +55,63 @@ fn contains(package: &GraphPackage, name: &str) -> bool {
     package.name == "." || below.is_some_and(|below| below.starts_with(['/', '.', ':']))
 }
 
-/// The name of the closest package above `directory`, and the directories between.
+/// Where a directory is among the packages, and how good the evidence for that is.
+struct Likeness<'a> {
+    /// How many parts of a directory are not in the names of the packages below it.
+    outside: usize,
+    /// What the names have before the parts that the directories have.
+    prefix: &'a [&'a str],
+    /// How many parts a package shares with its directory.
+    shared: usize,
+}
+
+/// The name that a package in `directory` would have, if its place relates to its name
+/// as those of the other packages do. The directories may leave out a common start.
 fn dotted_name(packages: &[&GraphPackage], directory: &Path) -> Option<String> {
-    let with_rest = |start: &str, above: &Path| {
-        let rest = slash_path(directory.strip_prefix(above).ok()?).replace('/', ".");
-        let parts = [start, &rest].into_iter().filter(|part| !part.is_empty());
-        Some(parts.collect::<Vec<_>>().join("."))
+    let directory = parts_of(directory);
+    let places: Vec<(Vec<String>, Vec<&str>)> = packages
+        .iter()
+        .flat_map(|package| {
+            let files = package.files.iter().filter_map(|file| file.parent());
+            let places: BTreeSet<&Path> = files.chain([&*package.path]).collect();
+            let name = || package.name.split('.').filter(|part| !part.is_empty());
+            places
+                .into_iter()
+                .map(move |place| (parts_of(place), name().collect()))
+        })
+        .collect();
+    let likenesses = places.iter().filter_map(|(place, name)| {
+        let ends = place.iter().rev().zip(name.iter().rev());
+        let shared = ends.take_while(|(left, right)| left == right).count();
+        let outside = place.len() - shared;
+        directory.starts_with(&place[..outside]).then(|| Likeness {
+            outside,
+            prefix: &name[..name.len() - shared],
+            shared,
+        })
+    });
+    // A place that shares nothing with its name tells the least, and the closest most.
+    let best = likenesses.max_by_key(|it| (it.shared > 0, it.outside, it.shared));
+    let (prefix, outside) = match &best {
+        Some(best) => (best.prefix, best.outside),
+        None => (&[][..], source_root(&directory)?),
     };
-    for above in directory.ancestors() {
-        let here = packages.iter().filter(|package| is_in(package, above));
-        if let Some(package) = here.min_by_key(|package| package.name.len()) {
-            return with_rest(&package.name, above);
-        }
-    }
-    let roots = packages.iter().filter_map(|package| source_root(package));
-    let roots = roots.filter(|root| directory.starts_with(root) && directory != root);
-    let root = roots.max_by_key(|root| root.as_os_str().len())?;
-    with_rest("", &root)
+    let inside = directory[outside..].iter().map(String::as_str);
+    let name: Vec<&str> = prefix.iter().copied().chain(inside).collect();
+    (!name.is_empty()).then(|| name.join("."))
 }
 
-fn is_in(package: &GraphPackage, directory: &Path) -> bool {
-    let mut files = package.files.iter();
-    package.path == directory || files.any(|file| file.parent() == Some(directory))
+/// `Acme` and `Shop` of `Acme.Shop`, too, as C# projects are called.
+fn parts_of(directory: &Path) -> Vec<String> {
+    let path = slash_path(directory);
+    let parts = path.split(['/', '.']).filter(|part| !part.is_empty());
+    parts.map(str::to_string).collect()
 }
 
-/// `src/main/java`, where the package `com.x` is in `src/main/java/com/x`.
-fn source_root(package: &GraphPackage) -> Option<PathBuf> {
-    let name = package.name.replace('.', "/");
-    let depth = Path::new(&name).components().count();
-    let is_below = package.path.ends_with(&name);
-    let root = package.path.ancestors().nth(depth).filter(|_| is_below);
-    root.map(Path::to_path_buf)
+/// How many parts of `src/main/java/com/x` lead to the first package.
+fn source_root(directory: &[String]) -> Option<usize> {
+    let is_root = |part: &String| matches!(part.as_str(), "java" | "kotlin" | "src");
+    directory.iter().rposition(is_root).map(|index| index + 1)
 }
 
 /// `src/api` for `src/api.rs` and for `src/api/mod.rs`.

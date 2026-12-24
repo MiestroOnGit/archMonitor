@@ -94,6 +94,7 @@ impl FrontendHooks for KotlinHooks {
         _files: &[SourceFile],
         facts: &mut LanguageFacts,
     ) -> Result<(), FrontendError> {
+        facts.whole_packages = true;
         resolve::resolve(cx, self.pending.take(), facts);
         Ok(())
     }

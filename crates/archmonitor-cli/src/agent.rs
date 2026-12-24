@@ -15,8 +15,8 @@ use archmonitor_core::{
     render_report, CheckFacade, CheckReport, OutputFormat, Question, Target, TextDetail,
 };
 use clap::Args;
-use paths::from_root;
-use std::path::{Path, PathBuf};
+use paths::named;
+use std::path::PathBuf;
 
 #[derive(Args, Debug)]
 pub struct AllowsArgs {
@@ -38,10 +38,10 @@ impl AllowsArgs {
         let options = check_options(self.config)?;
         let target = match (self.to, self.external) {
             (_, Some(library)) => Target::Library(library),
-            (to, None) => Target::Project(from_root(&options, &to.unwrap_or_default())),
+            (to, None) => Target::Project(named(&options, &to.unwrap_or_default())),
         };
         let question = Question {
-            from: from_root(&options, &self.from),
+            from: named(&options, &self.from),
             target,
         };
         let answer = CheckFacade::new(registry::frontends()).allows(&options, &question)?;
@@ -66,9 +66,10 @@ impl AllowsArgs {
 
 pub fn run_active_rules(path: Option<String>, config: Option<PathBuf>) -> Result<u8> {
     let options = check_options(config)?;
-    let path = path.map(|path| from_root(&options, &path));
-    let path = path.as_deref().map(Path::new);
-    let rules = CheckFacade::new(registry::frontends()).active_rules(&options, path)?;
+    let path = path.map(|path| named(&options, &path));
+    let path = path.map(|path| PathBuf::from(path.path.unwrap_or(path.name)));
+    let facade = CheckFacade::new(registry::frontends());
+    let rules = facade.active_rules(&options, path.as_deref())?;
     write_out(&rules)?;
     Ok(0)
 }

@@ -12,10 +12,10 @@ archmonitor allows src/domain --external django</code></pre>
 <p>The command adds the dependency to the graph and runs the rules of the config on it, so the answer is that of a later check:</p>
 <pre><code>no: src/domain may not use src/api
 error package_dependency_direction src/domain/order.py package src/domain: package src/domain may not depend on package src/api</code></pre>
-<p>It also finds a cycle that the dependency would close, or a path to a <a href="../rules/forbidden-dependencies.html">forbidden package</a>. A finding of any severity is a no.</p>
+<p>It also finds a cycle that the dependency would close, or a path to a <a href="../rules/forbidden-dependencies.html">forbidden package</a>. A finding of any severity is a no. So is a second path to a forbidden package that the code reaches already.</p>
 <ul>
 	<li>A package goes by its name, its path, or the last part of its name if only one package has it. A file goes by its path.</li>
-	<li>A package or file that does not exist yet goes by its path, from the current directory or from the project root.</li>
+	<li>A package or file that does not exist yet goes by its path, from the current directory or from the project root. It gets the package name that the packages around it suggest.</li>
 	<li>For a package, the answer is yes only if each of its files may have the import. Test files do not count.</li>
 	<li>The exit code is <code>0</code> for yes, <code>1</code> for no, and <code>2</code> for a name that fits nothing or several packages.</li>
 </ul>
@@ -29,5 +29,5 @@ error package_dependency_direction src/domain/order.py package src/domain: packa
 <h2>Let Claude Code check before it finishes</h2>
 <pre><code>archmonitor agent-setup --claude-hook</code></pre>
 <p>This also writes <code>.claude/settings.json</code> with a <a href="https://code.claude.com/docs/en/hooks#stop">Stop hook</a>. When the file exists, the command prints the hook for you to add, and changes nothing.</p>
-<p>The hook runs <code>archmonitor agent-hook</code>, which makes the same check when Claude Code wants to finish. When it finds errors, Claude Code gets them and goes on working. The agent gets each finding once. If an error is left that it got before, Claude Code finishes and the person sees it. The hook remembers the findings of a session in the temporary directory of the system. A check that cannot run, for example without the base branch, does not hold up Claude Code either.</p>
+<p>The hook runs <code>archmonitor agent-hook</code>, which makes the same check when Claude Code wants to finish. When it finds errors, Claude Code gets them and goes on working. The agent gets each finding once in a turn. If only errors are left that it got before, Claude Code finishes and the person sees them. A finding that was fixed and comes back in a later turn is new. The hook remembers the findings of a session in the temporary directory of the system. A check that cannot run, for example without the base branch, does not hold up Claude Code either.</p>
 <p>An agent can edit its own instructions and hooks. They help it to get things right early. The check that counts is the one <a href="github-actions.html#check-only-what-a-pull-request-changes">in CI</a>.</p>

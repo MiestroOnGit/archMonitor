@@ -1,6 +1,7 @@
 //! Find the package or file that a name in a question stands for.
 
 use super::new_package::package_at;
+use super::UnitName;
 use crate::facade::FacadeError;
 use crate::graph::{ArchGraph, GraphPackage};
 use archmonitor_plugin_api::{slash_path, LanguageFrontend, LanguageId};
@@ -37,29 +38,39 @@ impl<'a> Lookup<'a> {
         Self { graph, frontends }
     }
 
-    pub(super) fn unit(&self, name: &str) -> Result<Unit, FacadeError> {
-        let name = cleaned(name);
-        match self.existing(&name, None)? {
+    pub(super) fn unit(&self, name: &UnitName) -> Result<Unit, FacadeError> {
+        match self.known(name, None)? {
             Some(unit) => Ok(unit),
-            None => self.new_unit(&name, None),
+            None => self.new_unit(name, None),
+        }
+    }
+
+    fn known(
+        &self,
+        name: &UnitName,
+        language: Option<&LanguageId>,
+    ) -> Result<Option<Unit>, FacadeError> {
+        let found = self.existing(&cleaned(&name.name), language)?;
+        match &name.path {
+            Some(path) if found.is_none() => self.existing(&cleaned(path), language),
+            _ => Ok(found),
         }
     }
 
     /// Both ends of a dependency. A directory can hold packages of two languages, and
     /// a new package has none yet, so each end helps to find the other.
-    pub(super) fn pair(&self, from: &str, to: &str) -> Result<(Unit, Unit), FacadeError> {
-        let (from, to) = (cleaned(from), cleaned(to));
+    pub(super) fn pair(&self, from: &UnitName, to: &UnitName) -> Result<(Unit, Unit), FacadeError> {
         let language = |unit: &Option<Unit>| Some(unit.as_ref()?.package.language.clone());
-        let hint = language(&self.existing(&to, None)?);
-        let known_from = self.existing(&from, hint.as_ref())?;
+        let hint = language(&self.known(to, None)?);
+        let known_from = self.known(from, hint.as_ref())?;
         let from = match known_from {
             Some(unit) => unit,
-            None => self.new_unit(&from, hint.as_ref())?,
+            None => self.new_unit(from, hint.as_ref())?,
         };
         let hint = Some(&from.package.language);
-        let to = match self.existing(&to, hint)? {
+        let to = match self.known(to, hint)? {
             Some(unit) => unit,
-            None => self.new_unit(&to, hint)?,
+            None => self.new_unit(to, hint)?,
         };
         Ok((from, to))
     }
@@ -108,10 +119,17 @@ impl<'a> Lookup<'a> {
     }
 
     /// A package or file that does not exist yet. Only a path says where it will be.
-    fn new_unit(&self, name: &str, language: Option<&LanguageId>) -> Result<Unit, FacadeError> {
-        let path = Path::new(name);
+    fn new_unit(
+        &self,
+        name: &UnitName,
+        language: Option<&LanguageId>,
+    ) -> Result<Unit, FacadeError> {
+        let path = cleaned(name.path.as_ref().unwrap_or(&name.name));
+        let name = &cleaned(&name.name);
+        let path = Path::new(&path);
         let language_of_file = self.language_of(path);
-        if !name.contains('/') && language_of_file.is_none() {
+        let is_name = language_of_file.is_none() || self.is_like_a_package(name);
+        if !name.contains('/') && is_name {
             return Err(self.unknown(name));
         }
         let (directory, file, language) = match language_of_file {
@@ -129,6 +147,16 @@ impl<'a> Lookup<'a> {
         let place = file.as_deref().filter(|_| language.as_str() == "rust");
         let package = package_at(self.graph, place.unwrap_or(directory), language);
         Ok(Unit { package, file })
+    }
+
+    /// Whether `com.x.js` starts as a package does, and so is no file.
+    fn is_like_a_package(&self, name: &str) -> bool {
+        let Some((start, rest)) = name.split_once('.') else {
+            return false;
+        };
+        let mut packages = self.graph.packages.values();
+        let is_like = |name: &str| name.split_once('.').is_some_and(|(it, _)| it == start);
+        rest.contains('.') && packages.any(|package| is_like(&package.name))
     }
 
     fn language_of(&self, file: &Path) -> Option<LanguageId> {

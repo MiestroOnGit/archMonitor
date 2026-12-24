@@ -16,7 +16,7 @@
 - `archmonitor rules --active` prints the rules that are on, with their settings, for the project or for one path.
 - `archmonitor agent-setup` adds a section for coding agents to `AGENTS.md`. With `--claude-hook`, Claude Code checks its change before it finishes.
 - `indirect: true` on a pair of `forbidden_dependencies` also reports paths through other packages of the project, with the import behind each step.
-- The baseline tells functions of the same name apart by the class or function around them. Older baselines still apply.
+- The baseline tells functions of the same name apart by the class or function around them. Older baselines still apply, but 0.6.0 does not read the new ones and says so.
 - `archmonitor baseline` keeps the recorded value of a finding that got worse within the allowance, so writing it again does not start the allowance over.
 - The JSON report has the measured `value` and the `limit` of each finding of a rule with a limit.
 - The release archives contain `LICENSE` and `THIRD-PARTY-LICENSES.txt`, with the license texts of the crates in the binaries. CI fails when a crate has a license that does not allow it to ship with archMonitor.
