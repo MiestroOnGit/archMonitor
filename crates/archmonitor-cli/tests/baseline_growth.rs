@@ -1,0 +1,171 @@
+//! How far a finding of the baseline may get worse.
+
+use assert_cmd::cargo::cargo_bin_cmd;
+use predicates::prelude::*;
+use predicates::str::contains;
+use std::fs;
+use tempfile::TempDir;
+
+const BASELINE: &str = "archmonitor.baseline.json";
+
+struct Project(TempDir);
+
+impl Project {
+    fn new(settings: &str) -> Self {
+        let project = Self(TempDir::new().unwrap());
+        project.configure(settings);
+        project
+    }
+
+    fn configure(&self, settings: &str) {
+        let config = format!(
+            "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_function_lines: 10\n{settings}"
+        );
+        self.write("archmonitor.yaml", &config);
+    }
+
+    fn write(&self, relative: &str, contents: &str) {
+        let path = self.0.path().join(relative);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, contents).unwrap();
+    }
+
+    /// One function named `load` for each number of lines.
+    fn functions(&self, lines: &[usize]) {
+        let function = |lines: &usize| format!("def load():\n{}", "    x = 1\n".repeat(lines - 1));
+        self.write("src/a.py", &lines.iter().map(function).collect::<String>());
+    }
+
+    fn run(&self, args: &[&str]) -> assert_cmd::assert::Assert {
+        cargo_bin_cmd!("archmonitor")
+            .current_dir(self.0.path())
+            .args(args)
+            .assert()
+    }
+}
+
+#[test]
+fn an_accepted_finding_may_get_a_tenth_worse() {
+    let project = Project::new("");
+    project.functions(&[100]);
+    project.run(&["baseline"]).success();
+    project.functions(&[110]);
+    project.run(&["check"]).success();
+    project.functions(&[111]);
+    project.run(&["check"]).code(1).stdout(
+        contains("function load has 111 line(s); maximum is 10, and the baseline accepted 100")
+            .and(contains("no longer occur").not()),
+    );
+}
+
+#[test]
+fn the_config_sets_the_allowance() {
+    let project = Project::new("baseline:\n  growth: 0\n");
+    project.functions(&[100]);
+    project.run(&["baseline"]).success();
+    project.functions(&[101]);
+    project.run(&["check"]).code(1);
+    project.configure("baseline:\n  growth: 50\n");
+    project.functions(&[150]);
+    project.run(&["check"]).success();
+    project.configure("baseline:\n  growth: any\n");
+    project.functions(&[900]);
+    project.run(&["check"]).success();
+}
+
+#[test]
+fn functions_that_share_a_name_are_held_to_their_own_values() {
+    let project = Project::new("");
+    project.functions(&[20, 200]);
+    project.run(&["baseline"]).success();
+    // Order does not matter, and the small one may not grow into the large one.
+    project.functions(&[200, 20]);
+    project.run(&["check"]).success();
+    project.functions(&[190, 200]);
+    project
+        .run(&["check"])
+        .code(1)
+        .stdout(contains("1 error(s)").and(contains("the baseline accepted 20")));
+    project.functions(&[20, 200, 20]);
+    project
+        .run(&["check"])
+        .code(1)
+        .stdout(contains("1 error(s)").and(contains("the baseline accepted").not()));
+}
+
+#[test]
+fn a_contract_may_not_lose_its_implementations() {
+    let project = Project::new("");
+    let config =
+        "version: 1\nroots: [src]\nseverity: error\nrules:\n  min_interface_implementations: 2\n";
+    project.write("archmonitor.yaml", config);
+    let port = "from abc import ABC, abstractmethod\n\nclass Port(ABC):\n    @abstractmethod\n    def go(self): ...\n";
+    project.write(
+        "src/a.py",
+        &format!("{port}\nclass Impl(Port):\n    def go(self): ...\n"),
+    );
+    project.run(&["baseline"]).success();
+    project.run(&["check"]).success();
+    project.write("src/a.py", port);
+    project
+        .run(&["check"])
+        .code(1)
+        .stdout(contains("minimum is 2, and the baseline accepted 1"));
+}
+
+#[test]
+fn a_baseline_without_values_accepts_as_before_and_says_so() {
+    let project = Project::new("");
+    project.write(
+        BASELINE,
+        r#"{"version": 1, "findings": [{"rule": "max_function_lines", "file": "src/a.py",
+            "message": "function load has # line(s); maximum is #", "count": 1}]}"#,
+    );
+    project.functions(&[500]);
+    project
+        .run(&["check"])
+        .success()
+        .stdout(contains("1 baseline finding(s) have no recorded value"));
+    project.run(&["baseline"]).success();
+    project
+        .run(&["check"])
+        .success()
+        .stdout(contains("no recorded value").not());
+}
+
+#[test]
+fn an_allowance_that_is_no_percentage_is_a_config_error() {
+    for value in ["-1", "10%", "none", "1.5"] {
+        let project = Project::new(&format!("baseline:\n  growth: {value}\n"));
+        project.functions(&[5]);
+        project
+            .run(&["check"])
+            .code(2)
+            .stderr(contains("a percentage as a whole number"));
+    }
+}
+
+#[test]
+fn the_toml_config_has_the_same_setting() {
+    let project = Project::new("");
+    fs::remove_file(project.0.path().join("archmonitor.yaml")).unwrap();
+    let config = "version = 1\nroots = [\"src\"]\nseverity = \"error\"\n\n[rules]\nmax_function_lines = 10\n\n[baseline]\ngrowth = \"any\"\n";
+    project.write("archmonitor.toml", config);
+    project.functions(&[20]);
+    project.run(&["baseline"]).success();
+    project.functions(&[200]);
+    project.run(&["check"]).success();
+}
+
+#[test]
+fn a_nested_config_cannot_loosen_the_baseline() {
+    let project = Project::new("");
+    project.functions(&[100]);
+    project.run(&["baseline"]).success();
+    project.write("src/archmonitor.yaml", "baseline:\n  growth: any\n");
+    project.functions(&[200]);
+    project
+        .run(&["check"])
+        .code(1)
+        .stdout(contains("'baseline' applies to the whole project"));
+}

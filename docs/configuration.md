@@ -292,7 +292,22 @@ archmonitor check
 archmonitor check --no-baseline
 ```
 
-A finding stays accepted when its line number or its measured value changes, so an accepted file may keep growing. One more finding of the same kind in the same place is new. When accepted findings are fixed, the check says so, and running `archmonitor baseline` again drops them.
+A finding stays accepted when its line number changes. One more finding of the same kind in the same place is new. When accepted findings are fixed, the check says so, and running `archmonitor baseline` again drops them.
+
+For a rule with a limit, the baseline records the measured value. An accepted finding may get 10% worse than that. Beyond it, the check reports the finding again and names the recorded value:
+
+```text
+error max_function_lines src/load.py:1 function load has 131 line(s); maximum is 80, and the baseline accepted 100
+```
+
+The allowance is rounded down, so a function that was accepted at a nesting depth of 5 may not reach 6. It always counts from the recorded value, so small steps do not add up. `growth` sets another percentage, `0` allows none, and `any` lets accepted findings grow without a limit:
+
+```yaml
+baseline:
+  growth: 25
+```
+
+Only the config of the project root can set it. A baseline that 0.6.0 or earlier wrote has no values. Its findings may keep growing until `archmonitor baseline` runs again, and a note says how many there are.
 
 ## Suppress one finding
 

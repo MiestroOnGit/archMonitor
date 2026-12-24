@@ -193,6 +193,8 @@ pub(crate) fn finding(
         line,
         package,
         type_name,
+        value: None,
+        limit: None,
         related: Vec::new(),
         dependencies: Vec::new(),
     }

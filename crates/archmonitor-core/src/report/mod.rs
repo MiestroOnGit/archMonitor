@@ -2,7 +2,7 @@ mod json;
 mod sarif;
 mod text;
 
-use crate::config::Severity;
+use crate::config::{Growth, Severity};
 use crate::discovery::Excluded;
 use archmonitor_plugin_api::{ParseDiagnostic, UnresolvedDependency};
 use serde::{Deserialize, Serialize};
@@ -24,6 +24,12 @@ pub struct Finding {
     pub line: Option<u32>,
     pub package: Option<String>,
     pub type_name: Option<String>,
+    /// What the rule measured, for a rule with a limit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub value: Option<u64>,
+    /// The limit that `value` breaks.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<u64>,
     /// Other places that explain the finding, such as each import of a cycle.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub related: Vec<RelatedLocation>,
@@ -33,6 +39,12 @@ pub struct Finding {
 }
 
 impl Finding {
+    pub(crate) fn measured(mut self, value: u64, limit: u64) -> Self {
+        self.value = Some(value);
+        self.limit = Some(limit);
+        self
+    }
+
     /// Whether the finding is about a package as a whole. Its file is then only
     /// an example.
     pub(crate) fn is_about_package(&self) -> bool {
@@ -72,6 +84,9 @@ pub struct CheckReport {
     /// The excluded directories and source files, which only the text report names.
     #[serde(skip)]
     pub excluded: Excluded,
+    /// How much worse the config lets a finding of the baseline get.
+    #[serde(skip)]
+    pub baseline_growth: Growth,
 }
 
 impl CheckReport {

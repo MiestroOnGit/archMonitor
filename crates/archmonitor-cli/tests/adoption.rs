@@ -49,7 +49,7 @@ impl Project {
 #[test]
 fn baseline_accepts_old_findings_and_fails_on_new_ones() {
     let project = Project::new(TWO_LINES);
-    project.python("old", 5);
+    project.python("old", 10);
     project.run(&["check"]).code(1);
     project
         .run(&["baseline"])
@@ -59,8 +59,8 @@ fn baseline_accepts_old_findings_and_fails_on_new_ones() {
         "0 error(s), 0 warning(s) in 1 file(s), 1 in the baseline",
     ));
 
-    // The measured value may move. A second file is new.
-    project.python("old", 6);
+    // The measured value may move a little. A second file is new.
+    project.python("old", 11);
     project.run(&["check"]).success();
     project.python("new", 5);
     project

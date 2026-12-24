@@ -64,7 +64,7 @@ impl Rule for MaxPackageFanOut {
                     "package {} depends on {count} other package(s); maximum fan-out is {max}",
                     package.name
                 );
-                let mut finding = package_finding(&rule, package, message);
+                let mut finding = package_finding(&rule, package, message).measured(count, max);
                 finding.file = found.checked_file(package, &rule).or(finding.file);
                 findings.push(finding);
             }

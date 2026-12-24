@@ -20,14 +20,17 @@ impl Rule for MaxPackageDepth {
             let max = resolved_max(&rule.params, 8);
             let depth = package_depth(graph, package);
             if depth > max {
-                findings.push(package_finding(
-                    &rule,
-                    package,
-                    format!(
-                        "package {} has nesting depth {depth}; maximum is {max}",
-                        package.name
-                    ),
-                ));
+                findings.push(
+                    package_finding(
+                        &rule,
+                        package,
+                        format!(
+                            "package {} has nesting depth {depth}; maximum is {max}",
+                            package.name
+                        ),
+                    )
+                    .measured(depth, max),
+                );
             }
         }
         findings

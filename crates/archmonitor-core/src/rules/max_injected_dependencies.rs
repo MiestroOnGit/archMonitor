@@ -93,7 +93,7 @@ fn evaluate_type(
             .get(&ty.package_id)
             .map(|package| package.name.clone())
     });
-    Some(finding(
+    let found = finding(
         rule_id,
         rule.severity,
         format!("type {type_name} injects {total} collaborator(s) at one budget; maximum is {max}"),
@@ -101,7 +101,8 @@ fn evaluate_type(
         Some(site.line),
         package,
         Some(type_name),
-    ))
+    );
+    Some(found.measured(u64::from(total), max))
 }
 
 fn field_budget_violation<'a>(

@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Behavior changes
+
+- A finding that the baseline accepts is reported again once it gets more than 10% worse than its recorded value. It used to stay accepted however much it grew. This starts when `archmonitor baseline` writes the baseline again, because older baselines have no values. Set `baseline.growth` to another percentage, or to `any` for the old behavior.
+- In the `archmonitor-core` crate, `Finding`, `CheckReport`, and `RawConfig` have new fields.
+
+### Added
+
+- `baseline.growth` in the config sets how much worse an accepted finding may get.
+- The JSON report has the measured `value` and the `limit` of each finding of a rule with a limit.
+
 ## 0.6.0
 
 ### Behavior changes

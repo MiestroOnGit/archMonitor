@@ -285,4 +285,6 @@ Findings include rule id, message, file/line, and the offending package or type.
 
 The text report counts imports that did not resolve. `--verbose` lists them together with external imports. The JSON report always contains both. The SARIF report carries unresolved imports as run notifications, so code scanning does not open an alert for them, and leaves external imports out.
 
+In the JSON report, a finding of a rule with a limit also has the measured `value` and the `limit`.
+
 The JSON report has the number of directories that `exclude` kept the check out of as `directories_excluded`, and the number of source files that it kept out one by one as `files_excluded`. `--verbose` lists both in the text report. See [Legacy exclusions](configuration.md#legacy-exclusions).

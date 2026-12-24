@@ -24,18 +24,21 @@ impl Rule for MaxTypesPerFile {
             let max = resolved_max(&rule.params, 8);
             let count = counts.get(&file.path).copied().unwrap_or(0);
             if count > max {
-                findings.push(finding(
-                    self.id(),
-                    rule.severity,
-                    format!(
-                        "file {} contains {count} top-level type(s); maximum is {max}",
-                        file.path.display()
-                    ),
-                    Some(file.path.clone()),
-                    None,
-                    None,
-                    None,
-                ));
+                findings.push(
+                    finding(
+                        self.id(),
+                        rule.severity,
+                        format!(
+                            "file {} contains {count} top-level type(s); maximum is {max}",
+                            file.path.display()
+                        ),
+                        Some(file.path.clone()),
+                        None,
+                        None,
+                        None,
+                    )
+                    .measured(count, max),
+                );
             }
         }
         findings

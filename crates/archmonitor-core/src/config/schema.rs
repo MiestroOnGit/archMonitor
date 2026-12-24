@@ -39,6 +39,7 @@ pub fn config_schema() -> String {
                 "items": override_schema(&severity),
             },
             "encapsulation": { "$ref": "#/definitions/encapsulation" },
+            "baseline": baseline_schema(),
         },
         "definitions": {
             "rules": rules_schema(&severity, false),
@@ -46,6 +47,23 @@ pub fn config_schema() -> String {
         },
     });
     format!("{schema:#}\n")
+}
+
+fn baseline_schema() -> Value {
+    let growth = json!({ "anyOf": [
+        { "type": ["integer", "null"], "minimum": 0 },
+        { "const": "any" },
+    ] });
+    json!({
+        "type": ["object", "null"],
+        "additionalProperties": false,
+        "properties": {
+            "growth": described(
+                growth,
+                "Percent by which an accepted finding may get worse, or any. 10 when not set.",
+            ),
+        },
+    })
 }
 
 fn override_schema(severity: &Value) -> Value {

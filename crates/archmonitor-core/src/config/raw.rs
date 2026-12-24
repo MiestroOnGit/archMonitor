@@ -1,3 +1,4 @@
+use super::baseline::{BaselineConfig, Growth};
 use super::overrides::OverrideConfig;
 use super::rule::{EncapsulationConfig, RuleValue, Severity};
 use super::{unique_keys, ConfigFormat};
@@ -29,6 +30,15 @@ pub struct RawConfig {
     pub overrides: Vec<OverrideConfig>,
     #[serde(default)]
     pub encapsulation: EncapsulationConfig,
+    #[serde(default)]
+    pub baseline: Option<BaselineConfig>,
+}
+
+impl RawConfig {
+    pub fn baseline_growth(&self) -> Growth {
+        let baseline = self.baseline.as_ref();
+        baseline.and_then(|item| item.growth).unwrap_or_default()
+    }
 }
 
 fn default_true() -> bool {
@@ -51,6 +61,7 @@ impl Default for RawConfig {
             rules: BTreeMap::new(),
             overrides: Vec::new(),
             encapsulation: EncapsulationConfig::default(),
+            baseline: None,
         }
     }
 }
