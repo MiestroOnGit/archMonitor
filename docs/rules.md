@@ -239,9 +239,9 @@ warn forbidden_dependencies src/domain/order.py:3 package src/domain: package sr
   at src/shared/store.py:1 src/shared depends on src/infrastructure (infrastructure.sql)
 ```
 
-Each pair of packages gets one finding, with the shortest path. It stands at the first import. An ignore comment there accepts the paths that start with this import, and another way is still reported. A path ends at the next package that `from` covers, because that one gets its own finding. It does not go through a file that `exclude` names. A direct dependency is a finding of its own beside it. What a library itself depends on is not read.
+Each pair of packages gets one finding, with the shortest path. It stands at the first import. An ignore comment on any import of the path accepts the paths through that import, and another way is still reported. On the last one, it covers every package that gets there. A path ends at the next package that `from` covers, because that one gets its own finding. It does not go through a file or directory that `exclude` names. A direct dependency is a finding of its own beside it. What a library itself depends on is not read.
 
-A path goes from file to file. In Java, Kotlin, C#, and Go, the files of a package use each other without an import, so there a path goes from package to package and can include one that no code uses. In C and C++, a path that enters `store.h` goes on from `store.c` too. In Python, importing `shared.text` also runs `shared/__init__.py`. Try it on one pair first. In a project whose packages are closely connected, most of them reach most others.
+A path goes from file to file. In Java, Kotlin, C#, and Go, the files of a package use each other without an import, so there a path goes from package to package and can include one that no code uses. In C and C++, a path that enters `store.h` goes on from `store.c` too, in the same directory or in the `src` beside `include`. A header that a file of another name implements ends the path. In Python, importing `shared.text` also runs `shared/__init__.py`. Try it on one pair first. In a project whose packages are closely connected, most of them reach most others.
 
 Imports in [test code](#no_production_depends_on_test) are skipped. Set `skip_tests: false` to check them, too, for example to ban a test library:
 

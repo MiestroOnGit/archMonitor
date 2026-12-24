@@ -91,6 +91,7 @@ impl FrontendHooks for GoHooks {
         _files: &[SourceFile],
         facts: &mut LanguageFacts,
     ) -> Result<(), FrontendError> {
+        facts.whole_packages = true;
         resolve::resolve(cx, self.pending.take(), facts);
         Ok(())
     }
