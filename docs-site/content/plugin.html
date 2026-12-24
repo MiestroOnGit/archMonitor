@@ -111,6 +111,7 @@
 	<li>Ship either an in-tree crate or an external plugin binary.</li>
 	<li>Add pass and fail fixtures and a capability matrix entry.</li>
 </ol>
+<p><code>to_file</code> of an edge names the file that an import leads to. Leave it out when the files of a package use each other without an import, because a path of <a href="rules/forbidden-dependencies.html"><code>indirect: true</code></a> then has to go on from the whole package.</p>
 <p>Package identity follows the language:</p>
 <ul>
 	<li>Java: <code>package</code> declarations</li>

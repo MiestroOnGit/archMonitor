@@ -39,6 +39,8 @@ Every frontend maps its syntax onto the same architecture units:
 | Function | Function or method with line count, nesting depth, and cyclomatic complexity |
 | Dependency | Resolved edge from one package or file to another project unit |
 
+`to_file` of an edge names the file that an import leads to. Leave it out when the files of a package use each other without an import, because a path of [`indirect: true`](rules.md#forbidden_dependencies) then has to go on from the whole package.
+
 Package identity follows the language:
 
 - Java: `package` declarations
