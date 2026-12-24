@@ -3,8 +3,8 @@ use crate::output::write_out;
 use crate::registry;
 use anyhow::{Context, Result};
 use archmonitor_core::{
-    find_project_root, render_report, Base, Baseline, CheckFacade, CheckOptions, CheckReport,
-    OutputFormat, TextDetail,
+    find_project_root, render_report, Base, Baseline, BaselineError, CheckFacade, CheckOptions,
+    CheckReport, OutputFormat, TextDetail,
 };
 use clap::{Args, ValueEnum};
 use std::env;
@@ -127,12 +127,25 @@ pub fn run_baseline(config: Option<PathBuf>) -> Result<u8> {
     let options = check_options(config)?;
     let report = run_facade(&options)?;
     let path = baseline_path(&options)?;
-    Baseline::from_findings(&report.findings).save(&path)?;
+    let (baseline, kept) = match Baseline::load(&path) {
+        Ok(Some(old)) => old.renewed(&report.findings, report.baseline_growth),
+        // One that cannot be read is replaced.
+        Ok(None) | Err(BaselineError::Parse { .. }) => {
+            (Baseline::from_findings(&report.findings), 0)
+        }
+        Err(error) => return Err(error.into()),
+    };
+    baseline.save(&path)?;
     println!(
         "Wrote {} finding(s) to {}",
         report.findings.len(),
         path.display()
     );
+    if kept > 0 {
+        println!(
+            "Kept the earlier value of {kept} finding(s) that got worse; delete the file first to record the current ones"
+        );
+    }
     Ok(0)
 }
 

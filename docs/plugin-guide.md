@@ -107,7 +107,7 @@ External plugins read a `PluginRequest` on stdin and write a `PluginResponse` on
 
 `file_extensions` defaults to the language id. Every field of `facts` in this example is required. Without one of them, the plugin counts as broken. Three more fields may be left out:
 
-- `functions`: function and method metrics.
+- `functions`: function and method metrics. Their `scope`, the names of the types and functions around one, tells functions of the same name apart in a baseline.
 - `import_paths`: for each package id, the path that code imports the package by, where a language has rules about it. Of the built-in languages, only Go does.
 - `supertypes`: supertypes that a related language may declare. Of the built-in languages, only Java and Kotlin report them, in a project that holds both.
 

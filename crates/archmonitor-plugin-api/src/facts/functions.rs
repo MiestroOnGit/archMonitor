@@ -5,6 +5,10 @@ use std::path::PathBuf;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FunctionFact {
     pub name: String,
+    /// The names of the types and functions around it, such as `Shop.Cart`. It tells
+    /// functions of the same name apart. A plugin may leave it out.
+    #[serde(default)]
+    pub scope: Option<String>,
     pub file: PathBuf,
     pub line: u32,
     pub line_count: u32,

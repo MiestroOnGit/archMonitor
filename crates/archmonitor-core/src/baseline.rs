@@ -1,6 +1,7 @@
 //! Accept the findings a project already has, so only new ones fail the check.
 
 mod accepted;
+mod records;
 
 use crate::config::Growth;
 use crate::report::{CheckReport, Finding};
@@ -61,6 +62,10 @@ struct FindingKey {
     /// through them.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     dependencies: Vec<String>,
+    /// The types and functions around a function. Last, so that functions which
+    /// differ in nothing else are next to each other.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    scope: Option<String>,
 }
 
 impl FindingKey {
@@ -73,6 +78,7 @@ impl FindingKey {
                 type_name: None,
                 message: "package cycle".into(),
                 dependencies: finding.dependencies.clone(),
+                scope: None,
             };
         }
         // A finding about a whole package names one of its files, and which one
@@ -88,6 +94,7 @@ impl FindingKey {
             type_name: finding.type_name.clone(),
             message: without_numbers(&finding.message),
             dependencies: Vec::new(),
+            scope: finding.scope.clone(),
         }
     }
 }
@@ -96,6 +103,15 @@ impl FindingKey {
     /// Whether a lower value is worse.
     fn breaks_a_minimum(&self) -> bool {
         self.rule == "min_interface_implementations"
+    }
+
+    /// Whether the keys differ in nothing but the scope.
+    fn is_like(&self, other: &Self) -> bool {
+        let without_scope = |key: &Self| Self {
+            scope: None,
+            ..key.clone()
+        };
+        without_scope(self) == without_scope(other)
     }
 
     /// Read an entry that an earlier version wrote as the current one words it.
@@ -132,6 +148,30 @@ impl Baseline {
                 })
                 .collect(),
         }
+    }
+
+    /// Record the findings again. One that this baseline accepts although it got worse
+    /// keeps its recorded value, so that the allowance does not start over. Returns
+    /// how many there are, too.
+    pub fn renewed(&self, findings: &[Finding], growth: Growth) -> (Self, usize) {
+        let entries: Vec<_> = self.findings.iter().collect();
+        let mut accepted = AcceptedFindings::new(&entries, growth);
+        accepted.accept(&mut findings.to_vec());
+        let mut findings = findings.to_vec();
+        let mut kept = 0;
+        for (finding, recorded) in findings.iter_mut().zip(accepted.recorded()) {
+            let lower_is_worse = FindingKey::new(finding).breaks_a_minimum();
+            let is_worse = |recorded: &u64| match finding.value {
+                Some(value) if lower_is_worse => value < *recorded,
+                Some(value) => value > *recorded,
+                None => false,
+            };
+            if recorded.as_ref().is_some_and(is_worse) {
+                finding.value = *recorded;
+                kept += 1;
+            }
+        }
+        (Self::from_findings(&findings), kept)
     }
 
     /// Read a baseline. A file that does not exist means there is none.

@@ -1,5 +1,8 @@
+mod scope;
+
 use crate::ts::node_text;
 use archmonitor_plugin_api::{FunctionFact, SourceFile};
+use scope::Scope;
 use tree_sitter::{Node, Tree};
 
 /// Language-specific tree-sitter kinds used to score functions and methods.
@@ -26,7 +29,8 @@ pub fn extract_functions(
     syntax: &FunctionSyntax,
 ) -> Vec<FunctionFact> {
     let mut functions = Vec::new();
-    collect_functions(tree.root_node(), file, syntax, false, &mut functions);
+    let scope = Scope::default();
+    collect_functions(tree.root_node(), file, syntax, &scope, &mut functions);
     functions
 }
 
@@ -34,17 +38,21 @@ fn collect_functions(
     node: Node<'_>,
     file: &SourceFile,
     syntax: &FunctionSyntax,
-    inside: bool,
+    scope: &Scope,
     out: &mut Vec<FunctionFact>,
 ) {
-    let is_outermost = !inside && kind_in(node.kind(), syntax.outermost_kinds);
+    let is_outermost = !scope.in_function && kind_in(node.kind(), syntax.outermost_kinds);
     let is_function = is_outermost || is_scored_function(node, syntax);
     if is_function {
-        out.push(score_function(node, file, syntax));
+        let mut function = score_function(node, file, syntax);
+        function.scope = scope.path_for(node, &file.contents);
+        out.push(function);
     }
+    let inner = scope.inside(node, &file.contents, is_function);
+    let scope = inner.as_ref().unwrap_or(scope);
     let mut cursor = node.walk();
     for child in node.children(&mut cursor) {
-        collect_functions(child, file, syntax, inside || is_function, out);
+        collect_functions(child, file, syntax, scope, out);
     }
 }
 
@@ -74,6 +82,7 @@ fn score_function(node: Node<'_>, file: &SourceFile, syntax: &FunctionSyntax) ->
     }
     FunctionFact {
         name: function_name(node, file.contents.as_str()),
+        scope: None,
         file: file.relative_path.clone(),
         line: node.start_position().row as u32 + 1,
         line_count: spanned_lines(node),
