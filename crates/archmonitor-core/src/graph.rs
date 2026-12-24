@@ -67,6 +67,8 @@ pub struct GraphFile {
 #[derive(Clone, Debug)]
 pub struct GraphFunction {
     pub name: String,
+    /// See [`FunctionFact::scope`].
+    pub scope: Option<String>,
     pub language: LanguageId,
     pub file: PathBuf,
     pub line: u32,
@@ -312,6 +314,7 @@ fn graph_file(file: &SourceFile, frontends: &[&dyn LanguageFrontend]) -> GraphFi
 fn graph_function(item: &LanguageFacts, function: &FunctionFact) -> GraphFunction {
     GraphFunction {
         name: function.name.clone(),
+        scope: function.scope.clone(),
         language: item.language.clone(),
         file: function.file.clone(),
         line: function.line,

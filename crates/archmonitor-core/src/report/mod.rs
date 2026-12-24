@@ -24,6 +24,9 @@ pub struct Finding {
     pub line: Option<u32>,
     pub package: Option<String>,
     pub type_name: Option<String>,
+    /// The types and functions around the function that the finding is about.
+    #[serde(skip)]
+    pub scope: Option<String>,
     /// What the rule measured, for a rule with a limit.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub value: Option<u64>,
