@@ -31,6 +31,10 @@ impl Project {
         let identity = ["-c", "user.name=t", "-c", "user.email=t@example.com"];
         let mut command = Command::new("git");
         command.current_dir(self.0.path()).args(identity).args(args);
+        // A hook that runs the tests must not lend them its repository.
+        for name in ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX"] {
+            command.env_remove(name);
+        }
         assert!(command.output().unwrap().status.success(), "git {args:?}");
     }
 
@@ -90,4 +94,15 @@ fn a_new_name_that_changes_the_order_is_no_new_finding() {
     project.commit();
     project.git(&["mv", "src/b.py", "src/z.py"]);
     project.run(&["check", "--base", "main"]).success();
+}
+
+#[test]
+fn a_renamed_copy_is_no_new_copy() {
+    let project = Project::new();
+    project.commit();
+    project.git(&["mv", "src/c.py", "src/d.py"]);
+    project.run(&["check", "--base", "main"]).success();
+    project.write("e.py", TOTAL);
+    let check = project.run(&["check", "--base", "main"]).code(1);
+    check.stdout(contains("are also in src/d.py, src/e.py"));
 }

@@ -300,22 +300,6 @@ fn a_renamed_file_keeps_its_findings() {
 }
 
 #[test]
-fn a_renamed_copy_is_no_new_copy() {
-    let repository = Repository::empty();
-    let rules = "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code: { min_tokens: 40 }\n";
-    repository.write(CONFIG, rules);
-    let copy = function("load", 40).replace(" = ", " = other + ");
-    repository.write("src/a.py", &copy);
-    repository.write("src/b.py", &copy);
-    repository.commit();
-    repository.git(&["mv", "src/b.py", "src/c.py"]);
-    repository.check().success();
-    repository.write("src/d.py", &copy);
-    let third = contains("are also in src/c.py, src/d.py");
-    repository.check().code(1).stdout(third);
-}
-
-#[test]
 fn a_cycle_that_grows_names_the_new_dependencies() {
     let repository = Repository::empty();
     let rules = "version: 1\nroots: [.]\nseverity: error\nrules:\n  no_package_cycles: true\n";
