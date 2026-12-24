@@ -83,8 +83,10 @@ impl OldVersion {
         };
         let fields: Vec<&str> = output.split('\0').collect();
         Ok(fields
-            .chunks_exact(3)
-            .filter_map(|fields| Some((below_project(fields[1])?, below_project(fields[2])?)))
+            .as_chunks()
+            .0
+            .iter()
+            .filter_map(|[_, old, new]| Some((below_project(old)?, below_project(new)?)))
             .collect())
     }
 
