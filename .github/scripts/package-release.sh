@@ -53,6 +53,12 @@ if [[ -z "${exe}" ]]; then
   test -x "${cargo_cli}"
 fi
 
+# The licenses of archMonitor and of the crates in it have to go with each copy.
+python="$(command -v python3 || command -v python)"
+cp "${root}/LICENSE" "${bin_dir}/LICENSE"
+"${python}" "${root}/scripts/third-party-licenses.py" --output "${bin_dir}/THIRD-PARTY-LICENSES.txt"
+files=("archmonitor${exe}" "cargo-archmonitor${exe}" LICENSE THIRD-PARTY-LICENSES.txt)
+
 mkdir -p "${out_dir}"
 out_dir="$(cd "${out_dir}" && pwd)"
 archive_path="${out_dir}/${archive}"
@@ -62,21 +68,21 @@ if [[ "${archive_ext}" == "zip" ]]; then
   if command -v zip >/dev/null 2>&1; then
     (
       cd "${bin_dir}"
-      zip -q -X "${archive_path}" "archmonitor${exe}" "cargo-archmonitor${exe}"
+      zip -q -X "${archive_path}" "${files[@]}"
     )
   elif command -v 7z >/dev/null 2>&1; then
     (
       cd "${bin_dir}"
-      7z a -tzip "${archive_path}" "archmonitor${exe}" "cargo-archmonitor${exe}" >/dev/null
+      7z a -tzip "${archive_path}" "${files[@]}" >/dev/null
     )
   elif command -v 7z.exe >/dev/null 2>&1; then
     (
       cd "${bin_dir}"
-      7z.exe a -tzip "${archive_path}" "archmonitor${exe}" "cargo-archmonitor${exe}" >/dev/null
+      7z.exe a -tzip "${archive_path}" "${files[@]}" >/dev/null
     )
   else
     powershell.exe -NoProfile -Command \
-      "Compress-Archive -Force -Path '$(cygpath -w "${cli}")','$(cygpath -w "${cargo_cli}")' -DestinationPath '$(cygpath -w "${archive_path}")'"
+      "Compress-Archive -Force -Path '$(cygpath -w "${cli}")','$(cygpath -w "${cargo_cli}")','$(cygpath -w "${bin_dir}/LICENSE")','$(cygpath -w "${bin_dir}/THIRD-PARTY-LICENSES.txt")' -DestinationPath '$(cygpath -w "${archive_path}")'"
   fi
 else
   # The user of the build machine means nothing where the archive is unpacked.
@@ -85,7 +91,7 @@ else
   else
     owner=(--uid 0 --gid 0 --numeric-owner)
   fi
-  tar "${owner[@]}" -C "${bin_dir}" -czf "${archive_path}" "archmonitor${exe}" "cargo-archmonitor${exe}"
+  tar "${owner[@]}" -C "${bin_dir}" -czf "${archive_path}" "${files[@]}"
 fi
 
 printf 'Wrote %s\n' "${archive_path}"

@@ -11,6 +11,7 @@
 
 - `baseline.growth` in the config sets how much worse an accepted finding may get.
 - The JSON report has the measured `value` and the `limit` of each finding of a rule with a limit.
+- The release archives contain `LICENSE` and `THIRD-PARTY-LICENSES.txt`, with the license texts of the crates in the binaries. CI fails when a crate has a license that does not allow it to ship with archMonitor.
 
 ## 0.6.0
 
