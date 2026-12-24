@@ -1,17 +1,17 @@
 //! A copy of the project from before a change, taken from Git.
 
+use crate::temporary::TemporaryDirectory;
 use anyhow::{bail, Context, Result};
 use archmonitor_core::CheckOptions;
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
-use tempfile::TempDir;
 
 /// The files of a commit in a temporary directory. The working tree and the index
 /// of the repository stay as they are.
 pub struct OldVersion {
-    directory: TempDir,
+    directory: TemporaryDirectory,
     /// As Git writes it. Windows cannot start a program in a canonical path.
     working_tree: PathBuf,
     repository: PathBuf,
@@ -26,7 +26,7 @@ impl OldVersion {
             .context("--base needs a Git repository")?;
         let working_tree = PathBuf::from(working_tree);
         let old = Self {
-            directory: TempDir::new().context("failed to create a temporary directory")?,
+            directory: TemporaryDirectory::new()?,
             repository: canonical(&working_tree)?,
             config_path: options.config_path.as_deref().map(canonical).transpose()?,
             project_root: canonical(&options.project_root)?,
