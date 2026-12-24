@@ -1,7 +1,7 @@
 mod copies;
 
 use super::support::{finding, language_path_rule};
-use super::test_paths::is_test_file_of;
+use super::test_paths::is_test_file_at;
 use super::Rule;
 use crate::graph::{ArchGraph, FileTokens, Token};
 use crate::policy::{PolicyIndex, ResolvedRule};
@@ -39,7 +39,7 @@ impl Rule for NoDuplicateCode {
                 continue;
             };
             let skip_tests = rule.params.skip_tests;
-            if skip_tests && is_test_file_of(policies, &file.language, &file.path) {
+            if skip_tests && is_test_file_at(policies, &file.language, &file.path) {
                 continue;
             }
             let group = Group {

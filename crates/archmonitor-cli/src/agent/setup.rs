@@ -2,7 +2,7 @@ use crate::check::check_options;
 use anyhow::{bail, Context, Result};
 use archmonitor_core::find_project_root;
 use clap::Args;
-use serde_json::json;
+use serde_json::{json, Value};
 use std::fs;
 use std::io::ErrorKind;
 use std::path::Path;
@@ -66,7 +66,7 @@ fn add_hook(root: &Path, base: &str) -> Result<()> {
             fs::create_dir_all(root.join(".claude")).context("failed to create .claude")?;
             write(&path, &settings)
         }
-        Some(text) if text.contains(&command) => Ok(()),
+        Some(text) if has_hook(&text, &command) => Ok(()),
         Some(_) => {
             println!(
                 "{} exists. Add this hook to it:\n{settings}",
@@ -75,6 +75,14 @@ fn add_hook(root: &Path, base: &str) -> Result<()> {
             Ok(())
         }
     }
+}
+
+/// Whether the settings run `command` when Claude Code wants to finish.
+fn has_hook(settings: &str, command: &str) -> bool {
+    let settings: Value = serde_json::from_str(settings).unwrap_or_default();
+    let groups = settings["hooks"]["Stop"].as_array().into_iter().flatten();
+    let mut hooks = groups.flat_map(|group| group["hooks"].as_array().into_iter().flatten());
+    hooks.any(|hook| hook["command"] == command)
 }
 
 /// Whether a shell takes the name as one word.

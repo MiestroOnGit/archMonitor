@@ -6,7 +6,7 @@ mod plugin;
 mod registry;
 mod temporary;
 
-use agent::{run_active_rules, AllowsArgs, HookArgs, SetupArgs};
+use agent::{run_active_rules, AllowsArgs, HookArgs, SetupArgs, TELL_THE_PERSON};
 use anyhow::{Context, Result};
 use archmonitor_core::{
     config_schema, detect_languages, init_project, rule_summary, CheckFacade, ConfigFormat,
@@ -123,7 +123,7 @@ fn main() -> ExitCode {
     let result = match worker.map(JoinHandle::join) {
         Ok(Ok(result)) => result,
         // The panic message is already on standard error.
-        Ok(Err(_)) => return ExitCode::from(2),
+        Ok(Err(_)) => return ExitCode::from(failure()),
         // The system may refuse such a thread. Most projects need far less.
         Err(_) => run(),
     };
@@ -131,13 +131,32 @@ fn main() -> ExitCode {
         Ok(code) => ExitCode::from(code),
         Err(err) => {
             eprintln!("archmonitor: {err:#}");
-            ExitCode::from(2)
+            ExitCode::from(failure())
         }
     }
 }
 
+/// The exit code of a run that did not work. Claude Code takes 2 from its hook as an
+/// order to go on, and the agent cannot repair this.
+fn failure() -> u8 {
+    let is_hook = env::args_os().nth(1).is_some_and(|arg| arg == "agent-hook");
+    if is_hook {
+        TELL_THE_PERSON
+    } else {
+        2
+    }
+}
+
 fn run() -> Result<u8> {
-    let cli = Cli::parse();
+    let cli = match Cli::try_parse() {
+        Ok(cli) => cli,
+        // This is also how `--help` ends, which is no failure.
+        Err(error) if error.use_stderr() => {
+            error.print().context("failed to print the usage")?;
+            return Ok(failure());
+        }
+        Err(error) => error.exit(),
+    };
     with_workers(|| run_command(cli.command))
 }
 

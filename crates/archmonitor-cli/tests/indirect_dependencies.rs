@@ -96,7 +96,7 @@ fn the_shortest_path_counts_once_for_each_package() {
 }
 
 #[test]
-fn a_direct_dependency_is_no_path_as_well() {
+fn a_path_is_reported_beside_a_direct_dependency() {
     let files = [
         ("domain/a.py", "import infra.sql\nimport shared.db\n"),
         ("domain/order/b.py", "import domain.a\n"),
@@ -106,8 +106,11 @@ fn a_direct_dependency_is_no_path_as_well() {
     let rule = format!("forbidden: [{TO_INFRA}]");
     let findings = check(Box::new(lang_python::PythonFrontend), &rule, &files);
     // The path of `domain/order` leads through `domain`, which has its own finding.
-    assert_eq!(findings.len(), 1);
-    assert!(findings[0].message.contains("depending on package infra"));
+    // Without the direct import, the path would still be there.
+    let (direct, indirect) = findings.split_at(1);
+    assert!(direct[0].message.contains("depending on package infra"));
+    let expected = format!("{REACHES_INFRA} at domain/a.py:2, shared/db.py:1");
+    assert_eq!(paths(indirect), [expected]);
 }
 
 #[test]
@@ -127,8 +130,9 @@ fn a_library_is_found_behind_another_package() {
     files.push(("domain/b.py", "import django\n"));
     let rule = format!("forbidden: [{TO_DJANGO}]");
     let findings = check(Box::new(lang_python::PythonFrontend), &rule, &files);
-    assert_eq!(findings.len(), 1);
-    assert!(findings[0].related.is_empty());
+    let (direct, indirect) = findings.split_at(1);
+    assert!(direct[0].related.is_empty());
+    assert_eq!(paths(indirect).len(), 1);
 }
 
 #[test]
@@ -156,6 +160,83 @@ fn tests_and_excluded_files_do_not_start_a_path() {
             "{REACHES_INFRA} at domain/test_a.py:1, shared/db.py:1"
         )]
     );
+}
+
+#[test]
+fn a_path_does_not_go_through_an_excluded_file() {
+    let files = [
+        ("domain/orm/models.py", "import infra.sql\nimport django\n"),
+        (
+            "domain/api/a.py",
+            "import domain.orm.models\nimport shared.db\n",
+        ),
+        ("shared/db.py", "import infra.sql\nimport django\n"),
+        ("infra/sql.py", ""),
+    ];
+    for pair in [TO_INFRA, TO_DJANGO] {
+        let excluded = "exclude: [domain/orm/models.py, shared/db.py]";
+        let rule = format!("{excluded}\n    forbidden: [{pair}]");
+        let findings = check(Box::new(lang_python::PythonFrontend), &rule, &files);
+        assert!(findings.is_empty(), "{findings:?}");
+    }
+}
+
+#[test]
+fn an_accepted_import_does_not_hide_another_way() {
+    let ignored = "import short.x  # archmonitor:ignore forbidden_dependencies -- ok\n";
+    let mut files = vec![
+        ("domain/a.py", ignored),
+        ("short/x.py", "import infra.sql\n"),
+        ("infra/sql.py", ""),
+    ];
+    assert!(python(TO_INFRA, &files).is_empty());
+    files.push(("domain/c.py", "import long.x\n"));
+    files.push(("long/x.py", "import long.y\n"));
+    files.push(("long/y.py", "import infra.sql\n"));
+    let expected = format!("{REACHES_INFRA} at domain/c.py:1, long/x.py:1, long/y.py:1");
+    assert_eq!(python(TO_INFRA, &files), [expected]);
+}
+
+#[test]
+fn a_python_module_brings_its_packages() {
+    let mut files = vec![
+        ("domain/a.py", "import shared.text\n"),
+        ("shared/__init__.py", "import infra.sql\n"),
+        ("shared/text.py", ""),
+        ("infra/sql.py", ""),
+    ];
+    let expected = format!("{REACHES_INFRA} at domain/a.py:1, shared/__init__.py:1");
+    assert_eq!(python(TO_INFRA, &files), [expected]);
+    // The package around both files has run before, whatever `a.py` imports.
+    files = vec![
+        ("app/domain/a.py", "import app.shared.text\n"),
+        ("app/__init__.py", "import app.infra.sql\n"),
+        ("app/shared/text.py", ""),
+        ("app/infra/sql.py", ""),
+    ];
+    assert!(python(TO_INFRA, &files).is_empty());
+}
+
+#[test]
+fn a_header_leads_to_the_file_that_implements_it() {
+    let rule = format!("forbidden: [{TO_INFRA}]");
+    let files = [
+        ("domain/a.c", "#include \"../shared/b.h\"\n"),
+        ("shared/b.h", "int b(void);\n"),
+        (
+            "shared/b.c",
+            "#include \"b.h\"\n#include \"../infra/sql.h\"\n",
+        ),
+        (
+            "shared/c.c",
+            "#include \"b.h\"\n#include \"../infra/web.h\"\n",
+        ),
+        ("infra/sql.h", "int s;\n"),
+        ("infra/web.h", "int w;\n"),
+    ];
+    let findings = check(Box::new(lang_c::CFrontend), &rule, &files);
+    let expected = format!("{REACHES_INFRA} at domain/a.c:1, shared/b.c:2");
+    assert_eq!(paths(&findings), [expected]);
 }
 
 #[test]

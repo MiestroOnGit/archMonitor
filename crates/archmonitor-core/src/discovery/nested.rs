@@ -104,7 +104,7 @@ fn is_below_project_root(directory: &Path) -> bool {
     parts.peek().is_some() && parts.all(|part| matches!(part, Component::Normal(_)))
 }
 
-fn excludes_path(base: &Path, globs: &GlobSet, path: &Path) -> bool {
+pub(super) fn excludes_path(base: &Path, globs: &GlobSet, path: &Path) -> bool {
     path.strip_prefix(base)
         .is_ok_and(|inside| path_excluded(inside, globs))
 }

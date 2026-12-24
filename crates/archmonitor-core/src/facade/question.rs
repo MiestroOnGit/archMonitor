@@ -1,6 +1,7 @@
 //! Ask whether a dependency may be added, before any code has it.
 
 mod lookup;
+mod new_package;
 
 use super::{CheckFacade, CheckOptions, FacadeError, Pipeline};
 use crate::baseline::Baseline;
@@ -8,10 +9,12 @@ use crate::config::Growth;
 use crate::graph::{ArchGraph, ResolvedEdge};
 use crate::policy::PolicyIndex;
 use crate::report::{CheckReport, Finding};
-use crate::rules::{builtin_rules, RuleEngine};
+use crate::rules::{builtin_rules, is_test_file_of, RuleEngine};
 use crate::suppressions::Suppressions;
 use archmonitor_plugin_api::UnresolvedDependency;
 use lookup::{Lookup, Unit};
+use std::collections::BTreeSet;
+use std::path::PathBuf;
 
 /// The line of the import that nobody has written yet. No file is that long.
 const NEW_LINE: u32 = u32::MAX;
@@ -53,12 +56,16 @@ impl CheckFacade {
         let (from, to, import) = match &question.target {
             Target::Library(library) => {
                 let from = lookup.unit(&question.from)?;
-                let import = Import::Library(library_import(&from, library));
+                let import = |file| library_import(&from, file, library);
+                let files = importing_files(&from, &policies);
+                let import = Import::Library(files.into_iter().map(import).collect());
                 (from, library.clone(), import)
             }
             Target::Project(target) => {
                 let (from, to) = lookup.pair(&question.from, target)?;
-                let import = Import::Project(project_import(&from, &to, target));
+                let import = |file| project_import(&from, file, &to, target);
+                let files = importing_files(&from, &policies);
+                let import = Import::Project(files.into_iter().map(import).collect());
                 let name = to.name();
                 pipeline.graph.add_package(to.package);
                 (from, name, import)
@@ -75,6 +82,9 @@ impl CheckFacade {
         let growth = Growth::Percent(0);
         Baseline::from_findings(&before).drop_known(&mut findings, &Baseline::default(), growth);
         findings.iter_mut().for_each(hide_new_line);
+        // Each file of a package got the import, and one of them shows the problem.
+        let mut seen = BTreeSet::new();
+        findings.retain(|finding| seen.insert((finding.rule_id.clone(), finding.message.clone())));
         Ok(Answer {
             from: name,
             to,
@@ -85,8 +95,7 @@ impl CheckFacade {
     fn evaluate(&self, pipeline: &mut Pipeline, policies: &PolicyIndex) -> Vec<Finding> {
         let graph = &mut pipeline.graph;
         let suppressions = Suppressions::read(&pipeline.files, &self.frontends, &mut Vec::new());
-        graph
-            .accept_cycle_imports(|file, line| suppressions.cover("no_package_cycles", file, line));
+        graph.accept_imports(|rule, file, line| suppressions.cover(rule, file, line));
         let mut report = CheckReport {
             findings: RuleEngine::new(builtin_rules()).evaluate(graph, policies),
             ..CheckReport::default()
@@ -96,20 +105,28 @@ impl CheckFacade {
     }
 }
 
-/// The import that the question is about.
+/// The import that the question is about, once for each file that could have it.
 enum Import {
-    Library(UnresolvedDependency),
-    Project(ResolvedEdge),
+    Library(Vec<UnresolvedDependency>),
+    Project(Vec<ResolvedEdge>),
 }
 
 impl Import {
     /// Take out the imports that make the same dependency.
     fn take_out(&self, graph: &mut ArchGraph) {
         match self {
-            Self::Library(import) => graph.unresolved.retain(|item| {
-                (&item.from_package, &item.target) != (&import.from_package, &import.target)
-            }),
-            Self::Project(import) => {
+            Self::Library(imports) => {
+                let Some(import) = imports.first() else {
+                    return;
+                };
+                graph.unresolved.retain(|item| {
+                    (&item.from_package, &item.target) != (&import.from_package, &import.target)
+                });
+            }
+            Self::Project(imports) => {
+                let Some(import) = imports.first() else {
+                    return;
+                };
                 let mut edges = std::mem::take(&mut graph.edges);
                 edges.retain(|edge| {
                     !graph.is_same_package(&edge.from_package, &import.from_package)
@@ -122,16 +139,38 @@ impl Import {
 
     fn add(self, graph: &mut ArchGraph) {
         match self {
-            Self::Library(import) => graph.unresolved.push(import),
-            Self::Project(import) => graph.edges.push(import),
+            Self::Library(imports) => graph.unresolved.extend(imports),
+            Self::Project(imports) => graph.edges.extend(imports),
         }
     }
 }
 
-fn library_import(from: &Unit, library: &str) -> UnresolvedDependency {
+/// The files that get the import. For a package, those are all with production code,
+/// because a rule can exclude one of them, and many rules skip tests.
+fn importing_files(from: &Unit, policies: &PolicyIndex) -> Vec<PathBuf> {
+    if let Some(file) = &from.file {
+        return vec![file.clone()];
+    }
+    let package = &from.package;
+    let policy = policies.for_package(package);
+    let files = package.files.iter();
+    let production: Vec<PathBuf> = files
+        .filter(|file| !is_test_file_of(&policy, file))
+        .cloned()
+        .collect();
+    if !production.is_empty() {
+        production
+    } else if !package.files.is_empty() {
+        package.files.clone()
+    } else {
+        vec![package.path.join("new")]
+    }
+}
+
+fn library_import(from: &Unit, file: PathBuf, library: &str) -> UnresolvedDependency {
     UnresolvedDependency {
         from_package: Some(from.package.id.clone()),
-        from_file: from.importing_file(),
+        from_file: file,
         line: NEW_LINE,
         target: library.to_string(),
         external: true,
@@ -139,10 +178,10 @@ fn library_import(from: &Unit, library: &str) -> UnresolvedDependency {
     }
 }
 
-fn project_import(from: &Unit, to: &Unit, target: &str) -> ResolvedEdge {
+fn project_import(from: &Unit, file: PathBuf, to: &Unit, target: &str) -> ResolvedEdge {
     ResolvedEdge {
         from_package: from.package.id.clone(),
-        from_file: from.importing_file(),
+        from_file: file,
         to_package: to.package.id.clone(),
         to_file: to.file.clone(),
         line: NEW_LINE,

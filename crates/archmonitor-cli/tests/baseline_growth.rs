@@ -82,15 +82,103 @@ fn functions_that_share_a_name_are_held_to_their_own_values() {
     project.functions(&[200, 20]);
     project.run(&["check"]).success();
     project.functions(&[190, 200]);
-    project
-        .run(&["check"])
-        .code(1)
-        .stdout(contains("1 error(s)").and(contains("the baseline accepted 20")));
+    project.run(&["check"]).code(1).stdout(contains(
+        "src/a.py:1 function load has 190 line(s); maximum is 10, and the baseline accepted 20",
+    ));
     project.functions(&[20, 200, 20]);
+    project.run(&["check"]).code(1).stdout(contains(
+        "function load has 20 line(s); maximum is 10\n1 error(s)",
+    ));
+}
+
+/// A method `run` for each class, with its number of lines.
+fn classes(lines: &[(&str, usize)]) -> String {
+    let class = |(name, lines): &(&str, usize)| {
+        let body = "        x = 1\n".repeat(lines - 1);
+        format!("class {name}:\n    def run(self):\n{body}")
+    };
+    lines.iter().map(class).collect()
+}
+
+#[test]
+fn a_method_may_not_grow_into_the_record_of_another_class() {
+    let project = Project::new("");
+    project.write("src/a.py", &classes(&[("A", 20), ("B", 200)]));
+    project.run(&["baseline"]).success();
+    for b in [None, Some(("B", 8))] {
+        let lines: Vec<_> = [("A", 190)].into_iter().chain(b).collect();
+        project.write("src/a.py", &classes(&lines));
+        project.run(&["check"]).code(1).stdout(contains(
+            "has 190 line(s); maximum is 10, and the baseline accepted 20",
+        ));
+    }
+    // The report names the method that grew.
+    project.write("src/a.py", &classes(&[("A", 23), ("B", 200)]));
     project
         .run(&["check"])
         .code(1)
-        .stdout(contains("1 error(s)").and(contains("the baseline accepted").not()));
+        .stdout(contains("src/a.py:2 function run has 23 line(s)").and(contains("1 error(s)")));
+}
+
+#[test]
+fn a_renamed_class_keeps_its_findings() {
+    let project = Project::new("");
+    project.write("src/a.py", &classes(&[("A", 20), ("B", 200)]));
+    project.run(&["baseline"]).success();
+    project.write("src/a.py", &classes(&[("C", 200), ("D", 20)]));
+    project.run(&["check"]).success();
+    project.write("src/a.py", &classes(&[("A", 20), ("D", 300)]));
+    project.run(&["check"]).code(1);
+}
+
+#[test]
+fn a_baseline_without_classes_still_accepts_methods() {
+    let project = Project::new("");
+    project.write(
+        BASELINE,
+        r##"{"version": 1, "findings": [{"rule": "max_function_lines", "file": "src/a.py",
+            "message": "function run has # line(s); maximum is #", "count": 2}]}"##,
+    );
+    project.write("src/a.py", &classes(&[("A", 20), ("B", 200)]));
+    project.run(&["check"]).success();
+    project.write("src/a.py", &classes(&[("A", 20), ("B", 200), ("C", 20)]));
+    project
+        .run(&["check"])
+        .code(1)
+        .stdout(contains("1 error(s)"));
+}
+
+#[test]
+fn writing_the_baseline_again_does_not_start_the_allowance_over() {
+    let project = Project::new("");
+    let write = |lines: usize| project.write("src/a.py", &classes(&[("A", lines)]));
+    write(100);
+    project.write("src/b.py", &classes(&[("B", 50)]));
+    project.run(&["baseline"]).success();
+    write(110);
+    project.write("src/b.py", "");
+    project
+        .run(&["baseline"])
+        .success()
+        .stdout(contains("Kept the earlier value of 1 finding(s)"));
+    project.run(&["check"]).success();
+    write(111);
+    project
+        .run(&["check"])
+        .code(1)
+        .stdout(contains("accepted 100"));
+    // Beyond the allowance, writing the baseline is a decision.
+    project.run(&["baseline"]).success();
+    write(122);
+    project.run(&["check"]).success();
+    // An improvement is recorded.
+    write(60);
+    project.run(&["baseline"]).success();
+    write(100);
+    project
+        .run(&["check"])
+        .code(1)
+        .stdout(contains("accepted 60"));
 }
 
 #[test]

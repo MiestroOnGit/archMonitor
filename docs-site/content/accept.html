@@ -6,10 +6,10 @@ archmonitor check</code></pre>
 <p><code>archmonitor baseline</code> writes the current findings to <code>archmonitor.baseline.json</code> beside the config. Another config has its own baseline: <code>strict.yaml</code> uses <code>strict.baseline.json</code>. Commit the file. Later checks leave those findings out of the report and the exit code, and count them in the summary line. <code>archmonitor check --no-baseline</code> shows them again.</p>
 
 <h2>What counts as the same finding</h2>
-<p>A finding stays accepted when its line number changes. One more finding of the same kind in the same place is new.</p>
+<p>A finding stays accepted when its line number changes. One more finding of the same kind in the same place is new. Functions of the same name are told apart by the class or function around them. Those that share it too, such as two callbacks in one function, share their recorded values.</p>
 <p>For a rule with a limit, the baseline records the measured value. An accepted finding may get 10% worse than that. Beyond it, the check reports the finding again and names the recorded value:</p>
 <pre><code>error max_function_lines src/load.py:1 function load has 131 line(s); maximum is 80, and the baseline accepted 100</code></pre>
-<p>The allowance is rounded down, so a function that was accepted at a nesting depth of 5 may not reach 6. It always counts from the recorded value, so small steps do not add up. <code>growth</code> sets another percentage, <code>0</code> allows none, and <code>any</code> lets accepted findings grow without a limit:</p>
+<p>The allowance is rounded down, so a function that was accepted at a nesting depth of 5 may not reach 6. It always counts from the recorded value, so small steps do not add up. Writing the baseline again keeps the recorded value of a finding that got worse within the allowance. To accept its current value, delete the file first. <code>growth</code> sets another percentage, <code>0</code> allows none, and <code>any</code> lets accepted findings grow without a limit:</p>
 <pre><code>baseline:
   growth: 25</code></pre>
 <p>Only the config of the project root can set it. A baseline that 0.6.0 or earlier wrote has no values. Its findings may keep growing until <code>archmonitor baseline</code> runs again, and a note says how many there are.</p>

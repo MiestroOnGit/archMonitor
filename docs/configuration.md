@@ -294,7 +294,7 @@ archmonitor check
 archmonitor check --no-baseline
 ```
 
-A finding stays accepted when its line number changes. One more finding of the same kind in the same place is new. When accepted findings are fixed, the check says so, and running `archmonitor baseline` again drops them.
+A finding stays accepted when its line number changes. One more finding of the same kind in the same place is new. Functions of the same name are told apart by the class or function around them. Those that share it too, such as two callbacks in one function, share their recorded values. When accepted findings are fixed, the check says so, and running `archmonitor baseline` again drops them.
 
 For a rule with a limit, the baseline records the measured value. An accepted finding may get 10% worse than that. Beyond it, the check reports the finding again and names the recorded value:
 
@@ -302,7 +302,7 @@ For a rule with a limit, the baseline records the measured value. An accepted fi
 error max_function_lines src/load.py:1 function load has 131 line(s); maximum is 80, and the baseline accepted 100
 ```
 
-The allowance is rounded down, so a function that was accepted at a nesting depth of 5 may not reach 6. It always counts from the recorded value, so small steps do not add up. `growth` sets another percentage, `0` allows none, and `any` lets accepted findings grow without a limit:
+The allowance is rounded down, so a function that was accepted at a nesting depth of 5 may not reach 6. It always counts from the recorded value, so small steps do not add up. Writing the baseline again keeps the recorded value of a finding that got worse within the allowance. To accept its current value, delete the file first. `growth` sets another percentage, `0` allows none, and `any` lets accepted findings grow without a limit:
 
 ```yaml
 baseline:
