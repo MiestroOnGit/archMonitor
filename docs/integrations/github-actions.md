@@ -57,7 +57,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: MiestroOnGit/archMonitor@v0.6.0
+      - uses: MiestroOnGit/archMonitor@vX.Y.Z  # a release after 0.6.0
         with:
           args: check --base origin/${{ github.base_ref }}
 ```

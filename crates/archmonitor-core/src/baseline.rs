@@ -238,11 +238,21 @@ impl Baseline {
         recorded: &Self,
         growth: Growth,
     ) -> usize {
+        let accepted = self.known(findings, recorded, growth);
+        drop_accepted(findings, &accepted)
+    }
+
+    /// Say for each finding whether `drop_known` drops it.
+    pub(crate) fn known(
+        &self,
+        findings: &mut [Finding],
+        recorded: &Self,
+        growth: Growth,
+    ) -> Vec<bool> {
         let mut cycles = AcceptedCycles::new(&self.findings, "new in this change");
         let mut limits =
             AcceptedFindings::before_change(&self.findings, &recorded.findings, growth);
-        let accepted = accept(findings, &mut limits, &mut cycles);
-        drop_accepted(findings, &accepted)
+        accept(findings, &mut limits, &mut cycles)
     }
 
     fn entries_without_cycles(&self) -> impl Iterator<Item = &BaselineEntry> {

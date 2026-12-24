@@ -349,7 +349,7 @@ error max_function_lines src/save.py:1 function save has 40 line(s); maximum is 
 error max_function_lines src/send.py:2 function send has 25 line(s); maximum is 10; a new comment accepts it
 ```
 
-A config change that hides no new finding is a note.
+A config change that hides no new finding is a note. A comment on a finding that the base has is fine.
 
 ### Allow it
 
@@ -380,6 +380,8 @@ A change can also edit the workflow that runs the check. Protect the main branch
 ### Limits
 
 - A renamed file keeps its findings when Git detects the rename. The findings of a renamed package, type, or function are new.
+- Files that Git ignores count as part of both versions, such as a `tsconfig.json` or a `compile_commands.json` that a build writes.
+- The rules of the base come from the project that held the code there. When the change adds a config in a directory below it, the check covers that whole project, and a note says so.
 - Submodules are not part of the base, so their findings are new. Exclude them.
 - A file that a change adds to `.gitignore` is not checked, even when it is committed.
 - The check runs twice, or four times when the config changed.

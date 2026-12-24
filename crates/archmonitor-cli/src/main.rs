@@ -1,4 +1,5 @@
 mod check;
+mod git;
 mod old_version;
 mod output;
 mod plugin;
