@@ -274,7 +274,7 @@ Comments, blank lines, and line breaks do not count, and neither do imports. Onl
 
 Where an override or a nested config sets another `min_tokens`, a block counts if it is long enough for one of its files. It is an error if one of those files asks for errors. `ignore_names` applies among the files that set it.
 
-In a baseline, a block goes by the files of its copies and by fingerprints of its code in each of them. One copy less is not a new finding, and one more is, in the same file too. Code that was there before may also be in other findings once a copy is gone, or fall into two. A changed version beside the accepted code is a new finding, and so is other code in the same files. The recorded value is the number of tokens in all copies but the one that the finding names.
+In a baseline, a block goes by the files of its copies and by fingerprints of its code in each of them. One copy less is not a new finding, and one more is, in the same file too. Code that was there before may also be in other findings once a copy is gone, or fall into two. A changed version beside the accepted code is a new finding, and so is other code beside it. The recorded value is the number of tokens in all copies but the one that the finding names.
 
 [Test code](#no_production_depends_on_test) is skipped, and so are `#[cfg(test)]` modules in Rust, in the same file or in their own. Set `skip_tests: false` to check it, too. Long tables of numbers do not count as code. Use `exclude` for generated and copied library code.
 
