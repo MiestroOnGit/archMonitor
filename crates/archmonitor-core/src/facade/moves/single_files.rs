@@ -2,7 +2,7 @@
 //! keep the name of that directory, so these files are named one by one.
 
 use super::Moves;
-use crate::config::{LoadedConfig, RuleValue};
+use crate::config::{FilesIn, LoadedConfig, RuleValue};
 use crate::discovery::{compile_globs, path_excluded, Place};
 use crate::policy_paths::{compile_path_globs, glob_matches_path};
 use archmonitor_plugin_api::slash_path;
@@ -25,6 +25,7 @@ impl Moves<'_> {
         self.name_files_in_rules(&mut config.raw.rules, &original.raw.rules);
         let overrides = config.raw.overrides.iter_mut();
         for (item, original) in overrides.zip(&original.raw.overrides) {
+            item.except = self.files_from_elsewhere(&item.paths, &original.paths);
             self.add_files(Some(&mut item.paths), Some(&original.paths));
             self.name_files_in_rules(&mut item.rules, &original.rules);
         }
@@ -59,9 +60,24 @@ impl Moves<'_> {
         }));
     }
 
+    /// The moved files that `paths` covers only because it follows a directory to where
+    /// they went as well.
+    fn files_from_elsewhere(&self, paths: &[String], original: &[String]) -> BTreeSet<PathBuf> {
+        let (Ok(before), Ok(now)) = (compile_path_globs(original), compile_path_globs(paths))
+        else {
+            return BTreeSet::new();
+        };
+        let was_covered = |path: &Path| glob_matches_path(&before, &slash_path(path));
+        let moved = self.origins.iter();
+        let moved = moved.filter(|(file, origin)| {
+            glob_matches_path(&now, &slash_path(file)) && !was_covered(origin) && !was_covered(file)
+        });
+        moved.map(|(file, _)| file.to_path_buf()).collect()
+    }
+
     /// Patterns for the moved files that are `wanted`, by the place here and the other.
     fn names_of_files(&self, wanted: impl Fn(&Path, &Path) -> bool) -> Vec<String> {
-        let moved = self.origins.iter();
+        let moved = self.origins.iter().filter(|_| self.code.follows_files);
         let moved = moved.filter(|(file, origin)| wanted(file, origin));
         moved.map(|(file, _)| pattern_for(file)).collect()
     }
@@ -71,11 +87,17 @@ impl Moves<'_> {
     pub(super) fn places_of_config(&self, directory: &Path) -> Vec<Place> {
         let directories = self.of_directory(directory);
         let mut files: BTreeMap<PathBuf, BTreeSet<PathBuf>> = BTreeMap::new();
+        // A place of the directory can hold files that were never in it.
+        let from_elsewhere = self.origins.iter().filter(|(file, origin)| {
+            !origin.starts_with(directory) && !file.starts_with(directory)
+        });
+        let from_elsewhere: BTreeSet<PathBuf> =
+            from_elsewhere.map(|(file, _)| file.to_path_buf()).collect();
         for (file, origin) in &self.origins {
             let Ok(inside) = origin.strip_prefix(directory) else {
                 continue;
             };
-            if directories.iter().any(|place| file.starts_with(place)) {
+            if !self.code.follows_files || directories.iter().any(|place| file.starts_with(place)) {
                 continue;
             }
             let levels = if file.ends_with(inside) {
@@ -89,11 +111,11 @@ impl Moves<'_> {
         }
         let whole = directories.into_iter().map(|directory| Place {
             directory,
-            files: None,
+            files: FilesIn::AllBut(from_elsewhere.clone()),
         });
         let single = files.into_iter().map(|(directory, files)| Place {
             directory,
-            files: Some(files),
+            files: FilesIn::Only(files),
         });
         whole.chain(single).collect()
     }

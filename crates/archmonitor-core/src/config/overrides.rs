@@ -3,8 +3,9 @@ use super::unique_keys;
 use serde::de::value::StrDeserializer;
 use serde::de::{Error as DeError, MapAccess, Visitor};
 use serde::{Deserialize, Deserializer, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
+use std::path::PathBuf;
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct OverrideConfig {
@@ -13,6 +14,9 @@ pub struct OverrideConfig {
     pub rules: BTreeMap<String, RuleValue>,
     pub severity: Option<Severity>,
     pub encapsulation: Option<EncapsulationConfig>,
+    /// Files that `paths` covers only since a change moved them there.
+    #[serde(skip)]
+    pub(crate) except: BTreeSet<PathBuf>,
 }
 
 /// Accept `severity` either beside `rules` or nested inside the `rules` map, matching
@@ -27,6 +31,7 @@ impl<'de> Deserialize<'de> for OverrideConfig {
             rules,
             severity: helper.severity.or(nested_severity),
             encapsulation: helper.encapsulation,
+            except: BTreeSet::new(),
         })
     }
 }

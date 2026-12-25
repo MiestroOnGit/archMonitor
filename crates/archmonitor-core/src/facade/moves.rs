@@ -272,7 +272,9 @@ impl<'a> Moves<'a> {
         let sources = self.code.moved.iter().filter_map(|(there, here)| {
             let inside = here.strip_prefix(place).ok()?;
             let source = there.ancestors().nth(inside.components().count())?;
-            there.ends_with(inside).then(|| source.to_path_buf())
+            // A file that is alone in its directory can have another name now.
+            let is_same = there.ends_with(inside) || inside.components().count() == 1;
+            is_same.then(|| source.to_path_buf())
         });
         let sources: BTreeSet<PathBuf> = sources.collect();
         let mut known = self.known_sources.borrow_mut();
@@ -326,6 +328,7 @@ mod tests {
                 .map(|(there, here)| (Path::new(*there), Path::new(*here)))
                 .collect(),
             is_changed,
+            follows_files: true,
             new_roots: Vec::new(),
         }
     }
