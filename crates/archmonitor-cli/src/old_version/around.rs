@@ -3,6 +3,7 @@
 use super::OldVersion;
 use anyhow::Result;
 use archmonitor_core::{find_project_root, load_config, CheckOptions, CheckReport, Finding};
+use archmonitor_plugin_api::slash_path;
 use std::path::{Path, PathBuf};
 
 /// The old rules for the code are those of this project, so the check has to start
@@ -64,7 +65,8 @@ impl Around {
     fn seen_from_here(&self, mut finding: Finding) -> Finding {
         let files = finding.related.iter_mut().map(|related| &mut related.file);
         for file in files.chain(&mut finding.file) {
-            *file = self.inside.join(&*file);
+            // Windows would join them by a backslash.
+            *file = PathBuf::from(slash_path(&self.inside.join(&*file)));
         }
         finding
     }
