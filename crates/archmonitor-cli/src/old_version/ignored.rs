@@ -37,8 +37,11 @@ impl Ignored {
 
     /// Whether Git ignores the file. A link that Git knows can lead to such a file.
     pub(super) fn contains(&self, old: &OldVersion, path: &Path) -> bool {
-        let is_ignored = |path: &Path| path.ancestors().any(|path| self.0.contains(path));
-        is_ignored(path) || old.behind_links(path).is_some_and(|path| is_ignored(&path))
+        self.names(path) || old.behind_links(path).is_some_and(|path| self.names(&path))
+    }
+
+    fn names(&self, path: &Path) -> bool {
+        path.ancestors().any(|path| self.0.contains(path))
     }
 }
 
@@ -91,8 +94,17 @@ impl OldVersion {
         if !ignored.contains(self, &path) {
             return Ok(());
         }
+        let behind = self.behind_links(&path);
+        if let Some(behind) = behind.as_ref().filter(|behind| !ignored.names(behind)) {
+            // An ignored link to code that Git knows. The change can have edited that.
+            let old = self.tree().join(behind);
+            if old.is_file() && !self.tree().join(&path).exists() {
+                self.write(&path, &fs::read(old)?)?;
+            }
+            return Ok(());
+        }
         // The copy can have a link that leads to the file, but not one that Git ignores.
-        for path in self.behind_links(&path).into_iter().chain([path]) {
+        for path in behind.into_iter().chain([path]) {
             if !self.tree().join(&path).exists() {
                 self.write(&path, &fs::read(&file.path)?)?;
             }

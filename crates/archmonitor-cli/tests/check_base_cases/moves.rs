@@ -237,3 +237,41 @@ fn rules_about_a_directory_above_a_moved_root_count() {
     repository.write("ui/src/b.py", "import backend.a\n");
     repository.check().code(1).stdout(contains(LOOSENED));
 }
+
+#[test]
+fn a_project_can_move_its_code_into_a_new_root() {
+    let without_roots = config("").replace("roots: [src]\n", "");
+    let long = function("load", 40);
+    // Some of these stay at the top, and beside the code that moves.
+    for other in ["README.md", "setup.py", "pkg/README.md", "pkg/tests.py"] {
+        let files = [
+            (CONFIG, &*without_roots),
+            (other, "x = 1\n"),
+            ("pkg/api/a.py", &*long),
+        ];
+        let repository = Repository::new(&files);
+        move_files(&repository, &[("pkg/api/a.py", "src/pkg/api/a.py")]);
+        repository.write(CONFIG, &config(""));
+        repository.check().success().stdout(contains(KNOWN));
+        repository.write("src/pkg/api/b.py", &function("new", 40));
+        let check = repository.check().code(1);
+        check.stdout(contains("function new").and(contains(KNOWN)));
+    }
+}
+
+#[test]
+fn the_old_rules_follow_a_part_of_a_root() {
+    let files = [
+        (CONFIG, &*config("")),
+        ("src/app/a.py", "x = 'some text'\n"),
+        ("src/tests/a.py", "y = 'other text'\n"),
+    ];
+    let repository = Repository::new(&files);
+    move_files(&repository, &[("src/app/a.py", "lib/app/a.py")]);
+    repository.write(
+        CONFIG,
+        &config("").replace("src", "lib").replace("10", "100"),
+    );
+    repository.write("lib/app/new.py", &function("new", 40));
+    repository.check().code(1).stdout(contains(LOOSENED));
+}

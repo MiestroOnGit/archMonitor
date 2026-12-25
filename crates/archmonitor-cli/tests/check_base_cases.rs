@@ -5,6 +5,8 @@
 mod moved_parts;
 #[path = "check_base_cases/moves.rs"]
 mod moves;
+#[path = "check_base_cases/roots.rs"]
+mod roots;
 #[path = "check_base_cases/work_trees.rs"]
 mod work_trees;
 
