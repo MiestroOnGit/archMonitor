@@ -145,6 +145,19 @@ impl Baseline {
         }
     }
 
+    /// What either of the two accepts. They can hold the same findings.
+    pub fn or(mut self, other: &Self) -> Self {
+        for entry in &other.findings {
+            let mut known = self.findings.iter_mut();
+            match known.find(|known| known.key == entry.key) {
+                Some(known) if known.count >= entry.count => {}
+                Some(known) => known.clone_from(entry),
+                None => self.findings.push(entry.clone()),
+            }
+        }
+        self
+    }
+
     /// Record the findings again. One that this baseline accepts although it got worse
     /// keeps its recorded value, so that the allowance does not start over. Returns
     /// how many there are, too. Without a limit on growth there is no allowance to keep.

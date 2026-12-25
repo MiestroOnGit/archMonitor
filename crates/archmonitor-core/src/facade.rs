@@ -1,8 +1,11 @@
+mod active;
 mod change;
 mod code;
 mod moves;
 mod path_comments;
+mod question;
 mod snapshot;
+mod spelling;
 
 use crate::config::{load_config, LoadedConfig, RawConfig};
 use crate::coverage::unmatched_setting_notes;
@@ -23,6 +26,7 @@ use std::path::{Path, PathBuf};
 use thiserror::Error;
 
 pub use change::Base;
+pub use question::{Answer, Question, Target, UnitName};
 
 #[derive(Debug, Error)]
 pub enum FacadeError {

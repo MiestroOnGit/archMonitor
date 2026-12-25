@@ -20,3 +20,4 @@ The release directory contains `archmonitor` and `cargo-archmonitor`.
 - [Cargo](cargo.md)
 - [.NET](dotnet.md)
 - [GitHub Actions](github-actions.md)
+- [Coding agents](coding-agents.md)

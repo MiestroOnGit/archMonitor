@@ -130,6 +130,11 @@ impl ArchGraph {
         self.accepted_cycle_imports = accepted("no_package_cycles");
     }
 
+    /// Add a package, unless the graph has it.
+    pub(crate) fn add_package(&mut self, package: GraphPackage) {
+        self.packages.entry(package.id.clone()).or_insert(package);
+    }
+
     /// The packages that `id` stands for, in a fixed order: itself, and the package
     /// of the same name as reported by a related language.
     pub(crate) fn shared_packages(&self, id: &PackageId) -> Vec<&GraphPackage> {

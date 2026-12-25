@@ -1,9 +1,11 @@
+mod covers;
 mod language;
 mod nested;
 mod walk;
 
 use crate::config::{default_exclude_patterns, ConfigError, FilesIn, LoadedConfig, NestedConfig};
 use archmonitor_plugin_api::{slash_path, LanguageFrontend, SourceFile};
+pub(crate) use covers::covers;
 use globset::{Glob, GlobSet, GlobSetBuilder};
 use ignore::DirEntry;
 use language::{assign_language, extension_of, is_cpp_source_ext, is_source};

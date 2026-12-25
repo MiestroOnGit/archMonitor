@@ -288,6 +288,11 @@
 					"title": "GitHub Actions",
 					"path": "integrations/github-actions.html",
 					"content": "integrations/github-actions.html"
+				},
+				{
+					"title": "Coding agents",
+					"path": "integrations/coding-agents.html",
+					"content": "integrations/coding-agents.html"
 				}
 			]
 		},

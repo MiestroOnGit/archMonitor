@@ -62,7 +62,7 @@ impl CheckArgs {
     pub fn run(self) -> Result<u8> {
         let options = check_options(self.config.clone())?;
         let report = match &self.base {
-            Some(commit) => self.compare(&options, commit)?,
+            Some(commit) => compare(&options, commit, self.allow_loosened)?,
             None => self.check(&options)?,
         };
         self.print(&report)?;
@@ -77,36 +77,6 @@ impl CheckArgs {
             }
         }
         Ok(report)
-    }
-
-    fn compare(&self, options: &CheckOptions, commit: &str) -> Result<CheckReport> {
-        let old = OldVersion::unpack(options, commit)?;
-        let Some(around) = old.project_around(options)? else {
-            return self.compare_with(options, old);
-        };
-        let old_around = OldVersion::unpack(&around.options, commit)?;
-        let mut report = self.compare_with(&around.options, old_around)?;
-        report.notes.push(format!(
-            "the base has its config in {}, so the check covers that project",
-            around.options.project_root.display()
-        ));
-        if !around.covers_all() {
-            around.add_uncovered(&mut report, self.compare_with(options, old)?);
-        }
-        Ok(report)
-    }
-
-    fn compare_with(&self, options: &CheckOptions, mut old: OldVersion) -> Result<CheckReport> {
-        let facade = CheckFacade::new(registry::frontends());
-        old.apply_filters(options, facade.frontends())?;
-        old.add_ignored_files(options, facade.frontends())?;
-        let base = Base {
-            project_root: old.project_root()?,
-            config_path: old.config_path(),
-            renames: old.renames()?,
-            allow_loosened: self.allow_loosened,
-        };
-        Ok(facade.check_change(options, &base)?)
     }
 
     fn print(&self, report: &CheckReport) -> Result<()> {
@@ -140,6 +110,45 @@ impl CheckArgs {
         };
         u8::from(failed)
     }
+}
+
+/// Compare the project in the current directory with an old version of it.
+pub fn compare_with(commit: &str) -> Result<CheckReport> {
+    compare(&check_options(None)?, commit, false)
+}
+
+fn compare(options: &CheckOptions, commit: &str, allow_loosened: bool) -> Result<CheckReport> {
+    let old = OldVersion::unpack(options, commit)?;
+    let Some(around) = old.project_around(options)? else {
+        return compare_project(options, old, allow_loosened);
+    };
+    let old_around = OldVersion::unpack(&around.options, commit)?;
+    let mut report = compare_project(&around.options, old_around, allow_loosened)?;
+    report.notes.push(format!(
+        "the base has its config in {}, so the check covers that project",
+        around.options.project_root.display()
+    ));
+    if !around.covers_all() {
+        around.add_uncovered(&mut report, compare_project(options, old, allow_loosened)?);
+    }
+    Ok(report)
+}
+
+fn compare_project(
+    options: &CheckOptions,
+    mut old: OldVersion,
+    allow_loosened: bool,
+) -> Result<CheckReport> {
+    let facade = CheckFacade::new(registry::frontends());
+    old.apply_filters(options, facade.frontends())?;
+    old.add_ignored_files(options, facade.frontends())?;
+    let base = Base {
+        project_root: old.project_root()?,
+        config_path: old.config_path(),
+        renames: old.renames()?,
+        allow_loosened,
+    };
+    Ok(facade.check_change(options, &base)?)
 }
 
 pub fn run_baseline(config: Option<PathBuf>) -> Result<u8> {
