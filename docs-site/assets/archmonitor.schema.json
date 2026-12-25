@@ -1013,6 +1013,30 @@
     }
   },
   "properties": {
+    "baseline": {
+      "additionalProperties": false,
+      "properties": {
+        "growth": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            {
+              "const": "any"
+            }
+          ],
+          "description": "Percent by which an accepted finding may get worse, or any. 10 when not set."
+        }
+      },
+      "type": [
+        "object",
+        "null"
+      ]
+    },
     "encapsulation": {
       "$ref": "#/definitions/encapsulation"
     },

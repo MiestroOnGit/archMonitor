@@ -1,6 +1,12 @@
 //! Accept the findings a project already has, so only new ones fail the check.
 
+mod accepted;
+mod moved;
+mod records;
+
+use crate::config::Growth;
 use crate::report::{CheckReport, Finding};
+use accepted::AcceptedFindings;
 use archmonitor_plugin_api::slash_path;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -9,7 +15,9 @@ use std::path::{Path, PathBuf};
 use thiserror::Error;
 
 const BASELINE_EXTENSION: &str = "baseline.json";
-const BASELINE_VERSION: u32 = 1;
+/// Version 2 tells functions apart by their scope. A reader of version 1 would miss it.
+const BASELINE_VERSION: u32 = 2;
+const OLDEST_VERSION: u32 = 1;
 
 #[derive(Debug, Error)]
 pub enum BaselineError {
@@ -35,6 +43,10 @@ struct BaselineEntry {
     key: FindingKey,
     /// How many findings share this key.
     count: usize,
+    /// What the rule measured for each of them, in ascending order. Empty for a
+    /// rule without a limit, and in a baseline of 0.6.0 or earlier.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    values: Vec<u64>,
 }
 
 /// What makes a finding the same one after unrelated edits. Line numbers and
@@ -53,6 +65,10 @@ struct FindingKey {
     /// through them.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     dependencies: Vec<String>,
+    /// The types and functions around a function. Last, so that functions which
+    /// differ in nothing else are next to each other.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    scope: Option<String>,
 }
 
 impl FindingKey {
@@ -65,6 +81,7 @@ impl FindingKey {
                 type_name: None,
                 message: "package cycle".into(),
                 dependencies: finding.dependencies.clone(),
+                scope: None,
             };
         }
         // A finding about a whole package names one of its files, and which one
@@ -80,11 +97,17 @@ impl FindingKey {
             type_name: finding.type_name.clone(),
             message: without_numbers(&finding.message),
             dependencies: Vec::new(),
+            scope: finding.scope.clone(),
         }
     }
 }
 
 impl FindingKey {
+    /// Whether a lower value is worse.
+    fn breaks_a_minimum(&self) -> bool {
+        self.rule == "min_interface_implementations"
+    }
+
     /// Read an entry that an earlier version wrote as the current one words it.
     fn upgrade(&mut self) {
         // Functions used to be recorded as types.
@@ -103,17 +126,49 @@ impl Baseline {
     }
 
     pub fn from_findings(findings: &[Finding]) -> Self {
-        let mut counts: BTreeMap<FindingKey, usize> = BTreeMap::new();
+        let mut entries: BTreeMap<FindingKey, (usize, Vec<u64>)> = BTreeMap::new();
         for finding in findings {
-            *counts.entry(FindingKey::new(finding)).or_default() += 1;
+            let (count, values) = entries.entry(FindingKey::new(finding)).or_default();
+            *count += 1;
+            values.extend(finding.value);
         }
         Self {
             version: BASELINE_VERSION,
-            findings: counts
+            findings: entries
                 .into_iter()
-                .map(|(key, count)| BaselineEntry { key, count })
+                .map(|(key, (count, mut values))| {
+                    values.sort_unstable();
+                    BaselineEntry { key, count, values }
+                })
                 .collect(),
         }
+    }
+
+    /// Record the findings again. One that this baseline accepts although it got worse
+    /// keeps its recorded value, so that the allowance does not start over. Returns
+    /// how many there are, too. Without a limit on growth there is no allowance to keep.
+    pub fn renewed(&self, findings: &[Finding], growth: Growth) -> (Self, usize) {
+        if growth == Growth::Any {
+            return (Self::from_findings(findings), 0);
+        }
+        let entries: Vec<_> = self.findings.iter().collect();
+        let mut accepted = AcceptedFindings::new(&entries, growth);
+        accepted.accept(&mut findings.to_vec());
+        let mut findings = findings.to_vec();
+        let mut kept = 0;
+        for (finding, recorded) in findings.iter_mut().zip(accepted.recorded()) {
+            let lower_is_worse = FindingKey::new(finding).breaks_a_minimum();
+            let is_worse = |recorded: &u64| match finding.value {
+                Some(value) if lower_is_worse => value < *recorded,
+                Some(value) => value > *recorded,
+                None => false,
+            };
+            if recorded.as_ref().is_some_and(is_worse) {
+                finding.value = *recorded;
+                kept += 1;
+            }
+        }
+        (Self::from_findings(&findings), kept)
     }
 
     /// Read a baseline. A file that does not exist means there is none.
@@ -129,11 +184,18 @@ impl Baseline {
         };
         let mut baseline: Self =
             serde_json::from_str(&text).map_err(|err| parse_error(err.to_string()))?;
-        if baseline.version != BASELINE_VERSION {
+        if !(OLDEST_VERSION..=BASELINE_VERSION).contains(&baseline.version) {
             return Err(parse_error(format!(
                 "unsupported version {}",
                 baseline.version
             )));
+        }
+        let has_values = baseline.findings.iter().any(|it| !it.values.is_empty());
+        if baseline.version == OLDEST_VERSION && has_values {
+            // No release wrote such a file. It names functions in another way.
+            return Err(parse_error(
+                "a development version wrote it; delete it and run `archmonitor baseline`".into(),
+            ));
         }
         for entry in &mut baseline.findings {
             entry.key.upgrade();
@@ -151,37 +213,28 @@ impl Baseline {
     }
 
     /// Move accepted findings out of the report. Each entry accepts only as many
-    /// findings as were recorded, so one more of the same kind still counts.
+    /// findings as were recorded, so one more of the same kind still counts, and
+    /// one that got worse than `baseline_growth` allows does too.
     pub fn apply(&self, report: &mut CheckReport) {
         let (cycles, others): (Vec<_>, Vec<_>) = self
             .findings
             .iter()
             .partition(|entry| !entry.key.dependencies.is_empty());
         let mut cycles = AcceptedCycles::new(&cycles);
-        let mut remaining: BTreeMap<&FindingKey, usize> = others
-            .iter()
-            .map(|entry| (&entry.key, entry.count))
-            .collect();
+        let mut limits = AcceptedFindings::new(&others, report.baseline_growth);
+        let accepted = limits.accept(&mut report.findings);
         let before = report.findings.len();
+        let mut accepted = accepted.into_iter();
         report.findings.retain_mut(|finding| {
-            if !finding.dependencies.is_empty() {
-                return !cycles.accept(finding);
-            }
-            match remaining.get_mut(&FindingKey::new(finding)) {
-                Some(count) if *count > 0 => {
-                    *count -= 1;
-                    false
-                }
-                _ => true,
+            let is_accepted = accepted.next().unwrap_or(false);
+            if finding.dependencies.is_empty() {
+                !is_accepted
+            } else {
+                !cycles.accept(finding)
             }
         });
         report.baselined = before - report.findings.len();
-        let fixed: usize = remaining.values().sum();
-        if fixed > 0 {
-            report.notes.push(format!(
-                "{fixed} baseline finding(s) no longer occur; run `archmonitor baseline` to drop them"
-            ));
-        }
+        report.notes.extend(limits.notes());
         report.notes.extend(cycles.note());
     }
 }

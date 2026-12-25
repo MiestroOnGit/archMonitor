@@ -73,6 +73,7 @@ impl CheckFacade {
             diagnostics: std::mem::take(&mut graph.diagnostics),
             unresolved: std::mem::take(&mut graph.unresolved),
             notes: pipeline.notes,
+            baseline_growth: policies.config().raw.baseline_growth(),
             ..CheckReport::default()
         };
         suppressions.apply(&mut report, policies.config(), &graph);
@@ -185,6 +186,7 @@ fn ignored_config_notes(config: &LoadedConfig) -> Vec<String> {
                 raw.roots.iter().any(|root| !is_whole_directory(root)),
             ),
             ("respect_gitignore", !raw.respect_gitignore),
+            ("baseline", raw.baseline.is_some()),
         ];
         for (setting, _) in settings.iter().filter(|(_, is_set)| *is_set) {
             notes.push(format!(

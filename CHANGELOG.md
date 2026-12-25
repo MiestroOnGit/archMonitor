@@ -2,8 +2,17 @@
 
 ## Unreleased
 
+### Behavior changes
+
+- A finding that the baseline accepts is reported again once it gets more than 10% worse than its recorded value. It used to stay accepted however much it grew. This starts when `archmonitor baseline` writes the baseline again, because older baselines have no values. Set `baseline.growth` to another percentage, or to `any` for the old behavior.
+- In the `archmonitor-core` crate, `Finding`, `CheckReport`, `RawConfig`, and `GraphFunction` have new fields, as `FunctionFact` has in `archmonitor-plugin-api`.
+
 ### Added
 
+- `baseline.growth` in the config sets how much worse an accepted finding may get.
+- The baseline tells functions of the same name apart by the class or function around them. Older baselines still apply, but 0.6.0 does not read the new ones and says so.
+- `archmonitor baseline` keeps the recorded value of a finding that got worse within the allowance, so writing it again does not start the allowance over.
+- The JSON report has the measured `value` and the `limit` of each finding of a rule with a limit.
 - The release archives contain `LICENSE` and `THIRD-PARTY-LICENSES.txt`, with the license texts of the crates in the binaries. CI fails when a crate has a license that does not allow it to ship with archMonitor.
 
 ## 0.6.0
