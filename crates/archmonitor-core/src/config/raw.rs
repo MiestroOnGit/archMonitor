@@ -187,9 +187,28 @@ pub struct LoadedConfig {
 pub struct NestedConfig {
     /// Relative to the project root.
     pub directory: PathBuf,
-    /// Only these files in it, if a change moved them out of the place of the config.
-    pub files: Option<BTreeSet<PathBuf>>,
+    /// Which files in it, because a change can move some in or out.
+    pub files: FilesIn,
     pub config: LoadedConfig,
+}
+
+/// The files in a directory that a config is for.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub enum FilesIn {
+    #[default]
+    All,
+    Only(BTreeSet<PathBuf>),
+    AllBut(BTreeSet<PathBuf>),
+}
+
+impl FilesIn {
+    pub(crate) fn contain(&self, file: &Path) -> bool {
+        match self {
+            Self::All => true,
+            Self::Only(files) => files.contains(file),
+            Self::AllBut(files) => !files.contains(file),
+        }
+    }
 }
 
 impl NestedConfig {
