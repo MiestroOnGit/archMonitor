@@ -68,10 +68,10 @@ fn files_beside_a_moved_root_stay_outside_of_it() {
     check.stdout(contains("changed config accepts it").not());
 }
 
-const LOOSENED: &str = "the changed config accepts it";
+pub(super) const LOOSENED: &str = "the changed config accepts it";
 
 /// Move files as `git mv` does, also to a directory that is not there yet.
-fn move_files(repository: &Repository, pairs: &[(&str, &str)]) {
+pub(super) fn move_files(repository: &Repository, pairs: &[(&str, &str)]) {
     for (old, new) in pairs {
         let parent = repository.path().join(new);
         fs::create_dir_all(parent.parent().unwrap()).unwrap();
