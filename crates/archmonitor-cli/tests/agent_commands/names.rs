@@ -12,7 +12,7 @@ rules:
     forbidden: [{ from: FROM, to: TO }]
 ";
 
-fn forbid(project: &Project, from: &str, to: &str) {
+pub(super) fn forbid(project: &Project, from: &str, to: &str) {
     let rules = FORBIDDEN.replace("FROM", from).replace("TO", to);
     project.write("archmonitor.yaml", &rules);
 }

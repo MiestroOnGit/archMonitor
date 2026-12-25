@@ -1,5 +1,7 @@
 //! What coding agents ask before a change: `allows` and `rules --active`.
 
+#[path = "agent_commands/ambiguous_names.rs"]
+mod ambiguous_names;
 #[path = "agent_commands/names.rs"]
 mod names;
 
