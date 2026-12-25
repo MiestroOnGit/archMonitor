@@ -37,6 +37,23 @@ fn a_source_root_is_no_python_package() {
 }
 
 #[test]
+fn a_source_root_can_be_the_package_that_an_import_names() {
+    for import in ["import shared.text\n", "from shared import text\n"] {
+        let files = [
+            ("domain/a.py", import),
+            ("shared/__init__.py", "import infra.sql\n"),
+            ("shared/text.py", ""),
+            ("infra/sql.py", ""),
+        ];
+        let rule = format!("forbidden: [{TO_INFRA}]\n  no_package_cycles: true");
+        let rule = rule + "\nroots: [domain, shared, infra]";
+        let found = check(Box::new(lang_python::PythonFrontend), &rule, &files);
+        let expected = format!("{REACHES_INFRA} at domain/a.py:1, shared/__init__.py:1");
+        assert_eq!(paths(&found), [expected]);
+    }
+}
+
+#[test]
 fn a_header_leads_to_the_file_that_implements_it() {
     let rule = format!("forbidden: [{TO_INFRA}]");
     let files = [

@@ -58,6 +58,7 @@ pub fn discover_files(
 ) -> Result<DiscoveryResult, ConfigError> {
     let configs = ConfigSource {
         root: project_root,
+        config,
         places: &|directory| vec![directory.to_path_buf()],
     };
     discover_with_configs_of(&configs, project_root, config, true, frontends)
@@ -67,6 +68,8 @@ pub fn discover_files(
 /// that of the code which it judges.
 pub(crate) struct ConfigSource<'a> {
     pub(crate) root: &'a Path,
+    /// The root config as it names the places there.
+    pub(crate) config: &'a LoadedConfig,
     /// The directories in the code that a config in this directory applies to.
     pub(crate) places: &'a dyn Fn(&Path) -> Vec<PathBuf>,
 }
@@ -101,23 +104,23 @@ pub(crate) fn discover_with_configs_of(
         unreadable,
         ..
     } = find_candidates(&sieve, config, &roots);
+    let config_globs = compile_globs(configs.config)?;
     let directories = if is_same_version {
         nested_directories(&sieve, config, &roots, &candidates)
     } else {
         let sieve = Sieve {
             project_root: config_root,
-            globs: &globs,
+            globs: &config_globs,
             defaults: GlobSet::empty(),
             frontends,
         };
-        let roots = existing_roots(config_root, config);
-        let found = find_candidates(&sieve, config, &roots);
-        nested_directories(&sieve, config, &roots, &found.candidates)
+        let roots = existing_roots(config_root, configs.config);
+        let found = find_candidates(&sieve, configs.config, &roots);
+        nested_directories(&sieve, configs.config, &roots, &found.candidates)
     };
     let nested = load_nested_configs(
         configs,
-        config,
-        globs,
+        config_globs,
         directories,
         &mut candidates,
         &mut excluded.files,

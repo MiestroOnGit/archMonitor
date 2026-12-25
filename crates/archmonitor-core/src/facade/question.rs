@@ -3,6 +3,7 @@
 mod lookup;
 mod new_package;
 
+use super::spelling::Spelling;
 use super::{CheckFacade, CheckOptions, FacadeError, Pipeline};
 use crate::baseline::Baseline;
 use crate::config::Growth;
@@ -26,11 +27,26 @@ pub struct UnitName {
     pub name: String,
     /// The path from the project root, if the name can also be one from elsewhere.
     pub path: Option<String>,
+    /// Whether `name` can only be a path from the project root.
+    pub is_path: bool,
+}
+
+impl UnitName {
+    pub fn path(path: String) -> Self {
+        Self {
+            name: path,
+            path: None,
+            is_path: true,
+        }
+    }
 }
 
 impl From<String> for UnitName {
     fn from(name: String) -> Self {
-        Self { name, path: None }
+        Self {
+            name,
+            ..Self::default()
+        }
     }
 }
 
@@ -66,7 +82,8 @@ impl CheckFacade {
     ) -> Result<Answer, FacadeError> {
         let mut pipeline = self.run_pipeline(options)?;
         let policies = PolicyIndex::new(pipeline.config.clone());
-        let lookup = Lookup::new(&pipeline.graph, &self.frontends);
+        let spelling = Spelling::new(options, &pipeline);
+        let lookup = Lookup::new(&pipeline.graph, &self.frontends, spelling);
         let (from, to, import) = match &question.target {
             Target::Library(library) => {
                 let from = lookup.unit(&question.from)?;

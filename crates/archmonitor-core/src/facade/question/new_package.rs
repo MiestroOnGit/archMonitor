@@ -12,34 +12,45 @@ const DOTTED: &[&str] = &["java", "kotlin", "csharp"];
 /// Files that stand for the module of their directory.
 const MODULE_FILES: &[&str] = &["mod.rs", "lib.rs", "main.rs"];
 
-/// The package at `place`, which is a directory, or a file in Rust.
-pub(super) fn package_at(graph: &ArchGraph, place: &Path, language: LanguageId) -> GraphPackage {
+/// The package at `place`, which is a directory, or a file in Rust. None if only a
+/// plugin knows how its language names it.
+pub(super) fn package_at(
+    graph: &ArchGraph,
+    place: &Path,
+    language: LanguageId,
+) -> Option<GraphPackage> {
     let packages = graph.packages.values();
     let packages: Vec<_> = packages.filter(|it| it.language == language).collect();
     if language.as_str() != "rust" {
         // Whatever the language calls it, a new file here belongs to the same package.
         let files_here = |package: &&&GraphPackage| {
             let files = package.files.iter();
-            files.filter(|file| file.parent() == Some(place)).count()
+            files.filter(|file| directory_of(file) == place).count()
         };
         let here = packages.iter().filter(|it| files_here(it) > 0);
         if let Some(package) = here.max_by_key(files_here) {
-            return (*package).clone();
+            return Some((*package).clone());
         }
     }
     let name = match language.as_str() {
         "rust" => module_name(&packages, &module_path(place)),
         id if DOTTED.contains(&id) => dotted_name(&packages, place),
-        _ => None,
+        _ => {
+            let mut packages = packages.iter();
+            if packages.any(|package| package.name != slash_path(&package.path)) {
+                return None;
+            }
+            Some(slash_path(place))
+        }
     };
     let name = name.unwrap_or_else(|| slash_path(place));
     let id = PackageId::new(&language, &name);
     if let Some(package) = graph.packages.get(&id) {
-        return package.clone();
+        return Some(package.clone());
     }
     let parent = packages.iter().filter(|it| contains(it, &name));
     let parent = parent.max_by_key(|package| package.name.len());
-    GraphPackage {
+    Some(GraphPackage {
         id,
         parent: parent.map(|package| package.id.clone()),
         name,
@@ -47,7 +58,13 @@ pub(super) fn package_at(graph: &ArchGraph, place: &Path, language: LanguageId) 
         path: place.to_path_buf(),
         children: Vec::new(),
         files: Vec::new(),
-    }
+    })
+}
+
+/// The directory of a file. The project root is `.`, as in the graph.
+pub(super) fn directory_of(file: &Path) -> &Path {
+    let directory = file.parent().filter(|it| !it.as_os_str().is_empty());
+    directory.unwrap_or(Path::new("."))
 }
 
 fn contains(package: &GraphPackage, name: &str) -> bool {
@@ -57,6 +74,8 @@ fn contains(package: &GraphPackage, name: &str) -> bool {
 
 /// Where a directory is among the packages, and how good the evidence for that is.
 struct Likeness<'a> {
+    /// Whether the code there is in a package at all.
+    has_name: bool,
     /// How many parts of a directory are not in the names of the packages below it.
     outside: usize,
     /// What the names have before the parts that the directories have.
@@ -73,7 +92,7 @@ fn dotted_name(packages: &[&GraphPackage], directory: &Path) -> Option<String> {
         .iter()
         .flat_map(|package| {
             let files = package.files.iter().filter_map(|file| file.parent());
-            let places: BTreeSet<&Path> = files.chain([&*package.path]).collect();
+            let places: BTreeSet<&Path> = files.collect();
             let name = || package.name.split('.').filter(|part| !part.is_empty());
             places
                 .into_iter()
@@ -81,24 +100,51 @@ fn dotted_name(packages: &[&GraphPackage], directory: &Path) -> Option<String> {
         })
         .collect();
     let likenesses = places.iter().filter_map(|(place, name)| {
-        let ends = place.iter().rev().zip(name.iter().rev());
-        let shared = ends.take_while(|(left, right)| left == right).count();
+        let shared = shared_parts(place, name);
         let outside = place.len() - shared;
         directory.starts_with(&place[..outside]).then(|| Likeness {
+            has_name: !name.is_empty(),
             outside,
             prefix: &name[..name.len() - shared],
             shared,
         })
     });
-    // A place that shares nothing with its name tells the least, and the closest most.
-    let best = likenesses.max_by_key(|it| (it.shared > 0, it.outside, it.shared));
+    // Code without a package tells the least, and the closest place most.
+    let best = likenesses.max_by_key(|it| (it.has_name, it.outside, it.shared));
     let (prefix, outside) = match &best {
         Some(best) => (best.prefix, best.outside),
-        None => (&[][..], source_root(&directory)?),
+        None => {
+            let root = source_root(&directory)?;
+            let prefix = left_out_beside(&places, &directory[..root]);
+            (prefix.unwrap_or_default(), root)
+        }
     };
     let inside = directory[outside..].iter().map(String::as_str);
     let name: Vec<&str> = prefix.iter().copied().chain(inside).collect();
     (!name.is_empty()).then(|| name.join("."))
+}
+
+/// How many parts a package has in common with its directory, from the end.
+fn shared_parts(place: &[String], name: &[&str]) -> usize {
+    let ends = place.iter().rev().zip(name.iter().rev());
+    ends.take_while(|(left, right)| left == right).count()
+}
+
+/// What the directories leave out in `main/kotlin`, for `root` in `test/kotlin`.
+fn left_out_beside<'a>(
+    places: &'a [(Vec<String>, Vec<&'a str>)],
+    root: &[String],
+) -> Option<&'a [&'a str]> {
+    let module = |root: &[String]| Some(root[..root.iter().rposition(|it| it == "src")?].to_vec());
+    let wanted = module(root)?;
+    places.iter().find_map(|(place, name)| {
+        let shared = shared_parts(place, name);
+        let outside = place.len() - shared;
+        let is_beside = shared > 0
+            && source_root(place) == Some(outside)
+            && module(&place[..outside]).as_ref() == Some(&wanted);
+        is_beside.then(|| &name[..name.len() - shared])
+    })
 }
 
 /// `Acme` and `Shop` of `Acme.Shop`, too, as C# projects are called.

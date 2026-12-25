@@ -30,7 +30,7 @@ pub fn git_line(directory: &Path, args: &[&str]) -> Result<String> {
 
 /// Run Git with an index of its own, and without the attributes of the repository.
 /// They can start a filter for each file, such as one that downloads large files.
-pub fn git_with_index(directory: &Path, args: &[&str], index: &Path) -> Result<Output> {
+pub fn git_without_filters(directory: &Path, args: &[&str], index: &Path) -> Result<Output> {
     let mut empty_tree = command(directory, &["hash-object", "-t", "tree", "--stdin"]);
     empty_tree.stdin(Stdio::null());
     let empty_tree = checked(empty_tree, "hash-object")?.stdout;
@@ -46,16 +46,19 @@ pub fn git_with_index(directory: &Path, args: &[&str], index: &Path) -> Result<O
     checked(command, args[0])
 }
 
-/// Run Git with an index of its own, on the files that `list` names.
-pub fn git_with_attributes(
+/// Run Git with an index of its own, on the files that `list` names. They have the
+/// attributes of the commit `attributes`.
+pub fn git_with_filters(
     directory: &Path,
     args: &[&str],
     index: &Path,
     list: &Path,
+    attributes: &str,
 ) -> Result<Output> {
     let mut command = command(directory, args);
     command
         .env("GIT_INDEX_FILE", index)
+        .env("GIT_ATTR_SOURCE", attributes)
         .stdin(File::open(list)?);
     checked(command, args[0])
 }
@@ -78,11 +81,34 @@ fn command(directory: &Path, args: &[&str]) -> Command {
 /// A hook gets the first one only.
 fn named_work_tree(directory: &Path) -> Option<(PathBuf, PathBuf)> {
     let named = |name| std::path::absolute(env::var_os(name)?).ok();
-    let work_tree = named("GIT_WORK_TREE")?;
+    let git_directory = named("GIT_DIR")?;
+    let mut work_tree = named("GIT_WORK_TREE")?;
+    if Path::new(&env::var_os("GIT_WORK_TREE")?).is_relative() {
+        // A hook starts at the top of the files, and can have gone elsewhere since.
+        work_tree = with_its_files(&git_directory, &work_tree)?;
+    }
     let is_inside = fs::canonicalize(directory)
         .ok()?
         .starts_with(fs::canonicalize(&work_tree).ok()?);
-    is_inside.then_some((named("GIT_DIR")?, work_tree))
+    is_inside.then_some((git_directory, work_tree))
+}
+
+/// The directory at or above `start` that has the most files of the repository.
+fn with_its_files(git_directory: &Path, start: &Path) -> Option<PathBuf> {
+    let mut command = Command::new("git");
+    command.arg("--git-dir").arg(git_directory);
+    command.args(["ls-tree", "-z", "--name-only", "HEAD"]);
+    let names = checked(command, "ls-tree").ok()?.stdout;
+    let names = String::from_utf8_lossy(&names);
+    let names: Vec<&str> = names.split('\0').filter(|name| !name.is_empty()).collect();
+    let files = |directory: &&Path| {
+        let there = names.iter().filter(|name| directory.join(name).exists());
+        there.count()
+    };
+    let above = start.ancestors().filter(|directory| files(directory) > 0);
+    // Of several, the last one is the highest.
+    let best = above.max_by_key(files).unwrap_or(start);
+    Some(best.to_path_buf())
 }
 
 fn checked(mut command: Command, name: &str) -> Result<Output> {

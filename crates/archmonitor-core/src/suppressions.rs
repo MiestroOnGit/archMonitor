@@ -75,6 +75,28 @@ impl Suppressions {
         items.any(|item| item.covers(rule, Some(line)))
     }
 
+    /// The comments about `rule`, each with those of the places that it covers.
+    pub(crate) fn about<T: Clone>(
+        &self,
+        rule: &str,
+        places: &[((&Path, u32), T)],
+    ) -> Vec<(Comment, Vec<T>)> {
+        let items = self.0.iter();
+        let items = items.flat_map(|(file, items)| items.iter().map(move |item| (file, item)));
+        let about = items.filter(|(_, item)| item.rules.iter().any(|other| other == rule));
+        about
+            .map(|(file, item)| {
+                let covers =
+                    |(path, line): (&Path, u32)| path == file && item.covers(rule, Some(line));
+                let covered = places.iter().filter(|(place, _)| covers(*place));
+                (
+                    item.comment(file),
+                    covered.map(|(_, it)| it.clone()).collect(),
+                )
+            })
+            .collect()
+    }
+
     pub(crate) fn comments(&self) -> Vec<Comment> {
         let items = self.0.iter();
         let mut comments: Vec<Comment> = items

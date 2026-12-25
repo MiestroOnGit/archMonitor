@@ -171,6 +171,140 @@ fn a_source_root_can_be_a_link() {
         .stdout(contains("yes: app/new.py may use app/sub"));
 }
 
+#[test]
+fn a_new_package_follows_the_closest_one() {
+    let csharp = Project::new(&[
+        ("src/Api/A.cs", "namespace Acme.Shop.Api;\nclass A {}\n"),
+        ("src/Web/Startup.cs", "namespace Acme.Portal;\nclass S {}\n"),
+    ]);
+    forbid(&csharp, "Acme.Portal**", "Acme.Shop.Api");
+    let kotlin = Project::new(&[
+        ("src/main/kotlin/api/A.kt", "package com.acme.app.api\n"),
+        ("src/main/kotlin/legacy/L.kt", "package com.acme.old\n"),
+    ]);
+    forbid(&kotlin, "com.acme.old**", "com.acme.app.api");
+    for (project, new, name, target) in [
+        (
+            &csharp,
+            "src/Web/Models",
+            "Acme.Portal.Models",
+            "Acme.Shop.Api",
+        ),
+        (
+            &csharp,
+            "src/Web/Models/M.cs",
+            "Acme.Portal.Models",
+            "Acme.Shop.Api",
+        ),
+        (
+            &kotlin,
+            "src/main/kotlin/legacy/sub",
+            "com.acme.old.sub",
+            "com.acme.app.api",
+        ),
+    ] {
+        let message = format!("package {name} is forbidden from depending on package {target}");
+        let answer = project.run(&["allows", new, target]).code(1);
+        answer.stdout(contains(message));
+    }
+    // The tests leave out the same start.
+    kotlin
+        .run(&["allows", "src/test/kotlin/infra", "com.acme.app.api"])
+        .stdout(contains("com.acme.app.infra may use"));
+}
+
+#[test]
+fn a_new_file_in_the_project_root_belongs_to_the_package_there() {
+    let project = Project::new(&[
+        ("Program.cs", "namespace App;\nclass P {}\n"),
+        ("Api/A.cs", "namespace Shop.Api;\nclass A {}\n"),
+    ]);
+    forbid(&project, "App", "Shop.Api");
+    for file in ["Program.cs", "New.cs", "./New.cs"] {
+        project
+            .run(&["allows", file, "Shop.Api"])
+            .code(1)
+            .stdout(contains("package App is forbidden"));
+    }
+}
+
+#[test]
+fn a_dot_at_the_start_makes_a_name_a_path() {
+    let project = Project::new(&[("src/a/x/api/p.py", ""), ("src/b/domain/p.py", "")]);
+    fs::create_dir(project.0.path().join("src/c")).unwrap();
+    forbid(&project, "src/a/x/api", "src/b/domain");
+    for (directory, from, name) in [
+        ("src/b/domain", "./orders", "src/b/domain/orders"),
+        ("src/c", "./x/api", "src/c/x/api"),
+        (".", "./orders", "orders"),
+    ] {
+        project
+            .run_in(directory, &["allows", from, "src/b/domain"])
+            .success()
+            .stdout(contains(format!("yes: {name} may use src/b/domain")));
+    }
+    project.run(&["allows", "orders", "domain"]).code(2);
+}
+
+#[test]
+fn a_new_file_may_have_dots_in_its_name() {
+    let project = Project::new(&[
+        ("src/Acme.Shop/Domain/D.cs", "namespace Acme.Shop.Domain;\n"),
+        ("src/Acme.Shop/Web/W.cs", "namespace Acme.Shop.Web;\n"),
+    ]);
+    forbid(&project, "Acme.Shop.Domain", "Acme.Shop.Web");
+    for file in ["Acme.Designer.cs", "./Acme.Designer.cs"] {
+        project
+            .run_in("src/Acme.Shop/Domain", &["allows", file, "Web"])
+            .code(1)
+            .stdout(contains(
+                "no: src/Acme.Shop/Domain/Acme.Designer.cs may not",
+            ));
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_link_leads_to_the_path_that_the_check_reads() {
+    let link = |project: &Project, to: &str, name: &str| {
+        std::os::unix::fs::symlink(to, project.0.path().join(name)).unwrap();
+    };
+    let inside = Project::layered();
+    link(&inside, "src/infra", "shortcut");
+    for file in ["a.py", "new.py"] {
+        let path = format!("shortcut/{file}");
+        inside
+            .run(&["allows", &path, "domain"])
+            .code(1)
+            .stdout(contains(format!(
+                "no: src/infra/{file} may not use src/domain"
+            )));
+        inside
+            .run(&["rules", "--active", &path])
+            .success()
+            .stdout(contains(format!("src/infra/{file} (python)")));
+    }
+
+    let root = Project::new(&[
+        ("packages/app/core/a.py", ""),
+        ("packages/app/core/sub/b.py", ""),
+    ]);
+    link(&root, "packages/app", "app");
+    let rules = FORBIDDEN
+        .replace("FROM", "app/core")
+        .replace("TO", "app/core/sub");
+    root.write("archmonitor.yaml", &format!("roots: [app]\n{rules}"));
+    for file in ["a.py", "new.py"] {
+        root.run_in("app/core", &["allows", file, "sub"])
+            .code(1)
+            .stdout(contains(format!(
+                "no: app/core/{file} may not use app/core/sub"
+            )));
+        root.run_in("app/core", &["rules", "--active", file])
+            .success();
+    }
+}
+
 /// Its packages have dots in their names, and lie in directories.
 #[cfg(unix)]
 const PLUGIN: &str = r#"#!/bin/sh
@@ -210,4 +344,10 @@ fn a_new_file_in_a_directory_of_a_plugin_language_belongs_to_the_package_there()
             "package app.core is forbidden from depending on package app.api",
         ));
     }
+    // Only the plugin knows the name of a new package.
+    let mut command = cargo_bin_cmd!("archmonitor");
+    command.env("PATH", &path).current_dir(root);
+    command.args(["allows", "src/core/sub/new.demo", "src/api"]);
+    let message = "nothing tells what a new package in src/core/sub will be called";
+    command.assert().code(2).stderr(contains(message));
 }

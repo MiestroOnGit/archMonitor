@@ -58,8 +58,13 @@ impl Project {
     }
 
     fn hook(&self, args: &[&str], input: &str) -> Assert {
+        self.hook_in(".", args, input)
+    }
+
+    fn hook_in(&self, directory: &str, args: &[&str], input: &str) -> Assert {
         let mut command = cargo_bin_cmd!("archmonitor");
-        command.current_dir(self.root.path()).arg("agent-hook");
+        let directory = self.root.path().join(directory);
+        command.current_dir(directory).arg("agent-hook");
         for name in ["TMPDIR", "TMP", "TEMP"] {
             command.env(name, self.temporary.path());
         }
@@ -171,6 +176,20 @@ fn projects_in_one_session_are_remembered_apart() {
     stop(&first, true).code(1);
     stop(&second, true).success();
     stop(&first, false).code(1);
+}
+
+#[test]
+fn an_agent_may_change_its_directory() {
+    let project = Project::new();
+    project.write("src/infra/a.py", "import api.a\n");
+    project.stop("one", false).code(2);
+    project.write("src/domain/a.py", "import api.a\n");
+    for (was_sent_back, code) in [(true, 2), (true, 1), (false, 1)] {
+        let input = format!(r#"{{"session_id": "one", "stop_hook_active": {was_sent_back}}}"#);
+        project
+            .hook_in("src", &["--base", "main"], &input)
+            .code(code);
+    }
 }
 
 #[test]

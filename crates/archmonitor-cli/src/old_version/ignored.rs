@@ -74,10 +74,14 @@ impl OldVersion {
         };
         let old_config = old_config.filter(|old| !is_same(old));
         let frontends: Vec<_> = frontends.iter().map(|item| item.as_ref()).collect();
-        for config in [config].into_iter().chain(old_config) {
-            for file in discover_files(root, &config, &frontends)?.files {
-                self.add_source(&file, ignored)?;
-            }
+        let mut files = discover_files(root, &config, &frontends)?.files;
+        // The old config does not exclude a nested one that the change adds.
+        let by_old_config = old_config.map(|config| discover_files(root, &config, &frontends));
+        if let Some(Ok(found)) = by_old_config {
+            files.extend(found.files);
+        }
+        for file in files {
+            self.add_source(&file, ignored)?;
         }
         Ok(())
     }
@@ -87,12 +91,13 @@ impl OldVersion {
         if !ignored.contains(self, &path) {
             return Ok(());
         }
-        // Behind a link, because the copy has that link as well.
-        let path = self.behind_links(&path).unwrap_or(path);
-        if self.tree().join(&path).exists() {
-            return Ok(());
+        // The copy can have a link that leads to the file, but not one that Git ignores.
+        for path in self.behind_links(&path).into_iter().chain([path]) {
+            if !self.tree().join(&path).exists() {
+                self.write(&path, &fs::read(&file.path)?)?;
+            }
         }
-        self.write(&path, &fs::read(&file.path)?)
+        Ok(())
     }
 
     /// The config from before the change, for the roots that the code at `now` still
