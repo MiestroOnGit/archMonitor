@@ -4,6 +4,8 @@ use std::path::Path;
 /// One version of the code of a project.
 pub(super) struct Code<'a> {
     pub(super) root: &'a Path,
+    /// The project root as a config names it that writes full paths.
+    pub(super) named_root: &'a Path,
     /// Whether a source root that is missing is an error. An old version lacks what
     /// the change or a build adds.
     pub(super) has_all_roots: bool,
@@ -19,6 +21,7 @@ impl<'a> Code<'a> {
     pub(super) fn current(options: &'a CheckOptions) -> Self {
         Self {
             root: &options.project_root,
+            named_root: &options.project_root,
             has_all_roots: true,
             moved: Vec::new(),
             is_changed: false,

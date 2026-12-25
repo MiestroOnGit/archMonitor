@@ -141,7 +141,13 @@ impl OldVersion {
         let mut files = BTreeSet::new();
         // The comparison reports a config that is wrong.
         for mut config in configs.into_iter().flatten() {
+            config.make_roots_relative(&options.project_root);
+            let had_roots = !config.raw.roots.is_empty();
             config.raw.roots.retain(|it| root.join(it).exists());
+            // No roots at all would stand for the whole project.
+            if had_roots && config.raw.roots.is_empty() {
+                continue;
+            }
             let found = discover_files(&root, &config, &frontends);
             let found = found.map(|found| found.files).unwrap_or_default();
             for file in found {
