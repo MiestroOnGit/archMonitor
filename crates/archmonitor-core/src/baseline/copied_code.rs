@@ -4,7 +4,7 @@ use crate::config::Growth;
 use crate::report::Finding;
 use archmonitor_plugin_api::slash_path;
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 /// Fingerprints by file. The report has one for each few tokens of a copy.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -50,23 +50,86 @@ impl CopiedCode {
         }
     }
 
-    /// Whether each file of a finding about copies had its code before, but for as much
-    /// as `growth` allows.
-    pub(super) fn has_all_of(&self, finding: &Finding, growth: Growth) -> bool {
-        let mut files = finding.copied_code.iter();
-        !finding.copied_code.is_empty()
-            && files.all(|(file, code)| {
-                let Some(recorded) = self.0.get(&slash_path(file)) else {
-                    return false;
-                };
-                let mut known = counted(recorded);
-                let new = code.iter().filter(|(_, print)| !take(&mut known, *print));
-                let new = new.count() as u64;
-                match growth {
-                    Growth::Any => new == 0 || new < code.len() as u64,
-                    Growth::Percent(percent) => new * 100 <= code.len() as u64 * percent,
-                }
-            })
+    /// How often each file has each fingerprint.
+    pub(super) fn counts(&self) -> HashMap<String, HashMap<u32, usize>> {
+        let files = self.0.iter();
+        files
+            .map(|(file, prints)| (file.clone(), counted(prints)))
+            .collect()
+    }
+}
+
+/// How many percent of a finding may be new, also where `growth` allows more. A copy with
+/// more new code than that is another one, and not one that grew.
+const MOST: u64 = 10;
+
+/// The recorded code of each file, as far as no accepted finding has it.
+pub(super) struct KnownCode {
+    left: HashMap<String, HashMap<u32, usize>>,
+    /// Where the accepted findings have theirs. Two of them can have the same copy.
+    in_use: HashMap<String, HashSet<usize>>,
+    /// How many percent of a copy may be new.
+    allowance: u64,
+}
+
+impl KnownCode {
+    pub(super) fn new(recorded: &CopiedCode, growth: Growth) -> Self {
+        Self {
+            left: recorded.counts(),
+            in_use: HashMap::new(),
+            allowance: match growth {
+                Growth::Any => MOST,
+                Growth::Percent(percent) => percent.min(MOST),
+            },
+        }
+    }
+
+    /// How many percent of a finding are new, rounded up, in the file with the most.
+    pub(super) fn percent_new(&self, finding: &Finding) -> u64 {
+        let files = finding.copied_code.iter();
+        let percent = files.map(|(file, code)| {
+            let file = slash_path(file);
+            let new = (self.not_in_use(&file, code).into_iter())
+                .map(|(print, count)| count.saturating_sub(self.count(&file, print)))
+                .sum::<usize>();
+            (new as u64 * 100).div_ceil(code.len().max(1) as u64)
+        });
+        percent.max().unwrap_or(100)
+    }
+
+    pub(super) fn accepts(&self, finding: &Finding) -> bool {
+        self.percent_new(finding) <= self.allowance
+    }
+
+    /// Leave the code of an accepted finding to no other one.
+    pub(super) fn take(&mut self, finding: &Finding) {
+        for (file, code) in &finding.copied_code {
+            let file = slash_path(file);
+            for (print, count) in self.not_in_use(&file, code) {
+                let known = self.left.get_mut(&file).and_then(|it| it.get_mut(&print));
+                known
+                    .into_iter()
+                    .for_each(|it| *it = it.saturating_sub(count));
+            }
+            let places = code.iter().map(|(place, _)| *place);
+            self.in_use.entry(file).or_default().extend(places);
+        }
+    }
+
+    fn count(&self, file: &str, print: u32) -> usize {
+        let known = self.left.get(file).and_then(|known| known.get(&print));
+        known.copied().unwrap_or(0)
+    }
+
+    /// How often `code` has each fingerprint where no accepted finding has it.
+    fn not_in_use(&self, file: &str, code: &[(usize, u32)]) -> HashMap<u32, usize> {
+        let in_use = self.in_use.get(file);
+        let is_in_use = |place: &usize| in_use.is_some_and(|places| places.contains(place));
+        let mut counts = HashMap::new();
+        for (_, print) in code.iter().filter(|(place, _)| !is_in_use(place)) {
+            *counts.entry(*print).or_default() += 1;
+        }
+        counts
     }
 }
 

@@ -1,6 +1,6 @@
 //! Which findings the entries of a baseline accept.
 
-use super::copied_code::CopiedCode;
+use super::copied_code::{CopiedCode, KnownCode};
 use super::records::Records;
 use super::{Baseline, BaselineEntry, FindingKey};
 use crate::config::Growth;
@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 
 pub(super) struct AcceptedFindings<'a> {
     pub(super) remaining: BTreeMap<&'a FindingKey, Records>,
-    copied_code: &'a CopiedCode,
+    pub(super) known_code: KnownCode,
     growth: Growth,
     /// How a message names the value that a finding had.
     describe: fn(u64) -> String,
@@ -22,7 +22,7 @@ pub(super) struct AcceptedFindings<'a> {
 impl<'a> AcceptedFindings<'a> {
     pub(super) fn new(
         entries: &[&'a BaselineEntry],
-        copied_code: &'a CopiedCode,
+        copied_code: &CopiedCode,
         growth: Growth,
     ) -> Self {
         let remaining = entries
@@ -30,7 +30,7 @@ impl<'a> AcceptedFindings<'a> {
             .map(|entry| (&entry.key, Records::new(entry, growth)));
         Self {
             remaining: remaining.collect(),
-            copied_code,
+            known_code: KnownCode::new(copied_code, growth),
             growth,
             describe: |value| format!(", and the baseline accepted {value}"),
             without_value: 0,
@@ -71,42 +71,29 @@ impl<'a> AcceptedFindings<'a> {
             found.entry(key).or_default().push(index);
         }
         let mut unknown = Vec::new();
+        // Findings about copies that no record of the same files allows.
+        let mut open: BTreeMap<&FindingKey, Vec<usize>> = BTreeMap::new();
         for (key, indexes) in &found {
+            if !key.places.is_empty() {
+                open.insert(
+                    key,
+                    self.accept_copies(key, indexes, findings, &mut accepted),
+                );
+                continue;
+            }
             let Some(mut records) = self.remaining.get_mut(key).map(std::mem::take) else {
                 unknown.extend(indexes.iter().map(|index| (key, *index)));
                 continue;
             };
-            let mut worse = self.accept_by(&mut records, indexes, findings, &mut accepted);
-            worse.retain(|index| !self.has_known_code(&findings[*index]));
+            let worse = self.accept_by(&mut records, indexes, findings, &mut accepted);
             self.name_recorded(&mut records, &worse, findings);
             if let Some(left) = self.remaining.get_mut(key) {
                 *left = records;
             }
         }
         self.accept_moved(&unknown, findings, &mut accepted);
-        for (finding, accepted) in findings.iter().zip(&mut accepted) {
-            if !*accepted && self.has_known_code(finding) {
-                *accepted = true;
-                self.drop_records_of(finding);
-            }
-        }
+        self.accept_known_code(&open, findings, &mut accepted);
         accepted
-    }
-
-    /// Whether each file had the code of this finding when copies of it were recorded.
-    /// Without one of the copies, the others can be in other findings than before.
-    fn has_known_code(&self, finding: &Finding) -> bool {
-        self.copied_code.has_all_of(finding, self.growth)
-    }
-
-    /// Take out what was recorded for more copies of the code. It does still occur.
-    fn drop_records_of(&mut self, finding: &Finding) {
-        let places = FindingKey::new(finding).places;
-        for (key, records) in &mut self.remaining {
-            if !places.is_empty() && places.iter().all(|place| key.places.contains(place)) {
-                *records = Records::default();
-            }
-        }
     }
 
     /// The values that the baseline recorded for the findings it accepted.

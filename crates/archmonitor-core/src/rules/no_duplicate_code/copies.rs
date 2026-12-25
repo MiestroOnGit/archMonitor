@@ -22,7 +22,7 @@ use windows::Windows;
 /// A block, and the others that share code with it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct Copies {
-    /// The block with the most tokens.
+    /// The block with the most tokens among those that no other finding has.
     pub(super) largest: Block,
     /// In order.
     pub(super) others: Vec<Block>,
@@ -35,9 +35,12 @@ impl Copies {
         self.others.iter().chain([&self.largest])
     }
 
-    /// How many tokens there are more than without the copies.
+    /// How many tokens there are more than without the copies. One that is larger, and in
+    /// another finding too, has no more of this block than all of it.
     pub(super) fn surplus(&self) -> usize {
-        self.others.iter().map(Block::tokens).sum()
+        let most = self.largest.tokens();
+        let others = self.others.iter();
+        others.map(|block| block.tokens().min(most)).sum()
     }
 }
 

@@ -1,0 +1,105 @@
+//! Findings about copies whose files changed, although the code is what it was.
+
+use super::accepted::AcceptedFindings;
+use super::records::Records;
+use super::FindingKey;
+use crate::report::Finding;
+use std::collections::{BTreeMap, BTreeSet};
+
+impl AcceptedFindings<'_> {
+    /// Accept findings about copies by the records of the same files, and return the
+    /// others.
+    pub(super) fn accept_copies(
+        &mut self,
+        key: &FindingKey,
+        indexes: &[usize],
+        findings: &[Finding],
+        accepted: &mut [bool],
+    ) -> Vec<usize> {
+        let mut indexes = indexes.to_vec();
+        let Some(mut records) = self.remaining.get_mut(key).map(std::mem::take) else {
+            return indexes;
+        };
+        // Of two with the same size, the known code gets the record.
+        indexes.sort_by_cached_key(|index| self.known_code.percent_new(&findings[*index]));
+        let open = self.accept_by(&mut records, &indexes, findings, accepted);
+        for index in indexes.iter().filter(|index| accepted[**index]) {
+            self.known_code.take(&findings[*index]);
+        }
+        if let Some(left) = self.remaining.get_mut(key) {
+            *left = records;
+        }
+        open
+    }
+
+    /// Accept the findings among `open` whose files had the code before. Without one of
+    /// the copies, the others can be in other findings than they were. One that is
+    /// larger than its own record allows needs such a lost copy. Otherwise small steps
+    /// would add up.
+    pub(super) fn accept_known_code(
+        &mut self,
+        open: &BTreeMap<&FindingKey, Vec<usize>>,
+        findings: &mut [Finding],
+        accepted: &mut [bool],
+    ) {
+        let mut grown: BTreeMap<&FindingKey, Vec<usize>> = BTreeMap::new();
+        let mut candidates: Vec<usize> = Vec::new();
+        for (key, indexes) in open {
+            let records = self.remaining.get(key).map_or(0, |it| it.values.len());
+            let mut indexes = indexes.clone();
+            indexes.sort_by_key(|index| findings[*index].value);
+            let larger = indexes.split_off(indexes.len().saturating_sub(records));
+            if self.has_lost_copy_near(key) {
+                candidates.extend(&larger);
+            }
+            grown.insert(key, larger);
+            candidates.extend(indexes);
+        }
+        // The one with the most known code comes first. Others may want the same code.
+        candidates.sort_by_cached_key(|index| self.known_code.percent_new(&findings[*index]));
+        let known = candidates.into_iter().filter(|index| {
+            let finding = &findings[*index];
+            let is_known = self.known_code.accepts(finding);
+            if is_known {
+                self.known_code.take(finding);
+            }
+            is_known
+        });
+        let known: Vec<usize> = known.collect();
+        known.iter().for_each(|index| accepted[*index] = true);
+        for (key, mut worse) in grown {
+            worse.retain(|index| !accepted[*index]);
+            let Some(mut records) = self.remaining.get_mut(key).map(std::mem::take) else {
+                continue;
+            };
+            self.name_recorded(&mut records, &worse, findings);
+            if let Some(left) = self.remaining.get_mut(key) {
+                *left = records;
+            }
+        }
+        for index in known {
+            self.drop_records_of(&findings[index]);
+        }
+    }
+
+    /// Whether other copies that were recorded in one of these files are not there now.
+    fn has_lost_copy_near(&self, key: &FindingKey) -> bool {
+        let files: BTreeSet<&String> = key.places.iter().collect();
+        let mut others = self.remaining.iter();
+        others.any(|(other, records)| {
+            *other != key
+                && records.left() > 0
+                && other.places.iter().any(|place| files.contains(place))
+        })
+    }
+
+    /// Take out what was recorded for more copies of the code. It does still occur.
+    fn drop_records_of(&mut self, finding: &Finding) {
+        let places = FindingKey::new(finding).places;
+        for (key, records) in &mut self.remaining {
+            if places.iter().all(|place| key.places.contains(place)) {
+                *records = Records::default();
+            }
+        }
+    }
+}

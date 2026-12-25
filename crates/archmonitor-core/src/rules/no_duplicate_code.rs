@@ -27,6 +27,9 @@ const MIN_SHAPES: usize = 6;
 /// tokens is a list of similar statements.
 const SHAPE_REPETITION: usize = 3;
 
+/// How many files the message names. All of them are among the places of the finding.
+const MOST_NAMES: usize = 10;
+
 /// What stands for each name when names are ignored, and for each literal.
 const ANY_NAME: u64 = 0;
 const ANY_LITERAL: u64 = 1;
@@ -228,7 +231,12 @@ fn shared_with(files: &[ComparedFile<'_>], copies: &Copies) -> String {
             slash_path(&files[sequence].file.path)
         }
     });
-    let names = names.collect::<Vec<_>>().join(", ");
+    let names: Vec<String> = names.collect();
+    let more = names.len().saturating_sub(MOST_NAMES);
+    let mut names = names[..names.len() - more].join(", ");
+    if more > 0 {
+        names.push_str(&format!(", and {more} more file(s)"));
+    }
     let surplus = copies.surplus();
     if copies.others.len() == 1 {
         return format!("{surplus} tokens are also in {names}");

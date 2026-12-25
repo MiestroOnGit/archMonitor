@@ -3,6 +3,7 @@
 mod accepted;
 mod copied_code;
 mod key;
+mod known_code;
 mod moved;
 mod records;
 

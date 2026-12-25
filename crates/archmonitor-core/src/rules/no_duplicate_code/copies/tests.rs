@@ -192,7 +192,7 @@ fn no_token_is_in_a_finding_twice() {
     for _ in 0..2_000 {
         let sequences = numbers.sequences();
         for copies in find(&[pass(&sequences, 10)]) {
-            let tokens = copies.surplus() + copies.largest.tokens();
+            let tokens = copies.all().map(Block::tokens).sum::<usize>();
             assert_eq!(marked(&[copies]).len(), tokens, "{sequences:?}");
         }
     }
@@ -219,4 +219,46 @@ fn a_block_repeated_many_times_is_one() {
 #[test]
 fn a_length_that_nothing_has_finds_nothing() {
     assert_eq!(RollingHash::new(&code(1, 20), usize::MAX).count(), 0);
+}
+
+/// Texts of two tokens in which each half is the other one's half. By a power of two, a
+/// rolling hash has the same remainder for both.
+#[test]
+fn long_texts_that_differ_everywhere_are_no_copies() {
+    let rest = code(3, 4_096);
+    let text = |swap: u32| -> Vec<u64> {
+        let tokens = (0_u32..32_768).map(|at| u64::from((at.count_ones() + swap) % 2));
+        tokens.chain(rest.iter().copied()).collect()
+    };
+    let (left, right) = (text(0), text(1));
+    let hash = |tokens: &[u64]| RollingHash::new(tokens, 32_768).next();
+    assert_ne!(hash(&left), hash(&right));
+    let sequences = [left, right];
+    assert!(find(&[pass(&sequences, 32_768)]).is_empty());
+}
+
+#[test]
+fn the_window_that_moves_on_has_the_hash_of_a_new_one() {
+    let tokens = [
+        code(1, 40),
+        vec![u64::MAX, 0, (1 << 61) - 1, 1 << 61],
+        code(2, 40),
+    ]
+    .concat();
+    for (start, hash) in RollingHash::new(&tokens, 10) {
+        let alone = RollingHash::new(&tokens[start..start + 10], 10).next();
+        assert_eq!(alone, Some((0, hash)));
+    }
+}
+
+#[test]
+fn a_larger_copy_counts_no_more_than_the_block_it_is_a_copy_of() {
+    let long = code(1, 50);
+    let middle = [code(2, 4), code(1, 26)].concat();
+    let short = middle[..23].to_vec();
+    let sequences = [long.clone(), long, middle, short];
+    let found = find(&[pass(&sequences, 20)]);
+    let surplus: Vec<usize> = found.iter().map(Copies::surplus).collect();
+    assert_eq!(surplus, [80, 23]);
+    assert_eq!((found[1].largest.sequence, found[1].others.len()), (3, 1));
 }

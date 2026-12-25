@@ -17,10 +17,14 @@ impl Project {
     fn new() -> Self {
         let project = Self(TempDir::new().unwrap());
         fs::create_dir(project.0.path().join("src")).unwrap();
-        fs::write(project.0.path().join("archmonitor.yaml"), RULES).unwrap();
+        project.write_rules(RULES);
         project.write("b.py", TOTAL);
         project.write("c.py", TOTAL);
         project
+    }
+
+    fn write_rules(&self, rules: &str) {
+        fs::write(self.0.path().join("archmonitor.yaml"), rules).unwrap();
     }
 
     fn write(&self, name: &str, contents: &str) {
@@ -296,4 +300,89 @@ fn an_ignore_comment_at_any_copy_accepts_all_of_them() {
     project.git(&["mv", "src/a.py", "src/z.py"]);
     project.run(&["check"]).success().stdout(accepted());
     project.run(&["check", "--base", "main"]).success();
+}
+
+/// Another version of `code`, with a new line in place of every fifth one.
+fn edited(code: &str) -> String {
+    let lines = code.lines().enumerate();
+    lines
+        .map(|(at, line)| match at % 5 {
+            4 => format!("other{at} = {at}\n"),
+            _ => format!("{line}\n"),
+        })
+        .collect()
+}
+
+#[test]
+fn accepted_code_makes_no_room_for_a_version_of_it() {
+    let known = code("f", 200);
+    for growth in ["", "baseline: { growth: any }\n"] {
+        let project = Project::new();
+        project.write_rules(&format!("{RULES}{growth}"));
+        let file = |name: &str, new: &str| format!("{known}{}{new}", code(name, 60));
+        project.write("b.py", &file("b", ""));
+        project.write("c.py", &file("c", ""));
+        project.run(&["baseline"]).success();
+        project.commit();
+        for name in ["b", "c"] {
+            project.write(&format!("{name}.py"), &file(name, &edited(&known)));
+        }
+        project.run(&["check"]).code(1);
+        project.run(&["check", "--base", "main"]).code(1);
+    }
+}
+
+#[test]
+fn small_steps_do_not_add_up() {
+    let whole = code("f", 400);
+    let lines: Vec<&str> = whole.split_inclusive('\n').collect();
+    let step = |project: &Project, count: usize| {
+        for name in ["b.py", "c.py"] {
+            project.write(name, &lines[..count].concat());
+        }
+    };
+    // With the baseline written again after each step.
+    let project = Project::new();
+    step(&project, 30);
+    project.run(&["baseline"]).success();
+    project.commit();
+    step(&project, 32);
+    project.run(&["check"]).success();
+    project.run(&["baseline"]).success();
+    step(&project, 34);
+    let check = project.run(&["check"]).code(1);
+    check.stdout(contains("and the baseline accepted"));
+
+    // With a commit after each step, and the first baseline.
+    project.git(&["checkout", "-q", "archmonitor.baseline.json"]);
+    step(&project, 32);
+    project.run(&["check", "--base", "main"]).success();
+    project.git(&["commit", "-q", "-a", "-m", "step"]);
+    step(&project, 34);
+    let check = project.run(&["check", "--base", "main"]).code(1);
+    check.stdout(contains("before this change"));
+}
+
+#[test]
+fn an_accepted_copy_may_fall_into_two() {
+    let known = code("f", 120);
+    let half = known.lines().count() / 2;
+    let split = |name: &str| {
+        let lines: Vec<&str> = known.split_inclusive('\n').collect();
+        let (start, end) = lines.split_at(half);
+        format!("{}{}{}", start.concat(), code(name, 90), end.concat())
+    };
+    let files = [("b.py", known.clone()), ("c.py", known.clone())];
+    passes(&files, &[("b.py", split("b")), ("c.py", split("c"))]);
+}
+
+#[test]
+fn the_message_names_only_some_of_many_files() {
+    let project = Project::new();
+    for n in 10..22 {
+        project.write(&format!("m{n}.py"), TOTAL);
+    }
+    let check = project.run(&["check"]).code(1);
+    let check = check.stdout(contains("src/m18.py, and 3 more file(s); the other"));
+    check.stdout(contains("at src/m21.py:1 to line 6"));
 }
