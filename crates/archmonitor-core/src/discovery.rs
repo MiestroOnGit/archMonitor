@@ -3,7 +3,7 @@ mod language;
 mod nested;
 mod walk;
 
-use crate::config::{default_exclude_patterns, ConfigError, LoadedConfig, NestedConfig};
+use crate::config::{default_exclude_patterns, ConfigError, FilesIn, LoadedConfig, NestedConfig};
 use archmonitor_plugin_api::{slash_path, LanguageFrontend, SourceFile};
 pub(crate) use covers::covers;
 use globset::{Glob, GlobSet, GlobSetBuilder};
@@ -62,7 +62,7 @@ pub fn discover_files(
         places: &|directory| {
             vec![Place {
                 directory: directory.to_path_buf(),
-                files: None,
+                files: FilesIn::All,
             }]
         },
     };
@@ -82,8 +82,7 @@ pub(crate) struct ConfigSource<'a> {
 /// What a nested config applies to.
 pub(crate) struct Place {
     pub(crate) directory: PathBuf,
-    /// Only these files in it. `None` stands for all.
-    pub(crate) files: Option<BTreeSet<PathBuf>>,
+    pub(crate) files: FilesIn,
 }
 
 /// Find the files below `project_root`, and the nested configs of `configs`. A source

@@ -128,3 +128,69 @@ fn a_new_file_counts_where_the_code_was_and_where_it_went() {
         }
     }
 }
+
+#[test]
+fn new_code_in_a_moved_file_may_do_what_its_new_place_allows() {
+    let strict = "overrides:\n  - { paths: ['src/strict/**'], rules: { max_function_lines: 5 } }\n";
+    let known = function("known", 4) + &function("other", 3);
+    for (new, limit) in [("src/s.py", "11"), ("lib/s.py", "11")] {
+        let files = [
+            (CONFIG, &*config(strict).replace("[src]", "[src, lib]")),
+            ("src/strict/s.py", &known),
+            ("src/strict/stay.py", "x = 'some text'\n"),
+            ("lib/stay.py", "y = 'other text'\n"),
+        ];
+        let repository = Repository::new(&files);
+        move_files(&repository, &[("src/strict/s.py", new)]);
+        repository.write(new, &format!("{known}{}", function("six", 6)));
+        repository.write(CONFIG, &files[0].1.replace("10", limit));
+        repository.check().success();
+        // It may not do what neither of them allows.
+        repository.write(new, &format!("{known}{}", function("fresh", 12)));
+        repository.write(CONFIG, &files[0].1.replace("10", "50"));
+        repository.check().code(1).stdout(contains(LOOSENED));
+    }
+}
+
+#[test]
+fn a_file_from_elsewhere_does_not_get_the_settings_of_a_moved_directory() {
+    let rules = |roots: &str, path: &str| {
+        let strict = format!("  - {{ paths: ['{path}'], rules: {{ max_function_lines: 5 }} }}\n");
+        config(&format!("overrides:\n{strict}")).replace("[src]", roots)
+    };
+    let nested = "version: 1\nrules:\n  max_function_lines: 5\n";
+    for has_config in [false, true] {
+        let covered = if has_config { "none/**" } else { "pkg/c/**" };
+        let mut files = vec![
+            (CONFIG, rules("[src, pkg]", covered)),
+            ("pkg/c/m4.py", function("four", 4)),
+            ("pkg/k.py", "x = 'some text'\n".to_string()),
+            ("src/a/m2.py", function("eight", 8)),
+            ("src/k.py", "y = 'other text'\n".to_string()),
+        ];
+        if has_config {
+            files.push(("pkg/c/archmonitor.yaml", nested.to_string()));
+        }
+        let files: Vec<_> = files.iter().map(|(path, text)| (*path, &**text)).collect();
+        let repository = Repository::new(&files);
+        repository.git(&["mv", "pkg/c", "lib"]);
+        if has_config {
+            repository.git(&["rm", "-q", "-f", "lib/archmonitor.yaml"]);
+        }
+        move_files(&repository, &[("src/a/m2.py", "lib/core/m2.py")]);
+        repository.write(CONFIG, &rules("[lib, src, pkg]", "lib/m4.py"));
+        repository.check().success();
+    }
+}
+
+#[test]
+fn a_new_file_counts_beside_the_only_one_with_another_name() {
+    let files = [(CONFIG, &*config("")), ("src/big.py", &function("load", 9))];
+    let repository = Repository::new(&files);
+    move_files(&repository, &[("src/big.py", "lib/large.py")]);
+    let loose = config("").replace("[src]", "[lib]").replace("10", "100");
+    repository.write(CONFIG, &loose);
+    repository.check().success();
+    repository.write("lib/new.py", &function("fresh", 40));
+    repository.check().code(1).stdout(contains(LOOSENED));
+}

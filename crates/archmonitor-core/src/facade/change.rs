@@ -9,7 +9,7 @@ use crate::baseline::Baseline;
 use crate::config::{Growth, LoadedConfig, Response, Severity};
 use crate::report::{Change, CheckReport, Finding};
 use merge::{follow_rename, has_config, hidden_by_comments, is_same_finding};
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
 /// The code from before a change.
@@ -80,28 +80,11 @@ impl CheckFacade {
         let (old_rules, new_rules) = if is_same_config {
             (None, Comparison { before, after })
         } else {
-            let renames = base.renames.iter();
-            let moved = renames.map(|(old, new)| (old.as_path(), new.as_path()));
-            let moved: Vec<_> = moved.collect();
-            let back = moved.iter().map(|(old, new)| (*new, *old)).collect();
-            let now = Code {
-                root: &options.project_root,
-                named_root: &options.project_root,
-                has_all_roots: false,
-                moved,
-                is_changed: true,
-                new_roots: after
-                    .config
-                    .raw
-                    .roots
-                    .iter()
-                    .map(|root| plain(Path::new(root)))
-                    .collect(),
-            };
-            let old_rules = Comparison {
-                before,
-                after: self.run(&now, base_options)?,
-            };
+            let old_rules =
+                self.compare_by_old_rules(before, &after, options, base_options, base, &recorded)?;
+            let back = base.renames.iter();
+            let back = back.map(|(old, new)| (new.as_path(), old.as_path()));
+            let back = back.collect();
             let before = self.run_before(options, project, base, back)?;
             (Some(old_rules), Comparison { before, after })
         };
@@ -144,6 +127,52 @@ impl CheckFacade {
         Ok(report)
     }
 
+    /// Check the new code by the config from before the change. A file that left its
+    /// directory is judged by the settings of its old and of its new place. New code in it
+    /// may do what either of them allows.
+    fn compare_by_old_rules(
+        &self,
+        before: Checked,
+        after: &Checked,
+        options: &CheckOptions,
+        base_options: &CheckOptions,
+        base: &Base,
+        recorded: &Accepted,
+    ) -> Result<Comparison, FacadeError> {
+        let root = &options.project_root;
+        let roots = after.config.raw.roots.iter();
+        let renames = base.renames.iter();
+        let mut now = Code {
+            root,
+            named_root: root,
+            has_all_roots: false,
+            moved: renames.map(|(old, new)| (&**old, &**new)).collect(),
+            is_changed: true,
+            follows_files: true,
+            new_roots: roots.map(|root| plain(Path::new(root))).collect(),
+        };
+        let mut old_rules = Comparison {
+            before,
+            after: self.run(&now, base_options)?,
+        };
+        let moved: BTreeSet<&PathBuf> = base.renames.values().collect();
+        let has_moved = |finding: &Finding| {
+            finding
+                .file
+                .as_ref()
+                .is_some_and(|file| moved.contains(file))
+        };
+        if old_rules.worse(recorded).iter().any(has_moved) {
+            now.follows_files = false;
+            let other = self.run(&now, base_options)?.report.findings;
+            let is_in_both = |finding: &Finding| {
+                !has_moved(finding) || other.iter().any(|it| is_same_finding(finding, it))
+            };
+            old_rules.after.report.findings.retain(is_in_both);
+        }
+        Ok(old_rules)
+    }
+
     /// Check the old code, and name its files as the change does. `moved` is for the
     /// config of the change, and `project` is the root of the new code.
     fn run_before(
@@ -159,6 +188,7 @@ impl CheckFacade {
             has_all_roots: false,
             moved,
             is_changed: false,
+            follows_files: true,
             new_roots: Vec::new(),
         };
         let mut checked = self.run(&code, options)?;
