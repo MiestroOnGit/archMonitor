@@ -29,9 +29,8 @@ impl Records {
             allowed: growth.worst(*value, lower_is_worse),
         };
         let mut values: Vec<Recorded> = entry.values.iter().map(recorded).collect();
-        if lower_is_worse {
-            values.reverse();
-        }
+        // Somebody may have merged the file by hand.
+        values.sort_by_key(|recorded| badness(recorded.value, lower_is_worse));
         Self {
             unmeasured: entry.count.saturating_sub(entry.values.len()),
             values,
@@ -45,11 +44,18 @@ impl Records {
 
     /// Order values from the best to the worst.
     pub(super) fn badness(&self, value: u64) -> u64 {
-        if self.lower_is_worse {
-            u64::MAX - value
-        } else {
-            value
-        }
+        badness(value, self.lower_is_worse)
+    }
+
+    /// Take over everything that `other` has.
+    pub(super) fn absorb(&mut self, other: &mut Self) {
+        let other = std::mem::take(other);
+        self.lower_is_worse |= other.lower_is_worse;
+        self.unmeasured += other.unmeasured;
+        self.values.extend(other.values);
+        let lower_is_worse = self.lower_is_worse;
+        self.values
+            .sort_by_key(|recorded| badness(recorded.value, lower_is_worse));
     }
 
     /// Use up a record for each of the `found` values that one allows, and return the
@@ -122,6 +128,14 @@ impl Records {
     /// Use up the worst recorded value that is left.
     pub(super) fn take_worst(&mut self) -> Option<u64> {
         self.values.pop().map(|recorded| recorded.value)
+    }
+}
+
+fn badness(value: u64, lower_is_worse: bool) -> u64 {
+    if lower_is_worse {
+        u64::MAX - value
+    } else {
+        value
     }
 }
 

@@ -278,3 +278,73 @@ fn a_baseline_is_not_read_by_versions_that_do_not_know_scopes() {
     let text = fs::read_to_string(project.0.path().join(BASELINE)).unwrap();
     assert!(text.contains("\"version\": 2"), "{text}");
 }
+
+/// JavaScript callbacks with their label and how many lines they have.
+fn callbacks(suite: &str, tests: &[(&str, usize)]) -> String {
+    let test = |(label, lines): &(&str, usize)| {
+        format!(
+            "  it('{label}', () => {{\n{}  }});\n",
+            "    x();\n".repeat(lines - 2)
+        )
+    };
+    let tests: String = tests.iter().map(test).collect();
+    format!("describe('{suite}', () => {{\n{tests}}});\n")
+}
+
+#[test]
+fn a_new_label_for_one_of_two_callbacks_is_no_new_finding() {
+    let project = Project::new("");
+    let suite = |second| callbacks("shop", &[("adds", 15), (second, 40)]);
+    project.write("src/a.js", &suite("adds"));
+    project.run(&["baseline"]).success();
+    project.write("src/a.js", &suite("adds more"));
+    project.run(&["check"]).success();
+}
+
+#[test]
+fn a_callback_in_a_renamed_suite_is_held_to_its_own_value() {
+    let project = Project::new("");
+    project.write("src/a.js", &callbacks("shop", &[("a", 15), ("b", 40)]));
+    project.run(&["baseline"]).success();
+    project.write("src/a.js", &callbacks("cart", &[("a", 35), ("b", 20)]));
+    let message = contains("has 35 line(s)").and(contains("the baseline accepted 15"));
+    project.run(&["check"]).code(1).stdout(message.clone());
+    project.write("src/a.js", &callbacks("cart", &[("a", 35)]));
+    project.run(&["check"]).code(1).stdout(message);
+}
+
+#[test]
+fn when_two_classes_are_renamed_the_one_that_grew_is_named() {
+    let project = Project::new("");
+    project.write("src/a.py", &classes(&[("A", 20), ("B", 200)]));
+    project.run(&["baseline"]).success();
+    project.write("src/a.py", &classes(&[("C", 30), ("D", 200)]));
+    let check = project.run(&["check"]).code(1);
+    check.stdout(contains("has 30 line(s)").and(contains("1 error(s)")));
+}
+
+#[test]
+fn values_in_any_order_accept_the_same() {
+    let project = Project::new("");
+    project.functions(&[100, 104, 121]);
+    project.run(&["baseline"]).success();
+    let path = project.0.path().join(BASELINE);
+    let mut baseline: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+    baseline["findings"][0]["values"] = serde_json::json!([121, 100, 104]);
+    project.write(BASELINE, &baseline.to_string());
+    project.functions(&[111, 104, 104]);
+    project.run(&["check"]).success();
+}
+
+#[test]
+fn a_baseline_of_a_development_version_is_refused() {
+    let project = Project::new("");
+    project.functions(&[100]);
+    project.run(&["baseline"]).success();
+    let path = project.0.path().join(BASELINE);
+    let text = fs::read_to_string(&path).unwrap();
+    project.write(BASELINE, &text.replace("\"version\": 2", "\"version\": 1"));
+    let message = contains("a development version wrote it");
+    project.run(&["check"]).code(2).stderr(message);
+}
