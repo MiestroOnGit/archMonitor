@@ -3,13 +3,15 @@ mod indirect;
 use super::support::{edge_is_resolved, finding, import_rule, subject_matches_glob};
 use super::test_paths::InTestCode;
 use super::Rule;
+use crate::config::Severity;
 use crate::graph::{ArchGraph, GraphPackage};
 use crate::policy::{PolicyIndex, ResolvedRule};
 use crate::report::Finding;
 use crate::scope::PackageNames;
 use archmonitor_plugin_api::{LanguageId, UnresolvedDependency};
 use globset::{Glob, GlobMatcher};
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
+use std::path::PathBuf;
 
 pub struct ForbiddenDependencies;
 
@@ -31,9 +33,28 @@ impl Rule for ForbiddenDependencies {
         findings.extend(graph.unresolved.iter().filter_map(|item| {
             forbidden_library_finding(self.id(), graph, policies, item, &mut globs)
         }));
-        findings.extend(indirect::findings(self.id(), graph, policies, &mut globs));
+        findings.extend(indirect::findings(
+            self.id(),
+            graph,
+            policies,
+            &graph.accepted_paths,
+            &mut globs,
+        ));
         findings
     }
+}
+
+/// The forbidden paths if comments accept only the imports in `accepted`.
+pub(crate) fn open_paths(
+    graph: &ArchGraph,
+    policies: &PolicyIndex,
+    accepted: &BTreeSet<(PathBuf, u32)>,
+) -> Vec<Finding> {
+    let rule_id = ForbiddenDependencies.id();
+    let mut globs = LibraryGlobs::default();
+    let mut findings = indirect::findings(rule_id, graph, policies, accepted, &mut globs);
+    findings.retain(|finding| !finding.accepts_path && finding.severity != Severity::Off);
+    findings
 }
 
 fn forbidden_edge_finding(

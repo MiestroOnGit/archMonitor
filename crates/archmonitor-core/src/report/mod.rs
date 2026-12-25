@@ -42,6 +42,10 @@ pub struct Finding {
     /// Every dependency that takes part in a cycle, as `from -> to`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub dependencies: Vec<String>,
+    /// Whether this only says that a comment accepts the forbidden paths through an
+    /// import. How many there are, and which, does not show here.
+    #[serde(skip)]
+    pub accepts_path: bool,
 }
 
 impl Finding {

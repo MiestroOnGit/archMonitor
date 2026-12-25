@@ -3,6 +3,7 @@
 use super::{Accepted, Comparison};
 use crate::baseline::Baseline;
 use crate::config::{load_config, ConfigError, Growth};
+use crate::facade::path_comments::paths_without_new_comments;
 use crate::facade::{resolved_config_path, CheckOptions, Checked, FacadeError};
 use crate::report::{Change, Finding};
 use crate::suppressions::Comment;
@@ -62,8 +63,14 @@ pub(super) fn hidden_by_comments(
         let added = added_comments(comparison, &known);
         for ((finding, comment), is_known) in comparison.after.accepted.iter().zip(&known) {
             let is_listed = hidden.iter().any(|other| is_same_finding(finding, other));
-            if !is_known && added.contains(comment) && !is_listed {
+            // A path counts by itself, because one comment accepts many of them.
+            if !finding.accepts_path && !is_known && added.contains(comment) && !is_listed {
                 hidden.push(finding.clone());
+            }
+        }
+        for finding in hidden_paths(comparison, recorded) {
+            if !hidden.iter().any(|other| is_same_path(&finding, other)) {
+                hidden.push(finding);
             }
         }
     }
@@ -71,6 +78,25 @@ pub(super) fn hidden_by_comments(
     hidden
         .map(|finding| finding.hidden_by(Change::Ignored, "a new comment accepts it"))
         .collect()
+}
+
+/// The new forbidden paths that only a comment of the change accepts.
+fn hidden_paths(comparison: &Comparison, recorded: &Accepted) -> Vec<Finding> {
+    let (before, after) = (&comparison.before, &comparison.after);
+    let Some((old, mut new)) = paths_without_new_comments(before, after) else {
+        return Vec::new();
+    };
+    let old = Baseline::from_findings(&old);
+    old.drop_known(&mut new, &recorded.baseline, recorded.growth);
+    let open = &after.report.findings;
+    new.retain(|finding| !open.iter().any(|other| is_same_path(finding, other)));
+    new
+}
+
+/// Whether two findings name the same ends of a path, whatever its way.
+fn is_same_path(left: &Finding, right: &Finding) -> bool {
+    (&left.rule_id, &left.package, &left.message)
+        == (&right.rule_id, &right.package, &right.message)
 }
 
 /// Whether the old code had each finding that a comment accepts now. One that a
