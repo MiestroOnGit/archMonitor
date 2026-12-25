@@ -1,13 +1,15 @@
 //! Which findings the entries of a baseline accept.
 
+use super::copied_code::{CopiedCode, KnownCode};
 use super::records::Records;
-use super::{BaselineEntry, FindingKey};
+use super::{Baseline, BaselineEntry, FindingKey};
 use crate::config::Growth;
 use crate::report::{Change, Finding};
 use std::collections::BTreeMap;
 
 pub(super) struct AcceptedFindings<'a> {
     pub(super) remaining: BTreeMap<&'a FindingKey, Records>,
+    pub(super) known_code: KnownCode,
     growth: Growth,
     /// How a message names the value that a finding had.
     describe: fn(u64) -> String,
@@ -18,12 +20,17 @@ pub(super) struct AcceptedFindings<'a> {
 }
 
 impl<'a> AcceptedFindings<'a> {
-    pub(super) fn new(entries: &[&'a BaselineEntry], growth: Growth) -> Self {
+    pub(super) fn new(
+        entries: &[&'a BaselineEntry],
+        copied_code: &CopiedCode,
+        growth: Growth,
+    ) -> Self {
         let remaining = entries
             .iter()
             .map(|entry| (&entry.key, Records::new(entry, growth)));
         Self {
             remaining: remaining.collect(),
+            known_code: KnownCode::new(copied_code, growth),
             growth,
             describe: |value| format!(", and the baseline accepted {value}"),
             without_value: 0,
@@ -36,13 +43,14 @@ impl<'a> AcceptedFindings<'a> {
     /// Small changes do not add up then, and none has to repair what was already
     /// beyond the allowance.
     pub(super) fn before_change(
-        before: &'a [BaselineEntry],
+        before: &'a Baseline,
         recorded: &[BaselineEntry],
         growth: Growth,
     ) -> Self {
         let recorded: BTreeMap<&FindingKey, &BaselineEntry> =
             recorded.iter().map(|entry| (&entry.key, entry)).collect();
-        let mut accepted = Self::new(&before.iter().collect::<Vec<_>>(), growth);
+        let entries: Vec<_> = before.findings.iter().collect();
+        let mut accepted = Self::new(&entries, &before.copied_code, growth);
         accepted.describe = |value| format!(", and it was {value} before this change");
         for (key, records) in &mut accepted.remaining {
             if let Some(entry) = recorded.get(key) {
@@ -63,7 +71,16 @@ impl<'a> AcceptedFindings<'a> {
             found.entry(key).or_default().push(index);
         }
         let mut unknown = Vec::new();
+        // Findings about copies that no record of the same files allows.
+        let mut open: BTreeMap<&FindingKey, Vec<usize>> = BTreeMap::new();
         for (key, indexes) in &found {
+            if !key.places.is_empty() {
+                open.insert(
+                    key,
+                    self.accept_copies(key, indexes, findings, &mut accepted),
+                );
+                continue;
+            }
             let Some(mut records) = self.remaining.get_mut(key).map(std::mem::take) else {
                 unknown.extend(indexes.iter().map(|index| (key, *index)));
                 continue;
@@ -75,6 +92,7 @@ impl<'a> AcceptedFindings<'a> {
             }
         }
         self.accept_moved(&unknown, findings, &mut accepted);
+        self.accept_known_code(&open, findings, &mut accepted);
         accepted
     }
 

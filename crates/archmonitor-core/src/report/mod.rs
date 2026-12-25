@@ -6,6 +6,7 @@ use crate::config::{Growth, Severity};
 use crate::discovery::Excluded;
 use archmonitor_plugin_api::{ParseDiagnostic, UnresolvedDependency};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -46,6 +47,13 @@ pub struct Finding {
     /// import. How many there are, and which, does not show here.
     #[serde(skip)]
     pub accepts_path: bool,
+    /// For duplicate code, fingerprints of the copies in each file, with their places.
+    #[serde(skip)]
+    pub copied_code: BTreeMap<PathBuf, Vec<(usize, u32)>>,
+    /// More fingerprints for a baseline, of code that runs from one copy into the next.
+    /// Without one of the copies, it can be a single one.
+    #[serde(skip)]
+    pub joined_code: BTreeMap<PathBuf, Vec<(usize, u32)>>,
 }
 
 impl Finding {
@@ -64,7 +72,7 @@ impl Finding {
 
     /// Whether the file is only one of several that the finding could name.
     pub(crate) fn names_an_example(&self) -> bool {
-        self.is_about_package() || !self.related.is_empty()
+        self.is_about_package() || self.package.is_some() && !self.related.is_empty()
     }
 
     /// Whether the finding is about a package as a whole. Its file is then only

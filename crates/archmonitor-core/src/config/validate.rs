@@ -90,6 +90,9 @@ fn validate_table(scope: &str, id: &str, table: &RuleTable) -> Result<(), String
         }
         validate_globs(&format!("{scope}.test_paths"), test_paths)?;
     }
+    if table.min_tokens.is_some_and(|min| min < MIN_TOKENS) {
+        return Err(format!("{scope}.min_tokens must be at least {MIN_TOKENS}"));
+    }
     for pair in table.forbidden.iter().flatten() {
         if pair.to.is_some() == pair.external.is_some() {
             return Err(format!(
@@ -104,10 +107,14 @@ fn validate_table(scope: &str, id: &str, table: &RuleTable) -> Result<(), String
     Ok(())
 }
 
+/// Shorter blocks repeat everywhere, such as the head of a loop.
+pub(super) const MIN_TOKENS: u64 = 20;
+
 /// The rule-specific settings that `id` reads.
 pub(super) fn rule_fields(id: &str) -> &'static [&'static str] {
     match id {
         "max_lines_per_file" => &["max", "skip_comments"],
+        "no_duplicate_code" => &["min_tokens", "ignore_names", "skip_tests"],
         "no_nested_types" => &["allow_static_nested"],
         "no_internal_imports" => &["allow_parent", "allow_within"],
         "no_package_cycles" => &["skip_type_imports"],
@@ -121,7 +128,7 @@ pub(super) fn rule_fields(id: &str) -> &'static [&'static str] {
 }
 
 /// Every rule-specific setting and whether the config sets it.
-fn set_fields(table: &RuleTable) -> [(&'static str, bool); 12] {
+fn set_fields(table: &RuleTable) -> [(&'static str, bool); 14] {
     [
         ("min", table.min.is_some()),
         ("max", table.max.is_some()),
@@ -135,6 +142,8 @@ fn set_fields(table: &RuleTable) -> [(&'static str, bool); 12] {
         ("layers", table.layers.is_some()),
         ("may_depend_on", table.may_depend_on.is_some()),
         ("forbidden", table.forbidden.is_some()),
+        ("min_tokens", table.min_tokens.is_some()),
+        ("ignore_names", table.ignore_names.is_some()),
     ]
 }
 

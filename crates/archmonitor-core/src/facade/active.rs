@@ -146,6 +146,14 @@ fn settings(rule: &ResolvedRule, policy: &ResolvedPolicy) -> Vec<String> {
             pair.from
         ));
     }
+    if rule.id == "no_duplicate_code" {
+        let names = if params.ignore_names {
+            ", whatever its names and values"
+        } else {
+            ""
+        };
+        lines.push(format!("from {} tokens on{names}", params.min_tokens));
+    }
     if rule.id == "no_internal_imports" {
         let names = policy.encapsulation.internal_names.join(", ");
         lines.push(format!("internal names: {names}"));

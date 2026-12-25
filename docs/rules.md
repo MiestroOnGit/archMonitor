@@ -253,6 +253,35 @@ forbidden_dependencies:
       external: org.mockito
 ```
 
+### `no_duplicate_code`
+
+A block of at least `min_tokens` tokens may not appear more than once. A token is a name, a literal, a keyword, or a symbol. In most languages, 100 of them are 10 to 30 lines.
+
+```yaml
+no_duplicate_code:
+  min_tokens: 100
+  ignore_names: false
+```
+
+```text
+warn no_duplicate_code src/orders/export.py:12 24 line(s) with 131 tokens are also in src/refunds/export.py
+  at src/refunds/export.py:40 to line 66
+```
+
+Comments, blank lines, and line breaks do not count, and neither do imports. Only files of the same language are compared. A finding names a block and lists all copies of it, also those that hold only a part of it. The largest blocks come first. Code that shares nothing with a block is in another finding. Copies that differ by a small edit in the middle are one finding too, and the tokens of the edit do not count. The finding stands at the largest copy that is in no larger finding. An ignore comment at any of the copies accepts the whole finding, also when there are more copies later, and also the code of it that the file with the comment does not hold. With more than two copies, the message adds up the tokens of the others. It names ten files at most, and the lines below it list every copy.
+
+`ignore_names: true` also finds copies with other names and values, because it takes all names for the same one and all literals too. It reports more code that only looks alike. Lists of similar statements do not count.
+
+Where an override or a nested config sets another `min_tokens`, a block counts if it is long enough for one of its files. It is an error if one of those files asks for errors. `ignore_names` applies among the files that set it.
+
+In a baseline, a block goes by the files of its copies and by fingerprints of its code in each of them. One copy less is not a new finding, and one more is, in the same file too. Code that was there before may also be in other findings once a copy is gone, or fall into two. A changed version beside the accepted code is a new finding, and so is other code in the same files. The recorded value is the number of tokens in all copies but the one that the finding names.
+
+[Test code](#no_production_depends_on_test) is skipped, and so are `#[cfg(test)]` modules in Rust, in the same file or in their own. Set `skip_tests: false` to check it, too. Long tables of numbers do not count as code. Use `exclude` for generated and copied library code.
+
+`min_tokens` must be at least 20. An external plugin reports no tokens, so the check skips its files and says so in a note.
+
+`init` default: `min_tokens: 100`. The rule starts commented out.
+
 ### `max_types_per_package`
 
 A package may declare at most N types. Nested types count. Classes, interfaces, traits, enums, records, structs, unions, and Kotlin objects count as types. So do Go defined types such as `type Level int`. Type aliases and C# delegates do not count.

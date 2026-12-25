@@ -28,6 +28,14 @@ pub trait LanguageFrontend: Send + Sync {
     fn comments(&self, _file: &SourceFile) -> Option<Vec<SourceComment>> {
         None
     }
+
+    /// The tokens of a file without its comments and imports, in source order.
+    /// `no_duplicate_code` compares them.
+    ///
+    /// `None` means that the frontend has no tokens. The rule then skips the file.
+    fn tokens(&self, _file: &SourceFile) -> Option<Vec<SourceToken>> {
+        None
+    }
 }
 
 /// One comment, with its markers.
@@ -38,6 +46,26 @@ pub struct SourceComment {
     pub line: u32,
     /// Whether code shares a line with the comment.
     pub beside_code: bool,
+}
+
+/// One word, literal, or sign of the code.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SourceToken {
+    pub text: String,
+    /// First line, counted from 1.
+    pub line: u32,
+    pub kind: TokenKind,
+    /// Whether only a test build compiles it, although its file also holds production
+    /// code, as with `#[cfg(test)]` in Rust.
+    pub in_test: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TokenKind {
+    Name,
+    /// The text of a string, or a number.
+    Literal,
+    Other,
 }
 
 #[derive(Debug, Error)]

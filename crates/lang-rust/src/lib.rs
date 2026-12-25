@@ -28,16 +28,18 @@ use crate::cargo::discover_crates;
 use crate::collect::collect_file;
 use crate::index::ModuleIndex;
 use crate::modules::build_module_index;
+use crate::paths::gated_children;
 use crate::paths::normalize_rel;
 use crate::pending::Collected;
 use crate::resolve::resolve_facts;
 use crate::uses::inline::collect_inline_paths;
 use archmonitor_plugin_api::{
     ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
-    SourceComment, SourceFile,
+    SourceComment, SourceFile, SourceToken,
 };
 use extract_common::{
-    comments_in, metrics_for_parsed_file, run_frontend_pipeline, FrontendHooks, FunctionSyntax,
+    comments_in, metrics_for_parsed_file, run_frontend_pipeline, tokens_with, FrontendHooks,
+    FunctionSyntax,
 };
 use std::cell::RefCell;
 use tree_sitter::{Language, Tree};
@@ -80,6 +82,7 @@ impl LanguageFrontend for RustFrontend {
         let index = hooks.index.into_inner();
         let collected = hooks.collected.into_inner();
         resolve_facts(&index, &collected, &mut facts);
+        facts.test_files = index.test_files.into_iter().collect();
         Ok(facts)
     }
 
@@ -91,6 +94,14 @@ impl LanguageFrontend for RustFrontend {
         Some(comments_in(
             tree_sitter_rust::LANGUAGE.into(),
             &file.contents,
+        ))
+    }
+
+    fn tokens(&self, file: &SourceFile) -> Option<Vec<SourceToken>> {
+        Some(tokens_with(
+            tree_sitter_rust::LANGUAGE.into(),
+            &file.contents,
+            |node| gated_children(node, &file.contents),
         ))
     }
 }

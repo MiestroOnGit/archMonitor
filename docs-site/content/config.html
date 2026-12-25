@@ -85,12 +85,14 @@
 		<tr><td><code>allow_parent</code></td><td>Used by <code>no_internal_imports</code>. Default <code>true</code> lets a package import the internal packages right below it.</td></tr>
 		<tr><td><code>allow_within</code></td><td>Used by <code>no_internal_imports</code>. Default <code>true</code> lets packages inside one internal package import each other.</td></tr>
 		<tr><td><code>skip_comments</code></td><td>Used by <code>max_lines_per_file</code>. Default <code>true</code> omits comment-only lines.</td></tr>
-		<tr><td><code>skip_tests</code></td><td>Used by <code>package_dependency_direction</code> and <code>forbidden_dependencies</code>. Default <code>true</code> skips imports in test code.</td></tr>
+		<tr><td><code>skip_tests</code></td><td>Used by <code>package_dependency_direction</code>, <code>forbidden_dependencies</code>, and <code>no_duplicate_code</code>. Default <code>true</code> skips test code.</td></tr>
 		<tr><td><code>skip_type_imports</code></td><td>Used by <code>no_package_cycles</code>. <code>true</code> skips imports that only serve type checks. Default <code>false</code>.</td></tr>
 		<tr><td><code>test_paths</code></td><td>Globs of test files, set on <code>no_production_depends_on_test</code> for every rule that tells test code apart. They replace the built-in names.</td></tr>
 		<tr><td><code>layers</code></td><td>Ordered layers for <code>package_dependency_direction</code>.</td></tr>
 		<tr><td><code>may_depend_on</code></td><td>Explicit allowed edges for <code>package_dependency_direction</code>.</td></tr>
 		<tr><td><code>forbidden</code></td><td><code>from</code> with <code>to</code> or <code>external</code>, for <code>forbidden_dependencies</code>.</td></tr>
+		<tr><td><code>min_tokens</code></td><td>Used by <code>no_duplicate_code</code>. The shortest block that counts as a copy. Default <code>100</code>, at least <code>20</code>.</td></tr>
+		<tr><td><code>ignore_names</code></td><td>Used by <code>no_duplicate_code</code>. <code>true</code> also finds copies with other names and values. Default <code>false</code>.</td></tr>
 	</tbody>
 </table>
 <p>A rule starts disabled unless the config enables it. <code>severity: off</code> in its table disables it. Numeric defaults fill in only for enabled rules that omit <code>min</code> or <code>max</code>.</p>

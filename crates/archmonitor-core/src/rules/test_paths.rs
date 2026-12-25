@@ -5,7 +5,7 @@ use super::support::path_excluded;
 use crate::graph::{ArchGraph, ResolvedEdge};
 use crate::policy::{PolicyIndex, ResolvedPolicy};
 use crate::scope::Scoped;
-use archmonitor_plugin_api::{slash_path, PackageId, UnresolvedDependency};
+use archmonitor_plugin_api::{slash_path, LanguageId, PackageId, UnresolvedDependency};
 use std::path::Path;
 
 /// The rule whose `test_paths` setting says what a test file is.
@@ -50,6 +50,11 @@ fn is_test_file(
 pub(crate) fn is_test_file_of(policy: &ResolvedPolicy, file: &Path) -> bool {
     let rule = policy.rule(TEST_PATHS_RULE);
     rule.is_some_and(|rule| is_test_path(file, &rule.params.test_paths))
+}
+
+/// Like `is_test_file`, for a file that no import leads to.
+pub(crate) fn is_test_file_at(policies: &PolicyIndex, language: &LanguageId, file: &Path) -> bool {
+    is_test_file_of(&policies.for_language_path(language, file), file)
 }
 
 /// Configured globs replace the naming habits.

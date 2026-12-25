@@ -760,6 +760,62 @@
           ],
           "description": "each contract must have at least N concrete implementations"
         },
+        "no_duplicate_code": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "exclude": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                },
+                "ignore_names": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "min_tokens": {
+                  "minimum": 20,
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "severity": {
+                  "enum": [
+                    "error",
+                    "warn",
+                    "off",
+                    null
+                  ]
+                },
+                "skip_tests": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            }
+          ],
+          "description": "a block of code may not appear more than once in the same language"
+        },
         "no_internal_imports": {
           "anyOf": [
             {
@@ -1733,6 +1789,62 @@
                   }
                 ],
                 "description": "each contract must have at least N concrete implementations"
+              },
+              "no_duplicate_code": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "enabled": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      },
+                      "exclude": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": [
+                          "array",
+                          "null"
+                        ]
+                      },
+                      "ignore_names": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      },
+                      "min_tokens": {
+                        "minimum": 20,
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "severity": {
+                        "enum": [
+                          "error",
+                          "warn",
+                          "off",
+                          null
+                        ]
+                      },
+                      "skip_tests": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      }
+                    },
+                    "type": "object"
+                  }
+                ],
+                "description": "a block of code may not appear more than once in the same language"
               },
               "no_internal_imports": {
                 "anyOf": [

@@ -15,6 +15,7 @@
 - `archmonitor allows <from> <to>` says whether the rules allow a dependency before it is written. `--external` asks about a library.
 - `archmonitor rules --active` prints the rules that are on, with their settings, for the project or for one path.
 - `archmonitor agent-setup` adds a section for coding agents to `AGENTS.md`. With `--claude-hook`, Claude Code checks its change before it finishes.
+- The rule `no_duplicate_code` reports blocks of code that appear more than once, from `min_tokens` tokens on. With `ignore_names: true`, it also finds copies with other names and values. It is off until a config turns it on.
 - `indirect: true` on a pair of `forbidden_dependencies` also reports paths through other packages of the project, with the import behind each step.
 - The baseline tells functions of the same name apart by the class or function around them. Older baselines still apply, but 0.6.0 does not read the new ones and says so.
 - `archmonitor baseline` keeps the recorded value of a finding that got worse within the allowance, so writing it again does not start the allowance over.

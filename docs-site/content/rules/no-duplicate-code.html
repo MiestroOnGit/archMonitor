@@ -1,0 +1,36 @@
+<p>A block of code may not appear more than once.</p>
+
+<h2>What it reads</h2>
+<p>The rule reads the tokens of each file. A token is a name, a literal, a keyword, or a symbol. Only files of the same language are compared.</p>
+
+<h2>How the value is calculated</h2>
+<p>A block counts when at least <code>min_tokens</code> tokens in a row are the same at two or more places. In most languages, 100 tokens are 10 to 30 lines. Comments, blank lines, and line breaks do not count, and neither do imports.</p>
+<p>All copies of a block are one finding, also if some of them hold only a part of it. Copies that differ by a small edit in the middle are one finding too, and the tokens of the edit do not count. With more than two copies, the message adds up the tokens of the others. It names ten files at most, and the lines below it list every copy. Long tables of numbers do not count as code.</p>
+<p><a href="no-production-depends-on-test.html">Test code</a> is skipped, and so are <code>#[cfg(test)]</code> modules in Rust, in the same file or in their own.</p>
+<p>An external plugin reports no tokens, so the check skips its files and says so in a note.</p>
+
+<h2>Configuration</h2>
+<pre><code>rules:
+  no_duplicate_code:
+    min_tokens: 100
+    ignore_names: false
+    skip_tests: true
+    exclude: ["src/generated/**"]</code></pre>
+<p><code>init</code> leaves this rule commented with <code>min_tokens: 100</code>, which is also the default. The smallest value is 20.</p>
+<p><code>ignore_names: true</code> also finds copies with other names and values, because it takes all names for the same one and all literals too. It reports more code that only looks alike. Lists of similar statements do not count.</p>
+<p>Where an override or a nested config sets another <code>min_tokens</code>, a block counts if it is long enough for one of its files. It is an error if one of those files asks for errors. <code>ignore_names</code> applies among the files that set it.</p>
+<p>In a baseline, a block goes by the files of its copies. One copy less is not a new finding, and one more is, in the same file too. Code that was there before may also be in other findings once a copy is gone, or fall into two. A changed version beside the accepted code is a new finding, and so is other code in the same files. The recorded value is the number of tokens in all copies but the one that the finding names.</p>
+<p>Use <code>exclude</code> for generated and copied library code.</p>
+
+<h2>Finding</h2>
+{{FINDING no_duplicate_code}}
+<p>The finding stands at the largest copy that is in no larger finding and lists the others, also those that hold only a part of it. An ignore comment at any of the copies accepts the whole finding, also when there are more copies later, and also the code of it that the file with the comment does not hold. With a <a href="../accept.html">baseline</a>, a further copy of an accepted block is a new finding, and one copy less is not.</p>
+
+<h2>Examples</h2>
+<p>Use the language menu in the header. The page then shows a passing tree and a failing tree for that language. These trees lower the limit so the files stay short.</p>
+<section class="rule-examples" data-rule="no_duplicate_code">
+	<h3>Passing example</h3>
+	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>
+	<h3>Failing example</h3>
+	<div class="example-body" data-outcome="fail"><p class="example-status">Loading examples.</p></div>
+</section>

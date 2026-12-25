@@ -200,6 +200,8 @@ pub(crate) fn finding(
         related: Vec::new(),
         dependencies: Vec::new(),
         accepts_path: false,
+        copied_code: Default::default(),
+        joined_code: Default::default(),
     }
 }
 

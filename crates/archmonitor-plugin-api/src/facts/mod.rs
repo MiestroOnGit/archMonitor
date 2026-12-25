@@ -19,6 +19,7 @@ pub use types::{TypeFact, TypeKind};
 use crate::ids::{LanguageId, PackageId};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+use std::path::PathBuf;
 
 /// Facts emitted by one language frontend after extraction and resolution.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -46,6 +47,10 @@ pub struct LanguageFacts {
     /// them, in a project that holds both.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub supertypes: Vec<SupertypeFact>,
+    /// Files that only a test build compiles, where other files say so. Only Rust
+    /// reports them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub test_files: Vec<PathBuf>,
 }
 
 impl LanguageFacts {

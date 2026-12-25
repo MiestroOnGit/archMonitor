@@ -1,6 +1,8 @@
 mod supertypes;
+mod tokens;
 
 use self::supertypes::link_supertypes;
+pub(crate) use self::tokens::{attach_tokens, FileTokens, Token};
 use archmonitor_plugin_api::{
     EdgeFact, FileMetrics, FunctionFact, ImplementationFact, InjectionFact, LanguageFacts,
     LanguageFrontend, LanguageId, PackageFact, PackageId, ParseDiagnostic, SourceFile, TypeFact,
@@ -23,6 +25,11 @@ pub struct ArchGraph {
     pub functions: Vec<GraphFunction>,
     /// The path that code imports a package by, if its language has rules about it.
     pub(crate) import_paths: BTreeMap<PackageId, String>,
+    /// Files that only a test build compiles, because another file says so,
+    /// each with the language that knows it.
+    pub(crate) test_files: BTreeSet<(LanguageId, PathBuf)>,
+    /// The tokens of each file, if a rule needs them.
+    pub(crate) tokens: Vec<FileTokens>,
     /// The languages whose files use the others of their package without an import.
     pub(crate) whole_package_languages: BTreeSet<LanguageId>,
     /// Imports that a comment accepts as part of a cycle, as file and line.
@@ -184,6 +191,10 @@ fn absorb_language_facts(graph: &mut ArchGraph, item: &LanguageFacts) {
     graph.implementations.extend(item.implementations.clone());
     graph.injections.extend(item.injections.clone());
     graph.import_paths.extend(item.import_paths.clone());
+    let test_files = item.test_files.iter().cloned();
+    graph
+        .test_files
+        .extend(test_files.map(|file| (item.language.clone(), file)));
     if item.whole_packages {
         graph.whole_package_languages.insert(item.language.clone());
     }

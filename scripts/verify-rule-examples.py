@@ -14,7 +14,7 @@ EXAMPLES = ROOT / "docs-site" / "examples"
 
 
 def findings_for(rule: str, output: str) -> list[str]:
-	return [line for line in output.splitlines() if f" {rule} " in f" {line} " or line.startswith(("warn " + rule, "error " + rule))]
+	return [line for line in output.splitlines() if line.startswith((f"warn {rule} ", f"error {rule} "))]
 
 
 def main() -> int:
