@@ -6,6 +6,10 @@
 
 - The release archives contain `LICENSE` and `THIRD-PARTY-LICENSES.txt`, with the license texts of the crates in the binaries. CI fails when a crate has a license that does not allow it to ship with archMonitor.
 
+### Fixed
+
+- A C or C++ initializer with `#if`, `#else`, or `#endif` lines between its elements, such as a table whose rows depend on a macro, is read as an initializer with the elements of every branch. These lines were syntax errors. In C, a table with an `#ifdef` right after its `{` was read as statements, with four `parse_diagnostic` warnings for each row, and its file took about ten times as long to check and three times the memory. The `&&` and `||` of these lines no longer count for the complexity of a function around the initializer, so a finding of `max_cyclomatic_complexity` can change. In the `archmonitor-extract-common` crate, `c_family::readable` replaces `c_family::without_type_macros`.
+
 ## 0.6.0
 
 ### Behavior changes

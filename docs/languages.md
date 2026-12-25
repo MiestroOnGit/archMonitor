@@ -78,6 +78,8 @@ TypeScript and JavaScript `import()` expressions are dynamic. An `import()` with
 
 A macro between `class`, `struct`, or `union` and the name of a type, such as the export macro in `class MYLIB_EXPORT Sink : public Base {`, is skipped, so the type, its bases, and its members are read. An empty type with such a macro, `struct MYLIB_EXPORT Tag {};`, reads like a variable and is not seen.
 
+An `#if`, `#else`, or `#endif` line between the elements of an initializer, as in a table whose rows depend on a macro, is skipped, so the table is read with the rows of every branch.
+
 ### Other source-level gaps
 
 - Java annotation processors are invisible to source parsing. Of the code that Lombok generates, only the constructors of `@RequiredArgsConstructor` and `@AllArgsConstructor` are known.
