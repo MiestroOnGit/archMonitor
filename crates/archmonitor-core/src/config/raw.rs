@@ -9,6 +9,23 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
+/// Other names of a path, a pattern, or a package.
+type Names<'a> = dyn Fn(&str) -> Option<Vec<String>> + 'a;
+
+/// Settings whose values are no paths, patterns, or packages.
+const NO_NAMES: &[&str] = &[
+    "languages",
+    "severity",
+    "external",
+    "encapsulation",
+    "exclude_from",
+    "baseline",
+    "change_check",
+];
+
+/// Settings that are a table with a package as each key.
+const BY_PACKAGE: &[&str] = &["may_depend_on"];
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RawConfig {
@@ -40,8 +57,8 @@ pub struct RawConfig {
 
 impl RawConfig {
     /// Replace each path, pattern, and package that `names` has other names for. A list
-    /// gets all of them, and a single setting the first one.
-    pub(crate) fn map_names(&mut self, names: &dyn Fn(&str) -> Option<Vec<String>>) {
+    /// gets all of them.
+    pub(crate) fn map_names(&mut self, names: &Names) {
         let mapped = serde_json::to_value(&*self).map(|value| map_names(value, names));
         if let Ok(mapped) = mapped.and_then(serde_json::from_value) {
             *self = mapped;
@@ -54,29 +71,78 @@ impl RawConfig {
     }
 }
 
-fn map_names(value: Value, names: &dyn Fn(&str) -> Option<Vec<String>>) -> Value {
+fn map_names(value: Value, names: &Names) -> Value {
     match value {
         Value::String(text) => {
             let first = names(&text).and_then(|names| names.into_iter().next());
             Value::String(first.unwrap_or(text))
         }
         Value::Array(items) => {
-            let items = items.into_iter();
-            let mapped = items.flat_map(|item| match item.as_str().and_then(names) {
-                Some(names) => names.into_iter().map(Value::String).collect(),
-                None => vec![map_names(item, names)],
-            });
+            let mapped = items.into_iter().flat_map(|item| map_item(item, names));
             Value::Array(mapped.collect())
         }
         Value::Object(fields) => {
             let fields = fields.into_iter();
             // An unset field reads the same as one that is left out.
             let fields = fields.filter(|(_, value)| !value.is_null());
-            let mapped = fields.map(|(name, value)| (name, map_names(value, names)));
+            let mapped = fields.map(|(name, value)| {
+                let value = match &*name {
+                    name if NO_NAMES.contains(&name) => value,
+                    name if BY_PACKAGE.contains(&name) => map_keys(value, names),
+                    _ => map_names(value, names),
+                };
+                (name, value)
+            });
             Value::Object(mapped.collect())
         }
         other => other,
     }
+}
+
+/// An item of a list becomes one for each of its names. A pair such as `from` and `to`
+/// becomes one for each way to name both.
+fn map_item(item: Value, names: &Names) -> Vec<Value> {
+    let mut fields = match item {
+        Value::String(text) => {
+            let names = names(&text).unwrap_or_else(|| vec![text]);
+            return names.into_iter().map(Value::String).collect();
+        }
+        Value::Object(fields) => fields,
+        other => return vec![map_names(other, names)],
+    };
+    let mut single = Vec::new();
+    for (field, value) in &fields {
+        let text = value
+            .as_str()
+            .filter(|_| !NO_NAMES.contains(&field.as_str()));
+        single.extend(text.and_then(names).map(|names| (field.clone(), names)));
+    }
+    fields.retain(|field, _| !single.iter().any(|(name, _)| name == field));
+    let mut items = vec![map_names(Value::Object(fields), names)];
+    for (field, names) in single {
+        let named = |item: &Value, name: &String| {
+            let mut item = item.clone();
+            item[&field] = Value::String(name.clone());
+            item
+        };
+        let with_each = items
+            .iter()
+            .flat_map(|item| names.iter().map(|name| named(item, name)));
+        items = with_each.collect();
+    }
+    items
+}
+
+fn map_keys(value: Value, names: &Names) -> Value {
+    let Value::Object(fields) = value else {
+        return value;
+    };
+    let mapped = fields.into_iter().flat_map(|(name, value)| {
+        let value = map_names(value, names);
+        let names = names(&name).unwrap_or_else(|| vec![name]);
+        names.into_iter().map(move |name| (name, value.clone()))
+    });
+    Value::Object(mapped.collect())
 }
 
 fn default_true() -> bool {
@@ -192,5 +258,41 @@ mod tests {
             Some(vec![format!("lib{inside}")])
         });
         assert_eq!(mapped, read(&config.replace("src", "lib")));
+    }
+
+    #[test]
+    fn only_paths_and_packages_get_other_names() {
+        let read = |text: &str| serde_json::from_str::<RawConfig>(text).unwrap();
+        let config = r#"{
+            "rules": {"package_dependency_direction": {"may_depend_on": {"python": ["python/db"]}}},
+            "overrides": [{"languages": ["python"], "paths": ["python"]}]
+        }"#;
+        let renamed = |name: &str| {
+            let inside = name.strip_prefix("python")?;
+            Some(vec![format!("py{inside}")])
+        };
+        let mut mapped = read(config);
+        mapped.map_names(&renamed);
+        let expected = config
+            .replace("python", "py")
+            .replace("[\"py\"], \"paths", "[\"python\"], \"paths");
+        assert_eq!(mapped, read(&expected));
+    }
+
+    #[test]
+    fn a_pair_gets_each_combination_of_its_names() {
+        let read = |text: &str| serde_json::from_str::<RawConfig>(text).unwrap();
+        let config = |pairs: &str| {
+            read(&format!(
+                r#"{{"rules": {{"forbidden_dependencies": {{"forbidden": [{pairs}]}}}}}}"#
+            ))
+        };
+        let mut mapped = config(r#"{"from": "a", "to": "b"}"#);
+        mapped.map_names(&|name| Some(vec![format!("old/{name}"), name.to_string()]));
+        let expected = config(
+            r#"{"from": "old/a", "to": "old/b"}, {"from": "old/a", "to": "b"},
+               {"from": "a", "to": "old/b"}, {"from": "a", "to": "b"}"#,
+        );
+        assert_eq!(mapped, expected);
     }
 }

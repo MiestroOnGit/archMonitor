@@ -12,7 +12,7 @@ archmonitor allows src/domain --external django</code></pre>
 <p>The command adds the dependency to the graph and runs the rules of the config on it, so the answer is that of a later check:</p>
 <pre><code>no: src/domain may not use src/api
 error package_dependency_direction src/domain/order.py package src/domain: package src/domain may not depend on package src/api</code></pre>
-<p>It also finds a cycle that the dependency would close, or a path to a <a href="../rules/forbidden-dependencies.html">forbidden package</a>. A finding of any severity is a no. So is a second path to a forbidden package that the code reaches already.</p>
+<p>It also finds a cycle that the dependency would close, or a path to a <a href="../rules/forbidden-dependencies.html">forbidden package</a>. A finding of any severity is a no. So is a second path from the package that you ask about to a forbidden one that it reaches already. A new path of another package through it counts only if that package had none.</p>
 <ul>
 	<li>A package goes by its name, its path, or the last part of its name if only one package has it. A file goes by its path.</li>
 	<li>A package or file that does not exist yet goes by its path, from the current directory or from the project root. It gets the package name that the packages around it suggest.</li>

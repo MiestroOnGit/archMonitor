@@ -6,6 +6,7 @@ use crate::config::{Growth, Severity};
 use crate::discovery::Excluded;
 use archmonitor_plugin_api::{ParseDiagnostic, UnresolvedDependency};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -42,6 +43,17 @@ pub struct Finding {
     /// Every dependency that takes part in a cycle, as `from -> to`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub dependencies: Vec<String>,
+    /// Whether this only says that a comment accepts the forbidden paths through an
+    /// import. How many there are, and which, does not show here.
+    #[serde(skip)]
+    pub accepts_path: bool,
+    /// For duplicate code, fingerprints of the copies in each file, with their places.
+    #[serde(skip)]
+    pub copied_code: BTreeMap<PathBuf, Vec<(usize, u32)>>,
+    /// More fingerprints for a baseline, of code that runs from one copy into the next.
+    /// Without one of the copies, it can be a single one.
+    #[serde(skip)]
+    pub joined_code: BTreeMap<PathBuf, Vec<(usize, u32)>>,
 }
 
 impl Finding {

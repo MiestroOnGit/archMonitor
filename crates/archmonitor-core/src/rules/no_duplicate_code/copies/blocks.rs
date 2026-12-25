@@ -1,6 +1,9 @@
 //! Put the windows together to blocks.
 
-use super::windows::{Kind, Place, Windows};
+use super::windows::{Place, Windows};
+use std::collections::BTreeSet;
+use std::iter;
+use std::ops::Range;
 
 /// A part of a sequence that has copies.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -8,8 +11,8 @@ pub(in super::super) struct Block {
     pub(in super::super) sequence: usize,
     pub(in super::super) start: usize,
     pub(in super::super) end: usize,
-    /// How many of its tokens have copies. Small changes in the middle do not count.
-    pub(in super::super) tokens: usize,
+    /// The parts of it that have copies. Small changes in the middle do not count.
+    pub(in super::super) parts: Vec<Range<usize>>,
 }
 
 pub(super) struct Blocks {
@@ -17,8 +20,8 @@ pub(super) struct Blocks {
     pub(super) all: Vec<Block>,
     /// For each place of the windows, the block around it.
     around: Vec<usize>,
-    /// For each block, another one of its group. The last one names itself.
-    next: Vec<usize>,
+    /// For each block, the kinds of its windows.
+    kinds: Vec<Vec<usize>>,
 }
 
 impl Blocks {
@@ -35,6 +38,7 @@ impl Blocks {
         }
         entries.sort_unstable();
         let mut all: Vec<Block> = Vec::new();
+        let mut kinds: Vec<Vec<usize>> = Vec::new();
         let mut around = vec![0; entries.len()];
         // The entries at the last place.
         let mut last: Vec<&Entry> = Vec::new();
@@ -47,79 +51,75 @@ impl Blocks {
                     let before = all.last_mut();
                     let before = before.filter(|it| repeats(windows, it, entry));
                     before.into_iter().for_each(|it| it.end_before(entry.place));
-                    all.push(Block {
-                        sequence: entry.place.sequence,
-                        start: entry.place.start,
-                        end: entry.place.start + entry.length,
-                        tokens: entry.length,
-                    });
+                    all.push(Block::new(entry));
+                    kinds.push(Vec::new());
                 }
             }
             around[entry.index] = all.len() - 1;
+            kinds
+                .last_mut()
+                .into_iter()
+                .for_each(|it| it.push(entry.kind));
             if last.first().is_some_and(|it| it.place != entry.place) {
                 last.clear();
             }
             last.push(entry);
         }
-        let next = (0..all.len()).collect();
-        let mut blocks = Self { all, around, next };
-        for kind in &windows.kinds {
-            blocks.join(kind);
-        }
-        blocks
+        Self { all, around, kinds }
     }
 
-    pub(super) fn of_kind(&self, kind: &Kind) -> &[usize] {
-        &self.around[kind.places.clone()]
+    pub(super) fn kinds_in(&self, block: usize) -> &[usize] {
+        &self.kinds[block]
     }
 
-    /// Put all blocks that have a window in one group.
-    fn join(&mut self, kind: &Kind) {
-        let first = self.around[kind.places.start];
-        for place in kind.places.clone() {
-            let (left, right) = (self.root(first), self.root(self.around[place]));
-            self.next[left.max(right)] = left.min(right);
-        }
-    }
-
-    fn root(&mut self, mut block: usize) -> usize {
-        while self.next[block] != block {
-            self.next[block] = self.next[self.next[block]];
-            block = self.next[block];
-        }
-        block
-    }
-
-    /// The blocks that are copies of each other, in order.
-    pub(super) fn groups(&self) -> Vec<Vec<usize>> {
-        let mut groups: Vec<Vec<usize>> = vec![Vec::new(); self.all.len()];
-        for block in 0..self.all.len() {
-            let mut root = block;
-            while self.next[root] != root {
-                root = self.next[root];
-            }
-            groups[root].push(block);
-        }
-        groups.retain(|group| group.len() > 1);
-        groups
+    /// The blocks that have a window in common with this one, which is among them.
+    pub(super) fn sharing_with(&self, windows: &Windows, block: usize) -> BTreeSet<usize> {
+        let kinds = self.kinds[block].iter();
+        let places = kinds.flat_map(|kind| windows.kinds[*kind].places.clone());
+        places.map(|place| self.around[place]).collect()
     }
 }
 
 impl Block {
+    fn new(entry: &Entry) -> Self {
+        let (start, end) = (entry.place.start, entry.place.start + entry.length);
+        Self {
+            sequence: entry.place.sequence,
+            start,
+            end,
+            parts: iter::once(start..end).collect(),
+        }
+    }
+
     fn extend(&mut self, entry: &Entry) {
         let end = entry.place.start + entry.length;
-        if end > self.end {
-            self.tokens += end - self.end.max(entry.place.start);
-            self.end = end;
+        if end <= self.end {
+            return;
         }
+        match self
+            .parts
+            .last_mut()
+            .filter(|part| entry.place.start <= part.end)
+        {
+            Some(part) => part.end = end,
+            None => self.parts.push(entry.place.start..end),
+        }
+        self.end = end;
     }
 
     /// Leave the tokens from `place` on to the next block.
     fn end_before(&mut self, place: Place) {
         if self.sequence == place.sequence && place.start < self.end {
-            self.tokens -= self.end - place.start;
             self.end = place.start;
+            self.parts.retain(|part| part.start < place.start);
+            let last = self.parts.last_mut().into_iter();
+            last.for_each(|part| part.end = part.end.min(place.start));
         }
+    }
+
+    /// How many of its tokens have copies.
+    pub(in super::super) fn tokens(&self) -> usize {
+        self.parts.iter().map(Range::len).sum()
     }
 }
 
@@ -140,8 +140,8 @@ fn continues(windows: &Windows, block: &Block, last: &[&Entry], entry: &Entry) -
     if block.sequence != place.sequence || place.start > block.end + entry.length {
         return false;
     }
-    let is_next = last.iter().any(|it| place.start <= it.place.start + 1);
-    let goes_on = is_next || last.iter().any(|it| has_same_step(windows, it, entry));
+    let goes_on =
+        place.start < block.end || last.iter().any(|it| has_same_step(windows, it, entry));
     goes_on && !repeats(windows, block, entry)
 }
 
@@ -162,15 +162,32 @@ fn repeats(windows: &Windows, block: &Block, entry: &Entry) -> bool {
 /// small change between them.
 fn has_same_step(windows: &Windows, from: &Entry, to: &Entry) -> bool {
     let starts = windows.places_of(from.kind);
-    let mut ends = windows.places_of(to.kind).iter();
-    ends.any(|end| {
-        let reach = from.length + to.length;
-        let first = Place {
-            start: end.start.saturating_sub(reach),
-            ..*end
-        };
-        let near = starts[starts.partition_point(|place| *place < first)..].iter();
-        let mut near = near.take_while(|place| *place <= end);
-        *end != to.place && near.any(|place| *place != from.place)
-    })
+    let ends = windows.places_of(to.kind);
+    let reach = from.length + to.length;
+    let goes_on_to = |start: &Place, end: &Place| {
+        let is_near = start <= end && end.start <= start.start.saturating_add(reach);
+        start.sequence == end.sequence && is_near && *start != from.place && *end != to.place
+    };
+    // One of the two can be all over the project.
+    if ends.len() <= starts.len() {
+        ends.iter().any(|end| {
+            let first = Place {
+                start: end.start.saturating_sub(reach),
+                ..*end
+            };
+            let near = &starts[starts.partition_point(|place| *place < first)..];
+            let mut near = near.iter().take_while(|start| *start <= end);
+            near.any(|start| goes_on_to(start, end))
+        })
+    } else {
+        starts.iter().any(|start| {
+            let last = Place {
+                start: start.start.saturating_add(reach),
+                ..*start
+            };
+            let near = &ends[ends.partition_point(|place| place < start)..];
+            let mut near = near.iter().take_while(|end| **end <= last);
+            near.any(|end| goes_on_to(start, end))
+        })
+    }
 }

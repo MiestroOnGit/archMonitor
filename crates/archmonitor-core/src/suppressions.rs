@@ -75,6 +75,28 @@ impl Suppressions {
         items.any(|item| item.covers(rule, Some(line)))
     }
 
+    /// The comments about `rule`, each with those of the places that it covers.
+    pub(crate) fn about<T: Clone>(
+        &self,
+        rule: &str,
+        places: &[((&Path, u32), T)],
+    ) -> Vec<(Comment, Vec<T>)> {
+        let items = self.0.iter();
+        let items = items.flat_map(|(file, items)| items.iter().map(move |item| (file, item)));
+        let about = items.filter(|(_, item)| item.rules.iter().any(|other| other == rule));
+        about
+            .map(|(file, item)| {
+                let covers =
+                    |(path, line): (&Path, u32)| path == file && item.covers(rule, Some(line));
+                let covered = places.iter().filter(|(place, _)| covers(*place));
+                (
+                    item.comment(file),
+                    covered.map(|(_, it)| it.clone()).collect(),
+                )
+            })
+            .collect()
+    }
+
     pub(crate) fn comments(&self) -> Vec<Comment> {
         let items = self.0.iter();
         let mut comments: Vec<Comment> = items
@@ -93,16 +115,16 @@ impl Suppressions {
     ) -> Vec<(Finding, Comment)> {
         let mut accepted = Vec::new();
         report.findings.retain(|finding| {
-            let files: Vec<&Path> = if finding.is_about_package() {
-                files_of_package(graph, finding)
-            } else {
-                finding.file.as_deref().into_iter().collect()
-            };
-            let comment = files.into_iter().find_map(|file| {
-                let mut items = self.0.get(file)?.iter();
-                let item = items.find(|item| item.accepts(finding))?;
-                Some(item.comment(file))
-            });
+            let mut comments = places_of(graph, finding)
+                .into_iter()
+                .filter_map(|(file, line)| {
+                    let mut items = self.0.get(file)?.iter();
+                    let item = items.find(|item| item.accepts(&finding.rule_id, line))?;
+                    Some(item.comment(file))
+                });
+            let comment = comments.next();
+            // The other ones are in use as well.
+            comments.for_each(drop);
             let is_open = comment.is_none();
             accepted.extend(comment.map(|comment| (finding.clone(), comment)));
             is_open
@@ -111,6 +133,22 @@ impl Suppressions {
         report.notes.extend(unused_notes(&self.0, config));
         accepted
     }
+}
+
+/// Where a comment accepts the finding. Duplicate code is at each of the copies, because
+/// the one that the finding names changes with the others.
+fn places_of<'a>(graph: &'a ArchGraph, finding: &'a Finding) -> Vec<(&'a Path, Option<u32>)> {
+    if finding.is_about_package() {
+        let files = files_of_package(graph, finding).into_iter();
+        return files.map(|file| (file, finding.line)).collect();
+    }
+    let own = finding.file.as_deref().map(|file| (file, finding.line));
+    let copies = finding
+        .related
+        .iter()
+        .filter(|_| !finding.copied_code.is_empty());
+    let copies = copies.map(|copy| (copy.file.as_path(), copy.line));
+    own.into_iter().chain(copies).collect()
 }
 
 /// A finding about a package names one of its files. A comment in any of them
@@ -154,8 +192,8 @@ impl Suppression {
         }
     }
 
-    fn accepts(&self, finding: &Finding) -> bool {
-        let covers = self.covers(&finding.rule_id, finding.line);
+    fn accepts(&self, rule: &str, line: Option<u32>) -> bool {
+        let covers = self.covers(rule, line);
         self.used.set(self.used.get() || covers);
         covers
     }

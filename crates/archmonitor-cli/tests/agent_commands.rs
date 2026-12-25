@@ -335,4 +335,8 @@ fn active_rules_of_a_file_that_no_check_reads_are_an_error() {
             .code(2)
             .stderr(contains(format!("no check reads {path}")));
     }
+    project.write("src/.gitignore", "*.log\n");
+    project
+        .run_in("src/api", &["rules", "--active", "src//domain//new.py"])
+        .success();
 }

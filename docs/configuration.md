@@ -294,7 +294,7 @@ archmonitor check
 archmonitor check --no-baseline
 ```
 
-A finding stays accepted when its line number changes. One more finding of the same kind in the same place is new. Functions of the same name are told apart by the class or function around them, and a JavaScript callback by its call, as in `it('adds', …)`. Functions that share all of that, such as overloads or two callbacks of `each(…)` in one function, share their recorded values too. When accepted findings are fixed, the check says so, and running `archmonitor baseline` again drops them.
+A finding stays accepted when its line number changes. One more finding of the same kind in the same place is new. Functions of the same name are told apart by the class or function around them, and a JavaScript callback by its call, as in `it('adds', …)`. Functions that share all of that, such as overloads, the methods of two unnamed classes in one function, or callbacks without a label as in `each(…)`, share their recorded values too. A function whose class or label has a new name takes over a recorded value that no function has any more. When accepted findings are fixed, the check says so, and running `archmonitor baseline` again drops them.
 
 For a rule with a limit, the baseline records the measured value. An accepted finding may get 10% worse than that. Beyond it, the check reports the finding again and names the recorded value:
 
@@ -332,7 +332,7 @@ A baseline and ignore comments help a person adopt the rules. The author of a ch
 archmonitor check --base origin/main
 ```
 
-The base is the commit in which the current branch left `origin/main`. Any branch, tag, or commit works. The check includes files that are not committed yet, and leaves the working tree and the index alone. Files that Git ignores, such as generated ones, are no part of the change and count for both versions. It runs the `git` program.
+The base is the commit in which the current branch left `origin/main`. Any branch, tag, or commit works. The check includes files that are not committed yet, and leaves the working tree and the index alone. Files that Git ignores, such as generated ones, are no part of the change and count for both versions. An ignored baseline is the exception, because it accepts findings. It runs the `git` program.
 
 ### What is reported
 

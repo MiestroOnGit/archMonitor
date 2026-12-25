@@ -2,7 +2,7 @@ use super::nested::excludes_path;
 use super::{compile_globs, path_excluded};
 use crate::config::{ConfigError, LoadedConfig};
 use ignore::gitignore::Gitignore;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// Whether a check would read a new source file at `path`, relative to the project
 /// root. `config` has its nested configs.
@@ -11,7 +11,8 @@ pub(crate) fn covers(
     config: &LoadedConfig,
     path: &Path,
 ) -> Result<bool, ConfigError> {
-    let full = project_root.join(path);
+    // Some of this compares text, so a doubled slash must not stay.
+    let full: PathBuf = project_root.join(path).components().collect();
     let mut roots = config.raw.roots.iter();
     if !config.raw.roots.is_empty() && !roots.any(|it| full.starts_with(project_root.join(it))) {
         return Ok(false);

@@ -41,7 +41,7 @@ pub(super) struct Windows {
 
 impl Windows {
     pub(super) fn add(&mut self, pass: &Pass) {
-        let mut hashes: Vec<(u64, Place)> = Vec::new();
+        let mut hashes: Vec<(u128, Place)> = Vec::new();
         for (sequence, tokens) in pass.sequences.iter().enumerate() {
             let windows = RollingHash::new(tokens, pass.min);
             hashes.extend(windows.map(|(start, hash)| (hash, Place { sequence, start })));
@@ -83,15 +83,9 @@ impl Windows {
 }
 
 impl Pass {
-    fn window(&self, place: Place) -> &[u64] {
-        &self.sequences[place.sequence][place.start..place.start + self.min]
-    }
-
-    /// The places among those with the same hash that hold copies of the first one.
-    fn copies_among(&self, same: &[(u64, Place)]) -> Option<Vec<Place>> {
-        let block = self.window(same[0].1);
-        let places = same.iter().map(|(_, place)| *place);
-        let mut places: Vec<Place> = places.filter(|it| self.window(*it) == block).collect();
+    /// The places with the same hash that hold copies of each other.
+    fn copies_among(&self, same: &[(u128, Place)]) -> Option<Vec<Place>> {
+        let mut places: Vec<Place> = same.iter().map(|(_, place)| *place).collect();
         let (first, last) = (places[0], places[places.len() - 1]);
         if first.sequence == last.sequence {
             // A window does not count as a copy of one that it overlaps.

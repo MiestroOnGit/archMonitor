@@ -3,6 +3,9 @@
 #[path = "indirect_dependencies/files.rs"]
 mod files;
 
+#[path = "indirect_dependencies/comments.rs"]
+mod comments;
+
 use archmonitor_core::{CheckFacade, CheckOptions, CheckReport, Finding, OutputFormat};
 use archmonitor_plugin_api::LanguageFrontend;
 use std::fs;
@@ -198,52 +201,6 @@ fn a_path_does_not_go_through_an_excluded_file() {
             let findings = check(Box::new(lang_python::PythonFrontend), &rule, &files);
             assert!(findings.is_empty(), "{findings:?}");
         }
-    }
-}
-
-#[test]
-fn an_accepted_import_does_not_hide_another_way() {
-    let ignored = "import short.x  # archmonitor:ignore forbidden_dependencies -- ok\n";
-    let mut files = vec![
-        ("domain/a.py", ignored),
-        ("short/x.py", "import infra.sql\n"),
-        ("infra/sql.py", ""),
-    ];
-    assert!(python(TO_INFRA, &files).is_empty());
-    files.push(("domain/c.py", "import long.x\n"));
-    files.push(("long/x.py", "import long.y\n"));
-    files.push(("long/y.py", "import infra.sql\n"));
-    let expected = format!("{REACHES_INFRA} at domain/c.py:1, long/x.py:1, long/y.py:1");
-    assert_eq!(python(TO_INFRA, &files), [expected]);
-}
-
-#[test]
-fn a_comment_on_a_later_import_accepts_the_paths_through_it() {
-    let ignored =
-        |line: &str| format!("{line}  # archmonitor:ignore forbidden_dependencies -- ok\n");
-    for (pair, import) in [(TO_INFRA, "import infra.sql"), (TO_DJANGO, "import django")] {
-        let accepted = ignored(import);
-        let mut files = vec![
-            ("domain/a.py", "import shared.db\n"),
-            ("domain/b.py", "import shared.db\n"),
-            ("shared/db.py", &*accepted),
-            ("infra/sql.py", ""),
-        ];
-        let rule = format!("forbidden: [{pair}]");
-        let report = report(Box::new(lang_python::PythonFrontend), &rule, &files);
-        assert!(report.findings.is_empty(), "{:?}", report.findings);
-        assert!(report.notes.is_empty(), "{:?}", report.notes);
-        assert_eq!(report.suppressed, 1);
-        // Another way there is still found.
-        let other = format!("{import}\n");
-        files.push(("domain/c.py", "import other.db\n"));
-        files.push(("other/db.py", &other));
-        let found = python(pair, &files);
-        assert_eq!(found.len(), 1);
-        assert!(
-            found[0].contains("domain/c.py:1, other/db.py:1"),
-            "{found:?}"
-        );
     }
 }
 

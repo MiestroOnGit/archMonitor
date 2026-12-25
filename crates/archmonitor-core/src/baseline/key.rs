@@ -82,15 +82,6 @@ impl FindingKey {
         self.rule == "min_interface_implementations"
     }
 
-    /// Whether the keys differ in nothing but the scope.
-    pub(super) fn is_like(&self, other: &Self) -> bool {
-        let without_scope = |key: &Self| Self {
-            scope: None,
-            ..key.clone()
-        };
-        without_scope(self) == without_scope(other)
-    }
-
     /// Read an entry that an earlier version wrote as the current one words it.
     pub(super) fn upgrade(&mut self) {
         // Functions used to be recorded as types.

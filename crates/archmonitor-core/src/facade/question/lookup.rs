@@ -1,7 +1,8 @@
 //! Find the package or file that a name in a question stands for.
 
-use super::new_package::package_at;
+use super::new_package::{directory_of, package_at};
 use super::UnitName;
+use crate::facade::spelling::Spelling;
 use crate::facade::FacadeError;
 use crate::graph::{ArchGraph, GraphPackage};
 use archmonitor_plugin_api::{slash_path, LanguageFrontend, LanguageId};
@@ -31,14 +32,37 @@ impl Unit {
 pub(super) struct Lookup<'a> {
     graph: &'a ArchGraph,
     frontends: &'a [Box<dyn LanguageFrontend>],
+    spelling: Spelling,
 }
 
 impl<'a> Lookup<'a> {
-    pub(super) fn new(graph: &'a ArchGraph, frontends: &'a [Box<dyn LanguageFrontend>]) -> Self {
-        Self { graph, frontends }
+    pub(super) fn new(
+        graph: &'a ArchGraph,
+        frontends: &'a [Box<dyn LanguageFrontend>],
+        spelling: Spelling,
+    ) -> Self {
+        Self {
+            graph,
+            frontends,
+            spelling,
+        }
+    }
+
+    /// The name with its paths as the graph has them.
+    fn spelled(&self, name: &UnitName) -> UnitName {
+        let in_graph = |path: &String| self.spelling.in_graph(&cleaned(path));
+        UnitName {
+            name: match name.is_path {
+                true => in_graph(&name.name),
+                false => cleaned(&name.name),
+            },
+            path: name.path.as_ref().map(in_graph),
+            is_path: name.is_path,
+        }
     }
 
     pub(super) fn unit(&self, name: &UnitName) -> Result<Unit, FacadeError> {
+        let name = &self.spelled(name);
         match self.known(name, None)? {
             Some(unit) => Ok(unit),
             None => self.new_unit(name, None),
@@ -50,9 +74,12 @@ impl<'a> Lookup<'a> {
         name: &UnitName,
         language: Option<&LanguageId>,
     ) -> Result<Option<Unit>, FacadeError> {
-        let found = self.existing(&cleaned(&name.name), language)?;
+        if name.is_path {
+            return self.at_path(&name.name, language);
+        }
+        let found = self.existing(&name.name, language)?;
         match &name.path {
-            Some(path) if found.is_none() => self.existing(&cleaned(path), language),
+            Some(path) if found.is_none() => self.at_path(path, language),
             _ => Ok(found),
         }
     }
@@ -60,6 +87,7 @@ impl<'a> Lookup<'a> {
     /// Both ends of a dependency. A directory can hold packages of two languages, and
     /// a new package has none yet, so each end helps to find the other.
     pub(super) fn pair(&self, from: &UnitName, to: &UnitName) -> Result<(Unit, Unit), FacadeError> {
+        let (from, to) = (&self.spelled(from), &self.spelled(to));
         let language = |unit: &Option<Unit>| Some(unit.as_ref()?.package.language.clone());
         let hint = language(&self.known(to, None)?);
         let known_from = self.known(from, hint.as_ref())?;
@@ -80,22 +108,55 @@ impl<'a> Lookup<'a> {
         name: &str,
         language: Option<&LanguageId>,
     ) -> Result<Option<Unit>, FacadeError> {
-        let packages = || self.graph.packages.values();
-        let file = Path::new(name);
-        if let Some(package) = packages().find(|package| package.files.iter().any(|it| it == file))
-        {
-            return Ok(Some(Unit {
-                package: package.clone(),
-                file: Some(file.to_path_buf()),
-            }));
+        if let Some(unit) = self.file(name) {
+            return Ok(Some(unit));
         }
-        let matches: [&dyn Fn(&GraphPackage) -> bool; 3] = [
-            &|package| package.name == name || package.id.as_str() == name,
-            &|package| slash_path(&package.path) == name,
-            &|package| ends_with_name(&package.name, name),
-        ];
+        self.package(
+            name,
+            language,
+            &[
+                &|package| package.name == name || package.id.as_str() == name,
+                &|package| slash_path(&package.path) == name,
+                &|package| ends_with_name(&package.name, name),
+            ],
+        )
+    }
+
+    fn at_path(
+        &self,
+        path: &str,
+        language: Option<&LanguageId>,
+    ) -> Result<Option<Unit>, FacadeError> {
+        match self.file(path) {
+            Some(unit) => Ok(Some(unit)),
+            None => self.package(
+                path,
+                language,
+                &[&|package| slash_path(&package.path) == path],
+            ),
+        }
+    }
+
+    fn file(&self, path: &str) -> Option<Unit> {
+        let file = Path::new(path);
+        let mut packages = self.graph.packages.values();
+        let package = packages.find(|package| package.files.iter().any(|it| it == file))?;
+        Some(Unit {
+            package: package.clone(),
+            file: Some(file.to_path_buf()),
+        })
+    }
+
+    /// The package that the first of `matches` finds.
+    fn package(
+        &self,
+        name: &str,
+        language: Option<&LanguageId>,
+        matches: &[&dyn Fn(&GraphPackage) -> bool],
+    ) -> Result<Option<Unit>, FacadeError> {
         for is_match in matches {
-            let found: Vec<_> = packages().filter(|package| is_match(package)).collect();
+            let packages = self.graph.packages.values();
+            let found: Vec<_> = packages.filter(|package| is_match(package)).collect();
             let names: BTreeSet<&str> = found.iter().map(|package| &*package.name).collect();
             if names.len() > 1 {
                 return Err(FacadeError::Message(format!(
@@ -124,12 +185,14 @@ impl<'a> Lookup<'a> {
         name: &UnitName,
         language: Option<&LanguageId>,
     ) -> Result<Unit, FacadeError> {
-        let path = cleaned(name.path.as_ref().unwrap_or(&name.name));
-        let name = &cleaned(&name.name);
-        let path = Path::new(&path);
+        let path = Path::new(name.path.as_ref().unwrap_or(&name.name));
+        let is_path = name.is_path || name.name.contains('/');
+        let name = &name.name;
         let language_of_file = self.language_of(path);
-        let is_name = language_of_file.is_none() || self.is_like_a_package(name);
-        if !name.contains('/') && is_name {
+        let is_file = language_of_file.as_ref().is_some_and(|language| {
+            !self.is_like_a_package(name) || self.has_files_in(directory_of(path), language)
+        });
+        if !is_path && !is_file {
             return Err(self.unknown(name));
         }
         let (directory, file, language) = match language_of_file {
@@ -145,7 +208,13 @@ impl<'a> Lookup<'a> {
         };
         // Where a Rust module is depends on its file, and other packages are directories.
         let place = file.as_deref().filter(|_| language.as_str() == "rust");
-        let package = package_at(self.graph, place.unwrap_or(directory), language);
+        let place = place.unwrap_or(directory);
+        let package = package_at(self.graph, place, language).ok_or_else(|| {
+            FacadeError::Message(format!(
+                "nothing tells what a new package in {} will be called; ask about one that exists",
+                slash_path(place)
+            ))
+        })?;
         Ok(Unit { package, file })
     }
 
@@ -157,6 +226,11 @@ impl<'a> Lookup<'a> {
         let mut packages = self.graph.packages.values();
         let is_like = |name: &str| name.split_once('.').is_some_and(|(it, _)| it == start);
         rest.contains('.') && packages.any(|package| is_like(&package.name))
+    }
+
+    fn has_files_in(&self, directory: &Path, language: &LanguageId) -> bool {
+        let mut files = self.graph.files.iter();
+        files.any(|file| file.language == *language && directory_of(&file.path) == directory)
     }
 
     fn language_of(&self, file: &Path) -> Option<LanguageId> {
@@ -193,12 +267,6 @@ impl<'a> Lookup<'a> {
             "no package or file is called '{name}'; {hint}name a new one by its path, such as src/{name}"
         ))
     }
-}
-
-/// The directory of a file. The project root is `.`, as in the graph.
-fn directory_of(file: &Path) -> &Path {
-    let directory = file.parent().filter(|it| !it.as_os_str().is_empty());
-    directory.unwrap_or(Path::new("."))
 }
 
 /// `./src/api/` is `src/api`.

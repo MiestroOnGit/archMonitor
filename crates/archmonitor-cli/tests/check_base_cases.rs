@@ -1,6 +1,9 @@
 //! `check --base` in repositories where the old and the new version are harder to
 //! compare: files that Git ignores, hooks, moved roots, and comments.
 
+#[path = "check_base_cases/moves.rs"]
+mod moves;
+
 use assert_cmd::assert::Assert;
 use assert_cmd::cargo::cargo_bin_cmd;
 use predicates::prelude::*;
@@ -325,68 +328,52 @@ fn a_new_comment_on_an_old_cycle_hides_nothing_new() {
     repository.check().code(1).stdout(contains(message));
 }
 
-/// A repository in which `src` with a long function moves to `lib`.
-fn moved(files: &[(&str, &str)], settings: &str) -> Repository {
-    let mut all = vec![("src/a.py", ""), ("src/b.py", "")];
-    all.extend(files);
-    let rules = config(settings);
-    all.push((CONFIG, &rules));
-    let repository = Repository::new(&all);
-    repository.write(CONFIG, &rules.replace("src", "lib"));
-    repository
-}
-
 #[test]
-fn excludes_and_nested_configs_move_with_their_root() {
-    let long = function("load", 40);
-    let repository = moved(&[("src/gen/a.py", &long)], "exclude: [src/gen]\n");
-    repository.git(&["mv", "src", "lib"]);
-    repository.check().success();
-    let loose = "version: 1\nrules:\n  max_function_lines: 100\n";
-    let nested = [
-        ("src/pkg/archmonitor.yaml", loose),
-        ("src/pkg/a.py", &*long),
-    ];
-    let repository = moved(&nested, "");
-    repository.git(&["mv", "src", "lib"]);
-    repository.check().success();
-    // The old rules still count at the new place.
-    repository.write("lib/pkg/archmonitor.yaml", &loose.replace("100", "200"));
-    repository.write("lib/pkg/b.py", &function("new", 150));
-    let message = "function new has 150 line(s); maximum is 100; the changed config accepts it";
-    repository.check().code(1).stdout(contains(message));
-}
-
-#[test]
-fn a_root_can_move_to_a_directory_that_was_there() {
-    let long = function("load", 40);
-    let files = [("lib/README.md", "x"), ("src/c.py", &*long)];
-    let repository = moved(&files, "");
-    for name in ["a.py", "b.py", "c.py"] {
-        repository.git(&["mv", &format!("src/{name}"), &format!("lib/{name}")]);
-    }
-    repository.check().success().stdout(contains(KNOWN));
-}
-
-#[test]
-fn files_beside_a_moved_root_stay_outside_of_it() {
-    let long = function("load", 40);
-    // One file of the root goes to a directory that no config covers.
-    let repository = moved(&[("tools/legacy.py", &long), ("src/c.py", &long)], "");
-    repository.git(&["mv", "src", "lib"]);
-    repository.git(&["mv", "lib/c.py", "tools/c.py"]);
-    let check = repository.check();
-    check.stdout(contains("legacy").not());
-    // The root becomes a wider one.
-    let rules = config("").replace("[src]", "[app/src]");
+fn a_new_comment_on_an_old_cycle_does_not_hide_a_new_one() {
+    let rules = config("").replace("max_function_lines: 10", "no_package_cycles: true");
     let files = [
         (CONFIG, &*rules),
-        ("app/src/a.py", &*long),
-        ("app/tests/t.py", &*long),
+        ("src/a/a.py", "import b.a\n"),
+        ("src/b/a.py", "import a.a\n"),
+        ("src/c/a.py", ""),
+    ];
+    let comment = "import b.a  # archmonitor:ignore no_package_cycles -- old\n";
+    let repository = Repository::new(&files);
+    repository.write("src/a/a.py", comment);
+    // Another cycle that does not go through the import.
+    repository.write("src/b/c.py", "import c.a\n");
+    repository.check().success();
+    repository.write("src/c/a.py", "import a.a\n");
+    let message = contains("a new comment accepts it");
+    repository.check().code(1).stdout(message);
+}
+
+#[test]
+fn a_config_that_covers_a_part_of_a_new_project_leaves_the_rest_to_it() {
+    let above = config("").replace("[src]", "[api/src]");
+    let repository = Repository::new(&[(CONFIG, &above), ("api/src/a.py", "")]);
+    let own = config("").replace("[src]", "[src, tools]");
+    repository.write("api/archmonitor.yaml", &own);
+    repository.write("api/tools/a.py", &function("tool", 40));
+    repository.write("api/src/a.py", &function("load", 40));
+    let check = repository.check_in("api", &[], &[]).code(1);
+    check.stdout(
+        contains("max_function_lines api/tools/a.py:1 function tool has 40 line(s)")
+            .and(contains("api/src/a.py:1 function load has 40 line(s)").count(1)),
+    );
+}
+
+#[test]
+fn a_hook_may_name_the_work_tree_by_a_dot() {
+    let files = [
+        ("services/api/archmonitor.yaml", &*config("")),
+        ("services/api/src/a.py", &function("load", 40)),
     ];
     let repository = Repository::new(&files);
-    repository.git(&["mv", "app/src/a.py", "app/a.py"]);
-    repository.write(CONFIG, &config("").replace("[src]", "[app]"));
-    let check = repository.check();
-    check.stdout(contains("changed config accepts it").not());
+    let place = TempDir::new().unwrap();
+    let store = place.path().join("store.git");
+    fs::rename(repository.path().join(".git"), &store).unwrap();
+    let variables = [("GIT_DIR", &*store), ("GIT_WORK_TREE", Path::new("."))];
+    let check = repository.check_in("services/api", &[], &variables);
+    check.success().stdout(contains(KNOWN));
 }

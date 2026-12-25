@@ -106,3 +106,21 @@ fn unnamed_javascript_code_is_named_by_what_it_is_for() {
         assert_eq!(scopes(frontend, name, script), expected);
     }
 }
+
+#[test]
+fn the_name_of_a_call_leaves_out_the_code_before_it() {
+    let source = "stream.on('data', (chunk) => { a() }).on('end', () => { b() });\n\
+        test.each([[1, 2]])('adds %i', () => { c() });\n\
+        db.query(`a ${id}`, () => { d() });\n\
+        app.router.get(`/users`, () => { e() });\n";
+    let mut names = scopes(&lang_javascript::JavaScriptFrontend, "a.js", source);
+    names.sort();
+    let expected = [
+        "",
+        "app.router.get(/users)",
+        "on(end)",
+        "stream.on(data)",
+        "test.each(adds %i)",
+    ];
+    assert_eq!(names, expected.map(|scope| format!("{scope}/<anonymous>")));
+}

@@ -118,14 +118,29 @@ pub fn compare_with(commit: &str) -> Result<CheckReport> {
 }
 
 fn compare(options: &CheckOptions, commit: &str, allow_loosened: bool) -> Result<CheckReport> {
-    let mut old = OldVersion::unpack(options, commit)?;
-    let around = old.project_around(options)?;
-    if let Some(around) = &around {
-        old = OldVersion::unpack(around, commit)?;
+    let old = OldVersion::unpack(options, commit)?;
+    let Some(around) = old.project_around(options)? else {
+        return compare_project(options, old, allow_loosened);
+    };
+    let old_around = OldVersion::unpack(&around.options, commit)?;
+    let mut report = compare_project(&around.options, old_around, allow_loosened)?;
+    report.notes.push(format!(
+        "the base has its config in {}, so the check covers that project",
+        around.options.project_root.display()
+    ));
+    if !around.covers_all() {
+        around.add_uncovered(&mut report, compare_project(options, old, allow_loosened)?);
     }
-    let options = around.as_ref().unwrap_or(options);
+    Ok(report)
+}
+
+fn compare_project(
+    options: &CheckOptions,
+    mut old: OldVersion,
+    allow_loosened: bool,
+) -> Result<CheckReport> {
     let facade = CheckFacade::new(registry::frontends());
-    old.apply_filters(facade.frontends())?;
+    old.apply_filters(options, facade.frontends())?;
     old.add_ignored_files(options, facade.frontends())?;
     let base = Base {
         project_root: old.project_root()?,
@@ -133,14 +148,7 @@ fn compare(options: &CheckOptions, commit: &str, allow_loosened: bool) -> Result
         renames: old.renames()?,
         allow_loosened,
     };
-    let mut report = facade.check_change(options, &base)?;
-    if around.is_some() {
-        report.notes.push(format!(
-            "the base has its config in {}, so the check covers that project",
-            options.project_root.display()
-        ));
-    }
-    Ok(report)
+    Ok(facade.check_change(options, &base)?)
 }
 
 pub fn run_baseline(config: Option<PathBuf>) -> Result<u8> {

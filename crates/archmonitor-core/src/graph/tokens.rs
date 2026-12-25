@@ -3,9 +3,7 @@
 use super::ArchGraph;
 use archmonitor_plugin_api::{LanguageFrontend, LanguageId, SourceFile, SourceToken, TokenKind};
 use rayon::prelude::*;
-use std::collections::hash_map::DefaultHasher;
 use std::collections::BTreeSet;
-use std::hash::{Hash, Hasher};
 use std::path::PathBuf;
 
 #[derive(Clone, Debug)]
@@ -55,12 +53,18 @@ pub(crate) fn attach_tokens(
 }
 
 fn token(token: &SourceToken) -> Token {
-    let mut hasher = DefaultHasher::new();
-    token.text.hash(&mut hasher);
     Token {
-        text: hasher.finish(),
+        text: text_hash(&token.text),
         line: token.line,
         kind: token.kind,
         in_test: token.in_test,
     }
+}
+
+/// The FNV-1a hash. A baseline keeps numbers that come from it, so they must be the same
+/// in each version.
+fn text_hash(text: &str) -> u64 {
+    text.bytes().fold(0xcbf2_9ce4_8422_2325, |hash, byte| {
+        (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
+    })
 }

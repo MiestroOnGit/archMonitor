@@ -1,6 +1,7 @@
 //! The findings that an agent got already, in a temporary file of its session.
 
 use super::was_sent_back;
+use crate::check::check_options;
 use anyhow::{Context, Result};
 use archmonitor_core::{Baseline, CheckReport, Growth};
 use serde::{Deserialize, Serialize};
@@ -97,7 +98,12 @@ fn file_for(id: &str, base: &str) -> Option<PathBuf> {
     }
     // A session can have a hook for each of several projects.
     let mut check = DefaultHasher::new();
-    (env::current_dir().ok()?, base).hash(&mut check);
+    // The agent can be in any directory of the project.
+    let project = match check_options(None) {
+        Ok(options) => options.project_root,
+        Err(_) => env::current_dir().ok()?,
+    };
+    (project, base).hash(&mut check);
     let name = format!("archmonitor-agent-{id}-{:x}.json", check.finish());
     Some(env::temp_dir().join(name))
 }

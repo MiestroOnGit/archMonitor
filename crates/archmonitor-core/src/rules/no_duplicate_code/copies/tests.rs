@@ -27,7 +27,7 @@ fn found(sequences: &[Vec<u64>]) -> Vec<Found> {
     let place = |block: &Block| (block.sequence, block.start, block.end);
     let copies = find(&[pass(sequences, 10)]).into_iter();
     let with_places = copies.map(|copies| {
-        let others = copies.others.iter().map(|(block, _)| place(block));
+        let others = copies.others.iter().map(place);
         let places = [place(&copies.largest)].into_iter().chain(others);
         (places.collect(), copies.surplus())
     });
@@ -98,7 +98,6 @@ fn many_copies_with_a_change_in_each_are_one_finding() {
     let copies = find(&[pass(&sequences, 10)]);
     assert_eq!(copies.len(), 1);
     assert_eq!(copies[0].others.len(), 39);
-    assert!(copies[0].others.iter().all(|(_, is_direct)| *is_direct));
 }
 
 #[test]
@@ -159,37 +158,54 @@ fn the_order_of_the_sequences_does_not_matter() {
     }
 }
 
+/// The tokens that are in copies, as pairs of a sequence and a place in it.
+fn marked(copies: &[Copies]) -> BTreeSet<(usize, usize)> {
+    let blocks = copies
+        .iter()
+        .flat_map(|it| it.others.iter().chain([&it.largest]));
+    let parts = blocks.flat_map(|block| {
+        let parts = block.parts.iter().cloned();
+        parts.map(|part| (block.sequence, part))
+    });
+    let tokens = parts.flat_map(|(sequence, part)| part.map(move |at| (sequence, at)));
+    tokens.collect()
+}
+
 #[test]
-fn without_one_sequence_the_others_share_no_more() {
+fn without_one_sequence_the_others_mark_no_more() {
     let mut numbers = Numbers(11);
     for _ in 0..2_000 {
         let sequences = numbers.sequences();
-        let before = found(&sequences);
-        let mut fewer = sequences.clone();
-        fewer[0].clear();
-        for (places, surplus) in found(&fewer) {
-            let mut files: Vec<usize> = places.iter().map(|place| place.0).collect();
-            files.sort_unstable();
-            let has_all = |(before, most): &Found| {
-                let mut known: Vec<usize> = before.iter().map(|place| place.0).collect();
-                known.sort_unstable();
-                let mut known = known.iter();
-                *most >= surplus && files.iter().all(|file| known.any(|it| it == file))
-            };
-            assert!(
-                before.iter().any(has_all),
-                "{sequences:?} {before:?} {places:?} {surplus}"
-            );
+        let before = marked(&find(&[pass(&sequences, 10)]));
+        for gone in 0..sequences.len() {
+            let mut fewer = sequences.clone();
+            fewer[gone].clear();
+            let after = marked(&find(&[pass(&fewer, 10)]));
+            assert!(after.is_subset(&before), "{gone} of {sequences:?}");
         }
     }
 }
 
 #[test]
-fn a_change_in_one_of_three_copies_leaves_one_block() {
-    let old = [code(1, 12), code(2, 2), code(3, 12)].concat();
-    let new = [code(1, 12), code(4, 2), code(3, 12)].concat();
-    let expected = (vec![(0, 0, 26), (1, 0, 26), (2, 0, 26)], 50);
-    assert_eq!(found(&[old.clone(), old, new]), [expected]);
+fn no_token_is_in_a_finding_twice() {
+    let mut numbers = Numbers(5);
+    for _ in 0..2_000 {
+        let sequences = numbers.sequences();
+        for copies in find(&[pass(&sequences, 10)]) {
+            let tokens = copies.surplus() + copies.largest.tokens();
+            assert_eq!(marked(&[copies]).len(), tokens, "{sequences:?}");
+        }
+    }
+}
+
+#[test]
+fn a_finding_has_only_copies_of_the_block_that_it_names() {
+    let pair = |left, right| [code(left, 30), code(right, 30)].concat();
+    let sequences = [pair(1, 2), pair(1, 2), pair(2, 3), pair(3, 4), code(4, 20)];
+    let found = found(&sequences);
+    let files = |found: &Found| found.0.iter().map(|it| it.0).collect::<Vec<_>>();
+    let files: Vec<_> = found.iter().map(files).collect();
+    assert_eq!(files, [vec![0, 1, 2], vec![2, 3], vec![3, 4]]);
 }
 
 #[test]

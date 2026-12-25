@@ -27,7 +27,7 @@ no: src/domain may not use src/api
 error package_dependency_direction src/domain/order.py package src/domain: package src/domain may not depend on package src/api
 ```
 
-It also finds a cycle that the dependency would close, or a path to a [forbidden package](../rules.md#forbidden_dependencies). A finding of any severity is a no. So is a second path to a forbidden package that the code reaches already.
+It also finds a cycle that the dependency would close, or a path to a [forbidden package](../rules.md#forbidden_dependencies). A finding of any severity is a no. So is a second path from the package that you ask about to a forbidden one that it reaches already. A new path of another package through it counts only if that package had none.
 
 - A package goes by its name, its path, or the last part of its name if only one package has it. A file goes by its path.
 - A package or file that does not exist yet goes by its path, from the current directory or from the project root. It gets the package name that the packages around it suggest.

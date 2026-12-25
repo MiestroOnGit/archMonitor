@@ -172,3 +172,128 @@ fn a_renamed_copy_is_no_new_copy() {
     let check = project.run(&["check", "--base", "main"]).code(1);
     check.stdout(contains("are also in src/d.py, src/e.py"));
 }
+
+/// Code of about `size` tokens that no other name gives.
+fn code(name: &str, size: usize) -> String {
+    let lines = 0..size / 10;
+    lines
+        .map(|n| format!("{name}{n} = {name}({n}, {n})\n"))
+        .collect()
+}
+
+/// Check a change after the baseline was written, and against the commit before it.
+fn check_change(files: &[(&str, String)], change: &[(&str, String)]) -> [Assert; 2] {
+    let project = Project::new();
+    project.write("b.py", "");
+    project.write("c.py", "");
+    for (name, contents) in files {
+        project.write(name, contents);
+    }
+    project.run(&["baseline"]).success();
+    project.commit();
+    for (name, contents) in change {
+        project.write(name, contents);
+    }
+    [
+        project.run(&["check"]),
+        project.run(&["check", "--base", "main"]),
+    ]
+}
+
+fn passes(files: &[(&str, String)], change: &[(&str, String)]) {
+    for check in check_change(files, change) {
+        check.success();
+    }
+}
+
+#[test]
+fn a_copy_may_go_where_the_same_files_share_other_code() {
+    let (total, pick) = (code("total", 40), code("pick", 40));
+    let own = |name: &str| code(name, 60);
+    let file = |name: &str| format!("{total}{}{pick}", own(name));
+    let files = [
+        ("a.py", file("a")),
+        ("b.py", file("b")),
+        ("c.py", file("c")),
+    ];
+    passes(&files, &[("a.py", format!("{}{pick}", own("a")))]);
+}
+
+#[test]
+fn what_is_left_may_fall_into_other_blocks() {
+    let (f, m, g) = (code("f", 30), code("m", 40), code("g", 30));
+    let (all, ends) = (format!("{f}{m}{g}"), format!("{f}{g}"));
+    let files = [
+        ("a.py", all.clone()),
+        ("c.py", all),
+        ("h.py", ends.clone()),
+        ("j.py", ends),
+    ];
+    passes(&files, &[("c.py", String::new())]);
+
+    let (a, b, x, y) = (code("a", 30), code("b", 40), code("x", 30), code("y", 30));
+    let start = |code: &str| code.lines().next().unwrap().to_string() + "\n";
+    let files = [
+        ("a.py", format!("{a}{x}")),
+        ("b.py", format!("{a}{}{b}", start(&x))),
+        ("c.py", format!("{a}{}{b}", start(&y))),
+        ("e.py", format!("{a}{y}")),
+    ];
+    passes(&files, &[("a.py", String::new())]);
+}
+
+#[test]
+fn two_findings_may_lose_a_copy_each() {
+    let (f, g) = (code("f", 30), code("g", 40));
+    let own = |name: &str| code(name, 60);
+    let both = |name: &str| format!("{f}{}{g}", own(name));
+    let files = [
+        ("a.py", both("a")),
+        ("b.py", both("b")),
+        ("c.py", f.clone()),
+        ("d.py", g.clone()),
+    ];
+    let change = [
+        ("d.py", String::new()),
+        ("b.py", format!("{}{g}", own("b"))),
+    ];
+    passes(&files, &change);
+}
+
+#[test]
+fn a_lost_copy_makes_no_room_for_other_code() {
+    let (f, new) = (code("f", 40), code("new", 40));
+    let files = [
+        ("a.py", f.clone()),
+        ("b.py", f.clone()),
+        ("c.py", f.clone()),
+    ];
+    let change = [("a.py", new.clone()), ("b.py", format!("{f}{new}"))];
+    for check in check_change(&files, &change) {
+        check.code(1).stdout(contains("1 error(s)"));
+    }
+    // Nor for one more copy of the same code in a file that had one.
+    let change = [("a.py", String::new()), ("b.py", f.repeat(2))];
+    for check in check_change(&files, &change) {
+        check.code(1);
+    }
+}
+
+#[test]
+fn an_ignore_comment_at_any_copy_accepts_all_of_them() {
+    let comment = "# archmonitor:ignore no_duplicate_code -- kept apart on purpose\n";
+    let project = Project::new();
+    project.write("a.py", &format!("{comment}{TOTAL}"));
+    let accepted = || contains("0 error(s), 0 warning(s) in 3 file(s), 1 suppressed");
+    project.run(&["check"]).success().stdout(accepted());
+    // The others get larger.
+    for name in ["b.py", "c.py"] {
+        project.write(name, &format!("{TOTAL}x = 1\ny = x\n"));
+    }
+    project.commit();
+    let check = project.run(&["check"]).success();
+    check.stdout(accepted());
+    project.git(&["mv", "src/a.py", "src/z.py"]);
+    project.run(&["check"]).success().stdout(accepted());
+    project.run(&["check", "--base", "main"]).success();
+}

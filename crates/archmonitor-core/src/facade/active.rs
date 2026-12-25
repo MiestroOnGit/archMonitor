@@ -1,5 +1,6 @@
 //! Print the rules that apply to a project or to one path in it.
 
+use super::spelling::Spelling;
 use super::{CheckFacade, CheckOptions, FacadeError};
 use crate::config::Severity;
 use crate::discovery::covers;
@@ -21,6 +22,8 @@ impl CheckFacade {
         path: Option<&Path>,
     ) -> Result<String, FacadeError> {
         let pipeline = self.run_pipeline(options)?;
+        let path = path.map(|path| Spelling::new(options, &pipeline).in_graph(&slash_path(path)));
+        let path = path.as_deref().map(Path::new);
         let policies = PolicyIndex::new(pipeline.config);
         let Some(path) = path else {
             let mut out = describe(&policies.for_everything(), None);

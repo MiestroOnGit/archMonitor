@@ -239,9 +239,9 @@ warn forbidden_dependencies src/domain/order.py:3 package src/domain: package sr
   at src/shared/store.py:1 src/shared depends on src/infrastructure (infrastructure.sql)
 ```
 
-Each pair of packages gets one finding, with the shortest path. It stands at the first import. An ignore comment on any import of the path accepts the paths through that import, and another way is still reported. On the last one, it covers every package that gets there. A path ends at the next package that `from` covers, because that one gets its own finding. It does not go through a file or directory that `exclude` names. A direct dependency is a finding of its own beside it. What a library itself depends on is not read.
+Each pair of packages gets one finding, with the shortest path. It stands at the first import. An ignore comment on any import of the path accepts the paths through that import, and another way is still reported. It does so for every pair and every package whose path goes through it, and for paths that come later. That includes a comment that was written for a direct dependency. So put it on the first import to accept the path of one package only. A path ends at the next package that `from` covers, because that one gets its own finding. It does not go through a file or directory that `exclude` names. A direct dependency is a finding of its own beside it. What a library itself depends on is not read.
 
-A path goes from file to file. In Java, Kotlin, C#, and Go, the files of a package use each other without an import, so there a path goes from package to package and can include one that no code uses. In C and C++, a path that enters `store.h` goes on from `store.c` too, in the same directory or in the `src` beside `include`. A header that a file of another name implements ends the path. In Python, importing `shared.text` also runs `shared/__init__.py`. Try it on one pair first. In a project whose packages are closely connected, most of them reach most others.
+A path goes from file to file. In Java, Kotlin, C#, and Go, the files of a package use each other without an import, so there a path goes from package to package and can include one that no code uses. In C and C++, a path that enters `store.h` goes on from `store.c` too, in the same directory or where a library keeps its sources, such as `src` beside `include`, `Src` beside `Inc`, or `Private` beside `Public`. A header that a file of another name implements ends the path. In Python, importing `shared.text` also runs `shared/__init__.py`. Try it on one pair first. In a project whose packages are closely connected, most of them reach most others.
 
 Imports in [test code](#no_production_depends_on_test) are skipped. Set `skip_tests: false` to check them, too, for example to ban a test library:
 
@@ -268,13 +268,13 @@ warn no_duplicate_code src/orders/export.py:12 24 line(s) with 131 tokens are al
   at src/refunds/export.py:40 to line 66
 ```
 
-Comments, blank lines, and line breaks do not count, and neither do imports. Only files of the same language are compared. All copies of a block are one finding, also if some of them hold only a part of it. Copies that differ by a small edit in the middle are one finding too, and the tokens of the edit do not count. The finding stands at the largest copy, or at the first of several, so an ignore comment there accepts all of them. With more than two copies, the message adds up the tokens of the others.
+Comments, blank lines, and line breaks do not count, and neither do imports. Only files of the same language are compared. A finding names a block and lists all copies of it, also those that hold only a part of it. The largest blocks come first. Code that shares nothing with a block is in another finding. Copies that differ by a small edit in the middle are one finding too, and the tokens of the edit do not count. The finding stands at the largest copy. An ignore comment at any of the copies accepts the finding, also when there are more copies later. With more than two copies, the message adds up the tokens of the others.
 
 `ignore_names: true` also finds copies with other names and values, because it takes all names for the same one and all literals too. It reports more code that only looks alike. Lists of similar statements do not count.
 
 Where an override or a nested config sets another `min_tokens`, a block counts if it is long enough for one of its files. It is an error if one of those files asks for errors. `ignore_names` applies among the files that set it.
 
-In a baseline, a block goes by the files of its copies. One copy less is not a new finding, and one more is, in the same file too. The recorded value is the number of tokens in all copies but the largest.
+In a baseline, a block goes by the files of its copies and by fingerprints of its code in each of them. One copy less is not a new finding, and one more is, in the same file too. The recorded value is the number of tokens in all copies but the largest.
 
 [Test code](#no_production_depends_on_test) is skipped, and so are `#[cfg(test)]` modules in Rust, in the same file or in their own. Set `skip_tests: false` to check it, too. Long tables of numbers do not count as code. Use `exclude` for generated and copied library code.
 

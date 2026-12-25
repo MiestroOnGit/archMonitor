@@ -6,18 +6,34 @@ use std::path::{Component, Path, PathBuf};
 /// seen from the project root.
 pub fn named(options: &CheckOptions, name: &str) -> UnitName {
     let root = &options.project_root;
+    let name = &without_empty_parts(name);
     let plain = name.trim_end_matches('/').to_string();
     let Ok(current) = env::current_dir() else {
         return UnitName::from(plain);
     };
     let path = path_from_root(&current, root, name);
+    // Only a path starts like this.
+    let is_path = !matches!(
+        Path::new(name).components().next(),
+        Some(Component::Normal(_)) | None
+    );
     match path {
-        Some(path) if current.join(name).exists() => UnitName::from(path),
-        path if !root.join(name).exists() && can_be_in(&current, root, name) => {
-            UnitName { name: plain, path }
-        }
+        Some(path) if is_path || current.join(name).exists() => UnitName::path(path),
+        path if !root.join(name).exists() && can_be_in(&current, root, name) => UnitName {
+            path,
+            ..UnitName::from(plain)
+        },
         _ => UnitName::from(plain),
     }
+}
+
+/// `src/api` for `src//api`.
+fn without_empty_parts(name: &str) -> String {
+    let mut name = name.to_string();
+    while name.contains("//") {
+        name = name.replace("//", "/");
+    }
+    name
 }
 
 fn path_from_root(current: &Path, root: &Path, name: &str) -> Option<String> {
