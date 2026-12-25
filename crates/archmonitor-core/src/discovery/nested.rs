@@ -1,6 +1,8 @@
 //! Configs in directories below the project root.
 
-use super::{compile_globs, path_excluded, relative_to, walk_start, Candidate, ConfigSource};
+use super::{
+    compile_globs, path_excluded, relative_to, walk_start, Candidate, ConfigSource, Place,
+};
 use crate::config::{config_in, load_nested_config, ConfigError, NestedConfig, CONFIG_FILES};
 use globset::GlobSet;
 use ignore::WalkBuilder;
@@ -39,7 +41,8 @@ pub(super) fn load_nested_configs(
                 skipped.extend(take_excluded(&place, &globs, candidates));
             }
             found.push(NestedConfig {
-                directory: place,
+                directory: place.directory,
+                files: place.files,
                 config: nested.config.clone(),
             });
         }
@@ -50,15 +53,14 @@ pub(super) fn load_nested_configs(
     Ok(found)
 }
 
-/// Take the files that `globs` of the config in `directory` name out of `candidates`.
-fn take_excluded(
-    directory: &Path,
-    globs: &GlobSet,
-    candidates: &mut Vec<Candidate>,
-) -> Vec<PathBuf> {
-    let (excluded, kept): (Vec<_>, Vec<_>) = std::mem::take(candidates)
-        .into_iter()
-        .partition(|file| excludes_path(directory, globs, &file.relative));
+/// Take the files that `globs` of the config for `place` name out of `candidates`.
+fn take_excluded(place: &Place, globs: &GlobSet, candidates: &mut Vec<Candidate>) -> Vec<PathBuf> {
+    let (excluded, kept): (Vec<_>, Vec<_>) =
+        std::mem::take(candidates).into_iter().partition(|file| {
+            let files = place.files.as_ref();
+            files.is_none_or(|files| files.contains(&file.relative))
+                && excludes_path(&place.directory, globs, &file.relative)
+        });
     *candidates = kept;
     excluded.into_iter().map(|file| file.relative).collect()
 }

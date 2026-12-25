@@ -1,9 +1,11 @@
 //! Let a config name the directories of another version of the code, which can have
 //! moved.
 
+mod single_files;
+
 use super::code::Code;
 use crate::config::{ConfigError, LoadedConfig};
-use crate::discovery::{discover_with_configs_of, ConfigSource, DiscoveryResult};
+use crate::discovery::{discover_with_configs_of, ConfigSource, DiscoveryResult, Place};
 use archmonitor_plugin_api::{slash_path, LanguageFrontend};
 use std::cell::RefCell;
 use std::cmp::Reverse;
@@ -25,8 +27,9 @@ impl Code<'_> {
         let moves = Moves::new(self, &config.raw.roots, config_root, frontends);
         if !self.moved.is_empty() {
             moves.rename_in(config);
+            moves.name_files_in(config, &original);
         }
-        let places = |directory: &Path| -> Vec<PathBuf> { moves.of_directory(directory) };
+        let places = |directory: &Path| -> Vec<Place> { moves.places_of_config(directory) };
         let configs = ConfigSource {
             root: config_root,
             config: &original,
@@ -100,7 +103,7 @@ impl<'a> Moves<'a> {
     /// which of the files there belong to it.
     fn names_of_root(&self, root: String) -> Vec<String> {
         let path = plain(Path::new(&root));
-        let places = self.places_by_files(&path).into_iter();
+        let places = self.places_of_root(&path).into_iter();
         let places = places.filter(|place| !self.is_in_root(place));
         let mut names: Vec<String> = places
             .map(|place| match slash_path(&place) {
@@ -110,6 +113,23 @@ impl<'a> Moves<'a> {
             .collect();
         names.push(root);
         names
+    }
+
+    /// Where the files of a source root are here, also if a directory below it has another
+    /// name now.
+    fn places_of_root(&self, root: &Path) -> Vec<PathBuf> {
+        let mut places = self.places_by_files(root);
+        for (file, origin) in &self.origins {
+            let is_known = self.is_in_root(file) || places.iter().any(|it| file.starts_with(it));
+            if is_known || !origin.starts_with(root) {
+                continue;
+            }
+            let parts = file.components().rev().zip(origin.components().rev());
+            let same = parts.take_while(|(here, there)| here == there).count();
+            let place = file.ancestors().nth(same.max(1));
+            places.extend(place.map(Path::to_path_buf));
+        }
+        places
     }
 
     fn is_in_root(&self, path: &Path) -> bool {
@@ -212,11 +232,13 @@ impl<'a> Moves<'a> {
             return true;
         }
         let has_moved = |root: &PathBuf| self.code.is_changed && !self.places_of(root).is_empty();
+        let origin = self.origins.get(file);
         let mut roots = self.roots.iter();
-        if roots.any(|root| file.starts_with(root) && !has_moved(root)) {
+        // Another file can take the place of a root that moved. A new one there counts.
+        if roots.any(|root| file.starts_with(root) && (origin.is_none() || !has_moved(root))) {
             return true;
         }
-        if let Some(origin) = self.origins.get(file) {
+        if let Some(origin) = origin {
             return self.is_in_root(origin);
         }
         // What is at the same place in both versions did not come from a root.
@@ -229,10 +251,17 @@ impl<'a> Moves<'a> {
         file.ancestors().skip(1).any(|place| {
             self.sources_of(place).iter().any(|source| {
                 self.is_in_root(source)
-                    && self.places_of(source).iter().any(|it| it == place)
+                    && self.is_place_of(place, source)
                     && self.is_new_in(file, source, place)
             })
         })
+    }
+
+    /// Whether the code of `source` is at `place` now. A part of it is enough where the
+    /// config of the change has a source root.
+    fn is_place_of(&self, place: &Path, source: &Path) -> bool {
+        let is_new_root = || self.code.new_roots.iter().any(|root| root == place);
+        self.places_of(source).iter().any(|it| it == place) || is_new_root()
     }
 
     /// The directories that files at `place` came from.
@@ -278,7 +307,7 @@ fn has_file(path: &Path, wanted: &dyn Fn(&Path) -> bool) -> bool {
 }
 
 /// `src` for `./src`.
-fn plain(path: &Path) -> PathBuf {
+pub(super) fn plain(path: &Path) -> PathBuf {
     let parts = path.components();
     parts.filter(|part| *part != Component::CurDir).collect()
 }
@@ -297,6 +326,7 @@ mod tests {
                 .map(|(there, here)| (Path::new(*there), Path::new(*here)))
                 .collect(),
             is_changed,
+            new_roots: Vec::new(),
         }
     }
 

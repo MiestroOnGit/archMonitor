@@ -86,6 +86,27 @@ fn a_part_that_the_config_above_drops_gets_the_rules_of_its_project() {
     }
 }
 
+#[test]
+fn both_configs_report_a_new_finding_once() {
+    let above = |roots: &str| config("").replace("[src]", roots);
+    let files = [
+        (CONFIG, &*above("[other, api/part]")),
+        ("other/a.py", ""),
+        ("api/part/a.py", ""),
+    ];
+    let repository = Repository::new(&files);
+    repository.write(CONFIG, &above("[other]"));
+    let own = config("").replace("[src]", "[part]");
+    repository.write("api/archmonitor.yaml", &own);
+    repository.write("api/part/b.py", &function("new", 40));
+    let check = repository.check_in("api", &[], &[]).code(1);
+    check.stdout(
+        contains("function new")
+            .count(1)
+            .and(contains("1 error(s)")),
+    );
+}
+
 #[cfg(unix)]
 #[test]
 fn an_ignored_link_to_known_code_shows_what_the_change_adds() {
@@ -104,4 +125,8 @@ fn an_ignored_link_to_known_code_shows_what_the_change_adds() {
     repository.git(&["commit", "-q", "-m", "state"]);
     let check = repository.check().code(1);
     check.stdout(contains("function new").and(contains(KNOWN)));
+    // Behind the link, the file has another name now.
+    fs::remove_file(repository.path().join("packages/made/b.py")).unwrap();
+    repository.git(&["mv", "packages/made/a.py", "packages/made/c.py"]);
+    repository.check().success().stdout(contains(KNOWN));
 }
