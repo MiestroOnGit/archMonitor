@@ -17,6 +17,8 @@ impl Places {
     pub(super) fn new<'a>(roots: impl Iterator<Item = &'a Path>, copy: &Path) -> Self {
         let pairs = roots.flat_map(|root| written_forms(root).into_iter().zip(written_forms(copy)));
         let mut pairs: Vec<_> = pairs.collect();
+        // The root of a drive would take in the files of the system, too.
+        pairs.retain(|(old, _)| old.trim_end_matches(':').len() > 1);
         pairs.sort_by_key(|(old, _)| std::cmp::Reverse(old.len()));
         pairs.dedup();
         Self(pairs)
@@ -146,6 +148,13 @@ mod tests {
             ("/apple", "/apple"),
         ] {
             assert_eq!(places.rewrite(text, false), expected);
+        }
+    }
+
+    #[test]
+    fn a_repository_at_the_root_of_a_drive_changes_nothing() {
+        for root in ["/", "C:/"] {
+            assert_eq!(places(root, "/tmp/x").rewrite("/a C:/b", false), "/a C:/b");
         }
     }
 

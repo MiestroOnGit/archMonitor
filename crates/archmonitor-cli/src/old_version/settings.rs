@@ -1,12 +1,13 @@
 //! The settings of a build, which a frontend reads to resolve imports.
 
+use super::copy::without_dots;
 use super::ignored::Ignored;
 use super::places::Places;
 use super::OldVersion;
 use anyhow::Result;
 use std::collections::BTreeSet;
 use std::fs;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 
 /// Where the C and C++ frontends look for one, relative to the project root.
 const COMPILE_COMMANDS: [&str; 2] = ["compile_commands.json", "build/compile_commands.json"];
@@ -66,11 +67,12 @@ impl OldVersion {
 }
 
 /// The files that the config at `path` can name in `extends` or `references`, by any
-/// string in it that is a relative path.
+/// string in it that can be a path.
 fn named_configs(path: &Path, text: &str) -> Vec<PathBuf> {
     let directory = path.parent().unwrap_or(Path::new(""));
     let strings = text.split('"').skip(1).step_by(2);
-    let names = strings.filter(|name| name.starts_with('.') && !name.contains('*'));
+    // A name without a dot in front can be a package, which is no file here.
+    let names = strings.filter(|name| !name.contains(['*', ':']) && !name.is_empty());
     let paths = names.filter_map(|name| {
         let path = without_dots(&directory.join(name))?;
         let with_extension = PathBuf::from(format!("{}.json", path.display()));
@@ -80,18 +82,4 @@ fn named_configs(path: &Path, text: &str) -> Vec<PathBuf> {
     paths
         .filter(|path| path.extension().is_some_and(|it| it == "json"))
         .collect()
-}
-
-/// `None` for a path that leads out of the repository.
-fn without_dots(path: &Path) -> Option<PathBuf> {
-    let mut plain = PathBuf::new();
-    for part in path.components() {
-        match part {
-            Component::CurDir => {}
-            Component::ParentDir if !plain.pop() => return None,
-            Component::ParentDir => {}
-            part => plain.push(part),
-        }
-    }
-    Some(plain)
 }

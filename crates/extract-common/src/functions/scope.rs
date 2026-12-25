@@ -134,12 +134,46 @@ fn call_around(function: Node<'_>, source: &str) -> Option<String> {
     let arguments = function.parent().filter(|it| it.kind() == "arguments")?;
     let callee = arguments.parent()?.child_by_field_name("function")?;
     let first = arguments.named_child(0)?;
-    if !matches!(first.kind(), "string" | "template_string") {
+    let is_plain = match first.kind() {
+        "string" => true,
+        // One with code in it changes with that code.
+        "template_string" => first
+            .named_children(&mut first.walk())
+            .all(|part| part.kind() != "template_substitution"),
+        _ => false,
+    };
+    let label = node_text(first, source);
+    if !is_plain || label.contains('\n') {
         return None;
     }
-    let label = node_text(first, source);
     let label = label.trim_matches(['"', '\'', '`']);
-    Some(format!("{}({label})", words(callee, source)))
+    Some(format!("{}({label})", callee_name(callee, source)))
+}
+
+/// `app.get` of `app.get(…)`, but only `on` of `stream.on(…).on(…)` and `test.each` of
+/// `test.each([…])(…)`, because the rest is other code.
+fn callee_name(callee: Node<'_>, source: &str) -> String {
+    let object = callee.child_by_field_name("object");
+    if let Some(property) = callee.child_by_field_name("property") {
+        let property = words(property, source);
+        return match object.filter(|it| is_name(*it)) {
+            Some(object) => format!("{}.{property}", words(object, source)),
+            None => property,
+        };
+    }
+    match callee.child_by_field_name("function") {
+        Some(inner) => callee_name(inner, source),
+        None if is_name(callee) => words(callee, source),
+        None => String::new(),
+    }
+}
+
+/// Whether the node is `a`, `this`, or `a.b`.
+fn is_name(node: Node<'_>) -> bool {
+    match node.child_by_field_name("object") {
+        Some(object) => node.kind() == "member_expression" && is_name(object),
+        None => matches!(node.kind(), "identifier" | "this" | "super"),
+    }
 }
 
 /// The text without line breaks and spaces, so that formatting does not matter.

@@ -86,6 +86,7 @@ impl CheckFacade {
                 root: &options.project_root,
                 has_all_roots: false,
                 moved,
+                is_changed: true,
             };
             let old_rules = Comparison {
                 before,
@@ -145,6 +146,7 @@ impl CheckFacade {
             root: &base.project_root,
             has_all_roots: false,
             moved,
+            is_changed: false,
         };
         let mut checked = self.run(&code, options)?;
         let findings = checked.report.findings.iter_mut();

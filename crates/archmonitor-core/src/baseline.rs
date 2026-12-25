@@ -1,6 +1,7 @@
 //! Accept the findings a project already has, so only new ones fail the check.
 
 mod accepted;
+mod moved;
 mod records;
 
 use crate::config::Growth;
@@ -108,15 +109,6 @@ impl FindingKey {
         self.rule == "min_interface_implementations"
     }
 
-    /// Whether the keys differ in nothing but the scope.
-    fn is_like(&self, other: &Self) -> bool {
-        let without_scope = |key: &Self| Self {
-            scope: None,
-            ..key.clone()
-        };
-        without_scope(self) == without_scope(other)
-    }
-
     /// Read an entry that an earlier version wrote as the current one words it.
     fn upgrade(&mut self) {
         // Functions used to be recorded as types.
@@ -198,6 +190,13 @@ impl Baseline {
                 "unsupported version {}",
                 baseline.version
             )));
+        }
+        let has_values = baseline.findings.iter().any(|it| !it.values.is_empty());
+        if baseline.version == OLDEST_VERSION && has_values {
+            // No release wrote such a file. It names functions in another way.
+            return Err(parse_error(
+                "a development version wrote it; delete it and run `archmonitor baseline`".into(),
+            ));
         }
         for entry in &mut baseline.findings {
             entry.key.upgrade();
