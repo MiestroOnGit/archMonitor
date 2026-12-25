@@ -55,6 +55,10 @@ flowchart LR
 </pre>
 </div>
 
+<h2 id="cost">Cost</h2>
+<p>A pair looks at each import once. With <code>indirect: true</code>, the rule also follows the imports from every package that <code>from</code> covers. Its time then grows with the packages of the pair and with the paths that it reports, and not with the lines of code.</p>
+{{COST forbidden_dependencies}}
+
 <h2>Examples</h2>
 <p>Use the language menu in the header. The page then shows a passing tree and a failing tree for that language.</p>
 <section class="rule-examples" data-rule="forbidden_dependencies">

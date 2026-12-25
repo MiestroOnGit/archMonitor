@@ -26,6 +26,64 @@
 {{FINDING no_duplicate_code}}
 <p>The finding stands at the largest copy that is in no larger finding and lists the others, also those that hold only a part of it. An ignore comment at any of the copies accepts the whole finding, also when there are more copies later, and also the code of it that the file with the comment does not hold. With a <a href="../accept.html">baseline</a>, a further copy of an accepted block is a new finding, and one copy less is not.</p>
 
+<h2 id="cost">Cost</h2>
+<p>This rule costs more than the others. It reads every file a second time for its tokens and then compares all of the code, so its time and its memory grow with the lines of code.</p>
+{{COST no_duplicate_code}}
+<p id="cost-status">Loading the measurements.</p>
+<div class="cost-figure" data-cost hidden>
+	<ul class="cost-legend" id="cost-legend"></ul>
+	<div class="cost-charts">
+		<figure class="cost-chart">
+			<figcaption>Time that the rule adds<span id="cost-time-note">Seconds, by lines of code</span></figcaption>
+			<div class="cost-plot" id="cost-chart-time"></div>
+		</figure>
+		<figure class="cost-chart">
+			<figcaption>Peak memory that the rule adds<span>By lines of code</span></figcaption>
+			<div class="cost-plot" id="cost-chart-memory"></div>
+		</figure>
+	</div>
+	<details class="cost-numbers">
+		<summary>The numbers of the chart</summary>
+		<table id="cost-numbers"></table>
+	</details>
+</div>
+<p>Each dot is a check of an open-source project or of a part of it. The lines are the estimate: the straight line that fits the dots best. A project can lie well above or below its line, because code differs in how much stands on a line.</p>
+<ul>
+	<li><strong>Copies.</strong> The rule keeps every place of a block that appears more than once, so code with many copies takes a longer search and more memory.</li>
+	<li><strong>Cores.</strong> Reading the tokens uses all cores. The search for copies uses one.</li>
+	<li><strong><code>ignore_names</code>.</strong> With <code>true</code>, the rule searches a second time, which takes more memory and, in code with many copies, more time.</li>
+</ul>
+
+<h3 id="cost-estimate">Estimate for your repository</h3>
+<p>Count the lines of the source files, with comments and blank lines. For Python:</p>
+<pre><code>git ls-files -z '*.py' | xargs -0 cat | wc -l</code></pre>
+<form class="cost-form" id="cost-form" data-cost hidden>
+	<fieldset>
+		<legend>Lines of code</legend>
+		<div id="cost-rows"></div>
+		<button type="button" id="cost-add">Add a language</button>
+	</fieldset>
+	<div class="cost-options">
+		<label>Copies in the code
+			<span class="cost-inline"><select id="cost-copies">
+				<option value="0">Few, as in most projects</option>
+				<option value="0.5">Half of the files have a copy</option>
+				<option value="1">Every file has a copy</option>
+			</select></span>
+		</label>
+		<label class="cost-options-short">Cores
+			<span class="cost-inline"><input id="cost-cores" type="number" min="1" max="512" step="1" value="4"></span>
+		</label>
+		<label>Time of your check today, without the rule
+			<span class="cost-inline"><input id="cost-known" type="number" min="0" step="any" placeholder="optional"><span class="cost-unit">seconds</span></span>
+		</label>
+		<label><span class="cost-inline"><input id="cost-names" type="checkbox"><code>ignore_names: true</code></span></label>
+	</div>
+</form>
+<div id="cost-result" aria-live="polite"></div>
+<p>The estimate follows the lines of the chart. The time without the rule comes from the <a href="index.html#cost">measurements of each language</a>. With the time of your check today, the estimate changes its times to the speed of your machine.</p>
+<script src="../assets/cost.js"></script>
+
 <h2>Examples</h2>
 <p>Use the language menu in the header. The page then shows a passing tree and a failing tree for that language. These trees lower the limit so the files stay short.</p>
 <section class="rule-examples" data-rule="no_duplicate_code">

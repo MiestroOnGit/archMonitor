@@ -24,6 +24,18 @@ Open `http://127.0.0.1:8000/`.
 
 Page bodies live in `docs-site/content/`. `{{RESULT <rule> <language> pass|fail}}` in a page body shows a recorded result. `{{FINDING <rule>}}` on a rule page shows the failing result for the language that the reader selected. The shared layout lives in `docs-site/template.html`. Sidebar order lives in `docs-site/nav.json`. The build writes the browser-ready site to `docs-site/dist/`.
 
+`{{COST <rule>}}` on a rule page shows what the rule adds to the time and the memory of a check. On the overview of the rules, `{{COST check}}`, `{{COST rules}}` and `{{COST measured}}` show the cost of a check for each language, one line for each rule, and how the numbers were measured. They all read `docs-site/assets/check-cost.json`, and `assets/cost.js` draws the chart and the estimate of `no_duplicate_code` from the same file.
+
+`scripts/measure-check-cost.py` writes that file. It runs `archmonitor check` on generated projects and on the source trees that `--sample` names, and then each rule alone on the large trees, nine times in turns with a check that has no rule. That takes several hours on a machine that does nothing else, so the build does not run it. Run it again when a change makes a rule faster or slower:
+
+```bash
+python3 scripts/measure-check-cost.py --work /tmp/check-cost \
+  --sample java "Hibernate ORM 6.5.2" ~/code/hibernate-orm/hibernate-core/src/main/java \
+  --sample python "Django 6.1.4" ~/code/django/django
+```
+
+`--work` keeps the projects and the runs, so a run that stopped goes on where it was. Give each language at least one tree of 400,000 lines or more where you can: the rules are measured one by one on those. The script needs a release build, and names the commit of the build in the file when the build is `target/release/archmonitor` of an unchanged checkout.
+
 Pull requests that change `docs-site/` run [`.github/workflows/pages.yml`](../.github/workflows/pages.yml) to build the site.
 
 A push to `main` that changes `docs-site/` runs the same workflow, builds the site, and publishes `docs-site/dist/` to `gh-pages`. Merging to `main` is the publish event. GitHub Pages serves `gh-pages` at `https://miestroongit.github.io/archMonitor/`.

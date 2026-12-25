@@ -863,3 +863,299 @@ body {
 		overflow: hidden;
 	}
 }
+
+/* The cost of a rule: a chart of the measurements and an estimate. The two series are
+   two steps of one hue, few copies and many, and each has 3:1 contrast to the sheet. */
+:root,
+[data-theme="light"] {
+	--cost-1: #5a90a8;
+	--cost-2: #0d2733;
+}
+
+[data-theme="dark"] {
+	--cost-1: #4c7f96;
+	--cost-2: #d3e6ee;
+}
+
+.cost-figure {
+	margin: 1rem 0;
+}
+
+.cost-legend {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.2rem 1.25rem;
+	margin: 0 0 0.6rem;
+	padding: 0;
+	list-style: none;
+	font-family: "Bricolage Grotesque", sans-serif;
+	font-size: 0.82rem;
+}
+
+.cost-legend li {
+	display: flex;
+	align-items: center;
+	gap: 0.45rem;
+	margin: 0;
+}
+
+.cost-key {
+	flex: none;
+	width: 1.1rem;
+	border-top: 2px solid var(--muted);
+}
+
+.cost-key-dot {
+	flex: none;
+	width: 0.6rem;
+	height: 0.6rem;
+	border-radius: 50%;
+}
+
+.cost-key.cost-mark-1 {
+	border-top-color: var(--cost-1);
+}
+
+.cost-key.cost-mark-2 {
+	border-top-color: var(--cost-2);
+}
+
+.cost-key-dot.cost-mark-1 {
+	background: var(--cost-1);
+}
+
+.cost-key-dot.cost-mark-2 {
+	background: var(--cost-2);
+}
+
+.cost-charts {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+	gap: 1.25rem;
+}
+
+.cost-chart {
+	min-width: 0;
+	margin: 0;
+}
+
+.cost-chart figcaption {
+	margin-bottom: 0.3rem;
+	font-family: "Bricolage Grotesque", sans-serif;
+	font-size: 0.95rem;
+	font-weight: 700;
+}
+
+.cost-chart figcaption span {
+	display: block;
+	color: var(--muted);
+	font-size: 0.8rem;
+	font-weight: 500;
+}
+
+.cost-plot {
+	position: relative;
+}
+
+.cost-plot svg {
+	display: block;
+	overflow: visible;
+}
+
+.cost-grid {
+	stroke: var(--grid);
+	stroke-width: 1;
+}
+
+.cost-axis {
+	stroke: var(--muted);
+	stroke-width: 1;
+}
+
+.cost-tick {
+	fill: var(--muted);
+	font-family: "Bricolage Grotesque", sans-serif;
+	font-size: 12px;
+	font-variant-numeric: tabular-nums;
+}
+
+.cost-ring {
+	fill: none;
+	stroke: var(--graphite);
+	stroke-width: 1.5;
+}
+
+.cost-line {
+	fill: none;
+	stroke-width: 2;
+	stroke-linecap: round;
+}
+
+.cost-dot {
+	stroke: var(--sheet);
+	stroke-width: 2;
+}
+
+.cost-line.cost-mark-1 {
+	stroke: var(--cost-1);
+}
+
+.cost-dot.cost-mark-1 {
+	fill: var(--cost-1);
+}
+
+.cost-line.cost-mark-2 {
+	stroke: var(--cost-2);
+}
+
+.cost-dot.cost-mark-2 {
+	fill: var(--cost-2);
+}
+
+.cost-tip {
+	position: absolute;
+	z-index: 2;
+	padding: 0.45rem 0.6rem;
+	background: var(--header);
+	border: 1px solid var(--grid);
+	font-family: "Bricolage Grotesque", sans-serif;
+	font-size: 0.8rem;
+	line-height: 1.35;
+	white-space: nowrap;
+	pointer-events: none;
+}
+
+.cost-tip[hidden] {
+	display: none;
+}
+
+.sheet .cost-tip p {
+	margin: 0;
+}
+
+.cost-tip-title {
+	color: var(--muted);
+}
+
+.cost-tip-row {
+	display: flex;
+	align-items: center;
+	gap: 0.45rem;
+}
+
+.cost-tip-row strong {
+	min-width: 3.6rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.cost-tip-name {
+	color: var(--muted);
+}
+
+.cost-numbers summary {
+	cursor: pointer;
+	color: var(--dimension);
+}
+
+.cost-form {
+	display: grid;
+	gap: 0.9rem;
+	margin: 1rem 0;
+	padding: 1rem;
+	background: var(--paper);
+	border: 1px solid var(--grid);
+	font-family: "Bricolage Grotesque", sans-serif;
+	font-size: 0.92rem;
+}
+
+.cost-form[hidden] {
+	display: none;
+}
+
+.cost-form fieldset {
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.cost-form legend {
+	padding: 0;
+	font-weight: 700;
+}
+
+.cost-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+	margin: 0.45rem 0;
+}
+
+.cost-form input,
+.cost-form select,
+.cost-form button {
+	min-height: 2.2rem;
+	padding: 0.25rem 0.5rem;
+	background: var(--sheet);
+	border: 1px solid var(--muted);
+	border-radius: 0;
+	color: var(--graphite);
+	font: inherit;
+}
+
+.cost-form input[type="number"] {
+	width: 8.5rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.cost-form input[type="checkbox"] {
+	min-height: 0;
+	width: 1.1rem;
+	height: 1.1rem;
+	accent-color: var(--dimension);
+}
+
+.cost-form button {
+	cursor: pointer;
+}
+
+.cost-options {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+	gap: 0.8rem 1.25rem;
+	align-items: end;
+}
+
+.cost-options label {
+	display: grid;
+	gap: 0.25rem;
+}
+
+.cost-options .cost-inline {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-height: 2.2rem;
+}
+
+.cost-options .cost-options-short input {
+	width: 5.5rem;
+}
+
+.cost-unit {
+	color: var(--muted);
+}
+
+.sheet td.cost-number {
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+
+.sheet td.cost-result-value {
+	font-weight: 600;
+}
+
+.cost-rows-single .cost-remove {
+	display: none;
+}
