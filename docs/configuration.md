@@ -292,7 +292,7 @@ archmonitor check
 archmonitor check --no-baseline
 ```
 
-A finding stays accepted when its line number changes. One more finding of the same kind in the same place is new. Functions of the same name are told apart by the class or function around them, and a JavaScript callback by its call, as in `it('adds', …)`. Functions that share all of that, such as overloads or two callbacks of `each(…)` in one function, share their recorded values too. When accepted findings are fixed, the check says so, and running `archmonitor baseline` again drops them.
+A finding stays accepted when its line number changes. One more finding of the same kind in the same place is new. Functions of the same name are told apart by the class or function around them, and a JavaScript callback by its call, as in `it('adds', …)`. Functions that share all of that, such as overloads, the methods of two unnamed classes in one function, or callbacks without a label as in `each(…)`, share their recorded values too. A function whose class or label has a new name takes over a recorded value that no function has any more. When accepted findings are fixed, the check says so, and running `archmonitor baseline` again drops them.
 
 For a rule with a limit, the baseline records the measured value. An accepted finding may get 10% worse than that. Beyond it, the check reports the finding again and names the recorded value:
 
