@@ -22,6 +22,10 @@
 - The JSON report has the measured `value` and the `limit` of each finding of a rule with a limit.
 - The release archives contain `LICENSE` and `THIRD-PARTY-LICENSES.txt`, with the license texts of the crates in the binaries. CI fails when a crate has a license that does not allow it to ship with archMonitor.
 
+### Fixed
+
+- Checks of C# projects take a quarter to a half less time. In a long method, each dotted name such as `Customer.Address` used to search the whole method for a variable of that name, and part of the work ran on one core.
+
 ## 0.6.0
 
 ### Behavior changes

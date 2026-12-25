@@ -49,6 +49,26 @@ pub(crate) fn file_usings(root: Node<'_>, source: &str) -> Vec<UsingDirective> {
     usings
 }
 
+/// Add the `global using` directives of a file that are not known yet.
+pub(crate) fn add_global_usings(root: Node<'_>, source: &str, known: &mut Vec<UsingDirective>) {
+    // Few files have any, and only those need the walk.
+    if !source.contains("global") {
+        return;
+    }
+    for item in file_usings(root, source) {
+        if item.global && !names_same(known, &item) {
+            known.push(item);
+        }
+    }
+}
+
+/// Whether one of `usings` brings in the same target under the same name.
+pub(crate) fn names_same(usings: &[UsingDirective], item: &UsingDirective) -> bool {
+    usings
+        .iter()
+        .any(|existing| existing.target == item.target && existing.alias == item.alias)
+}
+
 fn compilation_unit_usings(root: Node<'_>, source: &str) -> Vec<UsingDirective> {
     named_children(root)
         .into_iter()

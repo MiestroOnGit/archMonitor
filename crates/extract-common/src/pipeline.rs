@@ -85,6 +85,27 @@ pub fn for_each_parsed(
     debug_assert!(done.is_ok());
 }
 
+/// Like `for_each_parsed`, for a second pass in which files do not depend on each
+/// other. It `read`s them on all cores and visits what they yield in file order. A
+/// tree is gone once its file is read.
+pub fn for_each_read<T: Send>(
+    files: &[SourceFile],
+    language: &Language,
+    read: impl Fn(&SourceFile, &Tree) -> T + Sync,
+    mut visit: impl FnMut(T),
+) {
+    let done: Result<(), FrontendError> = in_batches(
+        files,
+        |_| language.clone(),
+        |file, tree| tree.ok().map(|tree| read(file, &tree)),
+        |_, item| {
+            item.into_iter().for_each(&mut visit);
+            Ok(())
+        },
+    );
+    debug_assert!(done.is_ok());
+}
+
 /// Everything that one file yields on its own.
 struct ParsedFile {
     tree: Option<Tree>,
@@ -159,7 +180,7 @@ fn in_batches<T: Send>(
 
 #[cfg(test)]
 mod tests {
-    use super::{batches, BATCH_BYTES, BATCH_FILES};
+    use super::{batches, for_each_read, BATCH_BYTES, BATCH_FILES};
     use archmonitor_plugin_api::{LanguageId, SourceFile};
 
     fn sizes(files: &[usize]) -> Vec<usize> {
@@ -181,5 +202,26 @@ mod tests {
         assert_eq!(sizes(&vec![1; BATCH_FILES + 1]), [BATCH_FILES, 1]);
         let half = BATCH_BYTES / 2;
         assert_eq!(sizes(&[half, half, 1, BATCH_BYTES + 1, 1]), [2, 1, 1, 1]);
+    }
+
+    #[test]
+    fn files_that_are_read_on_all_cores_are_visited_in_order() {
+        let files: Vec<SourceFile> = (0..BATCH_FILES + 10)
+            .map(|index| SourceFile {
+                path: "a".into(),
+                relative_path: "a".into(),
+                language: LanguageId::rust(),
+                contents: format!("static A: u32 = {index};"),
+            })
+            .collect();
+        let language = tree_sitter_rust::LANGUAGE.into();
+        let read = |file: &SourceFile, tree: &tree_sitter::Tree| {
+            assert!(!tree.root_node().has_error());
+            file.contents.clone()
+        };
+        let mut visited = Vec::new();
+        for_each_read(&files, &language, read, |contents| visited.push(contents));
+        let expected: Vec<String> = files.into_iter().map(|file| file.contents).collect();
+        assert_eq!(visited, expected);
     }
 }
