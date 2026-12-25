@@ -3,7 +3,7 @@
 
 use crate::graph::{ArchGraph, GraphPackage};
 use archmonitor_plugin_api::{slash_path, LanguageId, PackageId};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 /// Languages whose code declares the package name. The others take it from the path.
@@ -27,8 +27,10 @@ pub(super) fn package_at(
             let files = package.files.iter();
             files.filter(|file| directory_of(file) == place).count()
         };
+        let relatives = Relatives::new(&packages);
         let here = packages.iter().filter(|it| files_here(it) > 0);
-        if let Some(package) = here.max_by_key(files_here) {
+        let best = here.max_by_key(|it| (relatives.of(&it.name), files_here(it)));
+        if let Some(package) = best {
             return Some((*package).clone());
         }
     }
@@ -72,10 +74,36 @@ fn contains(package: &GraphPackage, name: &str) -> bool {
     package.name == "." || below.is_some_and(|below| below.starts_with(['/', '.', ':']))
 }
 
+/// How many files have a package name that starts alike. A file can declare a name of
+/// a library, such as `Microsoft.Extensions`, to add to it.
+struct Relatives<'a>(BTreeMap<&'a str, usize>);
+
+impl<'a> Relatives<'a> {
+    fn new(packages: &[&'a GraphPackage]) -> Self {
+        let mut files = BTreeMap::new();
+        for package in packages {
+            *files.entry(first_part(&package.name)).or_default() += package.files.len();
+        }
+        Self(files)
+    }
+
+    fn of(&self, name: &str) -> usize {
+        self.0.get(first_part(name)).copied().unwrap_or(0)
+    }
+}
+
+fn first_part(name: &str) -> &str {
+    name.split('.').next().unwrap_or(name)
+}
+
 /// Where a directory is among the packages, and how good the evidence for that is.
 struct Likeness<'a> {
     /// Whether the code there is in a package at all.
     has_name: bool,
+    /// How many parts lead both to the directory and to the package.
+    common: usize,
+    /// How many files have names that start like this one.
+    relatives: usize,
     /// How many parts of a directory are not in the names of the packages below it.
     outside: usize,
     /// What the names have before the parts that the directories have.
@@ -99,18 +127,21 @@ fn dotted_name(packages: &[&GraphPackage], directory: &Path) -> Option<String> {
                 .map(move |place| (parts_of(place), name().collect()))
         })
         .collect();
+    let relatives = Relatives::new(packages);
     let likenesses = places.iter().filter_map(|(place, name)| {
         let shared = shared_parts(place, name);
         let outside = place.len() - shared;
         directory.starts_with(&place[..outside]).then(|| Likeness {
             has_name: !name.is_empty(),
+            common: common_parts(place, &directory),
+            relatives: name.first().map_or(0, |first| relatives.of(first)),
             outside,
             prefix: &name[..name.len() - shared],
             shared,
         })
     });
     // Code without a package tells the least, and the closest place most.
-    let best = likenesses.max_by_key(|it| (it.has_name, it.outside, it.shared));
+    let best = likenesses.max_by_key(|it| (it.has_name, it.common, it.relatives, it.shared));
     let (prefix, outside) = match &best {
         Some(best) => (best.prefix, best.outside),
         None => {
@@ -122,6 +153,12 @@ fn dotted_name(packages: &[&GraphPackage], directory: &Path) -> Option<String> {
     let inside = directory[outside..].iter().map(String::as_str);
     let name: Vec<&str> = prefix.iter().copied().chain(inside).collect();
     (!name.is_empty()).then(|| name.join("."))
+}
+
+/// How many parts two directories have in common, from the start.
+fn common_parts(left: &[String], right: &[String]) -> usize {
+    let pairs = left.iter().zip(right);
+    pairs.take_while(|(left, right)| left == right).count()
 }
 
 /// How many parts a package has in common with its directory, from the end.
