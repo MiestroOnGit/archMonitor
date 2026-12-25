@@ -3,6 +3,8 @@
 
 #[path = "check_base_cases/moves.rs"]
 mod moves;
+#[path = "check_base_cases/roots.rs"]
+mod roots;
 
 use assert_cmd::assert::Assert;
 use assert_cmd::cargo::cargo_bin_cmd;

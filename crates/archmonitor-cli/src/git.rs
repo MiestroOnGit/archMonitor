@@ -97,7 +97,7 @@ fn named_work_tree(directory: &Path) -> Option<(PathBuf, PathBuf)> {
 fn with_its_files(git_directory: &Path, start: &Path) -> Option<PathBuf> {
     let mut command = Command::new("git");
     command.arg("--git-dir").arg(git_directory);
-    command.args(["ls-tree", "-z", "--name-only", "HEAD"]);
+    command.args(["ls-tree", "-z", "--full-tree", "--name-only", "HEAD"]);
     let names = checked(command, "ls-tree").ok()?.stdout;
     let names = String::from_utf8_lossy(&names);
     let names: Vec<&str> = names.split('\0').filter(|name| !name.is_empty()).collect();

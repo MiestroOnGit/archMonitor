@@ -7,7 +7,7 @@ use crate::discovery::{discover_with_configs_of, ConfigSource, DiscoveryResult};
 use archmonitor_plugin_api::{slash_path, LanguageFrontend};
 use std::cell::RefCell;
 use std::cmp::Reverse;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 
@@ -20,8 +20,9 @@ impl Code<'_> {
         config_root: &Path,
         frontends: &[&dyn LanguageFrontend],
     ) -> Result<DiscoveryResult, ConfigError> {
+        config.make_roots_relative(self.named_root);
         let original = config.clone();
-        let moves = Moves::new(self, config, config_root);
+        let moves = Moves::new(self, &config.raw.roots, config_root, frontends);
         if !self.moved.is_empty() {
             moves.rename_in(config);
         }
@@ -34,7 +35,7 @@ impl Code<'_> {
         let has_all_roots = self.has_all_roots;
         let mut discovery =
             discover_with_configs_of(&configs, self.root, config, has_all_roots, frontends)?;
-        if self.is_changed {
+        if self.is_changed || !self.moved.is_empty() {
             let files = &mut discovery.files;
             files.retain(|file| moves.is_covered(&file.relative_path));
         }
@@ -47,18 +48,39 @@ struct Moves<'a> {
     config_root: &'a Path,
     /// The source roots as the config names them.
     roots: Vec<PathBuf>,
+    /// The files that have moved, with their place in the version of the config.
+    origins: BTreeMap<&'a Path, &'a Path>,
+    /// The file extensions that a check reads.
+    extensions: BTreeSet<String>,
     /// The answers of `places_of`, because a config names few directories many times.
     known: RefCell<BTreeMap<PathBuf, Vec<PathBuf>>>,
+    /// The answers of `sources_of`.
+    known_sources: RefCell<BTreeMap<PathBuf, BTreeSet<PathBuf>>>,
 }
 
 impl<'a> Moves<'a> {
-    fn new(code: &'a Code<'a>, config: &LoadedConfig, config_root: &'a Path) -> Self {
-        let roots = config.raw.roots.iter().map(|root| plain(Path::new(root)));
+    fn new(
+        code: &'a Code<'a>,
+        roots: &[String],
+        config_root: &'a Path,
+        frontends: &[&dyn LanguageFrontend],
+    ) -> Self {
+        let roots = roots.iter().map(|root| plain(Path::new(root)));
+        let extensions = frontends.iter().flat_map(|it| it.file_extensions());
         Self {
             code,
             config_root,
             roots: roots.collect(),
+            origins: code
+                .moved
+                .iter()
+                .map(|(there, here)| (*here, *there))
+                .collect(),
+            extensions: extensions
+                .map(|it| it.trim_start_matches('.').to_string())
+                .collect(),
             known: RefCell::default(),
+            known_sources: RefCell::default(),
         }
     }
 
@@ -66,13 +88,32 @@ impl<'a> Moves<'a> {
         let roots = std::mem::take(&mut config.raw.roots);
         config.raw.map_names(&|name| self.names(name));
         for root in roots {
-            let names = self.names(&root).unwrap_or_else(|| vec![root]);
-            config.raw.roots.extend(names);
+            config.raw.roots.extend(self.names_of_root(root));
         }
         let patterns = std::mem::take(&mut config.exclude_patterns).into_iter();
         config.exclude_patterns = patterns
             .flat_map(|pattern| self.names(&pattern).unwrap_or_else(|| vec![pattern]))
             .collect();
+    }
+
+    /// All places of a source root, also if only a part of it moved. `is_covered` says
+    /// which of the files there belong to it.
+    fn names_of_root(&self, root: String) -> Vec<String> {
+        let path = plain(Path::new(&root));
+        let places = self.places_by_files(&path).into_iter();
+        let places = places.filter(|place| !self.is_in_root(place));
+        let mut names: Vec<String> = places
+            .map(|place| match slash_path(&place) {
+                name if name.is_empty() => ".".to_string(),
+                name => name,
+            })
+            .collect();
+        names.push(root);
+        names
+    }
+
+    fn is_in_root(&self, path: &Path) -> bool {
+        self.roots.iter().any(|root| path.starts_with(root))
     }
 
     fn of_directory(&self, directory: &Path) -> Vec<PathBuf> {
@@ -126,8 +167,7 @@ impl<'a> Moves<'a> {
             places.retain(|place| has_moved && !place.starts_with(directory));
             places.truncate(1);
         } else {
-            let is_in_root = |place: &Path| self.roots.iter().any(|root| place.starts_with(root));
-            places.retain(|place| !is_in_root(place) && !self.is_in_both(place));
+            places.retain(|place| !self.is_in_root(place) && !self.is_in_both(place));
         }
         let mut known = self.known.borrow_mut();
         known.insert(directory.to_path_buf(), places.clone());
@@ -153,45 +193,69 @@ impl<'a> Moves<'a> {
         places.into_iter().map(|(place, _)| place).collect()
     }
 
-    /// Whether a file in the directory is at the same place in both versions.
+    /// Whether a source file in the directory is at the same place in both versions. A
+    /// README can stay behind.
     fn is_in_both(&self, directory: &Path) -> bool {
         let (there, here) = (self.config_root, self.code.root);
         has_file(&there.join(directory), &|file| {
+            let extension = file.extension().and_then(|it| it.to_str());
+            let is_source = extension.is_some_and(|it| self.extensions.contains(it));
             let inside = file.strip_prefix(there);
-            inside.is_ok_and(|inside| here.join(inside).exists())
+            is_source && inside.is_ok_and(|inside| here.join(inside).exists())
         })
     }
 
     /// Whether the config covers a file. The new place of a root can hold other files,
     /// which the config did not cover before either.
     fn is_covered(&self, file: &Path) -> bool {
-        let new_roots = self.roots.iter().filter_map(|root| {
-            let place = self.places_of(root).into_iter().next()?;
-            Some((root, place))
-        });
-        let new_roots: Vec<(&PathBuf, PathBuf)> = new_roots.collect();
-        let is_moved = |root: &PathBuf| new_roots.iter().any(|(moved, _)| *moved == root);
-        let mut roots = self.roots.iter();
-        if self.roots.is_empty() || roots.any(|root| !is_moved(root) && file.starts_with(root)) {
+        if self.roots.is_empty() {
             return true;
         }
-        let from = self.code.moved.iter().find(|(_, here)| *here == file);
-        if let Some((from, _)) = from {
-            return self.roots.iter().any(|root| from.starts_with(root));
+        let has_moved = |root: &PathBuf| self.code.is_changed && !self.places_of(root).is_empty();
+        let mut roots = self.roots.iter();
+        if roots.any(|root| file.starts_with(root) && !has_moved(root)) {
+            return true;
         }
-        new_roots
-            .iter()
-            .any(|(root, place)| self.is_new_in(file, root, place))
+        if let Some(origin) = self.origins.get(file) {
+            return self.is_in_root(origin);
+        }
+        // What is at the same place in both versions did not come from a root.
+        let is_in_one = !self.config_root.join(file).exists();
+        is_in_one && (!self.code.is_changed || self.is_new_in_root(file))
     }
 
-    /// Whether a new file belongs to a root that moved to `place`.
+    /// Whether a new file is in a directory that was a source root or a part of one.
+    fn is_new_in_root(&self, file: &Path) -> bool {
+        file.ancestors().skip(1).any(|place| {
+            self.sources_of(place).iter().any(|source| {
+                self.is_in_root(source)
+                    && self.places_of(source).iter().any(|it| it == place)
+                    && self.is_new_in(file, source, place)
+            })
+        })
+    }
+
+    /// The directories that files at `place` came from.
+    fn sources_of(&self, place: &Path) -> BTreeSet<PathBuf> {
+        if let Some(sources) = self.known_sources.borrow().get(place) {
+            return sources.clone();
+        }
+        let sources = self.code.moved.iter().filter_map(|(there, here)| {
+            let inside = here.strip_prefix(place).ok()?;
+            let source = there.ancestors().nth(inside.components().count())?;
+            there.ends_with(inside).then(|| source.to_path_buf())
+        });
+        let sources: BTreeSet<PathBuf> = sources.collect();
+        let mut known = self.known_sources.borrow_mut();
+        known.insert(place.to_path_buf(), sources.clone());
+        sources
+    }
+
+    /// Whether a new file belongs to a directory that moved to `place`.
     fn is_new_in(&self, file: &Path, root: &Path, place: &Path) -> bool {
         let Ok(inside) = file.strip_prefix(place) else {
             return false;
         };
-        if self.config_root.join(file).exists() {
-            return false;
-        }
         // A directory that was there before has parts that do not come from the root.
         let was_there = has_file(&self.config_root.join(place), &|_| true);
         let part = inside.components().next();
@@ -227,6 +291,7 @@ mod tests {
         let moved = moved.iter();
         Code {
             root: Path::new("no-such-directory"),
+            named_root: Path::new("no-such-directory"),
             has_all_roots: false,
             moved: moved
                 .map(|(there, here)| (Path::new(*there), Path::new(*here)))
@@ -236,12 +301,8 @@ mod tests {
     }
 
     fn names(code: &Code, pattern: &str) -> Option<Vec<String>> {
-        let moves = Moves {
-            code,
-            config_root: Path::new("no-such-directory-either"),
-            roots: vec!["src".into()],
-            known: RefCell::default(),
-        };
+        let config_root = Path::new("no-such-directory-either");
+        let moves = Moves::new(code, &["src".to_string()], config_root, &[]);
         moves.names(pattern)
     }
 
