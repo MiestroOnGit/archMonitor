@@ -1,5 +1,5 @@
-//! Files that moved out of a directory which itself stayed. The patterns of a config
-//! keep the name of that directory, so these files are named one by one.
+//! Files that move in or out of a directory which itself stays. To judge the old code by
+//! the config of the change, each such file gets the settings of its new place.
 
 use super::Moves;
 use crate::config::{FilesIn, LoadedConfig, RuleValue};
@@ -77,15 +77,22 @@ impl Moves<'_> {
 
     /// Patterns for the moved files that are `wanted`, by the place here and the other.
     fn names_of_files(&self, wanted: impl Fn(&Path, &Path) -> bool) -> Vec<String> {
-        let moved = self.origins.iter().filter(|_| self.code.follows_files);
+        let moved = self.origins.iter();
         let moved = moved.filter(|(file, origin)| wanted(file, origin));
         moved.map(|(file, _)| pattern_for(file)).collect()
     }
 
-    /// Where a config in `directory` applies here: in the places of the directory, and to
-    /// each file that left it for another one.
+    /// Where a config in `directory` applies here: in the places of the directory, and for
+    /// the old code to each file that the change moves into it.
     pub(super) fn places_of_config(&self, directory: &Path) -> Vec<Place> {
         let directories = self.of_directory(directory);
+        if self.code.is_changed {
+            let whole = directories.into_iter().map(|directory| Place {
+                directory,
+                files: FilesIn::All,
+            });
+            return whole.collect();
+        }
         let mut files: BTreeMap<PathBuf, BTreeSet<PathBuf>> = BTreeMap::new();
         // A place of the directory can hold files that were never in it.
         let from_elsewhere = self.origins.iter().filter(|(file, origin)| {
@@ -97,7 +104,7 @@ impl Moves<'_> {
             let Ok(inside) = origin.strip_prefix(directory) else {
                 continue;
             };
-            if !self.code.follows_files || directories.iter().any(|place| file.starts_with(place)) {
+            if directories.iter().any(|place| file.starts_with(place)) {
                 continue;
             }
             let levels = if file.ends_with(inside) {

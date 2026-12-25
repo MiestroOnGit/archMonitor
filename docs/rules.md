@@ -274,11 +274,13 @@ Comments, blank lines, and line breaks do not count, and neither do imports. Onl
 
 Where an override or a nested config sets another `min_tokens`, a block counts if it is long enough for one of its files. It is an error if one of those files asks for errors. `ignore_names` applies among the files that set it.
 
-In a baseline, a block goes by the files of its copies and by fingerprints of its code in each of them. One copy less is not a new finding, and one more is, in the same file too. Code that was there before may also be in other findings once a copy is gone, or fall into two. A changed version beside the accepted code is a new finding, and so is other code in the same files. The recorded value is the number of tokens in all copies but the one that the finding names.
+In a baseline, a block goes by the files of its copies and by fingerprints of its code in each of them. One copy less is not a new finding, and one more is, in the same file too. Code that was there before may also be in other findings once a copy is gone, or fall into two. A changed version beside the accepted code is a new finding, and so is other code beside it. The recorded value is the number of tokens in all copies but the one that the finding names.
 
 [Test code](#no_production_depends_on_test) is skipped, and so are `#[cfg(test)]` modules in Rust, in the same file or in their own. Set `skip_tests: false` to check it, too. Long tables of numbers do not count as code. Use `exclude` for generated and copied library code.
 
 `min_tokens` must be at least 20. An external plugin reports no tokens, so the check skips its files and says so in a note.
+
+This rule takes more time and memory than the others: see [Cost](#cost).
 
 `init` default: `min_tokens: 100`. The rule starts commented out.
 
@@ -325,6 +327,17 @@ Control-flow nesting inside a function or method may be at most N. The count use
 A function or method may have at most N McCabe cyclomatic complexity. The count starts at 1 and adds one for each `if`, `else if`, loop, extra `match`/`switch` arm, `catch`, `&&`, `||`, `and`, `or`, ternary, and Rust `?`. Nested functions, including lambdas and closures, are scored on their own. A Kotlin lambda inside a function counts toward that function.
 
 `init` default: `15`. The rule starts commented out. The stub language skips this rule.
+
+## Cost
+
+A check reads every source file once. That is where its time and its memory go, and both grow in step with the lines of code. In the measurements, a million lines took 6 to 23 seconds on four cores and 260 to 860 MB, by language.
+
+The rules then work on what was read. Most add no measurable time or memory. These can:
+
+- `no_duplicate_code` reads every file a second time and then compares all of the code. For each million lines it added about 2.4 seconds on four cores and 140 MB in the measurements, and about 4.0 seconds and 360 MB where every file had a copy.
+- `forbidden_dependencies` with `indirect: true` follows the imports from every package that `from` covers. Its time grows with the packages of the pair and with the paths that it reports, and not with the lines of code.
+
+The [rule pages of the site](https://miestroongit.github.io/archMonitor/rules/) show the measurements for each rule, and the page of `no_duplicate_code` estimates the cost for a repository. `scripts/measure-check-cost.py` repeats the measurements.
 
 ## Unresolved dependencies
 

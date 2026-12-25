@@ -4,6 +4,7 @@ mod around;
 mod copy;
 mod ignored;
 mod places;
+mod renamed_project;
 mod renames;
 mod settings;
 
@@ -58,6 +59,7 @@ impl OldVersion {
         fs::create_dir_all(old.tree().join(marker))
             .context("failed to create a temporary directory")?;
         old.git(&["read-tree", &old.start])?;
+        old.follow_renamed_project()?;
         old.git(&["checkout-index", "--all", &old.prefix()])?;
         Ok(old)
     }

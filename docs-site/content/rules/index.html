@@ -33,5 +33,14 @@
 	<li><a href="max-cyclomatic-complexity.html"><code>max_cyclomatic_complexity</code></a></li>
 </ul>
 
+<h2 id="cost">Cost</h2>
+<p>A check reads every source file once. That is where its time and its memory go, and both grow in step with the lines of code. For one million lines, with the rules that <code>init</code> turns on:</p>
+{{COST check}}
+<p>The rules then work on what was read. Each rule page has the measurements under "Cost":</p>
+{{COST rules}}
+
+<h3 id="cost-measured">How the cost was measured</h3>
+{{COST measured}}
+
 <h2>How values are counted</h2>
 <p>See <a href="../metrics.html">how metrics are calculated</a>.</p>

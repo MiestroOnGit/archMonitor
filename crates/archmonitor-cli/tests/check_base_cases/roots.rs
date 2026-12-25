@@ -130,3 +130,24 @@ fn an_ignored_link_to_known_code_shows_what_the_change_adds() {
     repository.git(&["mv", "packages/made/a.py", "packages/made/c.py"]);
     repository.check().success().stdout(contains(KNOWN));
 }
+
+#[test]
+fn a_project_can_get_another_directory() {
+    let files = [
+        ("services/api/archmonitor.yaml", &*config("")),
+        ("services/api/src/a.py", &function("load", 40)),
+        ("services/api/src/b.py", "x = 'some text'\n"),
+        ("README.md", "text\n"),
+    ];
+    let repository = Repository::new(&files);
+    repository.git(&["mv", "services/api", "services/web"]);
+    repository.git(&["mv", "services/web/src/a.py", "services/web/src/c.py"]);
+    let check = || repository.check_in("services/web", &[], &[]);
+    check().success().stdout(contains(KNOWN));
+    // The rules from before the change are those of the old directory.
+    let loose = config("").replace(": 10\n", ": 100\n");
+    repository.write("services/web/archmonitor.yaml", &loose);
+    repository.write("services/web/src/new.py", &function("fresh", 40));
+    let message = "src/new.py:1 function fresh has 40 line(s); maximum is 10; the changed config";
+    check().code(1).stdout(contains(message));
+}

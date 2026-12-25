@@ -25,9 +25,10 @@ use archmonitor_plugin_api::{
     ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
     SourceComment, SourceFile, SourceToken,
 };
+use extract::Declared;
 use extract_common::{
-    comments_in, metrics_for_parsed_file, run_frontend_pipeline, tokens_in, DataTypes,
-    FrontendHooks, FunctionSyntax,
+    comments_in, metrics_for_parsed_file, run_frontend_pipeline, tokens_in, FrontendHooks,
+    FunctionSyntax,
 };
 use std::cell::RefCell;
 use tree_sitter::{Language, Tree};
@@ -72,7 +73,7 @@ impl LanguageFrontend for CSharpFrontend {
 
 #[derive(Default)]
 struct CSharpHooks {
-    data_types: RefCell<DataTypes>,
+    declared: RefCell<Declared>,
 }
 
 impl FrontendHooks for CSharpHooks {
@@ -92,7 +93,7 @@ impl FrontendHooks for CSharpHooks {
         tree: &Tree,
         facts: &mut LanguageFacts,
     ) -> Result<(), FrontendError> {
-        extract::collect_file(cx, file, tree, facts, &mut self.data_types.borrow_mut());
+        extract::collect_file(cx, file, tree, facts, &mut self.declared.borrow_mut());
         Ok(())
     }
 
@@ -103,7 +104,7 @@ impl FrontendHooks for CSharpHooks {
         facts: &mut LanguageFacts,
     ) -> Result<(), FrontendError> {
         facts.whole_packages = true;
-        resolve::resolve(cx, files, &self.data_types.borrow(), facts);
+        resolve::resolve(cx, files, &self.declared.borrow(), facts);
         Ok(())
     }
 

@@ -294,7 +294,7 @@ archmonitor check
 archmonitor check --no-baseline
 ```
 
-A finding stays accepted when its line number changes. One more finding of the same kind in the same place is new. Functions of the same name are told apart by the class or function around them, and a JavaScript callback by its call, as in `it('adds', …)`. Functions that share all of that, such as overloads, the methods of two unnamed classes in one function, or callbacks without a label as in `each(…)`, share their recorded values too. A function whose class or label has a new name takes over a recorded value that no function has any more. When accepted findings are fixed, the check says so, and running `archmonitor baseline` again drops them.
+A finding stays accepted when its line number changes. One more finding of the same kind in the same place is new. Functions of the same name are told apart by the class or function around them, and a JavaScript callback by its call, as in `it('adds', …)`. Functions that share all of that, such as overloads, the methods of two unnamed classes in one function, or callbacks without a label as in `each(…)`, share their recorded values too. A function whose class or label has a new name takes over the recorded value of a function that is gone. When accepted findings are fixed, the check says so, and running `archmonitor baseline` again drops them.
 
 For a rule with a limit, the baseline records the measured value. An accepted finding may get 10% worse than that. Beyond it, the check reports the finding again and names the recorded value:
 
@@ -351,7 +351,7 @@ error max_function_lines src/save.py:1 function save has 40 line(s); maximum is 
 error max_function_lines src/send.py:2 function send has 25 line(s); maximum is 10; a new comment accepts it
 ```
 
-A config change that hides no new finding is a note. A comment on a finding that the base has is fine. When a source root moves, the old rules move with it.
+A config change that hides no new finding is a note. A comment on a finding that the base has is fine. When a source root or the directory of the project moves, the old rules move with it. A file that moves by itself is judged by the settings of its new place.
 
 ### Allow it
 
@@ -381,7 +381,7 @@ A change can also edit the workflow that runs the check. Protect the main branch
 
 ### Limits
 
-- A renamed file keeps its findings when Git detects the rename. The findings of a renamed package, type, or function are new.
+- A renamed file keeps its findings when Git detects the rename, and so does a package when most of its files moved with it. The findings of a renamed type or function are new.
 - Files that Git ignores count as part of both versions, such as a `tsconfig.json` or a `compile_commands.json` that a build writes.
 - The rules of the base come from the project that held the code there. When the change adds a config in a directory below it, the check covers that whole project, and a note says so.
 - Submodules are not part of the base, so their findings are new. Exclude them.

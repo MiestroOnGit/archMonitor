@@ -30,15 +30,16 @@ impl AcceptedFindings<'_> {
             is_known
         });
         let mut open = self.accept_by(&mut records, &known, findings, accepted);
-        let (changed, new): (Vec<usize>, Vec<usize>) = others.into_iter().partition(|index| {
+        if open.is_empty() {
+            // An edit of all copies can change most of the code.
+            open = self.accept_by(&mut records, &others, findings, accepted);
+            for index in others.iter().filter(|index| accepted[**index]) {
+                self.known_code.take(&findings[*index]);
+            }
+        } else {
             // What is left is the record of known code that grew too far.
-            open.is_empty() && self.known_code.is_changed(&findings[*index])
-        });
-        open.extend(self.accept_by(&mut records, &changed, findings, accepted));
-        for index in changed.iter().filter(|index| accepted[**index]) {
-            self.known_code.take(&findings[*index]);
+            open.extend(others);
         }
-        open.extend(new);
         if let Some(left) = self.remaining.get_mut(key) {
             *left = records;
         }
@@ -47,8 +48,8 @@ impl AcceptedFindings<'_> {
 
     /// Accept the findings among `open` whose files had the code before. Without one of
     /// the copies, the others can be in other findings than they were. One that is
-    /// larger than its own record allows needs such a lost copy. Otherwise small steps
-    /// would add up.
+    /// larger than its own record allows needs such a lost copy, or the records of several
+    /// blocks that are one now. Otherwise small steps would add up.
     pub(super) fn accept_known_code(
         &mut self,
         open: &BTreeMap<&FindingKey, Vec<usize>>,
@@ -58,16 +59,21 @@ impl AcceptedFindings<'_> {
         let mut grown: BTreeMap<&FindingKey, Vec<usize>> = BTreeMap::new();
         let mut candidates: Vec<usize> = Vec::new();
         for (key, indexes) in open {
-            let records = self.remaining.get(key).map_or(0, |it| it.values.len());
+            let records = self.remaining.get(key);
+            let values = records.map_or(&[][..], |it| &it.values);
+            let mut joined: u64 = values.iter().map(|it| it.value).sum();
             let mut indexes = indexes.clone();
             indexes.sort_by_cached_key(|index| {
                 let finding = &findings[*index];
                 (self.known_code.accepts(finding), finding.value)
             });
-            let larger = indexes.split_off(indexes.len().saturating_sub(records));
-            if self.has_lost_copy_near(key) {
-                candidates.extend(&larger);
-            }
+            let larger = indexes.split_off(indexes.len().saturating_sub(values.len()));
+            let has_lost_copy = self.has_lost_copy_near(key);
+            candidates.extend(larger.iter().filter(|index| {
+                let left = joined.checked_sub(findings[**index].value.unwrap_or(0));
+                joined = left.unwrap_or(joined);
+                has_lost_copy || left.is_some()
+            }));
             grown.insert(key, larger);
             candidates.extend(indexes);
         }
@@ -84,12 +90,7 @@ impl AcceptedFindings<'_> {
         let known: Vec<usize> = known.collect();
         known.iter().for_each(|index| accepted[*index] = true);
         for (key, mut worse) in grown {
-            // The record says nothing about other code in the same files.
-            worse.retain(|index| {
-                let code = &self.known_code;
-                let finding = &findings[*index];
-                !accepted[*index] && (code.accepts(finding) || code.is_changed(finding))
-            });
+            worse.retain(|index| !accepted[*index]);
             let Some(mut records) = self.remaining.get_mut(key).map(std::mem::take) else {
                 continue;
             };
@@ -101,6 +102,38 @@ impl AcceptedFindings<'_> {
         for index in known {
             self.drop_records_of(&findings[index]);
         }
+        let open = open
+            .iter()
+            .flat_map(|(key, all)| all.iter().map(|index| (*key, *index)));
+        for (key, index) in open {
+            accepted[index] =
+                accepted[index] || self.take_record_of_more_copies(key, &findings[index]);
+        }
+    }
+
+    /// Accept a finding by a record of the same files with more copies, if nothing has used
+    /// it. An edit can break up one of the copies.
+    fn take_record_of_more_copies(&mut self, key: &FindingKey, finding: &Finding) -> bool {
+        let Some(value) = finding.value else {
+            return false;
+        };
+        let copies = |key: &FindingKey, file: &String| {
+            let places = key.places.iter();
+            places.filter(|place| *place == file).count()
+        };
+        self.remaining.iter_mut().any(|(other, records)| {
+            let mut files = other.places.iter().chain(&key.places);
+            let has_more = files.all(|file| {
+                let left = copies(key, file);
+                left > 0 && copies(other, file) >= left
+            });
+            let mut values = records.values.iter();
+            let fitting = values.position(|recorded| recorded.value >= value);
+            fitting
+                .filter(|_| has_more)
+                .map(|at| records.values.remove(at))
+                .is_some()
+        })
     }
 
     /// Whether other copies that were recorded in one of these files are not there now.

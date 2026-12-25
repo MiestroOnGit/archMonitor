@@ -3,10 +3,23 @@
 use super::accepted::AcceptedFindings;
 use super::records::Records;
 use super::FindingKey;
+use crate::graph::FunctionNames;
 use crate::report::Finding;
 use std::collections::BTreeMap;
 
 impl AcceptedFindings<'_> {
+    /// Keep the records of functions that are still there without a finding. `found` counts
+    /// the findings with a key.
+    pub(super) fn keep_improved(&mut self, found: impl Fn(&FindingKey) -> usize) {
+        let functions = self.functions;
+        let records = self.remaining.iter();
+        let improved = records.filter(|(key, records)| {
+            let without_finding = functions_of(functions, key).saturating_sub(found(key));
+            records.left() > 0 && records.left() <= without_finding
+        });
+        self.improved = improved.map(|(key, _)| *key).collect();
+    }
+
     /// Accept functions by the records that no function has any more. One whose
     /// innermost scope kept its name comes first, and has to be within that record. An
     /// older baseline does not name scopes at all.
@@ -56,7 +69,8 @@ impl AcceptedFindings<'_> {
         let mut left: BTreeMap<FindingKey, Records> = BTreeMap::new();
         for (key, records) in &mut self.remaining {
             let group = with_scope(key, scope(key));
-            if records.left() > 0 && groups.contains_key(&group) {
+            let is_free = records.left() > 0 && !self.improved.contains(key);
+            if is_free && groups.contains_key(&group) {
                 left.entry(group).or_default().absorb(records);
             }
         }
@@ -75,6 +89,23 @@ impl AcceptedFindings<'_> {
             }
         }
     }
+}
+
+/// How many functions there are with the name and the scope in `key`.
+fn functions_of(functions: &FunctionNames, key: &FindingKey) -> usize {
+    let (Some(file), Some(scope)) = (&key.file, &key.scope) else {
+        return 0;
+    };
+    let Some(text) = key.message.strip_prefix("function ") else {
+        return 0;
+    };
+    // The message goes on with ` has 20 line(s)` or ` nests 5 level(s)`. A Kotlin name in
+    // backticks can hold these words, too.
+    let ends = [" has ", " nests "].into_iter();
+    let name = ends
+        .filter_map(|end| Some(text.rsplit_once(end)?.0))
+        .max_by_key(|it| it.len());
+    name.map_or(0, |name| functions.count(file, scope, name))
 }
 
 fn with_scope(key: &FindingKey, scope: Option<String>) -> FindingKey {
