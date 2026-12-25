@@ -95,6 +95,23 @@ fn members_and_variables_win_over_namespaces() {
 }
 
 #[test]
+fn top_level_statements_see_the_variables_of_each_other() {
+    let edges = |declares: &str| {
+        let code = format!("Use(Customer.Address);\n{declares}\n");
+        let facts = extract(vec![
+            source(
+                "src/Address.cs",
+                "namespace Customer;\npublic class Address {}\n",
+            ),
+            source("src/Program.cs", &code),
+        ]);
+        facts.edges.len()
+    };
+    assert_eq!(edges("var Supplier = Find();"), 1);
+    assert_eq!(edges("var Customer = Find();"), 0);
+}
+
+#[test]
 fn inherited_and_partial_members_win_over_namespaces() {
     let uses =
         "namespace Shop.Orders;\npartial class Order : Base { string F() => Customer.Address; }\n";

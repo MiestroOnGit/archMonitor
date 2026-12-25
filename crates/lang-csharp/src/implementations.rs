@@ -1,5 +1,5 @@
 use crate::arity::{argument_count, metadata_name, WantedType};
-use crate::imports::{file_usings, resolve_scoped_usings, UsingDirective};
+use crate::imports::{file_usings, names_same, resolve_scoped_usings, UsingDirective};
 use crate::index::TypeIndex;
 use crate::names::resolve_type_name;
 use crate::references::ReferenceScan;
@@ -7,42 +7,50 @@ use crate::syntax::{
     declaration_name, dotted_name, is_skipped_base, is_type_declaration, line_of, named_children,
     type_node_name,
 };
-use crate::values::ValueNames;
+use crate::values::{MemberNames, ValueNames};
 use crate::walker::ImplWalker;
-use archmonitor_plugin_api::{ImplementationFact, LanguageFacts, SourceFile, TypeFact};
-use extract_common::{for_each_parsed, TypeLookup};
+use archmonitor_plugin_api::{ImplementationFact, LanguageFacts, LanguageId, SourceFile, TypeFact};
+use extract_common::{for_each_read, TypeLookup};
 use tree_sitter::{Node, Tree};
 
 pub(crate) fn resolve_implementations(
     files: &[SourceFile],
     facts: &mut LanguageFacts,
     originals: &[TypeFact],
+    members: &MemberNames,
     global_usings: &[UsingDirective],
 ) {
     let language: tree_sitter::Language = tree_sitter_c_sharp::LANGUAGE.into();
     let types = facts.types.clone();
     let index_types = TypeLookup::new(&types);
     let index = TypeIndex::new(facts);
-    let values = ValueNames::new(files, originals);
     let originals = TypeLookup::new(originals);
-    for_each_parsed(files, &language, |file, tree| {
+    let read = |file: &SourceFile, tree: &Tree| {
+        let mut found = LanguageFacts::new(LanguageId::csharp());
         resolve_file_implementations(
             file,
             tree,
             &index_types,
-            (&index, &values),
+            (&index, members),
             &originals,
             global_usings,
-            facts,
+            &mut found,
         );
+        found
+    };
+    for_each_read(files, &language, read, |found| {
+        facts.edges.extend(found.edges);
+        facts.unresolved.extend(found.unresolved);
+        facts.implementations.extend(found.implementations);
     });
 }
 
+/// Adds the edges, unresolved dependencies, and implementations of one file to `facts`.
 fn resolve_file_implementations(
     file: &SourceFile,
     tree: &Tree,
     index_types: &TypeLookup<'_>,
-    (index, values): (&TypeIndex, &ValueNames<'_>),
+    (index, members): (&TypeIndex, &MemberNames),
     originals: &TypeLookup<'_>,
     global_usings: &[UsingDirective],
     facts: &mut LanguageFacts,
@@ -51,10 +59,7 @@ fn resolve_file_implementations(
     let mut usings = file_usings(tree.root_node(), source);
     resolve_scoped_usings(&mut usings, &file.relative_path, index, facts);
     for item in global_usings {
-        if !usings
-            .iter()
-            .any(|existing| existing.target == item.target && existing.alias == item.alias)
-        {
+        if !names_same(&usings, item) {
             usings.push(item.clone());
         }
     }
@@ -62,7 +67,7 @@ fn resolve_file_implementations(
         source,
         file: &file.relative_path,
         index,
-        values,
+        values: &ValueNames::new(members, source),
     }
     .collect(tree.root_node(), facts);
     let mut walker = ImplWalker {

@@ -134,7 +134,7 @@ impl ReferenceScan<'_> {
 
     fn starts_with_a_value(&self, node: Node<'_>, name: &str) -> bool {
         let first = name.split('.').next().unwrap_or(name);
-        node.kind() == "member_access_expression" && self.values.is_value(node, first, self.source)
+        node.kind() == "member_access_expression" && self.values.is_value(node, first)
     }
 
     fn find(&self, name: &str, namespace: &str) -> Option<&archmonitor_plugin_api::TypeFact> {

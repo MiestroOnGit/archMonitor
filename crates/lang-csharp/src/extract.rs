@@ -1,11 +1,12 @@
 use crate::arity::metadata_segment;
-use crate::imports::collect_file_usings;
+use crate::imports::{add_global_usings, collect_file_usings, UsingDirective};
 use crate::injections::collect_injections;
 use crate::packages::ensure_package_chain;
 use crate::syntax::{
     attribute_names, declaration_name, has_modifier, is_data_type, is_function_boundary,
     is_type_declaration, line_of, named_children, namespace_name, qualify, simple_name,
 };
+use crate::values::MemberNames;
 use archmonitor_plugin_api::{
     slash_path, ExtractContext, LanguageFacts, LanguageId, PackageId, SourceFile, TypeFact, TypeId,
     TypeKind,
@@ -13,6 +14,14 @@ use archmonitor_plugin_api::{
 use extract_common::DataTypes;
 use std::path::PathBuf;
 use tree_sitter::{Node, Tree};
+
+/// What the files declare for each other, besides the facts.
+#[derive(Default)]
+pub(crate) struct Declared {
+    pub(crate) data_types: DataTypes,
+    pub(crate) members: MemberNames,
+    pub(crate) global_usings: Vec<UsingDirective>,
+}
 
 struct TypeFrame {
     id: TypeId,
@@ -26,17 +35,17 @@ struct CollectCtx<'a> {
     package_id: PackageId,
     file: PathBuf,
     source: &'a str,
-    data_types: &'a mut DataTypes,
+    declared: &'a mut Declared,
     types: Vec<TypeFrame>,
     in_function: bool,
 }
 
-pub fn collect_file(
+pub(crate) fn collect_file(
     _cx: &ExtractContext,
     file: &SourceFile,
     tree: &Tree,
     facts: &mut LanguageFacts,
-    data_types: &mut DataTypes,
+    declared: &mut Declared,
 ) {
     let source = file.contents.as_str();
     let root = tree.root_node();
@@ -49,13 +58,14 @@ pub fn collect_file(
         ensure_package_chain(facts, "", &relative);
     }
     collect_file_usings(root, source, &relative, facts, &namespaces);
+    add_global_usings(root, source, &mut declared.global_usings);
 
     let mut ctx = CollectCtx {
         package: String::new(),
         package_id: PackageId::new(&LanguageId::csharp(), ""),
         file: relative,
         source,
-        data_types,
+        declared,
         types: Vec::new(),
         in_function: false,
     };
@@ -161,8 +171,9 @@ fn visit_type_declaration(node: Node<'_>, ctx: &mut CollectCtx<'_>, facts: &mut 
     let id = fact.id.clone();
     facts.types.push(fact.clone());
     if is_data_type(node) {
-        ctx.data_types.declare(name, Vec::new());
+        ctx.declared.data_types.declare(name, Vec::new());
     }
+    ctx.declared.members.declare(node, name, ctx.source);
     collect_injections(node, &id, ctx.source, &ctx.file, facts);
 
     ctx.types.push(TypeFrame {
