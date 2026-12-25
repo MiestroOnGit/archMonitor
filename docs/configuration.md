@@ -330,7 +330,7 @@ A baseline and ignore comments help a person adopt the rules. The author of a ch
 archmonitor check --base origin/main
 ```
 
-The base is the commit in which the current branch left `origin/main`. Any branch, tag, or commit works. The check includes files that are not committed yet, and leaves the working tree and the index alone. Files that Git ignores, such as generated ones, are no part of the change and count for both versions. It runs the `git` program.
+The base is the commit in which the current branch left `origin/main`. Any branch, tag, or commit works. The check includes files that are not committed yet, and leaves the working tree and the index alone. Files that Git ignores, such as generated ones, are no part of the change and count for both versions. An ignored baseline is the exception, because it accepts findings. It runs the `git` program.
 
 ### What is reported
 

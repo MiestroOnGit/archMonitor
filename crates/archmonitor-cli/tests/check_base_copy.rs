@@ -294,3 +294,101 @@ fn ignored_source_files_are_no_part_of_the_change() {
     let known = contains("2 from before this change");
     repository.check().success().stdout(known);
 }
+
+#[test]
+fn filters_run_only_on_files_that_the_check_reads() {
+    let repository = Repository::new(&[(CONFIG, &config("")), ("src/a.py", "")]);
+    repository.write(
+        ".gitattributes",
+        "data/** filter=big\ntools/** filter=big\n",
+    );
+    for path in ["data/a.json", "data/b.yaml", "tools/gen.py"] {
+        repository.write(path, "x\n");
+    }
+    repository.commit();
+    repository.git(&["config", "filter.big.smudge", "false"]);
+    repository.git(&["config", "filter.big.required", "true"]);
+    repository.check().success();
+}
+
+#[test]
+fn a_file_with_a_filter_may_get_another_name() {
+    let repository = Repository::new(&[(CONFIG, &config("")), ("src/a.py", "")]);
+    repository.git(&["config", "filter.crypt.clean", "tr a-z n-za-m"]);
+    repository.git(&["config", "filter.crypt.smudge", "tr a-z n-za-m"]);
+    repository.write(".gitattributes", "src/secret/** filter=crypt\n");
+    let long = function("load", 40);
+    repository.write("src/secret/a.py", &long);
+    repository.commit();
+    repository.git(&["mv", "src/secret/a.py", "src/secret/b.py"]);
+    repository.check().success().stdout(contains(KNOWN));
+}
+
+#[test]
+fn a_change_may_add_a_filter() {
+    let files = [(CONFIG, &*config("")), ("src/a.py", &function("load", 40))];
+    let repository = Repository::new(&files);
+    repository.git(&["config", "filter.crypt.clean", "tr a-z n-za-m"]);
+    repository.git(&["config", "filter.crypt.smudge", "tr a-z n-za-m"]);
+    repository.write(".gitattributes", "src/** filter=crypt\n");
+    repository.check().success().stdout(contains(KNOWN));
+}
+
+#[cfg(unix)]
+#[test]
+fn an_ignored_link_can_lead_to_an_ignored_root() {
+    let rules = config("").replace("[src]", "[src, generated]");
+    let files = [
+        (CONFIG, &*rules),
+        (".gitignore", "build/\n/generated\n"),
+        ("src/a.py", ""),
+    ];
+    let repository = Repository::new(&files);
+    repository.write("build/generated/b.py", &function("made", 40));
+    let link = repository.path().join("generated");
+    std::os::unix::fs::symlink("build/generated", link).unwrap();
+    repository.check().success().stdout(contains(KNOWN));
+}
+
+#[cfg(unix)]
+#[test]
+fn a_link_can_lead_to_a_build_directory_that_git_ignores() {
+    let repository = Repository::with_c_cycle();
+    repository.write(".gitignore", "out/\n");
+    std::os::unix::fs::symlink("out", repository.path().join("build")).unwrap();
+    repository.commit();
+    fs::create_dir(repository.path().join("out")).unwrap();
+    let command = format!("cc -I{}/src/b -c src/a/a.c", repository.root().display());
+    repository.compile_with(command.into());
+    repository.check().success().stdout(contains(KNOWN));
+}
+
+#[test]
+fn a_config_that_the_change_adds_and_excludes_is_not_read() {
+    let files = [
+        (CONFIG, &*config("")),
+        (".gitignore", "out/\n"),
+        ("src/a.py", ""),
+    ];
+    let repository = Repository::new(&files);
+    repository.write("out/x", "");
+    repository.write("src/fixtures/bad/archmonitor.yaml", "rulez: [");
+    repository.write(CONFIG, &config("exclude: [src/fixtures]\n"));
+    repository.check().success();
+}
+
+#[test]
+fn an_ignored_file_above_the_project_is_ignored_in_a_separate_work_tree() {
+    let files = [
+        (".gitignore", "made.py\n"),
+        ("api/archmonitor.yaml", &*config("")),
+        ("api/src/a.py", ""),
+    ];
+    let repository = Repository::new(&files);
+    repository.write("api/src/made.py", &function("made", 40));
+    let place = TempDir::new().unwrap();
+    let store = place.path().join("store.git");
+    fs::rename(repository.path().join(".git"), &store).unwrap();
+    let variables = [("GIT_DIR", &*store), ("GIT_WORK_TREE", repository.path())];
+    repository.check_in("api", &[], &variables).success();
+}

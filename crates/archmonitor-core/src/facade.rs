@@ -1,5 +1,6 @@
 mod change;
 mod code;
+mod moves;
 mod snapshot;
 
 use crate::config::{load_config, LoadedConfig, RawConfig};

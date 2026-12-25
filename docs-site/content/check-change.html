@@ -1,6 +1,6 @@
 <p>A baseline and ignore comments help a person adopt the rules. The author of a change, a coding agent for example, can also use them to get a failing check to pass. <code>--base</code> compares a change with the code it started from, and judges it by the rules from there:</p>
 <pre><code>archmonitor check --base origin/main</code></pre>
-<p>The base is the commit in which the current branch left <code>origin/main</code>. Any branch, tag, or commit works. The check includes files that are not committed yet, and leaves the working tree and the index alone. Files that Git ignores, such as generated ones, are no part of the change and count for both versions. It runs the <code>git</code> program.</p>
+<p>The base is the commit in which the current branch left <code>origin/main</code>. Any branch, tag, or commit works. The check includes files that are not committed yet, and leaves the working tree and the index alone. Files that Git ignores, such as generated ones, are no part of the change and count for both versions. An ignored baseline is the exception, because it accepts findings. It runs the <code>git</code> program.</p>
 
 <h2>What is reported</h2>
 <ul>

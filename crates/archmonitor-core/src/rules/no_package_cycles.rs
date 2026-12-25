@@ -171,6 +171,7 @@ fn accept_imports(
         let mut groups = groups.iter();
         groups.any(|group| group.contains(from) && group.contains(to))
     };
+    let all = adjacency.clone();
     let mut findings = Vec::new();
     for edge in &graph.edges {
         let place = (edge.from_file.clone(), edge.line);
@@ -183,10 +184,16 @@ fn accept_imports(
         let rule = shared_package_rule(graph, policies, &from, rule_id);
         if let Some((package, rule)) = rule.filter(|_| in_one_cycle(&from, &to)) {
             let names = [&from, &to].map(|id| package_name(graph, id));
-            let dependency = names.join(" -> ");
-            let message = format!("import on a package cycle: {dependency}");
+            let message = format!("import on a package cycle: {}", names.join(" -> "));
             let mut finding = package_finding(&rule, package, message);
-            finding.dependencies = vec![dependency];
+            // One more cycle through the import is more than the comment was about.
+            finding.dependencies = cycles_through(&all, &from, &to)
+                .map(|(from, to)| {
+                    let names = [from, to].map(|id| package_name(graph, id));
+                    names.join(" -> ")
+                })
+                .collect();
+            finding.dependencies.sort();
             (finding.file, finding.line) = (Some(place.0), Some(place.1));
             findings.push(finding);
         }
@@ -195,6 +202,54 @@ fn accept_imports(
         }
     }
     findings
+}
+
+/// The dependencies of the cycles that have the one between `from` and `to`.
+fn cycles_through<'a>(
+    adjacency: &'a Adjacency<'_>,
+    from: &'a PackageId,
+    to: &'a PackageId,
+) -> impl Iterator<Item = (&'a PackageId, &'a PackageId)> {
+    let mut backwards: BTreeMap<&PackageId, Vec<&PackageId>> = BTreeMap::new();
+    for (source, targets) in adjacency {
+        for target in targets.keys() {
+            backwards.entry(target).or_default().push(source);
+        }
+    }
+    let after = reachable(to, from, |id| {
+        let targets = adjacency.get(id).into_iter();
+        targets.flat_map(|targets| targets.keys()).collect()
+    });
+    let before = reachable(from, to, |id| {
+        backwards.get(id).cloned().unwrap_or_default()
+    });
+    let is_between = move |(source, target): &(&PackageId, &PackageId)| {
+        let goes_on = *source != from && after.contains(source);
+        goes_on && *target != to && before.contains(target)
+    };
+    let pairs = adjacency.iter().flat_map(|(source, targets)| {
+        let targets = targets.keys();
+        targets.map(move |target| (source, target))
+    });
+    pairs.filter(is_between).chain([(from, to)])
+}
+
+/// The packages that `next` leads to from `start`, without going on behind `end`.
+fn reachable<'a>(
+    start: &'a PackageId,
+    end: &PackageId,
+    next: impl Fn(&PackageId) -> Vec<&'a PackageId>,
+) -> HashSet<&'a PackageId> {
+    let mut seen = HashSet::from([start]);
+    let mut left = vec![start];
+    while let Some(id) = left.pop() {
+        if id == end {
+            continue;
+        }
+        let ids = next(id).into_iter();
+        left.extend(ids.filter(|id| seen.insert(*id)));
+    }
+    seen
 }
 
 /// Rust `mod` edges and parent/child module uses are the module tree, not a package cycle.

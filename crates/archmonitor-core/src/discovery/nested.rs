@@ -1,9 +1,7 @@
 //! Configs in directories below the project root.
 
 use super::{compile_globs, path_excluded, relative_to, walk_start, Candidate, ConfigSource};
-use crate::config::{
-    config_in, load_nested_config, ConfigError, LoadedConfig, NestedConfig, CONFIG_FILES,
-};
+use crate::config::{config_in, load_nested_config, ConfigError, NestedConfig, CONFIG_FILES};
 use globset::GlobSet;
 use ignore::WalkBuilder;
 use std::collections::BTreeSet;
@@ -15,7 +13,6 @@ use std::path::{Component, Path, PathBuf};
 /// excludes move from `candidates` to `skipped`.
 pub(super) fn load_nested_configs(
     configs: &ConfigSource,
-    config: &LoadedConfig,
     globs: GlobSet,
     directories: BTreeSet<PathBuf>,
     candidates: &mut Vec<Candidate>,
@@ -32,7 +29,7 @@ pub(super) fn load_nested_configs(
             .iter()
             .any(|(base, globs)| excludes_path(base, globs, &directory.join(name)));
         // `--config` can name a config below the project root.
-        if is_excluded || is_same_file(&path, &config.path) {
+        if is_excluded || is_same_file(&path, &configs.config.path) {
             continue;
         }
         let nested = load_nested_config(configs.root, &directory)?;

@@ -119,7 +119,9 @@ impl<'a> AcceptedFindings<'a> {
         worse.truncate(records.values.len());
         for index in &worse {
             if let Some(recorded) = records.take_worst() {
-                findings[*index].message.push_str(&(self.describe)(recorded));
+                findings[*index]
+                    .message
+                    .push_str(&(self.describe)(recorded));
                 findings[*index].change = Some(Change::Worse);
             }
         }
