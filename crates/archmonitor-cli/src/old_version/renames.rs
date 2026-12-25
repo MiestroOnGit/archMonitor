@@ -70,18 +70,30 @@ impl OldVersion {
     }
 }
 
-/// How much of the longer text is lines that the other one has as well.
+/// How much of the longer text is lines that the other one has as well. Git can have
+/// written one of them with other line ends.
 fn percent_alike(left: &[u8], right: &[u8]) -> usize {
+    let (left, right) = (lines_of(left), lines_of(right));
+    let size = |lines: &[&[u8]]| lines.iter().map(|line| line.len() + 1).sum::<usize>();
+    let longer = size(&left).max(size(&right));
     let mut lines: HashMap<&[u8], usize> = HashMap::new();
-    for line in left.split_inclusive(|byte| *byte == b'\n') {
+    for line in left {
         *lines.entry(line).or_default() += 1;
     }
     let mut same = 0;
-    for line in right.split_inclusive(|byte| *byte == b'\n') {
+    for line in right {
         if let Some(count) = lines.get_mut(line).filter(|count| **count > 0) {
             *count -= 1;
-            same += line.len();
+            same += line.len() + 1;
         }
     }
-    same * 100 / left.len().max(right.len()).max(1)
+    same * 100 / longer.max(1)
+}
+
+fn lines_of(text: &[u8]) -> Vec<&[u8]> {
+    let lines = text.split_inclusive(|byte| *byte == b'\n');
+    let lines = lines.map(|line| line.strip_suffix(b"\n").unwrap_or(line));
+    lines
+        .map(|line| line.strip_suffix(b"\r").unwrap_or(line))
+        .collect()
 }
