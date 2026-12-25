@@ -88,63 +88,46 @@ impl KnownCode {
     pub(super) fn percent_new(&self, finding: &Finding) -> u64 {
         let files = finding.copied_code.iter();
         let percent = files.map(|(file, code)| {
-            let new = self.not_in_use(&slash_path(file), code).0;
+            let new = self.count_new(&slash_path(file), code);
             (new as u64 * 100).div_ceil(code.len().max(1) as u64)
         });
         percent.max().unwrap_or(100)
-    }
-
-    /// Whether a finding can be recorded code that has changed. In each file, it has half
-    /// of what no other one has, or half of its own code is known.
-    pub(super) fn is_changed(&self, finding: &Finding) -> bool {
-        let mut files = finding.copied_code.iter();
-        files.all(|(file, code)| {
-            let file = slash_path(file);
-            let known = self.not_in_use(&file, code).1;
-            let left = self.left.get(&file).map_or(0, |it| it.values().sum());
-            known > 0 && known * 2 >= code.len().min(left)
-        })
     }
 
     pub(super) fn accepts(&self, finding: &Finding) -> bool {
         self.percent_new(finding) <= self.allowance
     }
 
-    /// Leave the code of an accepted finding to no other one.
+    /// Leave the known code of an accepted finding to no other one. What is new in it stays
+    /// new for a finding with the same copy.
     pub(super) fn take(&mut self, finding: &Finding) {
         for (file, code) in &finding.copied_code {
             let file = slash_path(file);
-            for (print, count) in self.counts_not_in_use(&file, code) {
-                let known = self.left.get_mut(&file).and_then(|it| it.get_mut(&print));
-                known
-                    .into_iter()
-                    .for_each(|it| *it = it.saturating_sub(count));
-            }
-            let places = code.iter().map(|(place, _)| *place);
-            self.in_use.entry(file).or_default().extend(places);
+            let Some(left) = self.left.get_mut(&file) else {
+                continue;
+            };
+            let in_use = self.in_use.entry(file).or_default();
+            let new = code.iter().filter(|(place, _)| !in_use.contains(place));
+            let known = new.filter(|(_, print)| take(left, *print));
+            let known: Vec<usize> = known.map(|(place, _)| *place).collect();
+            in_use.extend(known);
         }
     }
 
-    /// How much of `code` that no accepted finding has is new, and how much is known.
-    fn not_in_use(&self, file: &str, code: &[(usize, u32)]) -> (usize, usize) {
-        let left = self.left.get(file);
-        let left = |print: u32| left.and_then(|left| left.get(&print)).copied().unwrap_or(0);
-        let counts = self.counts_not_in_use(file, code).into_iter();
-        let parts = counts.map(|(print, count)| (count, count.min(left(print))));
-        parts.fold((0, 0), |(new, known), (count, same)| {
-            (new + count - same, known + same)
-        })
-    }
-
-    /// How often `code` has each fingerprint where no accepted finding has it.
-    fn counts_not_in_use(&self, file: &str, code: &[(usize, u32)]) -> HashMap<u32, usize> {
+    /// How much of `code` is new.
+    fn count_new(&self, file: &str, code: &[(usize, u32)]) -> usize {
         let in_use = self.in_use.get(file);
         let is_in_use = |place: &usize| in_use.is_some_and(|places| places.contains(place));
-        let mut counts = HashMap::new();
+        let mut counts: HashMap<u32, usize> = HashMap::new();
         for (_, print) in code.iter().filter(|(place, _)| !is_in_use(place)) {
             *counts.entry(*print).or_default() += 1;
         }
+        let left = self.left.get(file);
+        let left = |print: u32| left.and_then(|left| left.get(&print)).copied().unwrap_or(0);
+        let counts = counts.into_iter();
         counts
+            .map(|(print, count)| count.saturating_sub(left(print)))
+            .sum()
     }
 }
 

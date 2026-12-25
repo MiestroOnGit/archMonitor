@@ -11,7 +11,7 @@ use crate::config::{load_config, LoadedConfig, RawConfig};
 use crate::coverage::unmatched_setting_notes;
 use crate::discovery::Excluded;
 use crate::encapsulation::classify_visibility;
-use crate::graph::{attach_file_metrics, attach_tokens, merge_graph, ArchGraph};
+use crate::graph::{attach_file_metrics, attach_tokens, merge_graph, ArchGraph, FunctionNames};
 use crate::policy::PolicyIndex;
 use crate::report::{CheckReport, Finding, OutputFormat};
 use crate::rules::{builtin_rules, RuleEngine};
@@ -23,6 +23,7 @@ use code::Code;
 use path_comments::PathComments;
 use snapshot::{render_dot, GraphSnapshot};
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 use thiserror::Error;
 
 pub use change::Base;
@@ -71,7 +72,11 @@ impl CheckFacade {
 
     /// Check `code` with the config that `options` names.
     fn run(&self, code: &Code, options: &CheckOptions) -> Result<Checked, FacadeError> {
-        let pipeline = self.run_pipeline_on(code, options)?;
+        Ok(self.judge(self.run_pipeline_on(code, options)?))
+    }
+
+    /// Look for what breaks the rules.
+    fn judge(&self, pipeline: Pipeline) -> Checked {
         let mut graph = pipeline.graph;
         let policies = PolicyIndex::new(pipeline.config);
         self.classify_packages(&graph, &policies);
@@ -99,16 +104,19 @@ impl CheckFacade {
             unresolved: graph.unresolved.clone(),
             notes,
             baseline_growth: policies.config().raw.baseline_growth(),
+            functions: FunctionNames::of(&graph),
             ..CheckReport::default()
         };
         let accepted = suppressions.apply(&mut report, policies.config(), &graph);
-        Ok(Checked {
+        let graph = Rc::new(graph);
+        Checked {
             report,
             accepted,
             comments: suppressions.comments(),
             config: policies.config().clone(),
-            paths: PathComments::new(graph, policies, suppressions),
-        })
+            paths: PathComments::new(graph.clone(), policies, suppressions),
+            graph,
+        }
     }
 
     pub fn graph_json(&self, options: &CheckOptions) -> Result<String, FacadeError> {
@@ -139,24 +147,36 @@ impl CheckFacade {
             .iter()
             .map(|frontend| frontend.as_ref())
             .collect();
-        let source_root = code.root;
-        let discovery = code.discover(&mut config, &options.project_root, &frontend_refs)?;
-        config.nested = discovery.nested;
+        let mut discovery = code.discover(&mut config, &options.project_root, &frontend_refs)?;
+        config.nested = std::mem::take(&mut discovery.nested);
         let mut notes = ignored_config_notes(&config);
-        notes.extend(discovery.unreadable);
+        notes.append(&mut discovery.unreadable);
         notes.extend(coverage_notes(&config, &frontend_refs, &discovery.files));
+        let mut pipeline = self.extract(code.root, config, discovery.files)?;
+        pipeline.excluded = discovery.excluded;
+        if !pipeline.files.is_empty() {
+            notes.extend(unmatched_setting_notes(&pipeline.config, &pipeline.graph));
+        }
+        pipeline.notes = notes;
+        Ok(pipeline)
+    }
 
-        let roots = extract_roots(source_root, &config);
+    /// Build the graph of these files.
+    fn extract(
+        &self,
+        source_root: &Path,
+        config: LoadedConfig,
+        files: Vec<SourceFile>,
+    ) -> Result<Pipeline, FacadeError> {
         let extract_cx = ExtractContext {
             project_root: source_root.to_path_buf(),
-            roots,
-            files: discovery.files.clone(),
+            roots: extract_roots(source_root, &config),
+            files: files.clone(),
         };
 
         let mut facts = Vec::new();
         for frontend in &self.frontends {
-            let files: Vec<SourceFile> = discovery
-                .files
+            let files: Vec<SourceFile> = files
                 .iter()
                 .filter(|file| file.language == frontend.id())
                 .cloned()
@@ -175,16 +195,15 @@ impl CheckFacade {
         }
 
         let mut graph = merge_graph(&facts);
-        attach_file_metrics(&mut graph, &discovery.files, &frontend_refs);
-        if !discovery.files.is_empty() {
-            notes.extend(unmatched_setting_notes(&config, &graph));
-        }
+        let frontends: Vec<&dyn LanguageFrontend> =
+            self.frontends.iter().map(|it| it.as_ref()).collect();
+        attach_file_metrics(&mut graph, &files, &frontends);
         Ok(Pipeline {
             config,
             graph,
-            notes,
-            files: discovery.files,
-            excluded: discovery.excluded,
+            notes: Vec::new(),
+            files,
+            excluded: Excluded::default(),
         })
     }
 
@@ -203,6 +222,7 @@ struct Checked {
     accepted: Vec<(Finding, Comment)>,
     comments: Vec<Comment>,
     config: LoadedConfig,
+    graph: Rc<ArchGraph>,
     paths: Option<PathComments>,
 }
 

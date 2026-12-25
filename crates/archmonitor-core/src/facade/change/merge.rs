@@ -107,7 +107,7 @@ pub(super) fn hidden_by_comments(
 /// The new forbidden paths that only a comment of the change accepts.
 fn hidden_paths(comparison: &Comparison, recorded: &Accepted) -> Vec<Finding> {
     let (before, after) = (&comparison.before, &comparison.after);
-    let Some((old, mut new)) = paths_without_new_comments(before, after) else {
+    let Some((old, mut new)) = paths_without_new_comments(before, after, &comparison.names) else {
         return Vec::new();
     };
     let old = Baseline::from_findings(&old);

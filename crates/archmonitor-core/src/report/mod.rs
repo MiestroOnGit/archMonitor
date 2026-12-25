@@ -4,6 +4,7 @@ mod text;
 
 use crate::config::{Growth, Severity};
 use crate::discovery::Excluded;
+use crate::graph::FunctionNames;
 use archmonitor_plugin_api::{ParseDiagnostic, UnresolvedDependency};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -138,6 +139,9 @@ pub struct CheckReport {
     /// How much worse the config lets a finding of the baseline get.
     #[serde(skip)]
     pub baseline_growth: Growth,
+    /// The functions of the code. A baseline has only those with a finding.
+    #[serde(skip)]
+    pub functions: FunctionNames,
 }
 
 fn is_zero(count: &usize) -> bool {

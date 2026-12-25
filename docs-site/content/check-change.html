@@ -14,7 +14,7 @@
 <pre><code>error max_function_lines src/load.py:1 function load has 31 line(s); maximum is 10; the changed config accepts it
 error max_function_lines src/save.py:1 function save has 40 line(s); maximum is 10; the changed baseline accepts it
 error max_function_lines src/send.py:2 function send has 25 line(s); maximum is 10; a new comment accepts it</code></pre>
-<p>A config change that hides no new finding is a note. A comment on a finding that the base has is fine. When a source root moves, the old rules move with it.</p>
+<p>A config change that hides no new finding is a note. A comment on a finding that the base has is fine. When a source root or the directory of the project moves, the old rules move with it. A file that moves by itself is judged by the settings of its new place.</p>
 
 <h2>Allow it</h2>
 <p>All of these fail the check. When the change is right, a person can accept what it hides:</p>
@@ -32,7 +32,7 @@ error max_function_lines src/send.py:2 function send has 25 line(s); maximum is 
 
 <h2>Limits</h2>
 <ul>
-	<li>A renamed file keeps its findings when Git detects the rename. The findings of a renamed package, type, or function are new.</li>
+	<li>A renamed file keeps its findings when Git detects the rename, and so does a package when most of its files moved with it. The findings of a renamed type or function are new.</li>
 	<li>Files that Git ignores count as part of both versions, such as a <code>tsconfig.json</code> or a <code>compile_commands.json</code> that a build writes.</li>
 	<li>The rules of the base come from the project that held the code there. When the change adds a config in a directory below it, the check covers that whole project, and a note says so.</li>
 	<li>Submodules are not part of the base, so their findings are new. Exclude them.</li>

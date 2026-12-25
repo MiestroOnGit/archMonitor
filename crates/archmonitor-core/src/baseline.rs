@@ -8,6 +8,7 @@ mod moved;
 mod records;
 
 use crate::config::Growth;
+use crate::graph::FunctionNames;
 use crate::report::{CheckReport, Finding};
 use accepted::AcceptedFindings;
 use copied_code::CopiedCode;
@@ -41,6 +42,9 @@ pub struct Baseline {
     findings: Vec<BaselineEntry>,
     #[serde(default, skip_serializing_if = "CopiedCode::is_empty")]
     copied_code: CopiedCode,
+    /// Those of the code that this is compared with.
+    #[serde(skip)]
+    functions: FunctionNames,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -73,6 +77,7 @@ impl Baseline {
         Self {
             version: BASELINE_VERSION,
             copied_code,
+            functions: FunctionNames::default(),
             findings: entries
                 .into_iter()
                 .map(|(key, (count, mut values))| {
@@ -81,6 +86,27 @@ impl Baseline {
                 })
                 .collect(),
         }
+    }
+
+    /// The findings of `more` that this baseline does not have, or has less often. Values do
+    /// not matter.
+    pub(crate) fn missing<'a>(
+        &self,
+        more: impl IntoIterator<Item = &'a Finding>,
+    ) -> Vec<&'a Finding> {
+        let entries = self.findings.iter();
+        let mut left: BTreeMap<FindingKey, usize> = entries
+            .map(|entry| (entry.key.clone(), entry.count))
+            .collect();
+        let more = more.into_iter();
+        more.filter(|finding| match left.get_mut(&FindingKey::new(finding)) {
+            Some(count) if *count > 0 => {
+                *count -= 1;
+                false
+            }
+            _ => true,
+        })
+        .collect()
     }
 
     /// What either of the two accepts. They can hold the same findings.
@@ -97,15 +123,24 @@ impl Baseline {
         self
     }
 
+    /// Compare with code that has these functions. A record of one of them is not about a
+    /// new function in another scope.
+    pub(crate) fn beside(mut self, functions: &FunctionNames) -> Self {
+        self.functions.clone_from(functions);
+        self
+    }
+
     /// Record the findings again. One that this baseline accepts although it got worse
     /// keeps its recorded value, so that the allowance does not start over. Returns
     /// how many there are, too. Without a limit on growth there is no allowance to keep.
-    pub fn renewed(&self, findings: &[Finding], growth: Growth) -> (Self, usize) {
+    pub fn renewed(&self, report: &CheckReport) -> (Self, usize) {
+        let (findings, growth) = (&report.findings, report.baseline_growth);
         if growth == Growth::Any {
             return (Self::from_findings(findings), 0);
         }
         let entries: Vec<_> = self.findings.iter().collect();
         let mut accepted = AcceptedFindings::new(&entries, &self.copied_code, growth);
+        accepted.functions = &report.functions;
         accepted.accept(&mut findings.to_vec());
         let mut findings = findings.to_vec();
         let mut kept = 0;
@@ -172,6 +207,7 @@ impl Baseline {
         let mut cycles = AcceptedCycles::new(&self.findings, "not in the baseline");
         let entries: Vec<_> = self.entries_without_cycles().collect();
         let mut limits = AcceptedFindings::new(&entries, &self.copied_code, report.baseline_growth);
+        limits.functions = &report.functions;
         let accepted = accept(&mut report.findings, &mut limits, &mut cycles);
         report.baselined = drop_accepted(&mut report.findings, &accepted);
         report.notes.extend(limits.notes());
@@ -183,6 +219,7 @@ impl Baseline {
         let mut cycles = AcceptedCycles::new(&self.findings, "");
         let entries: Vec<_> = self.entries_without_cycles().collect();
         let mut limits = AcceptedFindings::new(&entries, &self.copied_code, growth);
+        limits.functions = &self.functions;
         accept(&mut findings.to_vec(), &mut limits, &mut cycles)
     }
 
@@ -202,6 +239,7 @@ impl Baseline {
     fn known(&self, findings: &mut [Finding], recorded: &Self, growth: Growth) -> Vec<bool> {
         let mut cycles = AcceptedCycles::new(&self.findings, "new in this change");
         let mut limits = AcceptedFindings::before_change(self, &recorded.findings, growth);
+        limits.functions = &self.functions;
         accept(findings, &mut limits, &mut cycles)
     }
 
@@ -216,6 +254,7 @@ impl Baseline {
     ) -> Vec<bool> {
         let mut cycles = AcceptedCycles::new(&self.findings, "");
         let mut limits = AcceptedFindings::before_change(self, &recorded.findings, growth);
+        limits.functions = &self.functions;
         accept(&mut others.to_vec(), &mut limits, &mut cycles);
         accept(&mut findings.to_vec(), &mut limits, &mut cycles)
     }

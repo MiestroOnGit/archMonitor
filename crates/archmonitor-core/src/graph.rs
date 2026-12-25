@@ -1,6 +1,8 @@
+mod function_names;
 mod supertypes;
 mod tokens;
 
+pub use self::function_names::FunctionNames;
 use self::supertypes::link_supertypes;
 pub(crate) use self::tokens::{attach_tokens, FileTokens, Token};
 use archmonitor_plugin_api::{

@@ -27,7 +27,9 @@ impl Code<'_> {
         let moves = Moves::new(self, &config.raw.roots, config_root, frontends);
         if !self.moved.is_empty() {
             moves.rename_in(config);
-            moves.name_files_in(config, &original);
+            if !self.is_changed {
+                moves.name_files_in(config, &original);
+            }
         }
         let places = |directory: &Path| -> Vec<Place> { moves.places_of_config(directory) };
         let configs = ConfigSource {
@@ -184,7 +186,12 @@ impl<'a> Moves<'a> {
         if self.code.is_changed {
             // A file that leaves a directory does not move it, nor does a smaller part.
             let has_moved = !self.is_in_both(directory);
-            places.retain(|place| has_moved && !place.starts_with(directory));
+            places.retain(|place| {
+                // Nor does it move by joining the code of another one, which has settings
+                // of its own.
+                let is_joined = !place.as_os_str().is_empty() && self.is_in_both(place);
+                has_moved && !place.starts_with(directory) && !is_joined
+            });
             places.truncate(1);
         } else {
             places.retain(|place| !self.is_in_root(place) && !self.is_in_both(place));
@@ -328,7 +335,6 @@ mod tests {
                 .map(|(there, here)| (Path::new(*there), Path::new(*here)))
                 .collect(),
             is_changed,
-            follows_files: true,
             new_roots: Vec::new(),
         }
     }

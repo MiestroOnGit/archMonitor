@@ -1,5 +1,8 @@
 //! How far a finding of the baseline may get worse.
 
+#[path = "baseline_growth/improved.rs"]
+mod improved;
+
 use assert_cmd::cargo::cargo_bin_cmd;
 use predicates::prelude::*;
 use predicates::str::contains;
