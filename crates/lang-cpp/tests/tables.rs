@@ -64,6 +64,13 @@ fn a_table_with_conditional_rows_reads_like_its_rows() {
 }
 
 #[test]
+fn the_tokens_of_a_table_with_conditional_rows_are_those_of_its_rows() {
+    let tokens = CppFrontend.tokens(&source(&ports(true)));
+    assert!(tokens.as_ref().is_some_and(|it| !it.is_empty()));
+    assert_eq!(tokens, CppFrontend.tokens(&source(&ports(false))));
+}
+
+#[test]
 fn a_blanked_line_counts_as_code_and_keeps_its_comment() {
     let file = source(&ports(true));
     let metrics = CppFrontend.file_metrics(&file);

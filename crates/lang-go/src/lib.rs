@@ -18,10 +18,11 @@ use crate::collect::{collect_file, Pending};
 use crate::newer_syntax::readable;
 use archmonitor_plugin_api::{
     ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
-    SourceComment, SourceFile,
+    SourceComment, SourceFile, SourceToken,
 };
 use extract_common::{
-    comments_in, metrics_for_parsed_file, run_frontend_pipeline, FrontendHooks, FunctionSyntax,
+    comments_in, metrics_for_parsed_file, run_frontend_pipeline, tokens_in, FrontendHooks,
+    FunctionSyntax,
 };
 use std::cell::RefCell;
 use tree_sitter::{Language, Tree};
@@ -59,6 +60,10 @@ impl LanguageFrontend for GoFrontend {
     fn comments(&self, file: &SourceFile) -> Option<Vec<SourceComment>> {
         Some(comments_in(tree_sitter_go::LANGUAGE.into(), &file.contents))
     }
+
+    fn tokens(&self, file: &SourceFile) -> Option<Vec<SourceToken>> {
+        Some(tokens_in(tree_sitter_go::LANGUAGE.into(), &file.contents))
+    }
 }
 
 struct GoHooks {
@@ -91,6 +96,7 @@ impl FrontendHooks for GoHooks {
         _files: &[SourceFile],
         facts: &mut LanguageFacts,
     ) -> Result<(), FrontendError> {
+        facts.whole_packages = true;
         resolve::resolve(cx, self.pending.take(), facts);
         Ok(())
     }

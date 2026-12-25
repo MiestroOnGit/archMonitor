@@ -21,19 +21,22 @@ impl Rule for MaxLinesPerFile {
             let max = resolved_max(&rule.params, 400);
             let counted = counted_lines(file, rule.params.skip_comments);
             if u64::from(counted) > max {
-                findings.push(finding(
-                    self.id(),
-                    rule.severity,
-                    format!(
-                        "file {} has {} line(s); maximum is {max}",
-                        file.path.display(),
-                        counted
-                    ),
-                    Some(file.path.clone()),
-                    None,
-                    None,
-                    None,
-                ));
+                findings.push(
+                    finding(
+                        self.id(),
+                        rule.severity,
+                        format!(
+                            "file {} has {} line(s); maximum is {max}",
+                            file.path.display(),
+                            counted
+                        ),
+                        Some(file.path.clone()),
+                        None,
+                        None,
+                        None,
+                    )
+                    .measured(u64::from(counted), max),
+                );
             }
         }
         findings

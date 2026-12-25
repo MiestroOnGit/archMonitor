@@ -25,11 +25,12 @@ use crate::pending::PendingFacts;
 use crate::resolve::resolve_pending;
 use archmonitor_plugin_api::{
     ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
-    SourceComment, SourceFile,
+    SourceComment, SourceFile, SourceToken,
 };
 use extract_common::ecma::FUNCTION_SYNTAX;
 use extract_common::{
-    comments_in, metrics_for_parsed_file, run_frontend_pipeline, FrontendHooks, FunctionSyntax,
+    comments_in, metrics_for_parsed_file, run_frontend_pipeline, tokens_in, FrontendHooks,
+    FunctionSyntax,
 };
 use std::cell::RefCell;
 use tree_sitter::{Language, Tree};
@@ -72,6 +73,12 @@ impl LanguageFrontend for TypeScriptFrontend {
         let mut comments = component::markup_comments(file);
         comments.extend(comments_in(typescript_language(file), source));
         Some(comments)
+    }
+
+    fn tokens(&self, file: &SourceFile) -> Option<Vec<SourceToken>> {
+        let script = component::script_source(file);
+        let source = script.as_deref().unwrap_or(&file.contents);
+        Some(tokens_in(typescript_language(file), source))
     }
 }
 

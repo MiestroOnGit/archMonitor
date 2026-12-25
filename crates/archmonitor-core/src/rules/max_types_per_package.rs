@@ -27,14 +27,17 @@ impl Rule for MaxTypesPerPackage {
             let max = resolved_max(&rule.params, 12);
             let count = counts.get(&package.id).copied().unwrap_or(0);
             if count > max {
-                findings.push(package_finding(
-                    &rule,
-                    package,
-                    format!(
-                        "package {} contains {count} type(s); maximum is {max}",
-                        package.name
-                    ),
-                ));
+                findings.push(
+                    package_finding(
+                        &rule,
+                        package,
+                        format!(
+                            "package {} contains {count} type(s); maximum is {max}",
+                            package.name
+                        ),
+                    )
+                    .measured(count, max),
+                );
             }
         }
         findings

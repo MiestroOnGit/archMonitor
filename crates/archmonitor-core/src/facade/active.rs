@@ -1,0 +1,180 @@
+//! Print the rules that apply to a project or to one path in it.
+
+use super::spelling::Spelling;
+use super::{CheckFacade, CheckOptions, FacadeError};
+use crate::config::Severity;
+use crate::discovery::covers;
+use crate::graph::ArchGraph;
+use crate::policy::{PolicyIndex, ResolvedPolicy, ResolvedRule};
+use crate::report::severity_label;
+use crate::rules::{path_excluded, rule_summary};
+use crate::scope::Scoped;
+use archmonitor_plugin_api::{slash_path, LanguageId};
+use std::collections::BTreeSet;
+use std::path::Path;
+
+impl CheckFacade {
+    /// The rules that are on, with their settings. Without a path, those of the
+    /// root config.
+    pub fn active_rules(
+        &self,
+        options: &CheckOptions,
+        path: Option<&Path>,
+    ) -> Result<String, FacadeError> {
+        let pipeline = self.run_pipeline(options)?;
+        let path = path.map(|path| Spelling::new(options, &pipeline).in_graph(&slash_path(path)));
+        let path = path.as_deref().map(Path::new);
+        let policies = PolicyIndex::new(pipeline.config);
+        let Some(path) = path else {
+            let mut out = describe(&policies.for_everything(), None);
+            let raw = &policies.config().raw;
+            if !raw.overrides.is_empty() || !policies.config().nested.is_empty() {
+                out.push_str("Overrides or nested configs change this for some paths. Name a path to see its rules.\n");
+            }
+            return Ok(out);
+        };
+        let languages = self.languages_at(path, &pipeline.graph);
+        if languages.is_empty() {
+            let path = slash_path(path);
+            return Err(FacadeError::Message(format!("no source file is in {path}")));
+        }
+        let files = &pipeline.graph.files;
+        let has_file = is_root(path) || files.iter().any(|file| file.path.starts_with(path));
+        // A file that is there already would be in the graph.
+        let is_new = !options.project_root.join(path).exists();
+        if !has_file && !(is_new && covers(&options.project_root, policies.config(), path)?) {
+            return Err(FacadeError::Message(format!(
+                "no check reads {}; it is outside `roots`, or an exclude or .gitignore names it",
+                slash_path(path)
+            )));
+        }
+        let mut described: Vec<(String, Vec<&str>)> = Vec::new();
+        for language in &languages {
+            let policy = policies.for_language_path(language, path);
+            let text = describe(&policy, Some(path));
+            match described.iter_mut().find(|(other, _)| *other == text) {
+                Some((_, languages)) => languages.push(language.as_str()),
+                None => described.push((text, vec![language.as_str()])),
+            }
+        }
+        let sections = described.iter().map(|(text, languages)| {
+            format!("{} ({})\n{text}", slash_path(path), languages.join(", "))
+        });
+        Ok(sections.collect::<Vec<_>>().join("\n"))
+    }
+
+    /// The languages of the files at `path`. A file may be a new one.
+    fn languages_at(&self, path: &Path, graph: &ArchGraph) -> BTreeSet<LanguageId> {
+        let files = graph.files.iter();
+        let found: BTreeSet<LanguageId> = files
+            .filter(|file| is_root(path) || file.path.starts_with(path))
+            .map(|file| file.language.clone())
+            .collect();
+        if !found.is_empty() {
+            return found;
+        }
+        let extension = path.extension().and_then(|extension| extension.to_str());
+        let frontends = self.frontends.iter();
+        frontends
+            .filter(|item| extension.is_some_and(|it| item.file_extensions().contains(&it)))
+            .map(|item| item.id())
+            .collect()
+    }
+}
+
+fn is_root(path: &Path) -> bool {
+    path == Path::new(".")
+}
+
+fn describe(policy: &ResolvedPolicy, path: Option<&Path>) -> String {
+    let is_active = |rule: &&ResolvedRule| {
+        let is_excluded = path.is_some_and(|path| path_excluded(path, &rule.params.exclude));
+        rule.enabled && rule.severity != Severity::Off && !is_excluded
+    };
+    let mut out = String::new();
+    for rule in policy.rules.values().filter(is_active) {
+        let limit = rule.params.max.or(rule.params.min);
+        let limit = limit.map(|limit| format!(": {limit}")).unwrap_or_default();
+        out.push_str(&format!(
+            "{} {}{limit}\n  {}\n",
+            severity_label(rule.severity),
+            rule.id,
+            rule_summary(&rule.id)
+        ));
+        for setting in settings(rule, policy) {
+            out.push_str(&format!("  {setting}\n"));
+        }
+    }
+    if out.is_empty() {
+        out.push_str("No rule applies.\n");
+    }
+    out
+}
+
+/// The settings that say more than the limit.
+fn settings(rule: &ResolvedRule, policy: &ResolvedPolicy) -> Vec<String> {
+    let params = &rule.params;
+    let mut lines = Vec::new();
+    if !params.layers.value.is_empty() {
+        let layers = params.layers.value.join(", ");
+        let from = relative_note(&params.layers);
+        lines.push(format!(
+            "layers, each of which may use itself and those after it: {layers}{from}"
+        ));
+    }
+    let from = relative_note(&params.may_depend_on);
+    for (package, allowed) in &params.may_depend_on.value {
+        let allowed = match allowed.is_empty() {
+            true => "nothing else".to_string(),
+            false => allowed.join(", "),
+        };
+        lines.push(format!("{package} may use {allowed}{from}"));
+    }
+    let from = relative_note(&params.forbidden);
+    for pair in &params.forbidden.value {
+        let target = match (&pair.to, &pair.external) {
+            (Some(to), _) => to.clone(),
+            (None, library) => format!("library {}", library.as_deref().unwrap_or_default()),
+        };
+        let indirect = if pair.indirect {
+            ", also not through other packages"
+        } else {
+            ""
+        };
+        lines.push(format!(
+            "{} may not use {target}{indirect}{from}",
+            pair.from
+        ));
+    }
+    if rule.id == "no_duplicate_code" {
+        let names = if params.ignore_names {
+            ", whatever its names and values"
+        } else {
+            ""
+        };
+        lines.push(format!("from {} tokens on{names}", params.min_tokens));
+    }
+    if rule.id == "no_internal_imports" {
+        let names = policy.encapsulation.internal_names.join(", ");
+        lines.push(format!("internal names: {names}"));
+    }
+    if !params.exclude.value.is_empty() {
+        let excluded = params.exclude.value.join(", ");
+        lines.push(format!(
+            "not for {excluded}{}",
+            relative_note(&params.exclude)
+        ));
+    }
+    lines
+}
+
+fn relative_note<T>(setting: &Scoped<T>) -> String {
+    if setting.directory.as_os_str().is_empty() {
+        String::new()
+    } else {
+        format!(
+            " (paths are relative to {})",
+            slash_path(&setting.directory)
+        )
+    }
+}

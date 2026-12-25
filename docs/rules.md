@@ -221,6 +221,28 @@ A plain name such as `domain` covers every package with that name and the packag
 
 `external` covers the library and everything inside it. Either spelling works for Rust crates (`async-trait` or `async_trait`) and Node built-ins (`fs` or `node:fs`). Globs work too, such as `@angular/*`. In Java, C#, and Kotlin, only `import` and `using` lines count as library use.
 
+`indirect: true` also reports a package that reaches the other one, or the library, through the rest of the project:
+
+```yaml
+forbidden_dependencies:
+  forbidden:
+    - from: domain
+      to: infrastructure
+      indirect: true
+```
+
+The report lists the import behind each step:
+
+```text
+warn forbidden_dependencies src/domain/order.py:3 package src/domain: package src/domain is forbidden from reaching package src/infrastructure through other packages (domain -> infrastructure)
+  at src/domain/order.py:3 src/domain depends on src/shared (shared.store)
+  at src/shared/store.py:1 src/shared depends on src/infrastructure (infrastructure.sql)
+```
+
+Each pair of packages gets one finding, with the shortest path. It stands at the first import. An ignore comment on any import of the path accepts the paths through that import, and another way is still reported. It does so for every pair and every package whose path goes through it, and for paths that come later. That includes a comment that was written for a direct dependency. So put it on the first import to accept the path of one package only. A path ends at the next package that `from` covers, because that one gets its own finding. It does not go through a file or directory that `exclude` names. A direct dependency is a finding of its own beside it. What a library itself depends on is not read.
+
+A path goes from file to file. In Java, Kotlin, C#, and Go, the files of a package use each other without an import, so there a path goes from package to package and can include one that no code uses. In C and C++, a path that enters `store.h` goes on from `store.c` too, in the same directory or where a library keeps its sources, such as `src` beside `include`, `Src` beside `Inc`, or `Private` beside `Public`. A header that a file of another name implements ends the path. In Python, importing `shared.text` also runs `shared/__init__.py`. Try it on one pair first. In a project whose packages are closely connected, most of them reach most others.
+
 Imports in [test code](#no_production_depends_on_test) are skipped. Set `skip_tests: false` to check them, too, for example to ban a test library:
 
 ```yaml
@@ -230,6 +252,35 @@ forbidden_dependencies:
     - from: "**"
       external: org.mockito
 ```
+
+### `no_duplicate_code`
+
+A block of at least `min_tokens` tokens may not appear more than once. A token is a name, a literal, a keyword, or a symbol. In most languages, 100 of them are 10 to 30 lines.
+
+```yaml
+no_duplicate_code:
+  min_tokens: 100
+  ignore_names: false
+```
+
+```text
+warn no_duplicate_code src/orders/export.py:12 24 line(s) with 131 tokens are also in src/refunds/export.py
+  at src/refunds/export.py:40 to line 66
+```
+
+Comments, blank lines, and line breaks do not count, and neither do imports. Only files of the same language are compared. A finding names a block and lists all copies of it, also those that hold only a part of it. The largest blocks come first. Code that shares nothing with a block is in another finding. Copies that differ by a small edit in the middle are one finding too, and the tokens of the edit do not count. The finding stands at the largest copy that is in no larger finding. An ignore comment at any of the copies accepts the whole finding, also when there are more copies later, and also the code of it that the file with the comment does not hold. With more than two copies, the message adds up the tokens of the others. It names ten files at most, and the lines below it list every copy.
+
+`ignore_names: true` also finds copies with other names and values, because it takes all names for the same one and all literals too. It reports more code that only looks alike. Lists of similar statements do not count.
+
+Where an override or a nested config sets another `min_tokens`, a block counts if it is long enough for one of its files. It is an error if one of those files asks for errors. `ignore_names` applies among the files that set it.
+
+In a baseline, a block goes by the files of its copies and by fingerprints of its code in each of them. One copy less is not a new finding, and one more is, in the same file too. Code that was there before may also be in other findings once a copy is gone, or fall into two. A changed version beside the accepted code is a new finding, and so is other code in the same files. The recorded value is the number of tokens in all copies but the one that the finding names.
+
+[Test code](#no_production_depends_on_test) is skipped, and so are `#[cfg(test)]` modules in Rust, in the same file or in their own. Set `skip_tests: false` to check it, too. Long tables of numbers do not count as code. Use `exclude` for generated and copied library code.
+
+`min_tokens` must be at least 20. An external plugin reports no tokens, so the check skips its files and says so in a note.
+
+`init` default: `min_tokens: 100`. The rule starts commented out.
 
 ### `max_types_per_package`
 
@@ -284,5 +335,7 @@ If a frontend cannot resolve an import, include, or `use` to a project unit, it 
 Findings include rule id, message, file/line, and the offending package or type. Use `--format text`, `--format json`, or `--format sarif`.
 
 The text report counts imports that did not resolve. `--verbose` lists them together with external imports. The JSON report always contains both. The SARIF report carries unresolved imports as run notifications, so code scanning does not open an alert for them, and leaves external imports out.
+
+In the JSON report, a finding of a rule with a limit also has the measured `value` and the `limit`.
 
 The JSON report has the number of directories that `exclude` kept the check out of as `directories_excluded`, and the number of source files that it kept out one by one as `files_excluded`. `--verbose` lists both in the text report. See [Legacy exclusions](configuration.md#legacy-exclusions).

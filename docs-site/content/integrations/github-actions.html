@@ -40,6 +40,25 @@ jobs:
         with:
           sarif_file: archmonitor.sarif</code></pre>
 
+<h2>Check only what a pull request changes</h2>
+<p>With <code>--base</code>, the check reports only what the pull request makes worse, and it fails when the pull request loosens the rules to pass. It needs a release after 0.6.0, and the whole history, which <code>fetch-depth: 0</code> fetches:</p>
+<pre><code>jobs:
+  archmonitor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: MiestroOnGit/archMonitor@vX.Y.Z  # a release after 0.6.0
+        with:
+          args: check --base origin/${{ github.base_ref }}</code></pre>
+<p>To let a person accept loosened rules, start the workflow on labels too, and pass <code>--allow-loosened</code> when the label is there:</p>
+<pre><code>on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]</code></pre>
+<pre><code>          args: check --base origin/${{ github.base_ref }} ${{ contains(github.event.pull_request.labels.*.name, 'rules-approved') &amp;&amp; '--allow-loosened' || '' }}</code></pre>
+<p>Use this in a workflow for pull requests, because other events have no <code>github.base_ref</code>. Anyone who can add the label can accept loosened rules. See <a href="../check-change.html">Check a change</a>.</p>
+
 <h2>Preinstalled binary</h2>
 <pre><code>      - name: Architecture check
         run: archmonitor check --format sarif</code></pre>

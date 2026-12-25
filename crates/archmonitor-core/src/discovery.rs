@@ -1,14 +1,16 @@
+mod covers;
 mod language;
 mod nested;
 mod walk;
 
-use crate::config::{default_exclude_patterns, ConfigError, LoadedConfig, NestedConfig};
+use crate::config::{default_exclude_patterns, ConfigError, FilesIn, LoadedConfig, NestedConfig};
 use archmonitor_plugin_api::{slash_path, LanguageFrontend, SourceFile};
+pub(crate) use covers::covers;
 use globset::{Glob, GlobSet, GlobSetBuilder};
 use ignore::DirEntry;
 use language::{assign_language, extension_of, is_cpp_source_ext, is_source};
 use nested::{config_directories, load_nested_configs, shows_config};
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use walk::{unreadable_note, walk_root, walk_start, Pruned};
@@ -54,8 +56,52 @@ pub fn discover_files(
     config: &LoadedConfig,
     frontends: &[&dyn LanguageFrontend],
 ) -> Result<DiscoveryResult, ConfigError> {
+    let configs = ConfigSource {
+        root: project_root,
+        config,
+        places: &|directory| {
+            vec![Place {
+                directory: directory.to_path_buf(),
+                files: FilesIn::All,
+            }]
+        },
+    };
+    discover_with_configs_of(&configs, project_root, config, true, frontends)
+}
+
+/// Where the nested configs come from. The version of a config can be another one than
+/// that of the code which it judges.
+pub(crate) struct ConfigSource<'a> {
+    pub(crate) root: &'a Path,
+    /// The root config as it names the places there.
+    pub(crate) config: &'a LoadedConfig,
+    /// The directories in the code that a config in this directory applies to.
+    pub(crate) places: &'a dyn Fn(&Path) -> Vec<Place>,
+}
+
+/// What a nested config applies to.
+pub(crate) struct Place {
+    pub(crate) directory: PathBuf,
+    pub(crate) files: FilesIn,
+}
+
+/// Find the files below `project_root`, and the nested configs of `configs`. A source
+/// root that is missing is an error if the code `has_all_roots`.
+pub(crate) fn discover_with_configs_of(
+    configs: &ConfigSource,
+    project_root: &Path,
+    config: &LoadedConfig,
+    has_all_roots: bool,
+    frontends: &[&dyn LanguageFrontend],
+) -> Result<DiscoveryResult, ConfigError> {
     let globs = compile_globs(config)?;
-    let roots = discovery_roots(project_root, config)?;
+    let config_root = configs.root;
+    let is_same_version = config_root == project_root;
+    let roots = if has_all_roots {
+        discovery_roots(project_root, config)?
+    } else {
+        existing_roots(project_root, config)
+    };
     let sieve = Sieve {
         project_root,
         globs: &globs,
@@ -69,19 +115,23 @@ pub fn discover_files(
         unreadable,
         ..
     } = find_candidates(&sieve, config, &roots);
-    let shows_config = |directory: &Path| {
-        let directory = project_root.join(directory);
-        // This walk looks above the roots, so what it leaves out is not reported.
-        let unreported = Pruned::default();
-        let gitignore = config.raw.respect_gitignore;
-        let walker = walk_root(project_root, &directory, &globs, gitignore, &unreported);
-        shows_config(walker, project_root, &directory)
+    let config_globs = compile_globs(configs.config)?;
+    let directories = if is_same_version {
+        nested_directories(&sieve, config, &roots, &candidates)
+    } else {
+        let sieve = Sieve {
+            project_root: config_root,
+            globs: &config_globs,
+            defaults: GlobSet::empty(),
+            frontends,
+        };
+        let roots = existing_roots(config_root, configs.config);
+        let found = find_candidates(&sieve, configs.config, &roots);
+        nested_directories(&sieve, configs.config, &roots, &found.candidates)
     };
-    let directories = config_directories(project_root, &roots, &candidates, shows_config);
     let nested = load_nested_configs(
-        project_root,
-        config,
-        globs,
+        configs,
+        config_globs,
         directories,
         &mut candidates,
         &mut excluded.files,
@@ -105,6 +155,30 @@ pub fn discover_files(
         unreadable,
         nested,
     })
+}
+
+/// The directories that hold a nested config.
+fn nested_directories(
+    sieve: &Sieve,
+    config: &LoadedConfig,
+    roots: &[PathBuf],
+    candidates: &[Candidate],
+) -> BTreeSet<PathBuf> {
+    let shows_config = |directory: &Path| {
+        let directory = sieve.project_root.join(directory);
+        // This walk looks above the roots, so what it leaves out is not reported.
+        let unreported = Pruned::default();
+        let gitignore = config.raw.respect_gitignore;
+        let walker = walk_root(
+            sieve.project_root,
+            &directory,
+            sieve.globs,
+            gitignore,
+            &unreported,
+        );
+        shows_config(walker, sieve.project_root, &directory)
+    };
+    config_directories(sieve.project_root, roots, candidates, shows_config)
 }
 
 /// What decides whether the walk keeps a file.
@@ -255,6 +329,16 @@ fn discovery_roots(
         .collect()
 }
 
+/// The roots that this version of the code has. Another version may have added or
+/// removed one.
+fn existing_roots(project_root: &Path, config: &LoadedConfig) -> Vec<PathBuf> {
+    if config.raw.roots.is_empty() {
+        return vec![project_root.to_path_buf()];
+    }
+    let roots = config.raw.roots.iter().map(|root| project_root.join(root));
+    roots.filter(|root| root.exists()).collect()
+}
+
 fn existing_root(
     project_root: &Path,
     config: &LoadedConfig,
@@ -281,7 +365,14 @@ fn default_globs(config: &LoadedConfig) -> Result<GlobSet, ConfigError> {
     }
 }
 
-fn compile_globs(config: &LoadedConfig) -> Result<GlobSet, ConfigError> {
+impl LoadedConfig {
+    /// Whether `exclude` leaves out a whole directory.
+    pub fn excludes(&self, directory: &Path) -> Result<bool, ConfigError> {
+        Ok(path_excluded(directory, &compile_globs(self)?))
+    }
+}
+
+pub(crate) fn compile_globs(config: &LoadedConfig) -> Result<GlobSet, ConfigError> {
     compile_patterns(config, &config.exclude_patterns)
 }
 
@@ -317,7 +408,7 @@ fn expand_exclude_pattern(pattern: &str) -> Vec<String> {
     out
 }
 
-fn path_excluded(relative: &Path, globs: &GlobSet) -> bool {
+pub(crate) fn path_excluded(relative: &Path, globs: &GlobSet) -> bool {
     let slash = slash_path(relative);
     if slash.is_empty() {
         return false;

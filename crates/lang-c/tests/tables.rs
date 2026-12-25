@@ -121,6 +121,13 @@ fn a_table_with_conditional_rows_reads_like_its_rows() {
 }
 
 #[test]
+fn the_tokens_of_a_table_with_conditional_rows_are_those_of_its_rows() {
+    let tokens = CFrontend.tokens(&source(&port_table(true)));
+    assert!(tokens.as_ref().is_some_and(|it| it.len() > 10 * ROWS));
+    assert!(tokens == CFrontend.tokens(&source(&port_table(false))));
+}
+
+#[test]
 fn the_rows_of_every_branch_are_read() {
     let facts = extract(
         "\

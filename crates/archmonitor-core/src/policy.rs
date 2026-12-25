@@ -32,6 +32,10 @@ pub struct RuleParams {
     pub layers: Scoped<Vec<String>>,
     pub may_depend_on: Scoped<BTreeMap<String, Vec<String>>>,
     pub forbidden: Scoped<Vec<ForbiddenDependency>>,
+    /// The shortest block that counts as a copy.
+    pub min_tokens: u64,
+    /// Treat all names as the same one, and all literals too.
+    pub ignore_names: bool,
     pub exclude: Scoped<Vec<String>>,
 }
 
@@ -50,6 +54,8 @@ impl Default for RuleParams {
             layers: Scoped::default(),
             may_depend_on: Scoped::default(),
             forbidden: Scoped::default(),
+            min_tokens: 100,
+            ignore_names: false,
             exclude: Scoped::default(),
         }
     }
@@ -155,6 +161,11 @@ impl PolicyIndex {
         &self.config
     }
 
+    /// The policy of the root config, without any override.
+    pub(crate) fn for_everything(&self) -> ResolvedPolicy {
+        resolve_with_overrides(&self.config, &self.overrides, &[])
+    }
+
     pub fn for_package(&self, package: &GraphPackage) -> Arc<ResolvedPolicy> {
         self.for_language_path(&package.language, &package.path)
     }
@@ -257,7 +268,7 @@ fn apply_rule_value(
     value: &RuleValue,
     inherited_severity: Severity,
 ) {
-    rule.enabled = turns_on(value);
+    rule.enabled = value.turns_on();
     let mut own_severity = None;
     match value {
         RuleValue::Bool(_) => {}
@@ -274,19 +285,6 @@ fn apply_rule_value(
     }
 }
 
-/// Whether an entry turns its rule on. `false`, `enabled: false`, and a
-/// `severity: off` of the rule itself turn it off. Then only another entry of
-/// that rule turns it on again, and no severity of an override or a nested config.
-pub(crate) fn turns_on(value: &RuleValue) -> bool {
-    match value {
-        RuleValue::Bool(enabled) => *enabled,
-        RuleValue::Number(_) => true,
-        RuleValue::Table(table) => {
-            table.enabled != Some(false) && table.severity != Some(Severity::Off)
-        }
-    }
-}
-
 fn apply_table(params: &mut RuleParams, directory: &Path, table: &RuleTable) {
     if let Some(min) = table.min {
         params.min = Some(min);
@@ -294,6 +292,8 @@ fn apply_table(params: &mut RuleParams, directory: &Path, table: &RuleTable) {
     if let Some(max) = table.max {
         params.max = Some(max);
     }
+    overwrite_if_configured(&mut params.min_tokens, &table.min_tokens);
+    overwrite_if_configured(&mut params.ignore_names, &table.ignore_names);
     overwrite_if_configured(&mut params.allow_static_nested, &table.allow_static_nested);
     overwrite_if_configured(&mut params.allow_parent, &table.allow_parent);
     overwrite_if_configured(&mut params.allow_within, &table.allow_within);

@@ -3,7 +3,6 @@
 
 use crate::config::{LoadedConfig, RawConfig, RuleTable, RuleValue, Severity};
 use crate::graph::ArchGraph;
-use crate::policy::turns_on;
 use crate::policy_paths::any_path_matches;
 use crate::rules::{package_is_in_layer, package_matches_glob, path_excluded};
 use crate::scope::{PackageNames, Scoped};
@@ -92,7 +91,7 @@ fn enables_a_rule(config: &LoadedConfig) -> bool {
     let entries = || config.rule_maps().flatten();
     let has_severity =
         |id: &String| entries().any(|(other, value)| other == id && sets_severity(value));
-    entries().any(|(id, value)| turns_on(value) && (!is_off || has_severity(id)))
+    entries().any(|(id, value)| value.turns_on() && (!is_off || has_severity(id)))
 }
 
 /// Whether an entry gives its rule a severity that reports.

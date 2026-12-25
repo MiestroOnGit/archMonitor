@@ -1,0 +1,33 @@
+<p>A coding agent can ask before it adds a dependency, and check its change afterwards. The commands are plain ones, so they work for any agent, for scripts, and for people.</p>
+
+<h2>Set it up</h2>
+<pre><code>archmonitor agent-setup
+archmonitor agent-setup --base origin/develop</code></pre>
+<p>This adds a short section to <code>AGENTS.md</code> in the project root, which many agents read. It names the commands below, and not the rules, so it does not go out of date. The section stands between two markers. Running the command again replaces that section and leaves the rest of the file alone.</p>
+<p><code>--base</code> is the branch that the agent compares its change with, <code>origin/main</code> by default. Claude Code reads <code>CLAUDE.md</code> instead when a project has one. The command then asks you to add the line <code>@AGENTS.md</code> there.</p>
+
+<h2>Ask before a change</h2>
+<pre><code>archmonitor allows src/api src/domain
+archmonitor allows src/domain --external django</code></pre>
+<p>The command adds the dependency to the graph and runs the rules of the config on it, so the answer is that of a later check:</p>
+<pre><code>no: src/domain may not use src/api
+error package_dependency_direction src/domain/order.py package src/domain: package src/domain may not depend on package src/api</code></pre>
+<p>It also finds a cycle that the dependency would close, or a path to a <a href="../rules/forbidden-dependencies.html">forbidden package</a>. A finding of any severity is a no. So is a second path from the package that you ask about to a forbidden one that it reaches already. A new path of another package through it counts only if that package had none.</p>
+<ul>
+	<li>A package goes by its name, its path, or the last part of its name if only one package has it. A file goes by its path.</li>
+	<li>A package or file that does not exist yet goes by its path, from the current directory or from the project root. It gets the package name that the packages around it suggest.</li>
+	<li>For a package, the answer is yes only if each of its files may have the import. Test files do not count.</li>
+	<li>The exit code is <code>0</code> for yes, <code>1</code> for no, and <code>2</code> for a name that fits nothing or several packages.</li>
+</ul>
+<p><code>archmonitor rules --active</code> prints the rules that are on, with their limits and layers. With a path, it prints those for a file or directory, with overrides and nested configs applied:</p>
+<pre><code>archmonitor rules --active src/api</code></pre>
+
+<h2>Check after a change</h2>
+<pre><code>archmonitor check --base origin/main</code></pre>
+<p>This reports what the change makes worse, and what it hides with new rules, a new baseline, or ignore comments. See <a href="../check-change.html">Check a change</a>.</p>
+
+<h2>Let Claude Code check before it finishes</h2>
+<pre><code>archmonitor agent-setup --claude-hook</code></pre>
+<p>This also writes <code>.claude/settings.json</code> with a <a href="https://code.claude.com/docs/en/hooks#stop">Stop hook</a>. When the file exists, the command prints the hook for you to add, and changes nothing.</p>
+<p>The hook runs <code>archmonitor agent-hook</code>, which makes the same check when Claude Code wants to finish. When it finds errors, Claude Code gets them and goes on working. The agent gets each finding once in a turn. If only errors are left that it got before, Claude Code finishes and the person sees them. A finding that was fixed and comes back in a later turn is new. The hook remembers the findings of a session in the temporary directory of the system. A check that cannot run, for example without the base branch, does not hold up Claude Code either.</p>
+<p>An agent can edit its own instructions and hooks. They help it to get things right early. The check that counts is the one <a href="github-actions.html#check-only-what-a-pull-request-changes">in CI</a>.</p>

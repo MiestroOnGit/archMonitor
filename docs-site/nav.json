@@ -49,6 +49,12 @@
 					"path": "accept.html",
 					"content": "accept.html",
 					"description": "Record a baseline and suppress single findings with a reason."
+				},
+				{
+					"title": "Check a change",
+					"path": "check-change.html",
+					"content": "check-change.html",
+					"description": "Compare a branch with its base, so a change cannot loosen the rules that judge it."
 				}
 			]
 		},
@@ -193,6 +199,12 @@
 					"mono": true
 				},
 				{
+					"title": "no_duplicate_code",
+					"path": "rules/no-duplicate-code.html",
+					"content": "rules/no-duplicate-code.html",
+					"mono": true
+				},
+				{
 					"title": "max_types_per_package",
 					"path": "rules/max-types-per-package.html",
 					"content": "rules/max-types-per-package.html",
@@ -282,6 +294,11 @@
 					"title": "GitHub Actions",
 					"path": "integrations/github-actions.html",
 					"content": "integrations/github-actions.html"
+				},
+				{
+					"title": "Coding agents",
+					"path": "integrations/coding-agents.html",
+					"content": "integrations/coding-agents.html"
 				}
 			]
 		},

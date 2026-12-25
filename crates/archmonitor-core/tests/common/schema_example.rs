@@ -21,6 +21,8 @@ pub fn example_config(variant: usize) -> Value {
 fn example(schema: &Value, root: &Value, variant: usize) -> Value {
     let pick = |options: &Value| {
         let options = options.as_array().unwrap();
+        // TOML has no null.
+        let options: Vec<&Value> = options.iter().filter(|item| !item.is_null()).collect();
         options[variant.min(options.len() - 1)].clone()
     };
     if let Some(reference) = schema["$ref"].as_str() {
@@ -40,7 +42,10 @@ fn example(schema: &Value, root: &Value, variant: usize) -> Value {
     let kind = schema["type"].as_str().or(schema["type"][0].as_str());
     match kind {
         Some("boolean") => variant.is_multiple_of(2).into(),
-        Some("integer") => (variant + 1).into(),
+        Some("integer") => {
+            let minimum = schema["minimum"].as_u64().unwrap_or(0);
+            (minimum + variant as u64 + 1).into()
+        }
         Some("string") => "src/**".into(),
         Some("array") => example_items(&schema["items"], root, variant).into(),
         Some("object") => example_object(schema, root, variant).into(),

@@ -24,21 +24,24 @@ impl Rule for MinInterfaceImplementations {
             let min = resolved_min(&rule.params, 1);
             let count = implementors.concrete_count(graph, &ty.id);
             if count < min {
-                findings.push(finding(
-                    self.id(),
-                    rule.severity,
-                    format!(
-                        "contract {} has {count} concrete implementation(s); minimum is {min}",
-                        ty.qualified_name
-                    ),
-                    Some(ty.file.clone()),
-                    Some(ty.line),
-                    graph
-                        .packages
-                        .get(&ty.package_id)
-                        .map(|package| package.name.clone()),
-                    Some(ty.qualified_name.clone()),
-                ));
+                findings.push(
+                    finding(
+                        self.id(),
+                        rule.severity,
+                        format!(
+                            "contract {} has {count} concrete implementation(s); minimum is {min}",
+                            ty.qualified_name
+                        ),
+                        Some(ty.file.clone()),
+                        Some(ty.line),
+                        graph
+                            .packages
+                            .get(&ty.package_id)
+                            .map(|package| package.name.clone()),
+                        Some(ty.qualified_name.clone()),
+                    )
+                    .measured(count, min),
+                );
             }
         }
         findings

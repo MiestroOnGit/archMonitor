@@ -27,7 +27,7 @@ overrides:
       no_production_depends_on_test:
         test_paths: ["qa/**", "check_*.py"]</code></pre>
 <p>The setting of the package that has the dependency decides for both ends of it.</p>
-<p>The other rules that skip test code use the same <code>test_paths</code>, even when this rule is off. These are <a href="no-package-cycles.html">no_package_cycles</a>, <a href="max-package-fan-out.html">max_package_fan_out</a>, <a href="package-dependency-direction.html">package_dependency_direction</a>, and <a href="forbidden-dependencies.html">forbidden_dependencies</a>.</p>
+<p>The other rules that skip test code use the same <code>test_paths</code>, even when this rule is off. These are <a href="no-package-cycles.html">no_package_cycles</a>, <a href="max-package-fan-out.html">max_package_fan_out</a>, <a href="package-dependency-direction.html">package_dependency_direction</a>, <a href="forbidden-dependencies.html">forbidden_dependencies</a>, and <a href="no-duplicate-code.html">no_duplicate_code</a>.</p>
 
 <h2>Finding</h2>
 {{FINDING no_production_depends_on_test}}

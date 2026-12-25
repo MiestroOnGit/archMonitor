@@ -93,12 +93,14 @@ Table fields:
 | `allow_parent` | Used by `no_internal_imports`. Default `true` lets a package import the internal packages right below it. |
 | `allow_within` | Used by `no_internal_imports`. Default `true` lets packages inside one internal package import each other. |
 | `skip_comments` | Used by `max_lines_per_file`. Default `true` omits comment-only lines. |
-| `skip_tests` | Used by `package_dependency_direction` and `forbidden_dependencies`. Default `true` skips imports in test code. |
+| `skip_tests` | Used by `package_dependency_direction`, `forbidden_dependencies`, and `no_duplicate_code`. Default `true` skips test code. |
 | `skip_type_imports` | Used by `no_package_cycles`. `true` skips imports that only serve type checks. Default `false`. |
 | `test_paths` | Globs of test files, set on `no_production_depends_on_test` for every rule that tells test code apart. They replace the built-in names. |
 | `layers` | Ordered layers for `package_dependency_direction`. |
 | `may_depend_on` | Explicit allowed edges for `package_dependency_direction`. |
 | `forbidden` | `{from, to}` or `{from, external}` pairs for `forbidden_dependencies`. |
+| `min_tokens` | Used by `no_duplicate_code`. The shortest block that counts as a copy. Default `100`, at least `20`. |
+| `ignore_names` | Used by `no_duplicate_code`. `true` also finds copies with other names and values. Default `false`. |
 
 Every rule starts disabled. `true`, a number, or a table enables it, unless the table sets `enabled: false`. `severity: off` disables it.
 
@@ -292,7 +294,22 @@ archmonitor check
 archmonitor check --no-baseline
 ```
 
-A finding stays accepted when its line number or its measured value changes, so an accepted file may keep growing. One more finding of the same kind in the same place is new. When accepted findings are fixed, the check says so, and running `archmonitor baseline` again drops them.
+A finding stays accepted when its line number changes. One more finding of the same kind in the same place is new. Functions of the same name are told apart by the class or function around them, and a JavaScript callback by its call, as in `it('adds', …)`. Functions that share all of that, such as overloads, the methods of two unnamed classes in one function, or callbacks without a label as in `each(…)`, share their recorded values too. A function whose class or label has a new name takes over a recorded value that no function has any more. When accepted findings are fixed, the check says so, and running `archmonitor baseline` again drops them.
+
+For a rule with a limit, the baseline records the measured value. An accepted finding may get 10% worse than that. Beyond it, the check reports the finding again and names the recorded value:
+
+```text
+error max_function_lines src/load.py:1 function load has 131 line(s); maximum is 80, and the baseline accepted 100
+```
+
+The allowance is rounded down, so a function that was accepted at a nesting depth of 5 may not reach 6. It always counts from the recorded value, so small steps do not add up. Writing the baseline again keeps the recorded value of a finding that got worse within the allowance. To accept its current value, delete the file first. A finding beyond the allowance is recorded at its current value. `growth` sets another percentage, `0` allows none, and `any` lets accepted findings grow without a limit:
+
+```yaml
+baseline:
+  growth: 25
+```
+
+Only the config of the project root can set it. A baseline that 0.6.0 or earlier wrote has no values. Its findings may keep growing until `archmonitor baseline` runs again, and a note says how many there are. 0.6.0 does not read the baselines of later versions.
 
 ## Suppress one finding
 
@@ -306,6 +323,70 @@ A comment accepts a finding and says why:
 `archmonitor:ignore` covers its own line, or the item directly below it, without a blank line, when the comment stands alone. Decorators, attributes, and other comments may stand in between. `archmonitor:ignore-file` covers the whole file. For `no_package_cycles`, a comment on an import accepts that dependency between the two packages, and cycles that do not need it are still reported. Separate several rules with commas. The reason after `--` is required: a comment without one, or with an unknown rule, suppresses nothing and is reported. A comment that matches no finding is named in a note.
 
 Findings about a whole package have no line. Use `archmonitor:ignore-file` in any file of the package, or an override.
+
+## Check a change
+
+A baseline and ignore comments help a person adopt the rules. The author of a change, a coding agent for example, can also use them to get a failing check to pass. `--base` compares a change with the code it started from, and judges it by the rules from there:
+
+```bash
+archmonitor check --base origin/main
+```
+
+The base is the commit in which the current branch left `origin/main`. Any branch, tag, or commit works. The check includes files that are not committed yet, and leaves the working tree and the index alone. Files that Git ignores, such as generated ones, are no part of the change and count for both versions. An ignored baseline is the exception, because it accepts findings. It runs the `git` program.
+
+### What is reported
+
+- A finding that the base does not have.
+- A finding that got worse. It may grow by [`baseline.growth`](#accept-existing-findings), 10% unless the base sets something else. The allowance counts from the value in the baseline of the base, or from the value in the base when no baseline has it.
+
+The summary line counts the findings from before the change. The baseline accepts nothing else here, so a finding that was fixed and comes back is new.
+
+### Loosened rules
+
+When the change edits a config, the check applies the old and the new one. A finding that only the old config or baseline reports is still listed, and says why the plain check does not:
+
+```text
+error max_function_lines src/load.py:1 function load has 31 line(s); maximum is 10; the changed config accepts it
+error max_function_lines src/save.py:1 function save has 40 line(s); maximum is 10; the changed baseline accepts it
+error max_function_lines src/send.py:2 function send has 25 line(s); maximum is 10; a new comment accepts it
+```
+
+A config change that hides no new finding is a note. A comment on a finding that the base has is fine. When a source root moves, the old rules move with it.
+
+### Allow it
+
+All of these fail the check. When the change is right, a person can accept what it hides:
+
+```bash
+archmonitor check --base origin/main --allow-loosened
+```
+
+The report then lists these findings as `allowed`, and they do not count. New findings that nothing hides still do.
+
+A repository can choose to only list them, for every change:
+
+```yaml
+change_check:
+  loosened_rules: report    # changed configs and baselines
+  ignore_comments: report   # new archmonitor:ignore comments
+```
+
+Both are `fail` when not set. The check reads them from the config of the base, so they take effect once they are merged. Only the config of the project root can set them.
+
+### In CI
+
+The job needs the history of the branch. See [GitHub Actions](integrations/github-actions.md#check-only-what-a-pull-request-changes).
+
+A change can also edit the workflow that runs the check. Protect the main branch, and require a review for the workflow, the configs, and the baseline.
+
+### Limits
+
+- A renamed file keeps its findings when Git detects the rename. The findings of a renamed package, type, or function are new.
+- Files that Git ignores count as part of both versions, such as a `tsconfig.json` or a `compile_commands.json` that a build writes.
+- The rules of the base come from the project that held the code there. When the change adds a config in a directory below it, the check covers that whole project, and a note says so.
+- Submodules are not part of the base, so their findings are new. Exclude them.
+- A file that a change adds to `.gitignore` is not checked, even when it is committed.
+- The check runs twice, or four times when the config changed.
 
 ## TOML
 

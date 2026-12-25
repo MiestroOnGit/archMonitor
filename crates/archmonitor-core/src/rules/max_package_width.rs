@@ -29,7 +29,7 @@ impl Rule for MaxPackageWidth {
                         "package {} has width {width} (subpackages + source modules); maximum is {max}",
                         package.name
                     ),
-                ));
+                ).measured(width, max));
             }
         }
         findings

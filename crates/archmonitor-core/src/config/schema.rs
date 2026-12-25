@@ -5,7 +5,7 @@
 //! setting may be `null`, because a YAML key whose entries are all commented out
 //! counts as not set.
 
-use super::validate::rule_fields;
+use super::validate::{rule_fields, MIN_TOKENS};
 use super::BUILTIN_RULE_IDS;
 use crate::encapsulation::known_encapsulation_languages;
 use crate::rules::rule_summary;
@@ -39,6 +39,8 @@ pub fn config_schema() -> String {
                 "items": override_schema(&severity),
             },
             "encapsulation": { "$ref": "#/definitions/encapsulation" },
+            "baseline": baseline_schema(),
+            "change_check": change_check_schema(),
         },
         "definitions": {
             "rules": rules_schema(&severity, false),
@@ -46,6 +48,41 @@ pub fn config_schema() -> String {
         },
     });
     format!("{schema:#}\n")
+}
+
+fn baseline_schema() -> Value {
+    let growth = json!({ "anyOf": [
+        { "type": ["integer", "null"], "minimum": 0 },
+        { "const": "any" },
+    ] });
+    json!({
+        "type": ["object", "null"],
+        "additionalProperties": false,
+        "properties": {
+            "growth": described(
+                growth,
+                "Percent by which an accepted finding may get worse, or any. 10 when not set.",
+            ),
+        },
+    })
+}
+
+fn change_check_schema() -> Value {
+    let response = json!({ "enum": ["fail", "report", null] });
+    json!({
+        "type": ["object", "null"],
+        "additionalProperties": false,
+        "properties": {
+            "loosened_rules": described(
+                response.clone(),
+                "What check --base does with findings that changed rules accept. fail when not set.",
+            ),
+            "ignore_comments": described(
+                response,
+                "What check --base does with findings that new comments accept. fail when not set.",
+            ),
+        },
+    })
 }
 
 fn override_schema(severity: &Value) -> Value {
@@ -100,6 +137,7 @@ fn rule_schema(id: &str, severity: &Value) -> Value {
 fn field_schema(field: &str) -> Value {
     match field {
         "min" | "max" => json!({ "type": ["integer", "null"], "minimum": 0 }),
+        "min_tokens" => json!({ "type": ["integer", "null"], "minimum": MIN_TOKENS }),
         "test_paths" => {
             json!({ "type": ["array", "null"], "minItems": 1, "items": { "type": "string" } })
         }
@@ -115,6 +153,10 @@ fn field_schema(field: &str) -> Value {
                     "from": described(json!({ "type": "string" }), "Glob of the depending package."),
                     "to": described(json!({ "type": "string" }), "Glob of a package in the project."),
                     "external": described(json!({ "type": "string" }), "Glob of a library."),
+                    "indirect": described(
+                        json!({ "type": "boolean" }),
+                        "Whether paths through other packages count too.",
+                    ),
                 },
                 "oneOf": [{ "required": ["to"] }, { "required": ["external"] }],
             },

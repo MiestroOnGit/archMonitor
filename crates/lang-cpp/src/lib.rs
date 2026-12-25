@@ -24,7 +24,7 @@ mod syntax;
 use crate::pending::Pending;
 use archmonitor_plugin_api::{
     ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
-    SourceComment, SourceFile,
+    SourceComment, SourceFile, SourceToken,
 };
 use extract_common::c_family::{self, readable};
 use extract_common::{run_frontend_pipeline, FrontendHooks, FunctionSyntax};
@@ -58,6 +58,11 @@ impl LanguageFrontend for CppFrontend {
     fn comments(&self, file: &SourceFile) -> Option<Vec<SourceComment>> {
         let language = tree_sitter_cpp::LANGUAGE.into();
         Some(c_family::comments(language, &file.contents))
+    }
+
+    fn tokens(&self, file: &SourceFile) -> Option<Vec<SourceToken>> {
+        let language = tree_sitter_cpp::LANGUAGE.into();
+        Some(c_family::tokens(language, &file.contents))
     }
 }
 

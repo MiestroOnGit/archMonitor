@@ -1,3 +1,5 @@
+mod baseline;
+mod change_check;
 mod error;
 mod normalize;
 mod overrides;
@@ -10,10 +12,12 @@ mod validate;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+pub use baseline::{BaselineConfig, Growth};
+pub use change_check::{ChangeCheckConfig, Response};
 pub(crate) use error::config_in;
 pub use error::{ConfigError, ConfigFormat, CONFIG_FILES};
 pub use overrides::OverrideConfig;
-pub use raw::{LoadedConfig, NestedConfig, RawConfig};
+pub use raw::{FilesIn, LoadedConfig, NestedConfig, RawConfig};
 pub use rule::{EncapsulationConfig, ForbiddenDependency, RuleTable, RuleValue, Severity};
 pub use schema::{config_schema, SCHEMA_URL};
 
@@ -52,6 +56,7 @@ pub(crate) fn load_nested_config(
     let file = resolve_config_path(&absolute, None)?;
     Ok(NestedConfig {
         directory: directory.to_path_buf(),
+        files: FilesIn::All,
         config: read_config(&absolute, file, Vec::new())?,
     })
 }
@@ -272,6 +277,7 @@ pub const BUILTIN_RULE_IDS: &[&str] = &[
     "no_nested_types",
     "no_production_depends_on_test",
     "forbidden_dependencies",
+    "no_duplicate_code",
     "max_types_per_package",
     "max_types_per_file",
     "max_lines_per_file",

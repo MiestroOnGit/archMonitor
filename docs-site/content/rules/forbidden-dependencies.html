@@ -19,6 +19,22 @@
         external: org.springframework</code></pre>
 <p><code>init</code> leaves this rule commented with an empty list.</p>
 
+<h3>Check paths through other packages</h3>
+<p><code>indirect: true</code> also reports a package that reaches the other one, or the library, through the rest of the project:</p>
+<pre><code>rules:
+  forbidden_dependencies:
+    forbidden:
+      - from: domain
+        to: infrastructure
+        indirect: true</code></pre>
+<p>The report lists the import behind each step:</p>
+<pre><code>warn forbidden_dependencies src/domain/order.py:3 package src/domain: package src/domain is forbidden from reaching package src/infrastructure through other packages (domain -&gt; infrastructure)
+  at src/domain/order.py:3 src/domain depends on src/shared (shared.store)
+  at src/shared/store.py:1 src/shared depends on src/infrastructure (infrastructure.sql)</code></pre>
+<p>Each pair of packages gets one finding, with the shortest path. It stands at the first import. An ignore comment on any import of the path accepts the paths through that import, and another way is still reported. It does so for every pair and every package whose path goes through it, and for paths that come later. That includes a comment that was written for a direct dependency. So put it on the first import to accept the path of one package only. A path ends at the next package that <code>from</code> covers, because that one gets its own finding. It does not go through a file or directory that <code>exclude</code> names. A direct dependency is a finding of its own beside it. What a library itself depends on is not read.</p>
+<p>A path goes from file to file. In Java, Kotlin, C#, and Go, the files of a package use each other without an import, so there a path goes from package to package and can include one that no code uses. In C and C++, a path that enters <code>store.h</code> goes on from <code>store.c</code> too, in the same directory or where a library keeps its sources, such as <code>src</code> beside <code>include</code>, <code>Src</code> beside <code>Inc</code>, or <code>Private</code> beside <code>Public</code>. A header that a file of another name implements ends the path. In Python, importing <code>shared.text</code> also runs <code>shared/__init__.py</code>.</p>
+<p>Try it on one pair first. In a project whose packages are closely connected, most of them reach most others.</p>
+
 <h3>Check test code</h3>
 <p>Set <code>skip_tests: false</code> to check test code, too, for example to ban a test library:</p>
 <pre><code>rules:

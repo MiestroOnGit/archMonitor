@@ -1098,6 +1098,48 @@ def function_files(lang: str, rule: str, failing: bool) -> dict[str, str] | None
 	return files
 
 
+def braces(head: str, step: str, tail: str, indent: str) -> str:
+	"""A function that adds up the positive numbers."""
+	lines = [f"{head} {{", f"    {step} {{", "        if (n > 0) {", "            sum += n;", "        }", "    }", "    return sum;", "}"]
+	lines.insert(1, f"    {tail};")
+	return "".join(f"{indent}{line}\n" for line in lines)
+
+
+def duplicate_files(lang: str, failing: bool) -> dict[str, str]:
+	"""Two files. In the failing tree, both hold the same function."""
+	files = {"archmonitor.yaml": config("  no_duplicate_code:\n    min_tokens: 25")}
+	if lang == "stub":
+		files["src/api/one.stub"] = "one\n"
+		return files
+	if lang == "java":
+		body = braces("static int total(int[] all)", "for (int n : all)", "int sum = 0", "    ")
+		files["src/shop/Orders.java"] = f"package shop;\n\nclass Orders {{\n{body}}}\n"
+		files["src/shop/Refunds.java"] = f"package shop;\n\nclass Refunds {{\n{body if failing else ''}}}\n"
+	elif lang == "csharp":
+		body = braces("static int Total(int[] all)", "foreach (int n in all)", "int sum = 0", "    ")
+		files["src/shop/Orders.cs"] = f"namespace shop;\n\nclass Orders {{\n{body}}}\n"
+		files["src/shop/Refunds.cs"] = f"namespace shop;\n\nclass Refunds {{\n{body if failing else ''}}}\n"
+	elif lang in {"typescript", "javascript"}:
+		ext, types = ("ts", (": number[]", ": number")) if lang == "typescript" else ("js", ("", ""))
+		body = braces(f"function total(all{types[0]}){types[1]}", "for (const n of all)", "let sum = 0", "")
+		files[f"src/shop/orders.{ext}"] = f"export {body}"
+		files[f"src/shop/refunds.{ext}"] = f"export {body}" if failing else "export const refunds = [];\n"
+	elif lang == "python":
+		body = "def total(numbers):\n    result = 0\n    for n in numbers:\n        if n > 0:\n            result = result + n\n    return round(result, 2)\n"
+		files["src/shop/orders.py"] = body
+		files["src/shop/refunds.py"] = body if failing else "refunds = []\n"
+	elif lang in {"c", "cpp"}:
+		body = braces("static int total(const int *all, int count)", "for (int i = 0; i < count; i++)", "int sum = 0", "").replace("n > 0", "all[i] > 0").replace("+= n", "+= all[i]")
+		files[f"src/shop/orders.{lang}"] = body
+		files[f"src/shop/refunds.{lang}"] = body if failing else "int refunds = 0;\n"
+	else:
+		body = "pub fn total(all: &[i32]) -> i32 {\n    let mut sum = 0;\n    for n in all {\n        if *n > 0 {\n            sum += n;\n        }\n    }\n    sum\n}\n"
+		files["src/lib.rs"] = "pub mod orders;\npub mod refunds;\n"
+		files["src/orders.rs"] = body
+		files["src/refunds.rs"] = body if failing else "pub const REFUNDS: i32 = 0;\n"
+	return files
+
+
 RULES = [
 	"min_interface_implementations",
 	"max_package_width",
@@ -1110,6 +1152,7 @@ RULES = [
 	"no_nested_types",
 	"no_production_depends_on_test",
 	"forbidden_dependencies",
+	"no_duplicate_code",
 	"max_types_per_package",
 	"max_types_per_file",
 	"max_lines_per_file",
@@ -1219,6 +1262,21 @@ def pair_for(rule: str, lang: str) -> dict:
 		return {
 			"pass": example(lang, forbidden_files(lang, False), "The forbidden pair is domain to api. The passing tree depends the other way.", "**Result:** the check reports no finding."),
 			"fail": example(lang, forbidden_files(lang, True), "The forbidden pair is domain to api.", "**Result:** the check reports a finding for that edge."),
+			"expect_pass": True,
+			"expect_fail": True,
+		}
+	if rule == "no_duplicate_code":
+		if lang == "stub":
+			reason = "Stub reports no tokens, so its files are not compared."
+			return {
+				"pass": na(lang, duplicate_files(lang, False), reason),
+				"fail": na(lang, duplicate_files(lang, True), reason),
+				"expect_pass": False,
+				"expect_fail": False,
+			}
+		return {
+			"pass": example(lang, duplicate_files(lang, False), note, "**Result:** the check reports no finding."),
+			"fail": example(lang, duplicate_files(lang, True), note, "**Result:** the check reports the block once, with all of its places."),
 			"expect_pass": True,
 			"expect_fail": True,
 		}

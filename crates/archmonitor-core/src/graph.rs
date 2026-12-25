@@ -1,6 +1,8 @@
 mod supertypes;
+mod tokens;
 
 use self::supertypes::link_supertypes;
+pub(crate) use self::tokens::{attach_tokens, FileTokens, Token};
 use archmonitor_plugin_api::{
     EdgeFact, FileMetrics, FunctionFact, ImplementationFact, InjectionFact, LanguageFacts,
     LanguageFrontend, LanguageId, PackageFact, PackageId, ParseDiagnostic, SourceFile, TypeFact,
@@ -23,8 +25,17 @@ pub struct ArchGraph {
     pub functions: Vec<GraphFunction>,
     /// The path that code imports a package by, if its language has rules about it.
     pub(crate) import_paths: BTreeMap<PackageId, String>,
+    /// Files that only a test build compiles, because another file says so,
+    /// each with the language that knows it.
+    pub(crate) test_files: BTreeSet<(LanguageId, PathBuf)>,
+    /// The tokens of each file, if a rule needs them.
+    pub(crate) tokens: Vec<FileTokens>,
+    /// The languages whose files use the others of their package without an import.
+    pub(crate) whole_package_languages: BTreeSet<LanguageId>,
     /// Imports that a comment accepts as part of a cycle, as file and line.
     pub(crate) accepted_cycle_imports: BTreeSet<(PathBuf, u32)>,
+    /// Imports that a comment accepts as a part of a forbidden path.
+    pub(crate) accepted_paths: BTreeSet<(PathBuf, u32)>,
 }
 
 #[derive(Clone, Debug)]
@@ -67,6 +78,8 @@ pub struct GraphFile {
 #[derive(Clone, Debug)]
 pub struct GraphFunction {
     pub name: String,
+    /// See [`FunctionFact::scope`].
+    pub scope: Option<String>,
     pub language: LanguageId,
     pub file: PathBuf,
     pub line: u32,
@@ -107,12 +120,26 @@ const SHARED_PACKAGES: &[&[&str]] = &[
 ];
 
 impl ArchGraph {
-    pub(crate) fn accept_cycle_imports(&mut self, accepts: impl Fn(&Path, u32) -> bool) {
-        let edges = self.edges.iter();
-        self.accepted_cycle_imports = edges
-            .filter(|edge| accepts(&edge.from_file, edge.line))
-            .map(|edge| (edge.from_file.clone(), edge.line))
-            .collect();
+    /// Remember the imports that comments accept, where `accepts` gets a rule with a
+    /// file and a line.
+    pub(crate) fn accept_imports(&mut self, accepts: impl Fn(&str, &Path, u32) -> bool) {
+        let accepted = |rule: &str| {
+            let edges = self.edges.iter().map(|edge| (&edge.from_file, edge.line));
+            let libraries = self.unresolved.iter();
+            let libraries = libraries.map(|item| (&item.from_file, item.line));
+            edges
+                .chain(libraries)
+                .filter(|(file, line)| accepts(rule, file, *line))
+                .map(|(file, line)| (file.clone(), line))
+                .collect()
+        };
+        self.accepted_paths = accepted("forbidden_dependencies");
+        self.accepted_cycle_imports = accepted("no_package_cycles");
+    }
+
+    /// Add a package, unless the graph has it.
+    pub(crate) fn add_package(&mut self, package: GraphPackage) {
+        self.packages.entry(package.id.clone()).or_insert(package);
     }
 
     /// The packages that `id` stands for, in a fixed order: itself, and the package
@@ -164,6 +191,13 @@ fn absorb_language_facts(graph: &mut ArchGraph, item: &LanguageFacts) {
     graph.implementations.extend(item.implementations.clone());
     graph.injections.extend(item.injections.clone());
     graph.import_paths.extend(item.import_paths.clone());
+    let test_files = item.test_files.iter().cloned();
+    graph
+        .test_files
+        .extend(test_files.map(|file| (item.language.clone(), file)));
+    if item.whole_packages {
+        graph.whole_package_languages.insert(item.language.clone());
+    }
     graph.functions.extend(
         item.functions
             .iter()
@@ -312,6 +346,7 @@ fn graph_file(file: &SourceFile, frontends: &[&dyn LanguageFrontend]) -> GraphFi
 fn graph_function(item: &LanguageFacts, function: &FunctionFact) -> GraphFunction {
     GraphFunction {
         name: function.name.clone(),
+        scope: function.scope.clone(),
         language: item.language.clone(),
         file: function.file.clone(),
         line: function.line,

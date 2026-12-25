@@ -13,6 +13,7 @@ mod max_package_width;
 mod max_types_per_file;
 mod max_types_per_package;
 mod min_interface_implementations;
+mod no_duplicate_code;
 mod no_internal_imports;
 mod no_nested_types;
 mod no_package_cycles;
@@ -22,9 +23,11 @@ mod summaries;
 mod support;
 mod test_paths;
 
+pub(crate) use forbidden_dependencies::open_paths;
 pub(crate) use layers::package_is_in_layer;
 pub use summaries::rule_summary;
 pub(crate) use support::{path_excluded, subject_matches_glob as package_matches_glob};
+pub(crate) use test_paths::is_test_file_of;
 
 /// Rule strategy. Core iterates rules and never switches on rule id in the pipeline.
 /// Rules may read the merged graph, resolved policy, and source locations.
@@ -69,6 +72,7 @@ pub fn builtin_rules() -> Vec<Box<dyn Rule>> {
         Box::new(no_nested_types::NoNestedTypes),
         Box::new(no_production_depends_on_test::NoProductionDependsOnTest),
         Box::new(forbidden_dependencies::ForbiddenDependencies),
+        Box::new(no_duplicate_code::NoDuplicateCode),
         Box::new(max_types_per_package::MaxTypesPerPackage),
         Box::new(max_types_per_file::MaxTypesPerFile),
         Box::new(limits::MaxLinesPerFile),

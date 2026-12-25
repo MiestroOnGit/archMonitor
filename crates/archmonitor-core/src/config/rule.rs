@@ -50,6 +50,21 @@ pub enum RuleValue {
     Table(RuleTable),
 }
 
+impl RuleValue {
+    /// Whether an entry turns its rule on. `false`, `enabled: false`, and a
+    /// `severity: off` of the rule itself turn it off. Then only another entry of
+    /// that rule turns it on again, and no severity of an override or a nested config.
+    pub(crate) fn turns_on(&self) -> bool {
+        match self {
+            Self::Bool(enabled) => *enabled,
+            Self::Number(_) => true,
+            Self::Table(table) => {
+                table.enabled != Some(false) && table.severity != Some(Severity::Off)
+            }
+        }
+    }
+}
+
 impl<'de> Deserialize<'de> for RuleValue {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         deserializer.deserialize_any(RuleValueVisitor)
@@ -120,6 +135,10 @@ pub struct RuleTable {
     pub may_depend_on: Option<BTreeMap<String, Vec<String>>>,
     #[serde(default)]
     pub forbidden: Option<Vec<ForbiddenDependency>>,
+    #[serde(default)]
+    pub min_tokens: Option<u64>,
+    #[serde(default)]
+    pub ignore_names: Option<bool>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -132,6 +151,9 @@ pub struct ForbiddenDependency {
     /// A library outside the project.
     #[serde(default)]
     pub external: Option<String>,
+    /// Whether paths through other packages of the project count too.
+    #[serde(default)]
+    pub indirect: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

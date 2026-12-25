@@ -45,6 +45,27 @@ fn languages_loads_external_plugin_from_path() {
 }
 
 #[test]
+fn a_plugin_does_not_say_which_files_of_other_languages_are_tests() {
+    let dir = TempDir::new().unwrap();
+    let answer = ANSWER.replace(
+        "\"diagnostics\":[]",
+        "\"diagnostics\":[],\"test_files\":[\"src/a.py\"]",
+    );
+    let config = "version: 1\nseverity: error\nrules:\n  no_duplicate_code: { min_tokens: 25 }\n";
+    fs::write(dir.path().join("archmonitor.yaml"), config).unwrap();
+    fs::create_dir(dir.path().join("src")).unwrap();
+    let code: String = (0..9).map(|n| format!("x{n} = f{n}(y{n})\n")).collect();
+    for file in ["src/a.py", "src/b.py", "src/c.demo"] {
+        fs::write(dir.path().join(file), &code).unwrap();
+    }
+    with_plugin(&dir, &format!("cat >/dev/null\nprintf '%s\\n' '{answer}'"))
+        .arg("check")
+        .assert()
+        .code(1)
+        .stdout(predicates::str::contains("no_duplicate_code src/a.py:1"));
+}
+
+#[test]
 fn languages_marks_a_plugin_that_fails() {
     let dir = TempDir::new().unwrap();
     with_plugin(&dir, "echo 'no runtime' >&2; exit 3")

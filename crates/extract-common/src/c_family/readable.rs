@@ -9,8 +9,9 @@ use super::initializer_conditionals::without_initializer_conditionals;
 use super::type_macros::blank_type_macros;
 use crate::comments::comments_from_tree;
 use crate::metrics::metrics_from_tree;
+use crate::tokens::tokens_in;
 use crate::ts::parse_source;
-use archmonitor_plugin_api::{FileMetrics, SourceComment, SourceFile};
+use archmonitor_plugin_api::{FileMetrics, SourceComment, SourceFile, SourceToken};
 use rayon::prelude::*;
 use std::borrow::Cow;
 use tree_sitter::Language;
@@ -59,4 +60,9 @@ pub fn file_metrics(language: Language, source: &str) -> FileMetrics {
 pub fn comments(language: Language, source: &str) -> Vec<SourceComment> {
     let tree = parse_source(language, &without_initializer_conditionals(source));
     tree.map_or_else(|_| Vec::new(), |tree| comments_from_tree(source, &tree))
+}
+
+/// The code of a file, without the conditional lines in its initializers.
+pub fn tokens(language: Language, source: &str) -> Vec<SourceToken> {
+    tokens_in(language, &without_initializer_conditionals(source))
 }

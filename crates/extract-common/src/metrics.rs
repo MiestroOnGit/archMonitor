@@ -56,7 +56,7 @@ fn collect_comment_nodes<'a>(node: Node<'a>, nodes: &mut Vec<Node<'a>>) {
     }
 }
 
-fn is_comment_node(node: Node<'_>) -> bool {
+pub(crate) fn is_comment_node(node: Node<'_>) -> bool {
     node.kind().contains("comment")
 }
 

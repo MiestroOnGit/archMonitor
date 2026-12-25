@@ -16,7 +16,7 @@ mod functions;
 
 use archmonitor_plugin_api::{
     ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
-    SourceComment, SourceFile,
+    SourceComment, SourceFile, SourceToken,
 };
 use extract_common::c_family::{
     self, build_directory_packages, readable, resolve_includes, PendingInclude,
@@ -52,6 +52,11 @@ impl LanguageFrontend for CFrontend {
     fn comments(&self, file: &SourceFile) -> Option<Vec<SourceComment>> {
         let language = tree_sitter_c::LANGUAGE.into();
         Some(c_family::comments(language, &file.contents))
+    }
+
+    fn tokens(&self, file: &SourceFile) -> Option<Vec<SourceToken>> {
+        let language = tree_sitter_c::LANGUAGE.into();
+        Some(c_family::tokens(language, &file.contents))
     }
 }
 

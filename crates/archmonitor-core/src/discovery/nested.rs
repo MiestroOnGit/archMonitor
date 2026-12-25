@@ -1,9 +1,9 @@
 //! Configs in directories below the project root.
 
-use super::{compile_globs, path_excluded, relative_to, walk_start, Candidate};
-use crate::config::{
-    config_in, load_nested_config, ConfigError, LoadedConfig, NestedConfig, CONFIG_FILES,
+use super::{
+    compile_globs, path_excluded, relative_to, walk_start, Candidate, ConfigSource, Place,
 };
+use crate::config::{config_in, load_nested_config, ConfigError, NestedConfig, CONFIG_FILES};
 use globset::GlobSet;
 use ignore::WalkBuilder;
 use std::collections::BTreeSet;
@@ -11,11 +11,10 @@ use std::ffi::OsStr;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 
-/// Load every config below the project root, parents first. Files that one of them
+/// Load every config below the root of `configs`, parents first. Files that one of them
 /// excludes move from `candidates` to `skipped`.
 pub(super) fn load_nested_configs(
-    project_root: &Path,
-    config: &LoadedConfig,
+    configs: &ConfigSource,
     globs: GlobSet,
     directories: BTreeSet<PathBuf>,
     candidates: &mut Vec<Candidate>,
@@ -24,7 +23,7 @@ pub(super) fn load_nested_configs(
     let mut excludes = vec![(PathBuf::new(), globs)];
     let mut found = Vec::new();
     for directory in directories {
-        let Some((path, _)) = config_in(&project_root.join(&directory)) else {
+        let Some((path, _)) = config_in(&configs.root.join(&directory)) else {
             continue;
         };
         let name = path.file_name().unwrap_or_default();
@@ -32,29 +31,35 @@ pub(super) fn load_nested_configs(
             .iter()
             .any(|(base, globs)| excludes_path(base, globs, &directory.join(name)));
         // `--config` can name a config below the project root.
-        if is_excluded || is_same_file(&path, &config.path) {
+        if is_excluded || is_same_file(&path, &configs.config.path) {
             continue;
         }
-        let nested = load_nested_config(project_root, &directory)?;
+        let nested = load_nested_config(configs.root, &directory)?;
         let globs = compile_globs(&nested.config)?;
+        for place in (configs.places)(&directory) {
+            if !globs.is_empty() {
+                skipped.extend(take_excluded(&place, &globs, candidates));
+            }
+            found.push(NestedConfig {
+                directory: place.directory,
+                files: place.files,
+                config: nested.config.clone(),
+            });
+        }
         if !globs.is_empty() {
-            skipped.extend(take_excluded(&directory, &globs, candidates));
             excludes.push((directory, globs));
         }
-        found.push(nested);
     }
     Ok(found)
 }
 
-/// Take the files that `globs` of the config in `directory` name out of `candidates`.
-fn take_excluded(
-    directory: &Path,
-    globs: &GlobSet,
-    candidates: &mut Vec<Candidate>,
-) -> Vec<PathBuf> {
-    let (excluded, kept): (Vec<_>, Vec<_>) = std::mem::take(candidates)
-        .into_iter()
-        .partition(|file| excludes_path(directory, globs, &file.relative));
+/// Take the files that `globs` of the config for `place` name out of `candidates`.
+fn take_excluded(place: &Place, globs: &GlobSet, candidates: &mut Vec<Candidate>) -> Vec<PathBuf> {
+    let (excluded, kept): (Vec<_>, Vec<_>) =
+        std::mem::take(candidates).into_iter().partition(|file| {
+            place.files.contain(&file.relative)
+                && excludes_path(&place.directory, globs, &file.relative)
+        });
     *candidates = kept;
     excluded.into_iter().map(|file| file.relative).collect()
 }
@@ -104,7 +109,7 @@ fn is_below_project_root(directory: &Path) -> bool {
     parts.peek().is_some() && parts.all(|part| matches!(part, Component::Normal(_)))
 }
 
-fn excludes_path(base: &Path, globs: &GlobSet, path: &Path) -> bool {
+pub(super) fn excludes_path(base: &Path, globs: &GlobSet, path: &Path) -> bool {
     path.strip_prefix(base)
         .is_ok_and(|inside| path_excluded(inside, globs))
 }

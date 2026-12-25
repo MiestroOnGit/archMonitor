@@ -1,9 +1,10 @@
+use crate::old_version::OldVersion;
 use crate::output::write_out;
 use crate::registry;
 use anyhow::{Context, Result};
 use archmonitor_core::{
-    find_project_root, render_report, Baseline, CheckFacade, CheckOptions, CheckReport,
-    OutputFormat, TextDetail,
+    find_project_root, render_report, Base, Baseline, BaselineError, CheckFacade, CheckOptions,
+    CheckReport, OutputFormat, TextDetail,
 };
 use clap::{Args, ValueEnum};
 use std::env;
@@ -48,19 +49,34 @@ pub struct CheckArgs {
     /// source file, in the text report
     #[arg(long, short)]
     verbose: bool,
+    /// Report only what got worse since the branch left this commit, by its rules
+    /// and by the current ones
+    #[arg(long, value_name = "COMMIT", conflicts_with = "no_baseline")]
+    base: Option<String>,
+    /// With `--base`, accept findings that changed rules or new comments hide
+    #[arg(long, requires = "base")]
+    allow_loosened: bool,
 }
 
 impl CheckArgs {
     pub fn run(self) -> Result<u8> {
         let options = check_options(self.config.clone())?;
-        let mut report = run_facade(&options)?;
+        let report = match &self.base {
+            Some(commit) => compare(&options, commit, self.allow_loosened)?,
+            None => self.check(&options)?,
+        };
+        self.print(&report)?;
+        Ok(self.exit_code(&report))
+    }
+
+    fn check(&self, options: &CheckOptions) -> Result<CheckReport> {
+        let mut report = run_facade(options)?;
         if !self.no_baseline {
-            if let Some(baseline) = Baseline::load(&baseline_path(&options)?)? {
+            if let Some(baseline) = Baseline::load(&baseline_path(options)?)? {
                 baseline.apply(&mut report);
             }
         }
-        self.print(&report)?;
-        Ok(self.exit_code(&report))
+        Ok(report)
     }
 
     fn print(&self, report: &CheckReport) -> Result<()> {
@@ -96,16 +112,68 @@ impl CheckArgs {
     }
 }
 
+/// Compare the project in the current directory with an old version of it.
+pub fn compare_with(commit: &str) -> Result<CheckReport> {
+    compare(&check_options(None)?, commit, false)
+}
+
+fn compare(options: &CheckOptions, commit: &str, allow_loosened: bool) -> Result<CheckReport> {
+    let old = OldVersion::unpack(options, commit)?;
+    let Some(around) = old.project_around(options)? else {
+        return compare_project(options, old, allow_loosened);
+    };
+    let old_around = OldVersion::unpack(&around.options, commit)?;
+    let mut report = compare_project(&around.options, old_around, allow_loosened)?;
+    report.notes.push(format!(
+        "the base has its config in {}, so the check covers that project",
+        around.options.project_root.display()
+    ));
+    if !around.covers_all() {
+        around.add_uncovered(&mut report, compare_project(options, old, allow_loosened)?);
+    }
+    Ok(report)
+}
+
+fn compare_project(
+    options: &CheckOptions,
+    mut old: OldVersion,
+    allow_loosened: bool,
+) -> Result<CheckReport> {
+    let facade = CheckFacade::new(registry::frontends());
+    old.apply_filters(options, facade.frontends())?;
+    old.add_ignored_files(options, facade.frontends())?;
+    let base = Base {
+        project_root: old.project_root()?,
+        config_path: old.config_path(),
+        renames: old.renames()?,
+        allow_loosened,
+    };
+    Ok(facade.check_change(options, &base)?)
+}
+
 pub fn run_baseline(config: Option<PathBuf>) -> Result<u8> {
     let options = check_options(config)?;
     let report = run_facade(&options)?;
     let path = baseline_path(&options)?;
-    Baseline::from_findings(&report.findings).save(&path)?;
+    let (baseline, kept) = match Baseline::load(&path) {
+        Ok(Some(old)) => old.renewed(&report.findings, report.baseline_growth),
+        // One that cannot be read is replaced.
+        Ok(None) | Err(BaselineError::Parse { .. }) => {
+            (Baseline::from_findings(&report.findings), 0)
+        }
+        Err(error) => return Err(error.into()),
+    };
+    baseline.save(&path)?;
     println!(
         "Wrote {} finding(s) to {}",
         report.findings.len(),
         path.display()
     );
+    if kept > 0 {
+        println!(
+            "Kept the earlier value of {kept} finding(s) that got worse; delete the file first to record the current ones"
+        );
+    }
     Ok(0)
 }
 

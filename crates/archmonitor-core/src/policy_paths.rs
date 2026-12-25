@@ -1,4 +1,4 @@
-use crate::config::{LoadedConfig, OverrideConfig, RawConfig};
+use crate::config::{FilesIn, LoadedConfig, OverrideConfig, RawConfig};
 use crate::scope::relative_to;
 use archmonitor_plugin_api::{slash_path, LanguageId};
 use globset::{Glob, GlobSet, GlobSetBuilder};
@@ -17,6 +17,9 @@ fn override_specificity(override_cfg: &OverrideConfig) -> u8 {
     }
 }
 
+/// The directory of a config, and the files in it that it is for.
+type Scope = (PathBuf, FilesIn);
+
 /// Everything that can replace a top-level setting of the root config, in the order
 /// in which it applies: the overrides of the root config, then each nested config
 /// with its own overrides, parents first.
@@ -24,7 +27,7 @@ fn override_specificity(override_cfg: &OverrideConfig) -> u8 {
 pub(crate) struct Overrides {
     items: Vec<ScopedOverride>,
     /// The directory of each config, and which items come from it.
-    configs: Vec<(PathBuf, Range<usize>)>,
+    configs: Vec<(Scope, Range<usize>)>,
 }
 
 #[derive(Debug)]
@@ -43,7 +46,11 @@ impl Overrides {
     pub(crate) fn new(config: &LoadedConfig) -> Self {
         let mut found = Self::default();
         let root = Path::new("");
-        found.add(root, ScopedOverride::all_in(root, &config.raw));
+        found.add(
+            root,
+            FilesIn::All,
+            ScopedOverride::all_in(root, &config.raw),
+        );
         for nested in &config.nested {
             let raw = &nested.config.raw;
             let settings = OverrideConfig {
@@ -57,27 +64,31 @@ impl Overrides {
                 ..ScopedOverride::new(&nested.directory, settings)
             }];
             items.extend(ScopedOverride::all_in(&nested.directory, raw));
-            found.add(&nested.directory, items);
+            found.add(&nested.directory, nested.files.clone(), items);
         }
         found
     }
 
-    fn add(&mut self, directory: &Path, items: Vec<ScopedOverride>) {
+    fn add(&mut self, directory: &Path, files: FilesIn, items: Vec<ScopedOverride>) {
         let start = self.items.len();
         self.items.extend(items);
         let range = start..self.items.len();
-        self.configs.push((directory.to_path_buf(), range));
+        self.configs.push(((directory.to_path_buf(), files), range));
     }
 
     /// Indexes of the overrides that cover a subject.
     pub(crate) fn matching(&self, language: &LanguageId, path: &Path) -> Vec<usize> {
         let mut found = Vec::new();
-        for (directory, range) in &self.configs {
-            if range.is_empty() || !path.starts_with(directory) {
+        for ((directory, files), range) in &self.configs {
+            let is_left_out = !files.contain(path);
+            if range.is_empty() || is_left_out || !path.starts_with(directory) {
                 continue;
             }
             let slash = slash_path(&relative_to(directory, path));
-            let covers = |index: &usize| self.items[*index].covers(language, &slash);
+            let covers = |index: &usize| {
+                let item = &self.items[*index];
+                !item.settings.except.contains(path) && item.covers(language, &slash)
+            };
             found.extend(range.clone().filter(covers));
         }
         found
@@ -135,7 +146,7 @@ pub(crate) fn any_path_matches<'a>(
         .is_ok_and(|globs| paths.any(|path| glob_matches_path(&globs, &path)))
 }
 
-fn compile_path_globs(patterns: &[String]) -> Result<GlobSet, globset::Error> {
+pub(crate) fn compile_path_globs(patterns: &[String]) -> Result<GlobSet, globset::Error> {
     let mut builder = GlobSetBuilder::new();
     for pattern in patterns {
         builder.add(Glob::new(&pattern.replace('\\', "/"))?);
@@ -146,7 +157,7 @@ fn compile_path_globs(patterns: &[String]) -> Result<GlobSet, globset::Error> {
     builder.build()
 }
 
-fn glob_matches_path(globs: &GlobSet, slash: &str) -> bool {
+pub(crate) fn glob_matches_path(globs: &GlobSet, slash: &str) -> bool {
     if slash.is_empty() {
         return globs.is_match(".") || globs.is_match("");
     }
