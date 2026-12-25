@@ -7,7 +7,7 @@ use archmonitor_plugin_api::slash_path;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// Other names of a path, a pattern, or a package.
 type Names<'a> = dyn Fn(&str) -> Option<Vec<String>> + 'a;
@@ -199,6 +199,18 @@ impl NestedConfig {
 }
 
 impl LoadedConfig {
+    /// Write the source roots below `project_root` without it. A config can name them by
+    /// full paths, which would lead another version of the code back here.
+    pub fn make_roots_relative(&mut self, project_root: &Path) {
+        for root in &mut self.raw.roots {
+            match path_inside(Path::new(root.as_str()), project_root) {
+                Some(inside) if inside.is_empty() => *root = ".".into(),
+                Some(inside) => *root = inside,
+                None => {}
+            }
+        }
+    }
+
     /// Whether both configs, with their nested ones, ask for the same.
     pub(crate) fn asks_the_same_as(&self, other: &Self) -> bool {
         let is_same = |left: &Self, right: &Self| {
@@ -226,6 +238,18 @@ impl LoadedConfig {
             [&raw.rules].into_iter().chain(overrides)
         })
     }
+}
+
+/// The rest of a full path that leads into `directory`.
+fn path_inside(path: &Path, directory: &Path) -> Option<String> {
+    if !path.is_absolute() {
+        return None;
+    }
+    if let Ok(inside) = path.strip_prefix(directory) {
+        return Some(slash_path(inside));
+    }
+    let (path, directory) = (path.canonicalize().ok()?, directory.canonicalize().ok()?);
+    path.strip_prefix(directory).ok().map(slash_path)
 }
 
 #[cfg(test)]

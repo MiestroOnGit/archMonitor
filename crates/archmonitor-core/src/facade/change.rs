@@ -68,7 +68,8 @@ impl CheckFacade {
         base_options: &CheckOptions,
         base: &Base,
     ) -> Result<CheckReport, FacadeError> {
-        let before = self.run_before(base_options, base, Vec::new())?;
+        let project = &options.project_root;
+        let before = self.run_before(base_options, project, base, Vec::new())?;
         let after = self.run(&Code::current(options), options)?;
         let recorded = Accepted::beside(&before.config)?;
         let accepted_now = Accepted::beside(&after.config)?;
@@ -84,6 +85,7 @@ impl CheckFacade {
             let back = moved.iter().map(|(old, new)| (*new, *old)).collect();
             let now = Code {
                 root: &options.project_root,
+                named_root: &options.project_root,
                 has_all_roots: false,
                 moved,
                 is_changed: true,
@@ -92,7 +94,7 @@ impl CheckFacade {
                 before,
                 after: self.run(&now, base_options)?,
             };
-            let before = self.run_before(options, base, back)?;
+            let before = self.run_before(options, project, base, back)?;
             (Some(old_rules), Comparison { before, after })
         };
 
@@ -135,15 +137,17 @@ impl CheckFacade {
     }
 
     /// Check the old code, and name its files as the change does. `moved` is for the
-    /// config of the change.
+    /// config of the change, and `project` is the root of the new code.
     fn run_before(
         &self,
         options: &CheckOptions,
+        project: &Path,
         base: &Base,
         moved: Vec<(&Path, &Path)>,
     ) -> Result<Checked, FacadeError> {
         let code = Code {
             root: &base.project_root,
+            named_root: project,
             has_all_roots: false,
             moved,
             is_changed: false,

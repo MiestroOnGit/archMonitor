@@ -12,9 +12,25 @@ pub struct Around {
     pub options: CheckOptions,
     /// The project inside, relative to this one.
     inside: PathBuf,
-    /// The source roots of this one that are parts of the project inside. None if it
-    /// covers all of that.
-    parts: Vec<PathBuf>,
+    /// What this one covers of the project inside.
+    before: Parts,
+    /// The same after the change, which can have dropped a part.
+    now: Parts,
+}
+
+/// The parts of a project that another one covers, by its source roots.
+enum Parts {
+    All,
+    Some(Vec<PathBuf>),
+}
+
+impl Parts {
+    fn contain(&self, file: &Path) -> bool {
+        match self {
+            Self::All => true,
+            Self::Some(parts) => parts.iter().any(|part| file.starts_with(part)),
+        }
+    }
 }
 
 impl OldVersion {
@@ -25,29 +41,33 @@ impl OldVersion {
             _ => return Ok(None),
         };
         let inside = root.strip_prefix(&above).unwrap_or(&root).to_path_buf();
-        let Some(parts) = covered_parts(&above, &inside)? else {
-            return Ok(None);
-        };
         let levels = inside.components().count();
         let Some(now) = options.project_root.ancestors().nth(levels) else {
             return Ok(None);
         };
+        let before = covered_parts(&above, now, &inside)?;
+        if matches!(&before, Parts::Some(parts) if parts.is_empty()) {
+            return Ok(None);
+        }
         // The change can have moved the config.
-        let has_config = find_project_root(now).is_ok_and(|(found, _)| found == now);
-        Ok(has_config.then(|| Around {
+        if !find_project_root(now).is_ok_and(|(found, _)| found == now) {
+            return Ok(None);
+        }
+        Ok(Some(Around {
             options: CheckOptions {
                 project_root: now.to_path_buf(),
                 ..options.clone()
             },
+            now: covered_parts(now, now, &inside)?,
             inside,
-            parts,
+            before,
         }))
     }
 }
 
 impl Around {
     pub fn covers_all(&self) -> bool {
-        self.parts.is_empty()
+        matches!((&self.before, &self.now), (Parts::All, Parts::All))
     }
 
     /// Add what the project inside finds in files that this one does not cover.
@@ -72,17 +92,18 @@ impl Around {
     }
 
     fn is_covered(&self, finding: &Finding) -> bool {
-        let is_in_part = |file: &PathBuf| self.parts.iter().any(|part| file.starts_with(part));
-        finding.file.as_ref().is_some_and(is_in_part)
+        let file = finding.file.as_ref();
+        file.is_some_and(|file| self.before.contain(file) && self.now.contain(file))
     }
 }
 
-/// Which parts of `inside` the project at `above` covers: none for `None`, and all for
-/// an empty list.
-fn covered_parts(above: &Path, inside: &Path) -> Result<Option<Vec<PathBuf>>> {
-    let config = load_config(above, None)?;
+/// Which parts of `inside` the project at `above` covers. Its config names it as
+/// `named_above` where it writes full paths.
+fn covered_parts(above: &Path, named_above: &Path, inside: &Path) -> Result<Parts> {
+    let mut config = load_config(above, None)?;
+    config.make_roots_relative(named_above);
     if config.excludes(inside)? {
-        return Ok(None);
+        return Ok(Parts::Some(Vec::new()));
     }
     let roots = config.raw.roots.iter();
     let roots: Vec<PathBuf> = roots
@@ -94,9 +115,8 @@ fn covered_parts(above: &Path, inside: &Path) -> Result<Option<Vec<PathBuf>>> {
         })
         .collect();
     if roots.is_empty() || roots.iter().any(|root| inside.starts_with(root)) {
-        return Ok(Some(Vec::new()));
+        return Ok(Parts::All);
     }
     let parts = roots.into_iter().filter(|root| root.starts_with(inside));
-    let parts: Vec<PathBuf> = parts.collect();
-    Ok((!parts.is_empty()).then_some(parts))
+    Ok(Parts::Some(parts.collect()))
 }
