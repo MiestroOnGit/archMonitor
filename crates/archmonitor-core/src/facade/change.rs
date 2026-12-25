@@ -196,6 +196,9 @@ impl CheckFacade {
         for finding in findings.chain(checked.accepted.iter_mut().map(|(finding, _)| finding)) {
             follow_rename(finding, &base.renames);
         }
+        if let Some(paths) = &mut checked.paths {
+            paths.follow_renames(&base.renames);
+        }
         let diagnostics = checked.report.diagnostics.iter_mut();
         let files = diagnostics
             .map(|diagnostic| &mut diagnostic.file)

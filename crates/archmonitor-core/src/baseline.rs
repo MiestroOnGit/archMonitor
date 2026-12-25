@@ -84,12 +84,13 @@ impl FindingKey {
                 scope: None,
             };
         }
-        // A finding about a whole package names one of its files, and which one
-        // changes when files are added or renamed.
+        // A finding about a whole package names one of its files, and one about a
+        // path names its first import. Which one that is changes when files are
+        // added or renamed.
         let file = finding
             .file
             .as_deref()
-            .filter(|_| !finding.is_about_package());
+            .filter(|_| !finding.names_an_example());
         Self {
             rule: finding.rule_id.clone(),
             file: file.map(slash_path),

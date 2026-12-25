@@ -221,6 +221,28 @@ A plain name such as `domain` covers every package with that name and the packag
 
 `external` covers the library and everything inside it. Either spelling works for Rust crates (`async-trait` or `async_trait`) and Node built-ins (`fs` or `node:fs`). Globs work too, such as `@angular/*`. In Java, C#, and Kotlin, only `import` and `using` lines count as library use.
 
+`indirect: true` also reports a package that reaches the other one, or the library, through the rest of the project:
+
+```yaml
+forbidden_dependencies:
+  forbidden:
+    - from: domain
+      to: infrastructure
+      indirect: true
+```
+
+The report lists the import behind each step:
+
+```text
+warn forbidden_dependencies src/domain/order.py:3 package src/domain: package src/domain is forbidden from reaching package src/infrastructure through other packages (domain -> infrastructure)
+  at src/domain/order.py:3 src/domain depends on src/shared (shared.store)
+  at src/shared/store.py:1 src/shared depends on src/infrastructure (infrastructure.sql)
+```
+
+Each pair of packages gets one finding, with the shortest path. It stands at the first import. An ignore comment on any import of the path accepts the paths through that import, and another way is still reported. It does so for every pair and every package whose path goes through it, and for paths that come later. That includes a comment that was written for a direct dependency. So put it on the first import to accept the path of one package only. A path ends at the next package that `from` covers, because that one gets its own finding. It does not go through a file or directory that `exclude` names. A direct dependency is a finding of its own beside it. What a library itself depends on is not read.
+
+A path goes from file to file. In Java, Kotlin, C#, and Go, the files of a package use each other without an import, so there a path goes from package to package and can include one that no code uses. In C and C++, a path that enters `store.h` goes on from `store.c` too, in the same directory or where a library keeps its sources, such as `src` beside `include`, `Src` beside `Inc`, or `Private` beside `Public`. A header that a file of another name implements ends the path. In Python, importing `shared.text` also runs `shared/__init__.py`. Try it on one pair first. In a project whose packages are closely connected, most of them reach most others.
+
 Imports in [test code](#no_production_depends_on_test) are skipped. Set `skip_tests: false` to check them, too, for example to ban a test library:
 
 ```yaml

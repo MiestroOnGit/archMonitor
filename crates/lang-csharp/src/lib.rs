@@ -95,6 +95,7 @@ impl FrontendHooks for CSharpHooks {
         files: &[SourceFile],
         facts: &mut LanguageFacts,
     ) -> Result<(), FrontendError> {
+        facts.whole_packages = true;
         resolve::resolve(cx, files, &self.data_types.borrow(), facts);
         Ok(())
     }

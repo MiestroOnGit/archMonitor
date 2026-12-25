@@ -152,6 +152,10 @@ fn field_schema(field: &str) -> Value {
                     "from": described(json!({ "type": "string" }), "Glob of the depending package."),
                     "to": described(json!({ "type": "string" }), "Glob of a package in the project."),
                     "external": described(json!({ "type": "string" }), "Glob of a library."),
+                    "indirect": described(
+                        json!({ "type": "boolean" }),
+                        "Whether paths through other packages count too.",
+                    ),
                 },
                 "oneOf": [{ "required": ["to"] }, { "required": ["external"] }],
             },

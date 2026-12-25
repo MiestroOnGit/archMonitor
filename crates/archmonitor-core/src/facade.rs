@@ -1,6 +1,7 @@
 mod change;
 mod code;
 mod moves;
+mod path_comments;
 mod snapshot;
 
 use crate::config::{load_config, LoadedConfig, RawConfig};
@@ -16,6 +17,7 @@ use archmonitor_plugin_api::{
     ExtractContext, FrontendError, LanguageFacts, LanguageFrontend, SourceFile,
 };
 use code::Code;
+use path_comments::PathComments;
 use snapshot::{render_dot, GraphSnapshot};
 use std::path::{Path, PathBuf};
 use thiserror::Error;
@@ -71,8 +73,7 @@ impl CheckFacade {
         self.classify_packages(&graph, &policies);
         let suppressions =
             Suppressions::read(&pipeline.files, &self.frontends, &mut graph.diagnostics);
-        graph
-            .accept_cycle_imports(|file, line| suppressions.cover("no_package_cycles", file, line));
+        graph.accept_imports(|rule, file, line| suppressions.cover(rule, file, line));
 
         let engine = RuleEngine::new(builtin_rules());
         let findings = engine.evaluate(&graph, &policies);
@@ -84,7 +85,7 @@ impl CheckFacade {
             excluded: pipeline.excluded,
             findings,
             diagnostics: std::mem::take(&mut graph.diagnostics),
-            unresolved: std::mem::take(&mut graph.unresolved),
+            unresolved: graph.unresolved.clone(),
             notes: pipeline.notes,
             baseline_growth: policies.config().raw.baseline_growth(),
             ..CheckReport::default()
@@ -95,6 +96,7 @@ impl CheckFacade {
             accepted,
             comments: suppressions.comments(),
             config: policies.config().clone(),
+            paths: PathComments::new(graph, policies, suppressions),
         })
     }
 
@@ -190,6 +192,7 @@ struct Checked {
     accepted: Vec<(Finding, Comment)>,
     comments: Vec<Comment>,
     config: LoadedConfig,
+    paths: Option<PathComments>,
 }
 
 struct Pipeline {

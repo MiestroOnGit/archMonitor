@@ -23,8 +23,12 @@ pub struct ArchGraph {
     pub functions: Vec<GraphFunction>,
     /// The path that code imports a package by, if its language has rules about it.
     pub(crate) import_paths: BTreeMap<PackageId, String>,
+    /// The languages whose files use the others of their package without an import.
+    pub(crate) whole_package_languages: BTreeSet<LanguageId>,
     /// Imports that a comment accepts as part of a cycle, as file and line.
     pub(crate) accepted_cycle_imports: BTreeSet<(PathBuf, u32)>,
+    /// Imports that a comment accepts as a part of a forbidden path.
+    pub(crate) accepted_paths: BTreeSet<(PathBuf, u32)>,
 }
 
 #[derive(Clone, Debug)]
@@ -109,12 +113,21 @@ const SHARED_PACKAGES: &[&[&str]] = &[
 ];
 
 impl ArchGraph {
-    pub(crate) fn accept_cycle_imports(&mut self, accepts: impl Fn(&Path, u32) -> bool) {
-        let edges = self.edges.iter();
-        self.accepted_cycle_imports = edges
-            .filter(|edge| accepts(&edge.from_file, edge.line))
-            .map(|edge| (edge.from_file.clone(), edge.line))
-            .collect();
+    /// Remember the imports that comments accept, where `accepts` gets a rule with a
+    /// file and a line.
+    pub(crate) fn accept_imports(&mut self, accepts: impl Fn(&str, &Path, u32) -> bool) {
+        let accepted = |rule: &str| {
+            let edges = self.edges.iter().map(|edge| (&edge.from_file, edge.line));
+            let libraries = self.unresolved.iter();
+            let libraries = libraries.map(|item| (&item.from_file, item.line));
+            edges
+                .chain(libraries)
+                .filter(|(file, line)| accepts(rule, file, *line))
+                .map(|(file, line)| (file.clone(), line))
+                .collect()
+        };
+        self.accepted_paths = accepted("forbidden_dependencies");
+        self.accepted_cycle_imports = accepted("no_package_cycles");
     }
 
     /// The packages that `id` stands for, in a fixed order: itself, and the package
@@ -166,6 +179,9 @@ fn absorb_language_facts(graph: &mut ArchGraph, item: &LanguageFacts) {
     graph.implementations.extend(item.implementations.clone());
     graph.injections.extend(item.injections.clone());
     graph.import_paths.extend(item.import_paths.clone());
+    if item.whole_packages {
+        graph.whole_package_languages.insert(item.language.clone());
+    }
     graph.functions.extend(
         item.functions
             .iter()

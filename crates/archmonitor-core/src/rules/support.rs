@@ -1,7 +1,7 @@
 use crate::config::Severity;
-use crate::graph::{ArchGraph, GraphPackage, GraphType};
+use crate::graph::{ArchGraph, GraphPackage, GraphType, ResolvedEdge};
 use crate::policy::{PolicyIndex, ResolvedPolicy, ResolvedRule, RuleParams};
-use crate::report::Finding;
+use crate::report::{Finding, RelatedLocation};
 use crate::scope::{relative_to, PackageNames, Scoped};
 use archmonitor_plugin_api::{slash_path, LanguageId, PackageId, TypeId};
 use globset::{Glob, GlobSet, GlobSetBuilder};
@@ -199,6 +199,7 @@ pub(crate) fn finding(
         change: None,
         related: Vec::new(),
         dependencies: Vec::new(),
+        accepts_path: false,
     }
 }
 
@@ -378,4 +379,25 @@ pub(crate) fn header_in_include_or_root(package: &GraphPackage, file: &Path) -> 
     slash_path(file)
         .split('/')
         .any(|segment| segment == "include")
+}
+
+/// An import as a step of a longer path.
+pub(crate) fn related_edge(graph: &ArchGraph, edge: &ResolvedEdge) -> RelatedLocation {
+    RelatedLocation {
+        file: edge.from_file.clone(),
+        line: Some(edge.line),
+        message: format!(
+            "{} depends on {} ({})",
+            package_name(graph, &edge.from_package),
+            package_name(graph, &edge.to_package),
+            edge.raw_target
+        ),
+    }
+}
+
+pub(crate) fn package_name<'a>(graph: &'a ArchGraph, id: &'a PackageId) -> &'a str {
+    graph
+        .packages
+        .get(id)
+        .map_or(id.as_str(), |package| package.name.as_str())
 }

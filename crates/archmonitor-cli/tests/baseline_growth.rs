@@ -259,6 +259,20 @@ fn a_nested_config_cannot_loosen_the_baseline() {
 }
 
 #[test]
+fn an_accepted_path_may_change_its_route() {
+    let project = Project::new(
+        "  forbidden_dependencies:\n    forbidden: [{ from: domain, to: infra, indirect: true }]\n",
+    );
+    project.write("src/domain/b.py", "import shared.x\n");
+    project.write("src/shared/x.py", "import infra.y\n");
+    project.write("src/infra/y.py", "");
+    project.run(&["check"]).code(1);
+    project.run(&["baseline"]).success();
+    project.write("src/domain/a.py", "import shared.x\n");
+    project.run(&["check"]).success();
+}
+
+#[test]
 fn a_baseline_without_a_limit_on_growth_records_what_it_finds() {
     let project = Project::new("baseline:\n  growth: any\n");
     project.functions(&[100]);

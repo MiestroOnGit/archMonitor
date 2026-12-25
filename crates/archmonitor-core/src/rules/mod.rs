@@ -22,6 +22,7 @@ mod summaries;
 mod support;
 mod test_paths;
 
+pub(crate) use forbidden_dependencies::open_paths;
 pub(crate) use layers::package_is_in_layer;
 pub use summaries::rule_summary;
 pub(crate) use support::{path_excluded, subject_matches_glob as package_matches_glob};
