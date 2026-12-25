@@ -38,6 +38,19 @@ impl Records {
         }
     }
 
+    /// Measure the allowance from the values in `entry`, paired from the worst on.
+    /// The value that a finding has already is always allowed.
+    pub(super) fn hold_to(&mut self, entry: &BaselineEntry, growth: Growth) {
+        let anchors = Self::new(entry, growth).values;
+        for (now, anchor) in self.values.iter_mut().rev().zip(anchors.iter().rev()) {
+            now.allowed = if self.lower_is_worse {
+                anchor.allowed.min(now.value)
+            } else {
+                anchor.allowed.max(now.value)
+            };
+        }
+    }
+
     pub(super) fn left(&self) -> usize {
         self.unmeasured + self.values.len()
     }
@@ -110,15 +123,19 @@ impl Records {
         shortage.collect()
     }
 
-    /// The tightest record that allows a value.
+    /// The tightest record that allows a value. After `hold_to`, a worse one can
+    /// allow less.
     pub(super) fn tightest(&self, value: u64) -> Option<usize> {
-        self.values.iter().position(|recorded| {
+        let records = self.values.iter().enumerate();
+        let fitting = records.filter(|(_, recorded)| {
             if self.lower_is_worse {
                 value >= recorded.allowed
             } else {
                 value <= recorded.allowed
             }
-        })
+        });
+        let tightest = fitting.min_by_key(|(_, recorded)| self.badness(recorded.allowed));
+        tightest.map(|(at, _)| at)
     }
 
     pub(super) fn take(&mut self, value: u64) -> Option<Recorded> {
@@ -162,6 +179,16 @@ mod tests {
         let mut three = records(&[20, 200]);
         assert_eq!(three.assign(&[20, 20, 200]), [Some(20), None, Some(200)]);
         assert_eq!(three.take_worst(), None);
+    }
+
+    #[test]
+    fn a_worse_record_can_allow_less() {
+        let mut held = records(&[100, 101]);
+        held.values[1].allowed = 101;
+        assert_eq!(held.assign(&[101, 105]), [Some(101), Some(100)]);
+        let mut held = records(&[100, 101]);
+        held.values[1].allowed = 101;
+        assert_eq!(held.assign(&[99, 105]), [Some(101), Some(100)]);
     }
 
     #[test]

@@ -1037,6 +1037,31 @@
         "null"
       ]
     },
+    "change_check": {
+      "additionalProperties": false,
+      "properties": {
+        "ignore_comments": {
+          "description": "What check --base does with findings that new comments accept. fail when not set.",
+          "enum": [
+            "fail",
+            "report",
+            null
+          ]
+        },
+        "loosened_rules": {
+          "description": "What check --base does with findings that changed rules accept. fail when not set.",
+          "enum": [
+            "fail",
+            "report",
+            null
+          ]
+        }
+      },
+      "type": [
+        "object",
+        "null"
+      ]
+    },
     "encapsulation": {
       "$ref": "#/definitions/encapsulation"
     },

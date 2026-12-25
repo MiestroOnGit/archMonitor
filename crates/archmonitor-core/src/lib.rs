@@ -23,20 +23,22 @@ mod suppressions;
 pub use crate::config::BUILTIN_RULE_IDS;
 pub use baseline::{Baseline, BaselineError};
 pub use config::{
-    config_schema, find_project_root, load_config, BaselineConfig, ConfigError, ConfigFormat,
-    EncapsulationConfig, Growth, LoadedConfig, NestedConfig, OverrideConfig, RawConfig, RuleTable,
-    RuleValue, Severity, CONFIG_FILES, SCHEMA_URL,
+    config_schema, find_project_root, load_config, BaselineConfig, ChangeCheckConfig, ConfigError,
+    ConfigFormat, EncapsulationConfig, Growth, LoadedConfig, NestedConfig, OverrideConfig,
+    RawConfig, Response, RuleTable, RuleValue, Severity, CONFIG_FILES, SCHEMA_URL,
 };
 pub use discovery::{discover_files, DiscoveryResult, Excluded};
 pub use encapsulation::{classify_visibility, ResolvedEncapsulation, Visibility};
-pub use facade::{CheckFacade, CheckOptions, FacadeError};
+pub use facade::{Base, CheckFacade, CheckOptions, FacadeError};
 pub use graph::{
     attach_file_metrics, merge_graph, ArchGraph, GraphFile, GraphFunction, GraphPackage, GraphType,
     ResolvedEdge,
 };
 pub use init::{detect_languages, init_project, InitError, InitOptions, InitResult};
 pub use policy::{resolve_policy, PolicyIndex, ResolvedPolicy, ResolvedRule, RuleParams};
-pub use report::{render_report, CheckReport, Finding, OutputFormat, RelatedLocation, TextDetail};
+pub use report::{
+    render_report, Change, CheckReport, Finding, OutputFormat, RelatedLocation, TextDetail,
+};
 pub use rules::{builtin_rules, rule_summary, Rule, RuleEngine};
 pub use scope::Scoped;
 

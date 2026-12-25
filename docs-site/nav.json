@@ -49,6 +49,12 @@
 					"path": "accept.html",
 					"content": "accept.html",
 					"description": "Record a baseline and suppress single findings with a reason."
+				},
+				{
+					"title": "Check a change",
+					"path": "check-change.html",
+					"content": "check-change.html",
+					"description": "Compare a branch with its base, so a change cannot loosen the rules that judge it."
 				}
 			]
 		},

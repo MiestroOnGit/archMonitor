@@ -1,8 +1,9 @@
+use crate::old_version::OldVersion;
 use crate::output::write_out;
 use crate::registry;
 use anyhow::{Context, Result};
 use archmonitor_core::{
-    find_project_root, render_report, Baseline, BaselineError, CheckFacade, CheckOptions,
+    find_project_root, render_report, Base, Baseline, BaselineError, CheckFacade, CheckOptions,
     CheckReport, OutputFormat, TextDetail,
 };
 use clap::{Args, ValueEnum};
@@ -48,19 +49,64 @@ pub struct CheckArgs {
     /// source file, in the text report
     #[arg(long, short)]
     verbose: bool,
+    /// Report only what got worse since the branch left this commit, by its rules
+    /// and by the current ones
+    #[arg(long, value_name = "COMMIT", conflicts_with = "no_baseline")]
+    base: Option<String>,
+    /// With `--base`, accept findings that changed rules or new comments hide
+    #[arg(long, requires = "base")]
+    allow_loosened: bool,
 }
 
 impl CheckArgs {
     pub fn run(self) -> Result<u8> {
         let options = check_options(self.config.clone())?;
-        let mut report = run_facade(&options)?;
+        let report = match &self.base {
+            Some(commit) => self.compare(&options, commit)?,
+            None => self.check(&options)?,
+        };
+        self.print(&report)?;
+        Ok(self.exit_code(&report))
+    }
+
+    fn check(&self, options: &CheckOptions) -> Result<CheckReport> {
+        let mut report = run_facade(options)?;
         if !self.no_baseline {
-            if let Some(baseline) = Baseline::load(&baseline_path(&options)?)? {
+            if let Some(baseline) = Baseline::load(&baseline_path(options)?)? {
                 baseline.apply(&mut report);
             }
         }
-        self.print(&report)?;
-        Ok(self.exit_code(&report))
+        Ok(report)
+    }
+
+    fn compare(&self, options: &CheckOptions, commit: &str) -> Result<CheckReport> {
+        let old = OldVersion::unpack(options, commit)?;
+        let Some(around) = old.project_around(options)? else {
+            return self.compare_with(options, old);
+        };
+        let old_around = OldVersion::unpack(&around.options, commit)?;
+        let mut report = self.compare_with(&around.options, old_around)?;
+        report.notes.push(format!(
+            "the base has its config in {}, so the check covers that project",
+            around.options.project_root.display()
+        ));
+        if !around.covers_all() {
+            around.add_uncovered(&mut report, self.compare_with(options, old)?);
+        }
+        Ok(report)
+    }
+
+    fn compare_with(&self, options: &CheckOptions, mut old: OldVersion) -> Result<CheckReport> {
+        let facade = CheckFacade::new(registry::frontends());
+        old.apply_filters(options, facade.frontends())?;
+        old.add_ignored_files(options, facade.frontends())?;
+        let base = Base {
+            project_root: old.project_root()?,
+            config_path: old.config_path(),
+            renames: old.renames()?,
+            allow_loosened: self.allow_loosened,
+        };
+        Ok(facade.check_change(options, &base)?)
     }
 
     fn print(&self, report: &CheckReport) -> Result<()> {

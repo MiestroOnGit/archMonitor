@@ -3,12 +3,14 @@
 use super::records::Records;
 use super::{BaselineEntry, FindingKey};
 use crate::config::Growth;
-use crate::report::Finding;
+use crate::report::{Change, Finding};
 use std::collections::BTreeMap;
 
 pub(super) struct AcceptedFindings<'a> {
     pub(super) remaining: BTreeMap<&'a FindingKey, Records>,
     growth: Growth,
+    /// How a message names the value that a finding had.
+    describe: fn(u64) -> String,
     /// Accepted findings whose value an older baseline did not record.
     without_value: usize,
     /// For each finding, the value that accepts it.
@@ -23,9 +25,31 @@ impl<'a> AcceptedFindings<'a> {
         Self {
             remaining: remaining.collect(),
             growth,
+            describe: |value| format!(", and the baseline accepted {value}"),
             without_value: 0,
             recorded: Vec::new(),
         }
+    }
+
+    /// Accept what the code had `before` a change. A finding may grow from there, but
+    /// where a baseline has `recorded` its value, only as far as from that one.
+    /// Small changes do not add up then, and none has to repair what was already
+    /// beyond the allowance.
+    pub(super) fn before_change(
+        before: &'a [BaselineEntry],
+        recorded: &[BaselineEntry],
+        growth: Growth,
+    ) -> Self {
+        let recorded: BTreeMap<&FindingKey, &BaselineEntry> =
+            recorded.iter().map(|entry| (&entry.key, entry)).collect();
+        let mut accepted = Self::new(&before.iter().collect::<Vec<_>>(), growth);
+        accepted.describe = |value| format!(", and it was {value} before this change");
+        for (key, records) in &mut accepted.remaining {
+            if let Some(entry) = recorded.get(key) {
+                records.hold_to(entry, growth);
+            }
+        }
+        accepted
     }
 
     /// Say for each finding whether the baseline accepts it. One that got too bad
@@ -95,8 +119,10 @@ impl<'a> AcceptedFindings<'a> {
         worse.truncate(records.values.len());
         for index in &worse {
             if let Some(recorded) = records.take_worst() {
-                let recorded = format!(", and the baseline accepted {recorded}");
-                findings[*index].message.push_str(&recorded);
+                findings[*index]
+                    .message
+                    .push_str(&(self.describe)(recorded));
+                findings[*index].change = Some(Change::Worse);
             }
         }
         worse

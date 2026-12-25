@@ -322,6 +322,70 @@ A comment accepts a finding and says why:
 
 Findings about a whole package have no line. Use `archmonitor:ignore-file` in any file of the package, or an override.
 
+## Check a change
+
+A baseline and ignore comments help a person adopt the rules. The author of a change, a coding agent for example, can also use them to get a failing check to pass. `--base` compares a change with the code it started from, and judges it by the rules from there:
+
+```bash
+archmonitor check --base origin/main
+```
+
+The base is the commit in which the current branch left `origin/main`. Any branch, tag, or commit works. The check includes files that are not committed yet, and leaves the working tree and the index alone. Files that Git ignores, such as generated ones, are no part of the change and count for both versions. An ignored baseline is the exception, because it accepts findings. It runs the `git` program.
+
+### What is reported
+
+- A finding that the base does not have.
+- A finding that got worse. It may grow by [`baseline.growth`](#accept-existing-findings), 10% unless the base sets something else. The allowance counts from the value in the baseline of the base, or from the value in the base when no baseline has it.
+
+The summary line counts the findings from before the change. The baseline accepts nothing else here, so a finding that was fixed and comes back is new.
+
+### Loosened rules
+
+When the change edits a config, the check applies the old and the new one. A finding that only the old config or baseline reports is still listed, and says why the plain check does not:
+
+```text
+error max_function_lines src/load.py:1 function load has 31 line(s); maximum is 10; the changed config accepts it
+error max_function_lines src/save.py:1 function save has 40 line(s); maximum is 10; the changed baseline accepts it
+error max_function_lines src/send.py:2 function send has 25 line(s); maximum is 10; a new comment accepts it
+```
+
+A config change that hides no new finding is a note. A comment on a finding that the base has is fine. When a source root moves, the old rules move with it.
+
+### Allow it
+
+All of these fail the check. When the change is right, a person can accept what it hides:
+
+```bash
+archmonitor check --base origin/main --allow-loosened
+```
+
+The report then lists these findings as `allowed`, and they do not count. New findings that nothing hides still do.
+
+A repository can choose to only list them, for every change:
+
+```yaml
+change_check:
+  loosened_rules: report    # changed configs and baselines
+  ignore_comments: report   # new archmonitor:ignore comments
+```
+
+Both are `fail` when not set. The check reads them from the config of the base, so they take effect once they are merged. Only the config of the project root can set them.
+
+### In CI
+
+The job needs the history of the branch. See [GitHub Actions](integrations/github-actions.md#check-only-what-a-pull-request-changes).
+
+A change can also edit the workflow that runs the check. Protect the main branch, and require a review for the workflow, the configs, and the baseline.
+
+### Limits
+
+- A renamed file keeps its findings when Git detects the rename. The findings of a renamed package, type, or function are new.
+- Files that Git ignores count as part of both versions, such as a `tsconfig.json` or a `compile_commands.json` that a build writes.
+- The rules of the base come from the project that held the code there. When the change adds a config in a directory below it, the check covers that whole project, and a note says so.
+- Submodules are not part of the base, so their findings are new. Exclude them.
+- A file that a change adds to `.gitignore` is not checked, even when it is committed.
+- The check runs twice, or four times when the config changed.
+
 ## TOML
 
 The same keys are accepted in TOML:

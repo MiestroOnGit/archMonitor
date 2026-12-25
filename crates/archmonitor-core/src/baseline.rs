@@ -216,27 +216,86 @@ impl Baseline {
     /// findings as were recorded, so one more of the same kind still counts, and
     /// one that got worse than `baseline_growth` allows does too.
     pub fn apply(&self, report: &mut CheckReport) {
-        let (cycles, others): (Vec<_>, Vec<_>) = self
-            .findings
-            .iter()
-            .partition(|entry| !entry.key.dependencies.is_empty());
-        let mut cycles = AcceptedCycles::new(&cycles);
-        let mut limits = AcceptedFindings::new(&others, report.baseline_growth);
-        let accepted = limits.accept(&mut report.findings);
-        let before = report.findings.len();
-        let mut accepted = accepted.into_iter();
-        report.findings.retain_mut(|finding| {
-            let is_accepted = accepted.next().unwrap_or(false);
-            if finding.dependencies.is_empty() {
-                !is_accepted
-            } else {
-                !cycles.accept(finding)
-            }
-        });
-        report.baselined = before - report.findings.len();
+        let mut cycles = AcceptedCycles::new(&self.findings, "not in the baseline");
+        let entries: Vec<_> = self.entries_without_cycles().collect();
+        let mut limits = AcceptedFindings::new(&entries, report.baseline_growth);
+        let accepted = accept(&mut report.findings, &mut limits, &mut cycles);
+        report.baselined = drop_accepted(&mut report.findings, &accepted);
         report.notes.extend(limits.notes());
         report.notes.extend(cycles.note());
     }
+
+    /// Say for each finding whether this baseline accepts it.
+    pub(crate) fn accepted(&self, findings: &[Finding], growth: Growth) -> Vec<bool> {
+        let mut cycles = AcceptedCycles::new(&self.findings, "");
+        let entries: Vec<_> = self.entries_without_cycles().collect();
+        let mut limits = AcceptedFindings::new(&entries, growth);
+        accept(&mut findings.to_vec(), &mut limits, &mut cycles)
+    }
+
+    /// Drop the findings that the code had before a change, where `self` holds
+    /// those and `recorded` is the baseline from before it.
+    pub(crate) fn drop_known(
+        &self,
+        findings: &mut Vec<Finding>,
+        recorded: &Self,
+        growth: Growth,
+    ) -> usize {
+        let accepted = self.known(findings, recorded, growth);
+        drop_accepted(findings, &accepted)
+    }
+
+    /// Say for each finding whether `drop_known` drops it.
+    fn known(&self, findings: &mut [Finding], recorded: &Self, growth: Growth) -> Vec<bool> {
+        let mut cycles = AcceptedCycles::new(&self.findings, "new in this change");
+        let mut limits =
+            AcceptedFindings::before_change(&self.findings, &recorded.findings, growth);
+        accept(findings, &mut limits, &mut cycles)
+    }
+
+    /// Say which of `findings` the code had before a change, once `drop_known` has
+    /// dropped what it had of `others`.
+    pub(crate) fn known_beside(
+        &self,
+        others: &[Finding],
+        findings: &[Finding],
+        recorded: &Self,
+        growth: Growth,
+    ) -> Vec<bool> {
+        let mut cycles = AcceptedCycles::new(&self.findings, "");
+        let mut limits =
+            AcceptedFindings::before_change(&self.findings, &recorded.findings, growth);
+        accept(&mut others.to_vec(), &mut limits, &mut cycles);
+        accept(&mut findings.to_vec(), &mut limits, &mut cycles)
+    }
+
+    fn entries_without_cycles(&self) -> impl Iterator<Item = &BaselineEntry> {
+        let entries = self.findings.iter();
+        entries.filter(|entry| entry.key.dependencies.is_empty())
+    }
+}
+
+/// Say for each finding whether it is accepted, and word those that are not.
+fn accept(
+    findings: &mut [Finding],
+    limits: &mut AcceptedFindings,
+    cycles: &mut AcceptedCycles,
+) -> Vec<bool> {
+    let mut accepted = limits.accept(findings);
+    for (finding, accepted) in findings.iter_mut().zip(&mut accepted) {
+        if !finding.dependencies.is_empty() {
+            *accepted = cycles.accept(finding);
+        }
+    }
+    accepted
+}
+
+/// Drop the accepted findings, and return how many there were.
+fn drop_accepted(findings: &mut Vec<Finding>, accepted: &[bool]) -> usize {
+    let before = findings.len();
+    let mut accepted = accepted.iter();
+    findings.retain(|_| !accepted.next().is_some_and(|accepted| *accepted));
+    before - findings.len()
 }
 
 /// The dependencies that the baseline accepts as parts of cycles. Cycles merge
@@ -244,14 +303,17 @@ impl Baseline {
 struct AcceptedCycles<'a> {
     accepted: BTreeSet<&'a str>,
     seen: BTreeSet<String>,
+    /// What to call the dependencies that it does not accept.
+    others: &'static str,
 }
 
 impl<'a> AcceptedCycles<'a> {
-    fn new(entries: &[&'a BaselineEntry]) -> Self {
+    fn new(entries: &'a [BaselineEntry], others: &'static str) -> Self {
         let dependencies = entries.iter().flat_map(|entry| &entry.key.dependencies);
         Self {
             accepted: dependencies.map(String::as_str).collect(),
             seen: BTreeSet::new(),
+            others,
         }
     }
 
@@ -266,7 +328,7 @@ impl<'a> AcceptedCycles<'a> {
             let new = new.join(", ");
             finding
                 .message
-                .push_str(&format!("; not in the baseline: {new}"));
+                .push_str(&format!("; {}: {new}", self.others));
             return false;
         }
         new.is_empty()

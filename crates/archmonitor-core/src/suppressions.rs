@@ -27,7 +27,17 @@ const COMMENT_STARTS: &[&str] = &["//", "/*", "*", "#", "<!--"];
 /// Characters of comment markers, including `///`, `//!`, and `/**`.
 const COMMENT_MARKERS: &[char] = &['/', '*', '!', '#', '<', '-', ' ', '\t'];
 
+/// A suppression comment, to tell new ones from those that were there before.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct Comment {
+    pub(crate) file: PathBuf,
+    /// The rules and the reason, without the comment markers.
+    pub(crate) text: String,
+    pub(crate) line: u32,
+}
+
 struct Suppression {
+    text: String,
     rules: Vec<String>,
     /// Line of the comment.
     line: u32,
@@ -65,20 +75,41 @@ impl Suppressions {
         items.any(|item| item.covers(rule, Some(line)))
     }
 
-    /// Drop the findings that a comment accepts.
-    pub(crate) fn apply(&self, report: &mut CheckReport, config: &LoadedConfig, graph: &ArchGraph) {
-        let before = report.findings.len();
+    pub(crate) fn comments(&self) -> Vec<Comment> {
+        let items = self.0.iter();
+        let mut comments: Vec<Comment> = items
+            .flat_map(|(file, items)| items.iter().map(|item| item.comment(file)))
+            .collect();
+        comments.sort();
+        comments
+    }
+
+    /// Take out the findings that a comment accepts, each with its comment.
+    pub(crate) fn apply(
+        &self,
+        report: &mut CheckReport,
+        config: &LoadedConfig,
+        graph: &ArchGraph,
+    ) -> Vec<(Finding, Comment)> {
+        let mut accepted = Vec::new();
         report.findings.retain(|finding| {
             let files: Vec<&Path> = if finding.is_about_package() {
                 files_of_package(graph, finding)
             } else {
                 finding.file.as_deref().into_iter().collect()
             };
-            let mut suppressions = files.into_iter().filter_map(|file| self.0.get(file));
-            !suppressions.any(|items| items.iter().any(|item| item.accepts(finding)))
+            let comment = files.into_iter().find_map(|file| {
+                let mut items = self.0.get(file)?.iter();
+                let item = items.find(|item| item.accepts(finding))?;
+                Some(item.comment(file))
+            });
+            let is_open = comment.is_none();
+            accepted.extend(comment.map(|comment| (finding.clone(), comment)));
+            is_open
         });
-        report.suppressed = before - report.findings.len();
+        report.suppressed = accepted.len();
         report.notes.extend(unused_notes(&self.0, config));
+        accepted
     }
 }
 
@@ -115,6 +146,14 @@ fn unused_notes(
 }
 
 impl Suppression {
+    fn comment(&self, file: &Path) -> Comment {
+        Comment {
+            file: file.to_path_buf(),
+            text: self.text.clone(),
+            line: self.line,
+        }
+    }
+
     fn accepts(&self, finding: &Finding) -> bool {
         let covers = self.covers(&finding.rule_id, finding.line);
         self.used.set(self.used.get() || covers);
@@ -145,6 +184,7 @@ fn read_file(
     for marker in &markers {
         match parse_comment(marker.text) {
             Ok((rules, whole_file)) => found.push(Suppression {
+                text: marker.text.trim().to_string(),
                 rules,
                 line: marker.line,
                 used: Cell::new(false),
