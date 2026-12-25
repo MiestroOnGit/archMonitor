@@ -85,6 +85,46 @@ fn with_scope(key: &FindingKey, scope: Option<String>) -> FindingKey {
 }
 
 fn innermost(key: &FindingKey) -> Option<String> {
-    let scope = key.scope.as_deref()?;
-    scope.rsplit('.').next().map(str::to_string)
+    key.scope.as_deref().map(last_name).map(str::to_string)
+}
+
+/// `it(reads a.json)` of `describe(shop).it(reads a.json)`: a dot in brackets belongs to
+/// the name. `IA.` of `Shop.IA.`, as C# writes the interface of a method.
+fn last_name(scope: &str) -> &str {
+    let names = scope.trim_end_matches('.');
+    let mut depth = 0_usize;
+    let mut start = 0;
+    let mut before = ' ';
+    for (index, ch) in names.char_indices() {
+        match ch {
+            '(' | '<' => depth += 1,
+            // The arrow of a function type closes nothing.
+            '>' if before == '-' => {}
+            ')' | '>' => depth = depth.saturating_sub(1),
+            '.' if depth == 0 => start = index + 1,
+            _ => {}
+        }
+        before = ch;
+    }
+    &scope[start..]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::last_name;
+
+    #[test]
+    fn a_dot_in_brackets_belongs_to_the_name() {
+        for (scope, name) in [
+            ("add", "add"),
+            ("a.Shop", "Shop"),
+            ("A.Shop.IA.", "IA."),
+            ("describe(v1.0).it(reads a.json)", "it(reads a.json)"),
+            ("shop.app.get(/v1.0/users)", "get(/v1.0/users)"),
+            ("shop.Map<a.Key,a.Value>", "Map<a.Key,a.Value>"),
+            ("shop.List<()->a.Item>", "List<()->a.Item>"),
+        ] {
+            assert_eq!(last_name(scope), name);
+        }
+    }
 }

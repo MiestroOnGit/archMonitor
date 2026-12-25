@@ -112,12 +112,16 @@ fn the_name_of_a_call_leaves_out_the_code_before_it() {
     let source = "stream.on('data', (chunk) => { a() }).on('end', () => { b() });\n\
         test.each([[1, 2]])('adds %i', () => { c() });\n\
         db.query(`a ${id}`, () => { d() });\n\
-        app.router.get(`/users`, () => { e() });\n";
+        app.router.get(`/users`, () => { e() });\n\
+        it('1) a (b', () => { f() });\nit('(a) => b', () => { g() });\nit('f(<A>)', () => { h() });\n";
     let mut names = scopes(&lang_javascript::JavaScriptFrontend, "a.js", source);
     names.sort();
     let expected = [
         "",
         "app.router.get(/users)",
+        "it(1 a b)",
+        "it(a = b)",
+        "it(f(<A>))",
         "on(end)",
         "stream.on(data)",
         "test.each(adds %i)",
