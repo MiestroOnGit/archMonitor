@@ -307,10 +307,12 @@ fn a_callback_in_a_renamed_suite_is_held_to_its_own_value() {
     project.write("src/a.js", &callbacks("shop", &[("a", 15), ("b", 40)]));
     project.run(&["baseline"]).success();
     project.write("src/a.js", &callbacks("cart", &[("a", 35), ("b", 20)]));
-    let message = contains("has 35 line(s)").and(contains("the baseline accepted 15"));
-    project.run(&["check"]).code(1).stdout(message.clone());
+    let check = || project.run(&["check"]).code(1);
+    let message = || contains("has 35 line(s)").and(contains("the baseline accepted 15"));
+    check().stdout(message());
+    // The record of a function that is gone does not cover for it.
     project.write("src/a.js", &callbacks("cart", &[("a", 35)]));
-    project.run(&["check"]).code(1).stdout(message);
+    check().stdout(message());
 }
 
 #[test]
