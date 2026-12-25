@@ -2,6 +2,7 @@
 
 use super::{assigned_name, function_name};
 use crate::ts::node_text;
+use std::borrow::Cow;
 use tree_sitter::Node;
 
 /// Parts of the node kinds that declare something with functions in it.
@@ -146,8 +147,29 @@ fn call_around(function: Node<'_>, source: &str) -> Option<String> {
     if !is_plain || label.contains('\n') {
         return None;
     }
-    let label = label.trim_matches(['"', '\'', '`']);
+    let label = paired(label.trim_matches(['"', '\'', '`']));
     Some(format!("{}({label})", callee_name(callee, source)))
+}
+
+/// The label without its brackets if one has no partner, so that the end of the label
+/// stays clear.
+fn paired(label: &str) -> Cow<'_, str> {
+    const BRACKETS: [char; 4] = ['(', ')', '<', '>'];
+    let mut open = Vec::new();
+    let mut brackets = label.chars().filter(|ch| BRACKETS.contains(ch));
+    let is_paired = brackets.all(|ch| match ch {
+        '(' | '<' => {
+            open.push(ch);
+            true
+        }
+        ')' => open.pop() == Some('('),
+        _ => open.pop() == Some('<'),
+    });
+    if is_paired && open.is_empty() {
+        Cow::Borrowed(label)
+    } else {
+        Cow::Owned(label.replace(BRACKETS, ""))
+    }
 }
 
 /// `app.get` of `app.get(…)`, but only `on` of `stream.on(…).on(…)` and `test.each` of

@@ -316,6 +316,42 @@ fn a_callback_in_a_renamed_suite_is_held_to_its_own_value() {
 }
 
 #[test]
+fn a_dot_in_a_label_does_not_split_it() {
+    let project = Project::new("");
+    for (first, second) in [
+        ("parses a.json", "parses b.json"),
+        ("GET /v1.0/users", "GET /v2.0/users"),
+        ("1) a.json", "2) b.json"),
+        ("calls api.get()", "calls cache.get()"),
+    ] {
+        project.write("src/a.js", &callbacks("shop", &[(first, 15), (second, 40)]));
+        fs::remove_file(project.0.path().join(BASELINE)).ok();
+        project.run(&["baseline"]).success();
+        project.write("src/a.js", &callbacks("cart", &[(first, 35)]));
+        let check = project.run(&["check"]).code(1);
+        check.stdout(contains("the baseline accepted 15"));
+    }
+}
+
+#[test]
+fn a_method_of_one_interface_does_not_use_the_record_of_another() {
+    let project = Project::new("");
+    let shop = |namespace: &str, methods: &[(&str, usize)]| {
+        let method = |(name, lines): &(&str, usize)| {
+            let body = "    X();\n".repeat(lines - 2);
+            format!("  void {name}.Dispose() {{\n{body}  }}\n")
+        };
+        let methods: String = methods.iter().map(method).collect();
+        format!("namespace {namespace} {{\nclass Shop : IA, IB {{\n{methods}}}\n}}\n")
+    };
+    project.write("src/Shop.cs", &shop("A", &[("IA", 20), ("IB", 200)]));
+    project.run(&["baseline"]).success();
+    project.write("src/Shop.cs", &shop("B", &[("IA", 190)]));
+    let check = project.run(&["check"]).code(1);
+    check.stdout(contains("the baseline accepted 20"));
+}
+
+#[test]
 fn when_two_classes_are_renamed_the_one_that_grew_is_named() {
     let project = Project::new("");
     project.write("src/a.py", &classes(&[("A", 20), ("B", 200)]));
