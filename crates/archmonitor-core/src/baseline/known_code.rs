@@ -20,12 +20,25 @@ impl AcceptedFindings<'_> {
         let Some(mut records) = self.remaining.get_mut(key).map(std::mem::take) else {
             return indexes;
         };
-        // Of two with the same size, the known code gets the record.
+        // The record is about the known code, also if other code fits it by its size.
         indexes.sort_by_cached_key(|index| self.known_code.percent_new(&findings[*index]));
-        let open = self.accept_by(&mut records, &indexes, findings, accepted);
-        for index in indexes.iter().filter(|index| accepted[**index]) {
+        let (known, others): (Vec<usize>, Vec<usize>) = indexes.into_iter().partition(|index| {
+            let is_known = self.known_code.accepts(&findings[*index]);
+            if is_known {
+                self.known_code.take(&findings[*index]);
+            }
+            is_known
+        });
+        let mut open = self.accept_by(&mut records, &known, findings, accepted);
+        let (changed, new): (Vec<usize>, Vec<usize>) = others.into_iter().partition(|index| {
+            // What is left is the record of known code that grew too far.
+            open.is_empty() && self.known_code.is_changed(&findings[*index])
+        });
+        open.extend(self.accept_by(&mut records, &changed, findings, accepted));
+        for index in changed.iter().filter(|index| accepted[**index]) {
             self.known_code.take(&findings[*index]);
         }
+        open.extend(new);
         if let Some(left) = self.remaining.get_mut(key) {
             *left = records;
         }
@@ -47,7 +60,10 @@ impl AcceptedFindings<'_> {
         for (key, indexes) in open {
             let records = self.remaining.get(key).map_or(0, |it| it.values.len());
             let mut indexes = indexes.clone();
-            indexes.sort_by_key(|index| findings[*index].value);
+            indexes.sort_by_cached_key(|index| {
+                let finding = &findings[*index];
+                (self.known_code.accepts(finding), finding.value)
+            });
             let larger = indexes.split_off(indexes.len().saturating_sub(records));
             if self.has_lost_copy_near(key) {
                 candidates.extend(&larger);
@@ -68,7 +84,12 @@ impl AcceptedFindings<'_> {
         let known: Vec<usize> = known.collect();
         known.iter().for_each(|index| accepted[*index] = true);
         for (key, mut worse) in grown {
-            worse.retain(|index| !accepted[*index]);
+            // The record says nothing about other code in the same files.
+            worse.retain(|index| {
+                let code = &self.known_code;
+                let finding = &findings[*index];
+                !accepted[*index] && (code.accepts(finding) || code.is_changed(finding))
+            });
             let Some(mut records) = self.remaining.get_mut(key).map(std::mem::take) else {
                 continue;
             };

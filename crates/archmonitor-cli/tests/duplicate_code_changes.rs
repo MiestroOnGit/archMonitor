@@ -324,11 +324,17 @@ fn accepted_code_makes_no_room_for_a_version_of_it() {
         project.write("c.py", &file("c", ""));
         project.run(&["baseline"]).success();
         project.commit();
-        for name in ["b", "c"] {
-            project.write(&format!("{name}.py"), &file(name, &edited(&known)));
+        // Other code that is smaller fits the record by its size.
+        for new in [edited(&known), code("new", 100), code("new", 200)] {
+            for name in ["b", "c"] {
+                project.write(&format!("{name}.py"), &file(name, &new));
+            }
+            project
+                .run(&["check"])
+                .code(1)
+                .stdout(contains("1 error(s)"));
+            project.run(&["check", "--base", "main"]).code(1);
         }
-        project.run(&["check"]).code(1);
-        project.run(&["check", "--base", "main"]).code(1);
     }
 }
 

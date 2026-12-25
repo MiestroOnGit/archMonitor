@@ -19,7 +19,7 @@
 <p><code>init</code> leaves this rule commented with <code>min_tokens: 100</code>, which is also the default. The smallest value is 20.</p>
 <p><code>ignore_names: true</code> also finds copies with other names and values, because it takes all names for the same one and all literals too. It reports more code that only looks alike. Lists of similar statements do not count.</p>
 <p>Where an override or a nested config sets another <code>min_tokens</code>, a block counts if it is long enough for one of its files. It is an error if one of those files asks for errors. <code>ignore_names</code> applies among the files that set it.</p>
-<p>In a baseline, a block goes by the files of its copies. One copy less is not a new finding, and one more is, in the same file too. Code that was there before may also be in other findings once a copy is gone, or fall into two. A changed version of accepted code is a new finding. The recorded value is the number of tokens in all copies but the one that the finding names.</p>
+<p>In a baseline, a block goes by the files of its copies. One copy less is not a new finding, and one more is, in the same file too. Code that was there before may also be in other findings once a copy is gone, or fall into two. A changed version beside the accepted code is a new finding, and so is other code in the same files. The recorded value is the number of tokens in all copies but the one that the finding names.</p>
 <p>Use <code>exclude</code> for generated and copied library code.</p>
 
 <h2>Finding</h2>
