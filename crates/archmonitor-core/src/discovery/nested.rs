@@ -57,8 +57,7 @@ pub(super) fn load_nested_configs(
 fn take_excluded(place: &Place, globs: &GlobSet, candidates: &mut Vec<Candidate>) -> Vec<PathBuf> {
     let (excluded, kept): (Vec<_>, Vec<_>) =
         std::mem::take(candidates).into_iter().partition(|file| {
-            let files = place.files.as_ref();
-            files.is_none_or(|files| files.contains(&file.relative))
+            place.files.contain(&file.relative)
                 && excludes_path(&place.directory, globs, &file.relative)
         });
     *candidates = kept;

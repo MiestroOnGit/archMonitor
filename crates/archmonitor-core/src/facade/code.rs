@@ -14,6 +14,8 @@ pub(super) struct Code<'a> {
     pub(super) moved: Vec<(&'a Path, &'a Path)>,
     /// Whether the config is from before the change, and the code from after it.
     pub(super) is_changed: bool,
+    /// Whether a file that left its directory takes the settings for it along.
+    pub(super) follows_files: bool,
     /// The source roots by the config of the change, if this is for the one before it.
     pub(super) new_roots: Vec<PathBuf>,
 }
@@ -27,6 +29,7 @@ impl<'a> Code<'a> {
             has_all_roots: true,
             moved: Vec::new(),
             is_changed: false,
+            follows_files: true,
             new_roots: Vec::new(),
         }
     }
