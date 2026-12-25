@@ -1,10 +1,14 @@
 //! `check --base` in repositories where the old and the new version are harder to
 //! compare: files that Git ignores, hooks, moved roots, and comments.
 
+#[path = "check_base_cases/moved_parts.rs"]
+mod moved_parts;
 #[path = "check_base_cases/moves.rs"]
 mod moves;
 #[path = "check_base_cases/roots.rs"]
 mod roots;
+#[path = "check_base_cases/work_trees.rs"]
+mod work_trees;
 
 use assert_cmd::assert::Assert;
 use assert_cmd::cargo::cargo_bin_cmd;
