@@ -9,6 +9,19 @@ use std::path::{Path, PathBuf};
 impl OldVersion {
     /// The files of the project that got another name since, from old to new.
     pub fn renames(&self) -> Result<HashMap<PathBuf, PathBuf>> {
+        let project = self.project_directory()?;
+        let below_project = |path: PathBuf| {
+            let path = path.strip_prefix(project);
+            path.ok().map(Path::to_path_buf)
+        };
+        let renames = self.renames_in_repository()?.into_iter();
+        Ok(renames
+            .filter_map(|(old, new)| Some((below_project(old)?, below_project(new)?)))
+            .collect())
+    }
+
+    /// The same for the whole repository, with paths relative to it.
+    pub(super) fn renames_in_repository(&self) -> Result<Vec<(PathBuf, PathBuf)>> {
         // Files that Git does not know yet can be the new name of another one. A
         // directory that Git cannot add holds none, so a failure is fine.
         let _ = self.git(&[
@@ -24,15 +37,7 @@ impl OldVersion {
         let renames = renames.map(|[_, old, new]| (PathBuf::from(old), PathBuf::from(new)));
         let mut renames: Vec<(PathBuf, PathBuf)> = renames.collect();
         renames.extend(self.renames_with_filters()?);
-        let project = self.project_directory()?;
-        let below_project = |path: PathBuf| {
-            let path = path.strip_prefix(project);
-            path.ok().map(Path::to_path_buf)
-        };
-        let renames = renames.into_iter();
-        Ok(renames
-            .filter_map(|(old, new)| Some((below_project(old)?, below_project(new)?)))
-            .collect())
+        Ok(renames)
     }
 
     /// The new names of files that have a filter. Git would have to run it to see them.

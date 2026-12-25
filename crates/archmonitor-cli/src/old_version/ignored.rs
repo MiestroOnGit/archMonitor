@@ -8,12 +8,17 @@ use archmonitor_core::{
     discover_files, load_config, CheckOptions, ConfigError, LanguageFrontend, LoadedConfig,
 };
 use archmonitor_plugin_api::SourceFile;
-use std::collections::BTreeSet;
+use std::cell::OnceCell;
+use std::collections::{BTreeSet, HashMap};
 use std::fs;
 use std::path::{Path, PathBuf};
 
 /// What Git ignores, relative to the repository. A directory stands for all files in it.
-pub(super) struct Ignored(BTreeSet<PathBuf>);
+pub(super) struct Ignored {
+    paths: BTreeSet<PathBuf>,
+    /// The old names of the files that Git knows by another one now.
+    old_names: OnceCell<HashMap<PathBuf, PathBuf>>,
+}
 
 impl Ignored {
     fn read(working_tree: &Path) -> Result<Self> {
@@ -28,11 +33,14 @@ impl Ignored {
         let output = git(working_tree, &args)?;
         let output = String::from_utf8_lossy(&output.stdout);
         let paths = output.split('\0').filter(|path| !path.is_empty());
-        Ok(Self(paths.map(PathBuf::from).collect()))
+        Ok(Self {
+            paths: paths.map(PathBuf::from).collect(),
+            old_names: OnceCell::new(),
+        })
     }
 
     pub(super) fn paths(&self) -> impl Iterator<Item = &PathBuf> {
-        self.0.iter()
+        self.paths.iter()
     }
 
     /// Whether Git ignores the file. A link that Git knows can lead to such a file.
@@ -41,7 +49,17 @@ impl Ignored {
     }
 
     fn names(&self, path: &Path) -> bool {
-        path.ancestors().any(|path| self.0.contains(path))
+        path.ancestors().any(|path| self.paths.contains(path))
+    }
+
+    /// What the old version calls a file that Git knows.
+    fn old_name(&self, old: &OldVersion, path: &Path) -> PathBuf {
+        let old_names = self.old_names.get_or_init(|| {
+            let renames = old.renames_in_repository().unwrap_or_default();
+            renames.into_iter().map(|(old, new)| (new, old)).collect()
+        });
+        let name = old_names.get(path).map(PathBuf::as_path);
+        name.unwrap_or(path).to_path_buf()
     }
 }
 
@@ -55,7 +73,7 @@ impl OldVersion {
         let places = self.places(options)?;
         self.lead_links_to_copy(&places)?;
         self.add_settings(&ignored, &places)?;
-        if !ignored.0.is_empty() {
+        if !ignored.paths.is_empty() {
             self.add_sources(options, frontends, &ignored)?;
         }
         Ok(())
@@ -96,8 +114,9 @@ impl OldVersion {
         }
         let behind = self.behind_links(&path);
         if let Some(behind) = behind.as_ref().filter(|behind| !ignored.names(behind)) {
-            // An ignored link to code that Git knows. The change can have edited that.
-            let old = self.tree().join(behind);
+            // An ignored link to code that Git knows. The change can have edited that, or
+            // given it another name.
+            let old = self.tree().join(ignored.old_name(self, behind));
             if old.is_file() && !self.tree().join(&path).exists() {
                 self.write(&path, &fs::read(old)?)?;
             }

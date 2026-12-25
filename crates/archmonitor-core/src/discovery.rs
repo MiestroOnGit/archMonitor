@@ -59,7 +59,12 @@ pub fn discover_files(
     let configs = ConfigSource {
         root: project_root,
         config,
-        places: &|directory| vec![directory.to_path_buf()],
+        places: &|directory| {
+            vec![Place {
+                directory: directory.to_path_buf(),
+                files: None,
+            }]
+        },
     };
     discover_with_configs_of(&configs, project_root, config, true, frontends)
 }
@@ -71,7 +76,14 @@ pub(crate) struct ConfigSource<'a> {
     /// The root config as it names the places there.
     pub(crate) config: &'a LoadedConfig,
     /// The directories in the code that a config in this directory applies to.
-    pub(crate) places: &'a dyn Fn(&Path) -> Vec<PathBuf>,
+    pub(crate) places: &'a dyn Fn(&Path) -> Vec<Place>,
+}
+
+/// What a nested config applies to.
+pub(crate) struct Place {
+    pub(crate) directory: PathBuf,
+    /// Only these files in it. `None` stands for all.
+    pub(crate) files: Option<BTreeSet<PathBuf>>,
 }
 
 /// Find the files below `project_root`, and the nested configs of `configs`. A source
@@ -361,7 +373,7 @@ impl LoadedConfig {
     }
 }
 
-fn compile_globs(config: &LoadedConfig) -> Result<GlobSet, ConfigError> {
+pub(crate) fn compile_globs(config: &LoadedConfig) -> Result<GlobSet, ConfigError> {
     compile_patterns(config, &config.exclude_patterns)
 }
 
@@ -397,7 +409,7 @@ fn expand_exclude_pattern(pattern: &str) -> Vec<String> {
     out
 }
 
-fn path_excluded(relative: &Path, globs: &GlobSet) -> bool {
+pub(crate) fn path_excluded(relative: &Path, globs: &GlobSet) -> bool {
     let slash = slash_path(relative);
     if slash.is_empty() {
         return false;

@@ -56,6 +56,7 @@ pub(crate) fn load_nested_config(
     let file = resolve_config_path(&absolute, None)?;
     Ok(NestedConfig {
         directory: directory.to_path_buf(),
+        files: None,
         config: read_config(&absolute, file, Vec::new())?,
     })
 }
