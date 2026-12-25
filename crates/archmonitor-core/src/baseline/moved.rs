@@ -99,11 +99,12 @@ fn functions_of(functions: &FunctionNames, key: &FindingKey) -> usize {
     let Some(text) = key.message.strip_prefix("function ") else {
         return 0;
     };
-    // The message goes on with ` has 20 line(s)` or ` nests 5 level(s)`.
+    // The message goes on with ` has 20 line(s)` or ` nests 5 level(s)`. A Kotlin name in
+    // backticks can hold these words, too.
     let ends = [" has ", " nests "].into_iter();
     let name = ends
-        .filter_map(|end| Some(text.split_once(end)?.0))
-        .min_by_key(|it| it.len());
+        .filter_map(|end| Some(text.rsplit_once(end)?.0))
+        .max_by_key(|it| it.len());
     name.map_or(0, |name| functions.count(file, scope, name))
 }
 

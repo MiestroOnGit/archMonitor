@@ -90,3 +90,26 @@ fn an_old_cycle_stays_old_when_only_the_namespace_changes() {
     repository.write("src/B.cs", &b.replace("X.B", "X.Store"));
     repository.check().success().stdout(contains(KNOWN));
 }
+
+#[test]
+fn a_new_package_with_half_of_the_files_of_an_old_one_is_new() {
+    let rule = "rules:\n  max_types_per_package: 3\n";
+    let config = format!("version: 1\nseverity: error\nroots: [src]\n{rule}");
+    let class = |number: usize| format!("class A{number}:\n    x{number} = {number}\n");
+    let old: Vec<_> = (1..5)
+        .map(|number| (format!("src/a/m{number}.py"), class(number)))
+        .collect();
+    let mut files: Vec<_> = old.iter().map(|(path, text)| (&**path, &**text)).collect();
+    files.push((CONFIG, &config));
+    let repository = Repository::new(&files);
+    fs::create_dir(repository.path().join("src/z")).unwrap();
+    repository.git(&["mv", "src/a/m1.py", "src/a/m2.py", "src/z"]);
+    repository.write("src/z/m5.py", &class(5));
+    repository.write("src/z/m6.py", &class(6));
+    let message = "package src/z contains 4 type(s); maximum is 3";
+    repository.check().code(1).stdout(contains(message));
+    // With a third file, most of the old package is there.
+    repository.git(&["mv", "src/a/m3.py", "src/z"]);
+    fs::remove_file(repository.path().join("src/z/m6.py")).unwrap();
+    repository.check().success().stdout(contains(KNOWN));
+}

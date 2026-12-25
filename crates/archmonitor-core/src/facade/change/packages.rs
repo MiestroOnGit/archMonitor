@@ -29,15 +29,13 @@ impl PackageNames {
         let mut found = Self::default();
         let mut moved: BTreeMap<&PackageId, &PackageId> = BTreeMap::new();
         for (old, places) in votes {
-            let most = places.iter().max_by_key(|(_, files)| **files);
-            let Some((new, _)) = most.filter(|(new, _)| **new != old) else {
+            let Some(new) = place_of_most(&places).filter(|new| *new != old) else {
                 continue;
             };
-            let (Some(from), Some(to)) = (before.packages.get(old), after.packages.get(*new))
-            else {
+            let (Some(from), Some(to)) = (before.packages.get(old), after.packages.get(new)) else {
                 continue;
             };
-            moved.insert(old, *new);
+            moved.insert(old, new);
             if from.name != to.name {
                 found.names.insert(from.name.clone(), to.name.clone());
             }
@@ -191,12 +189,21 @@ fn votes<'a>(before: &'a ArchGraph, after: &'a ArchGraph, renames: &Renames) -> 
     votes
 }
 
+/// The package that has more than half of the files. A package that is split evenly has not
+/// moved: its findings would hide those of a new package.
+fn place_of_most<'a>(places: &BTreeMap<&'a PackageId, usize>) -> Option<&'a PackageId> {
+    let all: usize = places.values().sum();
+    let mut places = places.iter();
+    places
+        .find(|(_, files)| **files * 2 > all)
+        .map(|(new, _)| *new)
+}
+
 /// A package without files of its own goes by the packages in it.
 fn add_parents<'a>(mut votes: Votes<'a>, before: &'a ArchGraph, after: &'a ArchGraph) -> Votes<'a> {
     let mut open: Vec<(&PackageId, &PackageId)> = Vec::new();
     for (old, places) in &votes {
-        let most = places.iter().max_by_key(|(_, files)| **files);
-        open.extend(most.map(|(new, _)| (*old, *new)));
+        open.extend(place_of_most(places).map(|new| (*old, new)));
     }
     while let Some((old, new)) = open.pop() {
         let parent = |graph: &'a ArchGraph, id: &PackageId| graph.packages.get(id)?.parent.as_ref();
