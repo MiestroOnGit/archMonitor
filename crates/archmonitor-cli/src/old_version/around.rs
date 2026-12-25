@@ -70,14 +70,19 @@ impl Around {
         matches!((&self.before, &self.now), (Parts::All, Parts::All))
     }
 
-    /// Add what the project inside finds in files that this one does not cover.
+    /// Add what the project inside finds in files that this one does not cover. Where the
+    /// change drops a part, both can find the same.
     pub fn add_uncovered(&self, report: &mut CheckReport, own: CheckReport) {
         for (list, own) in [
             (&mut report.findings, own.findings),
             (&mut report.allowed, own.allowed),
         ] {
             let own = own.into_iter().map(|finding| self.seen_from_here(finding));
-            list.extend(own.filter(|finding| !self.is_covered(finding)));
+            let own = own.filter(|finding| !self.is_covered(finding));
+            let new: Vec<Finding> = own
+                .filter(|finding| !list.iter().any(|other| is_same(finding, other)))
+                .collect();
+            list.extend(new);
         }
     }
 
@@ -95,6 +100,15 @@ impl Around {
         let file = finding.file.as_ref();
         file.is_some_and(|file| self.before.contain(file) && self.now.contain(file))
     }
+}
+
+/// Whether both are about the same place. The limits can be others.
+fn is_same(left: &Finding, right: &Finding) -> bool {
+    left.rule_id == right.rule_id
+        && (&left.file, left.line) == (&right.file, right.line)
+        && (&left.package, &left.type_name) == (&right.package, &right.type_name)
+        && left.value.is_some() == right.value.is_some()
+        && (left.value.is_some() || left.message == right.message)
 }
 
 /// Which parts of `inside` the project at `above` covers. Its config names it as

@@ -1,6 +1,8 @@
 //! `check --base` in repositories where the old and the new version are harder to
 //! compare: files that Git ignores, hooks, moved roots, and comments.
 
+#[path = "check_base_cases/moved_files.rs"]
+mod moved_files;
 #[path = "check_base_cases/moved_parts.rs"]
 mod moved_parts;
 #[path = "check_base_cases/moves.rs"]
