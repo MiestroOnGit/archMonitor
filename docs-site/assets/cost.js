@@ -32,11 +32,7 @@
 
 	/* Two digits are all that an estimate is good for. */
 	function rounded(value) {
-		if (value <= 0) {
-			return 0;
-		}
-		var unit = Math.pow(10, Math.floor(Math.log10(value)) - 1);
-		return Math.round(value / unit) * unit;
+		return value <= 0 ? 0 : Number(value.toPrecision(2));
 	}
 
 	function seconds(value) {
