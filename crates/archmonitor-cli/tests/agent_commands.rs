@@ -2,6 +2,8 @@
 
 #[path = "agent_commands/names.rs"]
 mod names;
+#[path = "agent_commands/new_packages.rs"]
+mod new_packages;
 
 use assert_cmd::assert::Assert;
 use assert_cmd::cargo::cargo_bin_cmd;

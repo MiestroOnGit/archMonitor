@@ -18,7 +18,12 @@ pub fn named(options: &CheckOptions, name: &str) -> UnitName {
         Some(Component::Normal(_)) | None
     );
     match path {
-        Some(path) if is_path || current.join(name).exists() => UnitName::path(path),
+        Some(path) if is_path => UnitName::path(path),
+        Some(path) if current.join(name).exists() => UnitName {
+            path: Some(path),
+            exists: true,
+            ..UnitName::from(plain)
+        },
         path if !root.join(name).exists() && can_be_in(&current, root, name) => UnitName {
             path,
             ..UnitName::from(plain)

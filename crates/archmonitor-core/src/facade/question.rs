@@ -27,6 +27,8 @@ pub struct UnitName {
     pub name: String,
     /// The path from the project root, if the name can also be one from elsewhere.
     pub path: Option<String>,
+    /// Whether `path` is there. Then it counts before the name.
+    pub exists: bool,
     /// Whether `name` can only be a path from the project root.
     pub is_path: bool,
 }
@@ -35,8 +37,8 @@ impl UnitName {
     pub fn path(path: String) -> Self {
         Self {
             name: path,
-            path: None,
             is_path: true,
+            ..Self::default()
         }
     }
 }

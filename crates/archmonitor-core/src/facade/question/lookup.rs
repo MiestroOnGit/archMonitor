@@ -57,6 +57,7 @@ impl<'a> Lookup<'a> {
                 false => cleaned(&name.name),
             },
             path: name.path.as_ref().map(in_graph),
+            exists: name.exists,
             is_path: name.is_path,
         }
     }
@@ -77,10 +78,17 @@ impl<'a> Lookup<'a> {
         if name.is_path {
             return self.at_path(&name.name, language);
         }
-        let found = self.existing(&name.name, language)?;
-        match &name.path {
-            Some(path) if found.is_none() => self.at_path(path, language),
-            _ => Ok(found),
+        let by_name = || self.existing(&name.name, language);
+        let by_path = || match &name.path {
+            Some(path) => self.at_path(path, language),
+            None => Ok(None),
+        };
+        // The directory of a module can have the name of a package deep inside it.
+        let found = if name.exists { by_path()? } else { by_name()? };
+        match found {
+            Some(unit) => Ok(Some(unit)),
+            None if name.exists => by_name(),
+            None => by_path(),
         }
     }
 
@@ -186,7 +194,7 @@ impl<'a> Lookup<'a> {
         language: Option<&LanguageId>,
     ) -> Result<Unit, FacadeError> {
         let path = Path::new(name.path.as_ref().unwrap_or(&name.name));
-        let is_path = name.is_path || name.name.contains('/');
+        let is_path = name.is_path || name.exists || name.name.contains('/');
         let name = &name.name;
         let language_of_file = self.language_of(path);
         let is_file = language_of_file.as_ref().is_some_and(|language| {

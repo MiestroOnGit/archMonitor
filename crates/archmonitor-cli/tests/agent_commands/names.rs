@@ -12,7 +12,7 @@ rules:
     forbidden: [{ from: FROM, to: TO }]
 ";
 
-fn forbid(project: &Project, from: &str, to: &str) {
+pub(super) fn forbid(project: &Project, from: &str, to: &str) {
     let rules = FORBIDDEN.replace("FROM", from).replace("TO", to);
     project.write("archmonitor.yaml", &rules);
 }
@@ -305,49 +305,37 @@ fn a_link_leads_to_the_path_that_the_check_reads() {
     }
 }
 
-/// Its packages have dots in their names, and lie in directories.
-#[cfg(unix)]
-const PLUGIN: &str = r#"#!/bin/sh
-cat >/dev/null
-echo '{"protocol_version":1,"file_extensions":["demo"],"facts":{"language":"demo","packages":[
-{"id":"demo:app.core","language":"demo","name":"app.core","path":"src/core","parent":null,"files":["src/core/a.demo"]},
-{"id":"demo:app.api","language":"demo","name":"app.api","path":"src/api","parent":null,"files":["src/api/b.demo"]}
-],"types":[],"edges":[],"implementations":[],"injections":[],"unresolved":[],"diagnostics":[]}}'
-"#;
-
-#[cfg(unix)]
 #[test]
-fn a_new_file_in_a_directory_of_a_plugin_language_belongs_to_the_package_there() {
-    use assert_cmd::cargo::cargo_bin_cmd;
-    use std::env;
-    use std::os::unix::fs::PermissionsExt;
-
-    let project = Project::new(&[
-        ("src/core/a.demo", ""),
-        ("src/api/b.demo", ""),
-        ("bin/archmonitor-plugin-demo", PLUGIN),
+fn a_directory_of_a_module_does_not_hide_the_package_of_its_name() {
+    let java = Project::new(&[
+        (
+            "api/src/main/java/com/x/api/A.java",
+            "package com.x.api;\nclass A {}\n",
+        ),
+        (
+            "domain/src/main/java/com/x/domain/D.java",
+            "package com.x.domain;\nclass D {}\n",
+        ),
     ]);
-    forbid(&project, "app.core", "app.api");
-    let root = project.0.path();
-    let plugin = root.join("bin/archmonitor-plugin-demo");
-    fs::set_permissions(plugin, fs::Permissions::from_mode(0o755)).unwrap();
-    let mut places = vec![root.join("bin")];
-    places.extend(env::split_paths(&env::var_os("PATH").unwrap()));
-    let path = env::join_paths(places).unwrap();
-    for (directory, new) in [(".", "src/core/new.demo"), ("src/core", "new.demo")] {
-        let mut command = cargo_bin_cmd!("archmonitor");
-        command
-            .env("PATH", &path)
-            .current_dir(root.join(directory))
-            .args(["allows", new, "src/api"]);
-        command.assert().code(1).stdout(contains(
-            "package app.core is forbidden from depending on package app.api",
-        ));
+    forbid(&java, "com.x.domain**", "com.x.api**");
+    for from in ["domain", "com.x.domain"] {
+        java.run(&["allows", from, "api"])
+            .code(1)
+            .stdout(contains("no: com.x.domain may not use com.x.api"));
     }
-    // Only the plugin knows the name of a new package.
-    let mut command = cargo_bin_cmd!("archmonitor");
-    command.env("PATH", &path).current_dir(root);
-    command.args(["allows", "src/core/sub/new.demo", "src/api"]);
-    let message = "nothing tells what a new package in src/core/sub will be called";
-    command.assert().code(2).stderr(contains(message));
+    java.run(&["allows", "./domain", "api"])
+        .success()
+        .stdout(contains("yes: domain may use com.x.api"));
+
+    // The package in the current directory still comes first.
+    let python = Project::new(&[
+        ("src/a/api/p.py", ""),
+        ("src/b/api/p.py", ""),
+        ("src/c/p.py", ""),
+    ]);
+    forbid(&python, "src/c", "src/b/api");
+    python
+        .run_in("src/b", &["allows", "src/c", "api"])
+        .code(1)
+        .stdout(contains("no: src/c may not use src/b/api"));
 }
