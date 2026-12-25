@@ -6,7 +6,7 @@ use super::{unique_keys, ConfigFormat};
 use archmonitor_plugin_api::slash_path;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 /// Other names of a path, a pattern, or a package.
@@ -187,6 +187,8 @@ pub struct LoadedConfig {
 pub struct NestedConfig {
     /// Relative to the project root.
     pub directory: PathBuf,
+    /// Only these files in it, if a change moved them out of the place of the config.
+    pub files: Option<BTreeSet<PathBuf>>,
     pub config: LoadedConfig,
 }
 
