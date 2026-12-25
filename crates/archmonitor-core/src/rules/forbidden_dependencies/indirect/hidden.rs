@@ -95,9 +95,15 @@ fn implements(source: &Path, header: &Path) -> bool {
     // The directory of the library, and the one inside that the file stands in.
     let source_places = places(source, SOURCE_DIRECTORIES);
     let header_places = places(header, HEADER_DIRECTORIES);
-    source_places.iter().any(|(library, source)| {
-        header_places.iter().any(|(other, header)| {
-            let is_same_part = source.ends_with(header) || header.ends_with(source);
+    source_places.iter().any(|(library, part)| {
+        header_places.iter().any(|(other, other_part)| {
+            // Without a directory for headers, nothing says that a source deeper inside
+            // is not one of another part.
+            let is_same_part = if *other == header {
+                part.as_os_str().is_empty()
+            } else {
+                part.ends_with(other_part) || other_part.ends_with(part)
+            };
             library == other && is_same_part
         })
     })
@@ -130,6 +136,7 @@ mod tests {
             ("shared/log.h", "shared/log.c"),
             ("shared/include/log.h", "shared/log.c"),
             ("shared/log.h", "shared/src/log.c"),
+            ("config.h", "src/config.c"),
             ("include/log.h", "src/log.c"),
             ("include/log.h", "src/core/log.c"),
             ("include/app/log.h", "src/log.c"),
@@ -147,6 +154,8 @@ mod tests {
             ("lib/config.h", "app/config.c"),
             ("a/include/log.h", "b/src/log.c"),
             ("shared/log.h", "shared/log2.c"),
+            ("config.h", "src/tools/config.c"),
+            ("shared/log.h", "shared/lib/vendor/log.c"),
         ] {
             assert!(
                 !implements(Path::new(source), Path::new(header)),
