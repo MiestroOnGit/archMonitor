@@ -1,6 +1,8 @@
 //! Compare the code with a version of it from before a change.
 
 mod merge;
+mod new_places;
+mod packages;
 
 use super::code::Code;
 use super::moves::plain;
@@ -9,7 +11,8 @@ use crate::baseline::Baseline;
 use crate::config::{Growth, LoadedConfig, Response, Severity};
 use crate::report::{Change, CheckReport, Finding};
 use merge::{follow_rename, has_config, hidden_by_comments, is_same_finding};
-use std::collections::{BTreeSet, HashMap};
+pub(super) use packages::PackageNames;
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 /// The code from before a change.
@@ -30,6 +33,7 @@ pub struct Base {
 struct Comparison {
     before: Checked,
     after: Checked,
+    names: PackageNames,
 }
 
 /// A baseline, and how far it lets a finding grow.
@@ -77,31 +81,38 @@ impl CheckFacade {
         let response = before.config.raw.change_check.clone().unwrap_or_default();
 
         let is_same_config = before.config.asks_the_same_as(&after.config);
+        let mut worse = Vec::new();
         let (old_rules, new_rules) = if is_same_config {
-            (None, Comparison { before, after })
+            (None, Comparison::new(before, after, base))
         } else {
-            let old_rules =
-                self.compare_by_old_rules(before, &after, options, base_options, base, &recorded)?;
+            let mut old_rules =
+                self.compare_by_old_rules(before, &after, options, base_options, base)?;
+            worse = old_rules.worse(&recorded);
+            self.add_old_code_at_new_places(&mut old_rules, project, base)?;
             let back = base.renames.iter();
             let back = back.map(|(old, new)| (new.as_path(), old.as_path()));
             let back = back.collect();
             let before = self.run_before(options, project, base, back)?;
-            (Some(old_rules), Comparison { before, after })
+            let mut new_rules = Comparison::new(before, after, base);
+            // What the old rules found in the old code is not new either. The new ones can
+            // name its packages in a way that does not fit the old code.
+            let found = old_rules.before.report.findings.iter();
+            new_rules.before.add_missing_findings(found);
+            (Some(old_rules), new_rules)
         };
 
         let mut findings = new_rules.worse(&recorded);
-        let known = new_rules.after.report.findings.len() - findings.len();
+        let all_now = new_rules.after.report.findings.clone();
         let mut loosened = Vec::new();
         let mut lowered = Vec::new();
         if let Some(old_rules) = &old_rules {
-            let worse = old_rules.worse(&recorded);
-            (loosened, lowered) = new_rules.hidden_by_config(&mut findings, worse);
+            let to_hide = old_rules.worse(&recorded);
+            (loosened, lowered) = new_rules.hidden_by_config(&mut findings, worse, &to_hide);
         }
         loosened.extend(new_rules.hidden_by_baseline(&mut findings, &recorded, &accepted_now));
         let ignored = hidden_by_comments(old_rules.as_ref(), &new_rules, &recorded);
 
         let mut report = new_rules.into_report();
-        report.known = known;
         report.suppressed = report.suppressed.saturating_sub(ignored.len());
         report.findings = findings;
         if !is_same_config && loosened.is_empty() {
@@ -124,12 +135,12 @@ impl CheckFacade {
             };
             list.extend(hidden);
         }
+        report.known = count_unlisted(&all_now, &report);
         Ok(report)
     }
 
-    /// Check the new code by the config from before the change. A file that left its
-    /// directory is judged by the settings of its old and of its new place. New code in it
-    /// may do what either of them allows.
+    /// Check the new code by the config from before the change. A file that moved is judged
+    /// by the settings of its new place.
     fn compare_by_old_rules(
         &self,
         before: Checked,
@@ -137,40 +148,20 @@ impl CheckFacade {
         options: &CheckOptions,
         base_options: &CheckOptions,
         base: &Base,
-        recorded: &Accepted,
     ) -> Result<Comparison, FacadeError> {
         let root = &options.project_root;
         let roots = after.config.raw.roots.iter();
         let renames = base.renames.iter();
-        let mut now = Code {
+        let now = Code {
             root,
             named_root: root,
             has_all_roots: false,
             moved: renames.map(|(old, new)| (&**old, &**new)).collect(),
             is_changed: true,
-            follows_files: true,
             new_roots: roots.map(|root| plain(Path::new(root))).collect(),
         };
-        let mut old_rules = Comparison {
-            before,
-            after: self.run(&now, base_options)?,
-        };
-        let moved: BTreeSet<&PathBuf> = base.renames.values().collect();
-        let has_moved = |finding: &Finding| {
-            finding
-                .file
-                .as_ref()
-                .is_some_and(|file| moved.contains(file))
-        };
-        if old_rules.worse(recorded).iter().any(has_moved) {
-            now.follows_files = false;
-            let other = self.run(&now, base_options)?.report.findings;
-            let is_in_both = |finding: &Finding| {
-                !has_moved(finding) || other.iter().any(|it| is_same_finding(finding, it))
-            };
-            old_rules.after.report.findings.retain(is_in_both);
-        }
-        Ok(old_rules)
+        let after = self.run(&now, base_options)?;
+        Ok(Comparison::new(before, after, base))
     }
 
     /// Check the old code, and name its files as the change does. `moved` is for the
@@ -188,7 +179,6 @@ impl CheckFacade {
             has_all_roots: false,
             moved,
             is_changed: false,
-            follows_files: true,
             new_roots: Vec::new(),
         };
         let mut checked = self.run(&code, options)?;
@@ -223,9 +213,22 @@ impl Accepted {
 }
 
 impl Comparison {
+    /// Compare the old code with the new one. The old findings name the packages as the
+    /// change does then.
+    fn new(mut before: Checked, after: Checked, base: &Base) -> Self {
+        let names = PackageNames::between(&before.graph, &after.graph, &base.renames);
+        names.follow(&mut before);
+        Self {
+            before,
+            after,
+            names,
+        }
+    }
+
     /// The findings that are new or got worse. The allowance is that of the base.
     fn worse(&self, recorded: &Accepted) -> Vec<Finding> {
         let before = Baseline::from_findings(&self.before.report.findings);
+        let before = before.beside(&self.after.report.functions);
         let mut findings = self.after.report.findings.clone();
         before.drop_known(&mut findings, &recorded.baseline, recorded.growth);
         for finding in &mut findings {
@@ -242,8 +245,11 @@ impl Comparison {
         after: &Accepted,
     ) -> Vec<Finding> {
         let all = &self.after.report.findings;
-        let was_accepted = before.baseline.accepted(all, before.growth);
-        let is_accepted = after.baseline.accepted(all, after.growth);
+        let accepted = |by: &Accepted| {
+            let baseline = by.baseline.clone().beside(&self.after.report.functions);
+            baseline.accepted(all, by.growth)
+        };
+        let (was_accepted, is_accepted) = (accepted(before), accepted(after));
         let hidden: Vec<&Finding> = all
             .iter()
             .zip(was_accepted.into_iter().zip(is_accepted))
@@ -262,12 +268,14 @@ impl Comparison {
     }
 
     /// Of the findings that are `worse` under the old rules, those that the new
-    /// rules do not report, or not as severely. Those that they still report as a
+    /// rules do not report, or not as severely, if they are in `to_hide`. A file may move
+    /// together with the settings for it. Those that they still report as a
     /// warning are taken out of `findings` and returned as well.
     fn hidden_by_config(
         &self,
         findings: &mut Vec<Finding>,
         worse: Vec<Finding>,
+        to_hide: &[Finding],
     ) -> (Vec<Finding>, Vec<Finding>) {
         let mut loosened = Vec::new();
         let mut lowered = Vec::new();
@@ -284,12 +292,15 @@ impl Comparison {
                     continue;
                 }
             };
+            let Some(hidden) = to_hide.iter().find(is_same) else {
+                continue;
+            };
             let all = std::mem::take(findings).into_iter();
             let (same, others): (Vec<_>, Vec<_>) =
                 all.partition(|other| is_same_finding(&finding, other));
             *findings = others;
             lowered.extend(same);
-            loosened.push(finding.hidden_by(Change::Loosened, note));
+            loosened.push(hidden.clone().hidden_by(Change::Loosened, note));
         }
         (loosened, lowered)
     }
@@ -306,6 +317,15 @@ impl Comparison {
         });
         report
     }
+}
+
+/// How many of the findings the report does not list.
+fn count_unlisted(findings: &[Finding], report: &CheckReport) -> usize {
+    let is_listed = |finding: &Finding| {
+        let mut listed = report.findings.iter().chain(&report.allowed);
+        listed.any(|other| is_same_finding(finding, other))
+    };
+    findings.iter().filter(|it| !is_listed(it)).count()
 }
 
 /// A lower limit can turn a new finding of the old rules into a known one.

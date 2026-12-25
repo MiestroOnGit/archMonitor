@@ -33,8 +33,8 @@ pub use facade::{
     Answer, Base, CheckFacade, CheckOptions, FacadeError, Question, Target, UnitName,
 };
 pub use graph::{
-    attach_file_metrics, merge_graph, ArchGraph, GraphFile, GraphFunction, GraphPackage, GraphType,
-    ResolvedEdge,
+    attach_file_metrics, merge_graph, ArchGraph, FunctionNames, GraphFile, GraphFunction,
+    GraphPackage, GraphType, ResolvedEdge,
 };
 pub use init::{detect_languages, init_project, InitError, InitOptions, InitResult};
 pub use policy::{resolve_policy, PolicyIndex, ResolvedPolicy, ResolvedRule, RuleParams};

@@ -102,6 +102,38 @@ impl AcceptedFindings<'_> {
         for index in known {
             self.drop_records_of(&findings[index]);
         }
+        let open = open
+            .iter()
+            .flat_map(|(key, all)| all.iter().map(|index| (*key, *index)));
+        for (key, index) in open {
+            accepted[index] =
+                accepted[index] || self.take_record_of_more_copies(key, &findings[index]);
+        }
+    }
+
+    /// Accept a finding by a record of the same files with more copies, if nothing has used
+    /// it. An edit can break up one of the copies.
+    fn take_record_of_more_copies(&mut self, key: &FindingKey, finding: &Finding) -> bool {
+        let Some(value) = finding.value else {
+            return false;
+        };
+        let copies = |key: &FindingKey, file: &String| {
+            let places = key.places.iter();
+            places.filter(|place| *place == file).count()
+        };
+        self.remaining.iter_mut().any(|(other, records)| {
+            let mut files = other.places.iter().chain(&key.places);
+            let has_more = files.all(|file| {
+                let left = copies(key, file);
+                left > 0 && copies(other, file) >= left
+            });
+            let mut values = records.values.iter();
+            let fitting = values.position(|recorded| recorded.value >= value);
+            fitting
+                .filter(|_| has_more)
+                .map(|at| records.values.remove(at))
+                .is_some()
+        })
     }
 
     /// Whether other copies that were recorded in one of these files are not there now.

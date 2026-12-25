@@ -1,6 +1,7 @@
 //! Comments that accept forbidden paths. A path goes through many files, so whether a
 //! new comment hides a new one shows only without that comment.
 
+use super::change::PackageNames;
 use super::Checked;
 use crate::graph::ArchGraph;
 use crate::policy::PolicyIndex;
@@ -10,12 +11,13 @@ use crate::suppressions::{Comment, Suppressions};
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 
 const RULE: &str = "forbidden_dependencies";
 
 /// One checked version of the code that has comments about forbidden dependencies.
 pub(super) struct PathComments {
-    graph: ArchGraph,
+    graph: Rc<ArchGraph>,
     policies: PolicyIndex,
     comments: Vec<PathComment>,
 }
@@ -30,7 +32,7 @@ struct PathComment {
 
 impl PathComments {
     pub(super) fn new(
-        graph: ArchGraph,
+        graph: Rc<ArchGraph>,
         policies: PolicyIndex,
         suppressions: Suppressions,
     ) -> Option<Self> {
@@ -110,10 +112,15 @@ impl PathComment {
 pub(super) fn paths_without_new_comments(
     before: &Checked,
     after: &Checked,
+    names: &PackageNames,
 ) -> Option<(Vec<Finding>, Vec<Finding>)> {
     let now = after.paths.as_ref()?;
     let old = match &before.paths {
-        Some(old) => old.open_beside(Some(now)),
+        Some(old) => {
+            let mut open = old.open_beside(Some(now));
+            names.rename_in(&mut open, |finding| finding);
+            open
+        }
         None => before.report.findings.clone(),
     };
     Some((old, now.open_beside(before.paths.as_ref())))

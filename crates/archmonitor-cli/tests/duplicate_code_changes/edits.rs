@@ -141,3 +141,16 @@ fn a_third_copy_beside_an_accepted_one_is_new() {
         check.code(1);
     }
 }
+
+#[test]
+fn an_edit_may_break_up_one_of_the_copies() {
+    let block =
+        |from: usize, to: usize| -> String { (from..to).map(|n| format!("k{n}\n")).collect() };
+    let whole = block(0, 60);
+    let files = [
+        ("b.py", format!("{whole}{}", block(3, 60))),
+        ("c.py", whole.clone()),
+    ];
+    let broken = format!("{}{}{}", whole, block(30, 60), block(3, 30));
+    passes(&files, &[("b.py", broken)]);
+}

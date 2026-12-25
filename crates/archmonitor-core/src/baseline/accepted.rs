@@ -4,12 +4,19 @@ use super::copied_code::{CopiedCode, KnownCode};
 use super::records::Records;
 use super::{Baseline, BaselineEntry, FindingKey};
 use crate::config::Growth;
+use crate::graph::FunctionNames;
 use crate::report::{Change, Finding};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+
+static NO_FUNCTIONS: FunctionNames = FunctionNames::NONE;
 
 pub(super) struct AcceptedFindings<'a> {
     pub(super) remaining: BTreeMap<&'a FindingKey, Records>,
     pub(super) known_code: KnownCode,
+    /// The functions that the code has now.
+    pub(super) functions: &'a FunctionNames,
+    /// The keys whose records are about functions that got better.
+    pub(super) improved: BTreeSet<&'a FindingKey>,
     growth: Growth,
     /// How a message names the value that a finding had.
     describe: fn(u64) -> String,
@@ -31,6 +38,8 @@ impl<'a> AcceptedFindings<'a> {
         Self {
             remaining: remaining.collect(),
             known_code: KnownCode::new(copied_code, growth),
+            functions: &NO_FUNCTIONS,
+            improved: BTreeSet::new(),
             growth,
             describe: |value| format!(", and the baseline accepted {value}"),
             without_value: 0,
@@ -91,6 +100,8 @@ impl<'a> AcceptedFindings<'a> {
                 *left = records;
             }
         }
+        let found_of = |key: &FindingKey| found.get(key).map_or(0, Vec::len);
+        self.keep_improved(found_of);
         self.accept_moved(&unknown, findings, &mut accepted);
         self.accept_known_code(&open, findings, &mut accepted);
         accepted

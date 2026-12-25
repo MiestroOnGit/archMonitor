@@ -156,7 +156,7 @@ pub fn run_baseline(config: Option<PathBuf>) -> Result<u8> {
     let report = run_facade(&options)?;
     let path = baseline_path(&options)?;
     let (baseline, kept) = match Baseline::load(&path) {
-        Ok(Some(old)) => old.renewed(&report.findings, report.baseline_growth),
+        Ok(Some(old)) => old.renewed(&report),
         // One that cannot be read is replaced.
         Ok(None) | Err(BaselineError::Parse { .. }) => {
             (Baseline::from_findings(&report.findings), 0)
