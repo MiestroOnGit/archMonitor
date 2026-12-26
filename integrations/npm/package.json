@@ -1,6 +1,6 @@
 {
   "name": "archmonitor",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Architecture fitness checker for many languages",
   "license": "MIT",
   "repository": {

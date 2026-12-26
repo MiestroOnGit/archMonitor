@@ -14,12 +14,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: MiestroOnGit/archMonitor@v0.6.0
+      - uses: MiestroOnGit/archMonitor@v0.7.0
 ```
 
 | Input | Default | Meaning |
 | --- | --- | --- |
-| `version` | the release that the tag or the pinned commit of the action names, otherwise `latest` | Release to install: `0.6.0`, `nightly`, or `latest`. |
+| `version` | the release that the tag or the pinned commit of the action names, otherwise `latest` | Release to install: `0.7.0`, `nightly`, or `latest`. |
 | `args` | `check` | Arguments for `archmonitor`, split on spaces and line breaks. Quotes have no meaning. |
 | `working-directory` | `.` | Directory to run in. |
 
@@ -36,7 +36,7 @@ jobs:
       security-events: write
     steps:
       - uses: actions/checkout@v7
-      - uses: MiestroOnGit/archMonitor@v0.6.0
+      - uses: MiestroOnGit/archMonitor@v0.7.0
         with:
           args: check --format sarif --output archmonitor.sarif
       - uses: github/codeql-action/upload-sarif@v4
@@ -47,7 +47,7 @@ jobs:
 
 ## Check only what a pull request changes
 
-With `--base`, the check reports only what the pull request makes worse, and it fails when the pull request loosens the rules to pass. It needs a release after 0.6.0, and the whole history, which `fetch-depth: 0` fetches:
+With `--base`, the check reports only what the pull request makes worse, and it fails when the pull request loosens the rules to pass. It needs 0.7.0 or later, and the whole history, which `fetch-depth: 0` fetches:
 
 ```yaml
 jobs:
@@ -57,7 +57,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: MiestroOnGit/archMonitor@vX.Y.Z  # a release after 0.6.0
+      - uses: MiestroOnGit/archMonitor@v0.7.0
         with:
           args: check --base origin/${{ github.base_ref }}
 ```

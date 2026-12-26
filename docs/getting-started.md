@@ -14,7 +14,7 @@ The script checks the archive against `SHA256SUMS` and installs into `~/.local/b
 
 | Variable | Meaning |
 | --- | --- |
-| `ARCHMONITOR_VERSION` | Release to install: a version such as `0.6.0`, `nightly`, or `latest` (default). |
+| `ARCHMONITOR_VERSION` | Release to install: a version such as `0.7.0`, `nightly`, or `latest` (default). |
 | `ARCHMONITOR_INSTALL_DIR` | Directory for the binaries. |
 | `ARCHMONITOR_RELEASES` | Address of the releases, for a mirror. Default is `https://github.com/MiestroOnGit/archMonitor/releases`. |
 
