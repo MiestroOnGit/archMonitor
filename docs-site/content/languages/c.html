@@ -22,6 +22,7 @@
 
 <h2>Macros</h2>
 <p>Macros are not expanded. A macro between <code>struct</code> or <code>union</code> and the name of a type, such as <code>struct PACKED point {</code>, is skipped, so the type is read.</p>
+<p>An <code>#if</code>, <code>#else</code>, or <code>#endif</code> line between the elements of an initializer, as in a table whose rows depend on a macro, is skipped, so the table is read with the rows of every branch.</p>
 
 <h2>Encapsulation</h2>
 <p>Every header is public, unless its path has a name from <code>encapsulation.internal_names</code>, by default <code>internal</code> and <code>impl</code>. An include of a source file such as <code>other.c</code> from another package is reported.</p>

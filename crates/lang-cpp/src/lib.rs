@@ -8,7 +8,9 @@
 //! Include resolution matches the C frontend: relative first, then
 //! `compile_commands.json` include paths, otherwise a unique project-header
 //! suffix match. Macros are not expanded. A macro before the name of a type,
-//! as in `class MYLIB_EXPORT Sink`, is blanked out before the file is parsed.
+//! as in `class MYLIB_EXPORT Sink`, is blanked out before the file is parsed,
+//! and so is an `#if`, `#else`, or `#endif` line between the elements of an
+//! initializer.
 
 mod collect;
 mod contracts;
@@ -24,11 +26,8 @@ use archmonitor_plugin_api::{
     ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
     SourceComment, SourceFile, SourceToken,
 };
-use extract_common::c_family::without_type_macros;
-use extract_common::{
-    comments_in, metrics_for_parsed_file, run_frontend_pipeline, tokens_in, FrontendHooks,
-    FunctionSyntax,
-};
+use extract_common::c_family::{self, readable};
+use extract_common::{run_frontend_pipeline, FrontendHooks, FunctionSyntax};
 use std::cell::RefCell;
 use tree_sitter::{Language, Tree};
 
@@ -48,23 +47,22 @@ impl LanguageFrontend for CppFrontend {
         cx: &ExtractContext,
         files: &[SourceFile],
     ) -> Result<LanguageFacts, FrontendError> {
-        let files = without_type_macros(files, &tree_sitter_cpp::LANGUAGE.into());
+        let files = readable(files, &tree_sitter_cpp::LANGUAGE.into());
         run_frontend_pipeline(&CppHooks::default(), cx, &files)
     }
 
     fn file_metrics(&self, file: &SourceFile) -> FileMetrics {
-        metrics_for_parsed_file(tree_sitter_cpp::LANGUAGE.into(), &file.contents)
+        c_family::file_metrics(tree_sitter_cpp::LANGUAGE.into(), &file.contents)
     }
 
     fn comments(&self, file: &SourceFile) -> Option<Vec<SourceComment>> {
-        Some(comments_in(
-            tree_sitter_cpp::LANGUAGE.into(),
-            &file.contents,
-        ))
+        let language = tree_sitter_cpp::LANGUAGE.into();
+        Some(c_family::comments(language, &file.contents))
     }
 
     fn tokens(&self, file: &SourceFile) -> Option<Vec<SourceToken>> {
-        Some(tokens_in(tree_sitter_cpp::LANGUAGE.into(), &file.contents))
+        let language = tree_sitter_cpp::LANGUAGE.into();
+        Some(c_family::tokens(language, &file.contents))
     }
 }
 

@@ -6,9 +6,6 @@
 //! out. Every line and column stays where it is.
 
 use crate::ts::parse_source;
-use archmonitor_plugin_api::SourceFile;
-use rayon::prelude::*;
-use std::borrow::Cow;
 use std::ops::Range;
 use tree_sitter::{Language, Node, Tree};
 
@@ -24,31 +21,10 @@ enum HeadEnd {
     Body,
 }
 
-/// The files, with the macros in the heads of their types replaced by spaces.
-pub fn without_type_macros<'a>(
-    files: &'a [SourceFile],
-    language: &Language,
-) -> Cow<'a, [SourceFile]> {
-    let blanked: Vec<Option<String>> = files
-        .par_iter()
-        .map(|file| blank_type_macros(&file.contents, language))
-        .collect();
-    if blanked.iter().all(Option::is_none) {
-        return Cow::Borrowed(files);
-    }
-    let files = files.iter().zip(blanked).map(|(file, contents)| {
-        let mut file = file.clone();
-        if let Some(contents) = contents {
-            file.contents = contents;
-        }
-        file
-    });
-    Cow::Owned(files.collect())
-}
-
-/// `None` if the text has no such macro, which a look at the text tells for
-/// most files without parsing them.
-fn blank_type_macros(text: &str, language: &Language) -> Option<String> {
+/// The text with the macros in the heads of its types replaced by spaces. `None`
+/// if it has no such macro, which a look at the text tells for most files without
+/// parsing them.
+pub(super) fn blank_type_macros(text: &str, language: &Language) -> Option<String> {
     if !may_have_type_macro(text) {
         return None;
     }

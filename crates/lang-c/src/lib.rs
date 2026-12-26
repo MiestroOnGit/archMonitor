@@ -8,7 +8,8 @@
 //! unique project-header suffix match, which `<string.h>` and other system
 //! headers in angle brackets never take. Unresolved includes stay unresolved.
 //! Macros are not expanded. A macro before the name of a type, as in
-//! `struct PACKED point`, is blanked out before the file is parsed.
+//! `struct PACKED point`, is blanked out before the file is parsed, and so is an
+//! `#if`, `#else`, or `#endif` line between the elements of an initializer.
 
 mod collect;
 mod functions;
@@ -18,12 +19,9 @@ use archmonitor_plugin_api::{
     SourceComment, SourceFile, SourceToken,
 };
 use extract_common::c_family::{
-    build_directory_packages, resolve_includes, without_type_macros, PendingInclude,
+    self, build_directory_packages, readable, resolve_includes, PendingInclude,
 };
-use extract_common::{
-    comments_in, metrics_for_parsed_file, run_frontend_pipeline, tokens_in, FrontendHooks,
-    FunctionSyntax,
-};
+use extract_common::{run_frontend_pipeline, FrontendHooks, FunctionSyntax};
 use std::cell::RefCell;
 use tree_sitter::{Language, Tree};
 
@@ -43,20 +41,22 @@ impl LanguageFrontend for CFrontend {
         cx: &ExtractContext,
         files: &[SourceFile],
     ) -> Result<LanguageFacts, FrontendError> {
-        let files = without_type_macros(files, &tree_sitter_c::LANGUAGE.into());
+        let files = readable(files, &tree_sitter_c::LANGUAGE.into());
         run_frontend_pipeline(&CHooks::default(), cx, &files)
     }
 
     fn file_metrics(&self, file: &SourceFile) -> FileMetrics {
-        metrics_for_parsed_file(tree_sitter_c::LANGUAGE.into(), &file.contents)
+        c_family::file_metrics(tree_sitter_c::LANGUAGE.into(), &file.contents)
     }
 
     fn comments(&self, file: &SourceFile) -> Option<Vec<SourceComment>> {
-        Some(comments_in(tree_sitter_c::LANGUAGE.into(), &file.contents))
+        let language = tree_sitter_c::LANGUAGE.into();
+        Some(c_family::comments(language, &file.contents))
     }
 
     fn tokens(&self, file: &SourceFile) -> Option<Vec<SourceToken>> {
-        Some(tokens_in(tree_sitter_c::LANGUAGE.into(), &file.contents))
+        let language = tree_sitter_c::LANGUAGE.into();
+        Some(c_family::tokens(language, &file.contents))
     }
 }
 

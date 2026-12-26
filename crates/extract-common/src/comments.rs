@@ -1,5 +1,5 @@
 use archmonitor_plugin_api::SourceComment;
-use tree_sitter::{Language, Node};
+use tree_sitter::{Language, Node, Tree};
 
 use crate::metrics::comment_nodes;
 use crate::ts::{node_text, parse_source};
@@ -9,6 +9,12 @@ pub fn comments_in(language: Language, source: &str) -> Vec<SourceComment> {
     let Ok(tree) = parse_source(language, source) else {
         return Vec::new();
     };
+    comments_from_tree(source, &tree)
+}
+
+/// The comments on `tree`, with their text and the code beside them from
+/// `source`. The tree may come from a text that differs outside the comments.
+pub(crate) fn comments_from_tree(source: &str, tree: &Tree) -> Vec<SourceComment> {
     let nodes = comment_nodes(tree.root_node()).into_iter();
     nodes
         .map(|node| SourceComment {

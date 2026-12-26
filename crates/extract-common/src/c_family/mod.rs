@@ -1,12 +1,15 @@
-//! What the C and C++ frontends share: directory packages and `#include`
-//! resolution.
+//! What the C and C++ frontends share: directory packages, `#include`
+//! resolution, and the text that tree-sitter reads in place of a file.
 
 mod commands;
 mod includes;
+mod initializer_conditionals;
 mod packages;
+mod readable;
 mod system_headers;
 mod type_macros;
 
 pub use includes::{package_name_for_file, parse_include_path, resolve_includes, PendingInclude};
+pub use initializer_conditionals::without_initializer_conditionals;
 pub use packages::build_directory_packages;
-pub use type_macros::without_type_macros;
+pub use readable::{comments, file_metrics, readable, tokens};
