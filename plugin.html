@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Add a language plugin · archMonitor</title>
+	<meta name="description" content="Add a language plugin">
+	<link rel="stylesheet" href="assets/site.css">
+	<script>
+		(function () {
+			var stored = null;
+			try { stored = localStorage.getItem("archmonitor-theme"); } catch (err) {}
+			var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+			var theme = stored === "light" || stored === "dark" ? stored : (dark ? "dark" : "light");
+			document.documentElement.setAttribute("data-theme", theme);
+			document.documentElement.setAttribute("data-theme-choice", stored === "light" || stored === "dark" ? stored : "system");
+		})();
+	</script>
+</head>
+<body data-root="">
+	<a class="skip-link" href="#content">Skip to content</a>
+	<header class="site-header">
+		<button class="contents-button" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Contents">
+			<span class="hamburger" aria-hidden="true"></span>
+		</button>
+		<a class="site-name" href="index.html">archMonitor</a>
+		<div class="header-tools">
+			<label class="search-label">
+				<span class="visually-hidden">Search</span>
+				<input id="search" class="search-input" type="search" placeholder="Search" autocomplete="off" aria-controls="search-results">
+			</label>
+			<label class="language-label">
+				<span class="visually-hidden">Language</span>
+				<select id="example-language" class="example-language">
+					<option value="java">Java</option>
+					<option value="csharp">C#</option>
+					<option value="typescript">TypeScript</option>
+					<option value="javascript">JavaScript</option>
+					<option value="python">Python</option>
+					<option value="c">C</option>
+					<option value="cpp">C++</option>
+					<option value="rust">Rust</option>
+					<option value="go">Go</option>
+					<option value="kotlin">Kotlin</option>
+					<option value="stub">Stub</option>
+				</select>
+			</label>
+			<button id="theme" class="theme-toggle" type="button" aria-label="Switch to dark theme">
+				<svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+					<circle cx="12" cy="12" r="4"></circle>
+					<path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"></path>
+				</svg>
+				<svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+					<path d="M15 4.5A7.5 7.5 0 1 0 19.5 15 6 6 0 0 1 15 4.5z"></path>
+				</svg>
+			</button>
+		</div>
+		<div id="search-results" class="search-results" hidden></div>
+	</header>
+	<div class="site-shell">
+		<nav id="site-nav" class="site-nav" aria-label="Documentation">
+			<div class="nav-group"><h2>Start</h2><ul><li><a href="index.html">Introduction</a></li><li><a href="first-check.html">First check</a></li></ul></div>
+<div class="nav-group"><h2>Configure</h2><ul><li><a href="configure.html">Configure a repository</a></li><li><a href="overrides.html">Set language and path overrides</a></li><li><a href="nested.html">Give a module its own rules</a></li><li><a href="exclude.html">Exclude legacy paths</a></li><li><a href="accept.html">Accept existing findings</a></li><li><a href="check-change.html">Check a change</a></li></ul></div>
+<div class="nav-group"><h2><a href="languages/index.html">Languages</a></h2><ul><li><a href="languages/java.html">Java</a></li><li><a href="languages/csharp.html">C#</a></li><li><a href="languages/typescript.html">TypeScript</a></li><li><a href="languages/javascript.html">JavaScript</a></li><li><a href="languages/python.html">Python</a></li><li><a href="languages/c.html">C</a></li><li><a href="languages/cpp.html">C++</a></li><li><a href="languages/rust.html">Rust</a></li><li><a href="languages/go.html">Go</a></li><li><a href="languages/kotlin.html">Kotlin</a></li><li><a href="languages/stub.html">Stub</a></li></ul></div>
+<div class="nav-group"><h2><a href="rules/index.html">Checks</a></h2><ul><li><a href="rules/min-interface-implementations.html"><span class="rule-id">min_interface_implementations</span></a></li><li><a href="rules/max-package-width.html"><span class="rule-id">max_package_width</span></a></li><li><a href="rules/max-package-depth.html"><span class="rule-id">max_package_depth</span></a></li><li><a href="rules/max-injected-dependencies.html"><span class="rule-id">max_injected_dependencies</span></a></li><li><a href="rules/package-dependency-direction.html"><span class="rule-id">package_dependency_direction</span></a></li><li><a href="rules/no-package-cycles.html"><span class="rule-id">no_package_cycles</span></a></li><li><a href="rules/max-package-fan-out.html"><span class="rule-id">max_package_fan_out</span></a></li><li><a href="rules/no-internal-imports.html"><span class="rule-id">no_internal_imports</span></a></li><li><a href="rules/no-nested-types.html"><span class="rule-id">no_nested_types</span></a></li><li><a href="rules/no-production-depends-on-test.html"><span class="rule-id">no_production_depends_on_test</span></a></li><li><a href="rules/forbidden-dependencies.html"><span class="rule-id">forbidden_dependencies</span></a></li><li><a href="rules/no-duplicate-code.html"><span class="rule-id">no_duplicate_code</span></a></li><li><a href="rules/max-types-per-package.html"><span class="rule-id">max_types_per_package</span></a></li><li><a href="rules/max-types-per-file.html"><span class="rule-id">max_types_per_file</span></a></li><li><a href="rules/max-lines-per-file.html"><span class="rule-id">max_lines_per_file</span></a></li><li><a href="rules/max-function-lines.html"><span class="rule-id">max_function_lines</span></a></li><li><a href="rules/max-nesting-depth.html"><span class="rule-id">max_nesting_depth</span></a></li><li><a href="rules/max-cyclomatic-complexity.html"><span class="rule-id">max_cyclomatic_complexity</span></a></li></ul></div>
+<div class="nav-group"><h2><a href="integrations/index.html">Build tools</a></h2><ul><li><a href="integrations/cargo.html">Cargo</a></li><li><a href="integrations/dotnet.html">.NET</a></li><li><a href="integrations/gradle.html">Gradle</a></li><li><a href="integrations/maven.html">Maven</a></li><li><a href="integrations/npm.html">npm and bun</a></li><li><a href="integrations/cmake.html">CMake</a></li><li><a href="integrations/bazel.html">Bazel</a></li><li><a href="integrations/shell.html">Shell and Make</a></li><li><a href="integrations/github-actions.html">GitHub Actions</a></li><li><a href="integrations/coding-agents.html">Coding agents</a></li></ul></div>
+<div class="nav-group"><h2>Internals</h2><ul><li><a href="cli.html">CLI</a></li><li><a href="config.html">Configuration reference</a></li><li><a href="reports.html">Reports</a></li><li><a href="graph.html">Architecture graph</a></li><li><a href="metrics.html">How metrics are calculated</a></li><li><a href="policy.html">Policy resolution</a></li><li><a href="limits.html">Source-level limits</a></li><li><a href="plugin.html" aria-current="page">Add a language plugin</a></li><li><a href="ci.html">Run in CI</a></li></ul></div>
+		</nav>
+		<script>
+			(function () {
+				var nav = document.getElementById("site-nav");
+				var key = "archmonitor-nav-scroll";
+				try { nav.scrollTop = Number(sessionStorage.getItem(key)) || 0; } catch (err) {}
+				var current = nav.querySelector('[aria-current="page"]');
+				if (current) {
+					var box = nav.getBoundingClientRect();
+					var link = current.getBoundingClientRect();
+					if (link.top < box.top || link.bottom > box.bottom) {
+						nav.scrollTop += link.top - box.top - (nav.clientHeight - link.height) / 2;
+					}
+				}
+				window.addEventListener("pagehide", function () {
+					try { sessionStorage.setItem(key, String(nav.scrollTop)); } catch (err) {}
+				});
+			})();
+		</script>
+		<div class="nav-backdrop" hidden></div>
+		<main id="content" class="site-main">
+			<article class="sheet">
+				<h1>Add a language plugin</h1>
+				<details class="toc-disclosure">
+					<summary>On this page</summary>
+					<ul><li><a href="#implement-the-contract">Implement the contract</a></li><li><a href="#map-language-concepts">Map language concepts</a></li><li><a href="#ship-the-frontend">Ship the frontend</a></li><li class="toc-sub"><a href="#speak-the-json-protocol">Speak the JSON protocol</a></li><li class="toc-sub"><a href="#discovery-and-startup">Discovery and startup</a></li><li><a href="#add-the-language">Add the language</a></li></ul>
+				</details>
+				<p>A new language feeds the same graph and the same rules. Add a frontend. Leave the rule engine unchanged.</p>
+<p>Rust is a built-in analyzed language in <code>crates/lang-rust</code>. C# is a built-in analyzed language in <code>crates/lang-csharp</code>. The stub language in <code>crates/lang-stub</code> is the executable example.</p>
+
+<h2 id="implement-the-contract">Implement the contract</h2>
+<p>A frontend implements this trait. For an external plugin, the CLI implements it on top of the JSON protocol.</p>
+<pre><code>trait LanguageFrontend: Send + Sync {
+    fn id(&amp;self) -&gt; LanguageId;
+    fn file_extensions(&amp;self) -&gt; &amp;[&amp;str];
+    fn extract(&amp;self, cx: &amp;ExtractContext, files: &amp;[SourceFile]) -&gt; Result&lt;LanguageFacts, FrontendError&gt;;
+    fn file_metrics(&amp;self, file: &amp;SourceFile) -&gt; FileMetrics;
+    fn comments(&amp;self, file: &amp;SourceFile) -&gt; Option&lt;Vec&lt;SourceComment&gt;&gt;;
+    fn tokens(&amp;self, file: &amp;SourceFile) -&gt; Option&lt;Vec&lt;SourceToken&gt;&gt;;
+}</code></pre>
+<ul>
+	<li><code>ExtractContext</code> contains roots, the discovered file index, and language-neutral path helpers. It does not contain rule config.</li>
+	<li><code>LanguageFacts</code> contains resolved packages, types, nesting parents, edges, implementations, injections, and function metrics, with file and line locations.</li>
+	<li><code>file_metrics</code> reports physical lines and comment-aware lines for <code>max_lines_per_file</code>. The default implementation counts every physical line. Built-in frontends omit comment-only lines from <code>code_line_count</code>.</li>
+	<li><code>comments</code> returns the comments of a file. The core looks in them for <a href="accept.html"><code>archmonitor:ignore</code></a>. The default implementation returns <code>None</code>, which says that the frontend cannot tell comments from strings. The core then looks for common comment markers in the text.</li>
+	<li><code>tokens</code> returns the code of a file without comments and imports, for <a href="rules/no-duplicate-code.html"><code>no_duplicate_code</code></a>. The default implementation returns <code>None</code>, and the rule then skips the files with a note.</li>
+	<li>Unresolved imports stay in <code>unresolved</code>. External libraries stay marked external. Frontends do not guess edges.</li>
+</ul>
+<p><code>LanguageFrontend</code> is defined in <code>crates/archmonitor-plugin-api</code>.</p>
+
+<h2 id="map-language-concepts">Map language concepts</h2>
+<table>
+	<thead>
+		<tr><th>Architecture unit</th><th>What to emit</th></tr>
+	</thead>
+	<tbody>
+		<tr><td>Package</td><td>Named unit with language, path, parent, and files</td></tr>
+		<tr><td>Type</td><td>Class, interface, trait, struct, enum, or abstract type in one package and file</td></tr>
+		<tr><td>Implementation</td><td>Concrete type that implements or extends a contract</td></tr>
+		<tr><td>Injection</td><td>Collaborators of a constructor or initializer, or of an injected field or method. Leave out plain values such as strings, and types that carry data, such as records.</td></tr>
+		<tr><td>Function</td><td>Function or method with line count, nesting depth, and cyclomatic complexity</td></tr>
+		<tr><td>Dependency</td><td>Resolved edge from one package or file to another project unit</td></tr>
+	</tbody>
+</table>
+
+<h2 id="ship-the-frontend">Ship the frontend</h2>
+<ol>
+	<li>Ship an in-tree Rust crate that implements <code>LanguageFrontend</code>, registered by the CLI.</li>
+	<li>Or ship an external executable named <code>archmonitor-plugin-&lt;lang&gt;</code> that speaks the JSON protocol.</li>
+</ol>
+<h3 id="speak-the-json-protocol">Speak the JSON protocol</h3>
+<p>External plugins read a request on stdin:</p>
+<pre><code>{
+  "protocol_version": 1,
+  "context": {
+    "project_root": "/repo",
+    "roots": ["src"],
+    "files": []
+  },
+  "files": [
+    {
+      "path": "/repo/src/core/alpha.stub",
+      "relative_path": "src/core/alpha.stub",
+      "language": "stub",
+      "contents": "stub package core\n"
+    }
+  ]
+}</code></pre>
+<p>They write a response on stdout:</p>
+<pre><code>{
+  "protocol_version": 1,
+  "file_extensions": ["stub"],
+  "facts": {
+    "language": "stub",
+    "packages": [
+      {
+        "id": "stub:src/core",
+        "name": "src/core",
+        "language": "stub",
+        "path": "src/core",
+        "parent": null,
+        "files": ["src/core/alpha.stub"]
+      }
+    ],
+    "types": [],
+    "edges": [],
+    "implementations": [],
+    "injections": [],
+    "unresolved": [],
+    "diagnostics": []
+  }
+}</code></pre>
+<p><code>file_extensions</code> defaults to the language id. Every field of <code>facts</code> in this example is required. Without one of them, the plugin counts as broken. Five more fields may be left out:</p>
+<ul>
+	<li><code>functions</code>: function and method metrics. Their <code>scope</code>, the names of the types and functions around one, tells functions of the same name apart in a baseline.</li>
+	<li><code>whole_packages</code>: whether the files of a package use each other without an import, as in Java and Go.</li>
+	<li><code>import_paths</code>: for each package id, the path that code imports the package by, where a language has rules about it. Of the built-in languages, only Go does.</li>
+	<li><code>supertypes</code>: supertypes that a related language may declare. Of the built-in languages, only Java and Kotlin report them, in a project that holds both.</li>
+	<li><code>test_files</code>: files that only a test build compiles, where another file says so, as <code>#[cfg(test)] mod tests;</code> does in Rust. <code>no_duplicate_code</code> skips them. It has no effect on files of other languages.</li>
+</ul>
+<p>The protocol has no request for <code>file_metrics</code>, <code>comments</code>, or <code>tokens</code>, so an external plugin gets their defaults:</p>
+<ul>
+	<li><code>max_lines_per_file</code> counts every physical line of its files, and <code>skip_comments</code> has no effect on them.</li>
+	<li><code>archmonitor:ignore</code> counts wherever <code>//</code>, <code>/*</code>, <code>*</code>, <code>#</code>, or <code>&lt;!--</code> stands right before it, also inside a string.</li>
+	<li><code>no_duplicate_code</code> skips its files.</li>
+</ul>
+<h3 id="discovery-and-startup">Discovery and startup</h3>
+<p><code>check</code>, <code>graph</code>, <code>baseline</code>, and <code>languages</code> look for plugins. They go through the directories on <code>PATH</code> in order, and through the files named <code>archmonitor-plugin-&lt;lang&gt;</code> in each directory by name. On Windows the name ends in <code>.exe</code>.</p>
+<ul>
+	<li>A file with a dot in <code>&lt;lang&gt;</code>, such as <code>archmonitor-plugin-demo.sh</code>, is not a plugin.</li>
+	<li>As in a shell, a file that is not executable is passed over. The first executable file for a <code>&lt;lang&gt;</code> is the plugin, and later files of that name are ignored.</li>
+	<li>A plugin that is named after a built-in language, such as <code>archmonitor-plugin-java</code>, is never started.</li>
+</ul>
+<p>At startup the CLI sends each plugin a request with no files, whether the project has files for it or not. All plugins get it at the same time, so the CLI waits as long as the slowest one takes. The answer sets the language id and <code>file_extensions</code>. A plugin that fails this request, or that reports the id of another language, is skipped with a warning, and <code>archmonitor languages</code> lists it as broken.</p>
+<p>A plugin has 10 seconds to answer the start-up request, and 300 seconds to answer a request with files. The CLI stops a plugin that takes longer. At startup, that plugin counts as broken. With files, the run ends with exit code <code>2</code>. Set <code>ARCHMONITOR_PLUGIN_TIMEOUT</code> to a whole number of seconds to change both limits. <code>0</code> turns them off, and an empty value is the same as none. Any other value is an error.</p>
+<p>The CLI stops only the process that it started. A wrapper script should <code>exec</code> the real plugin, so that no second process stays behind.</p>
+<p>The teaching binary is <code>fixtures/stub/archmonitor-plugin-stub</code>. It shows the protocol only. The CLI never starts it, because <code>stub</code> is built in. To try it, copy it to another name and change the language id that it reports.</p>
+
+<h2 id="add-the-language">Add the language</h2>
+<ol>
+	<li>Implement <code>LanguageFrontend</code> and return resolved <code>LanguageFacts</code>.</li>
+	<li>Map language concepts onto package, interface, implementation, injection, and dependency.</li>
+	<li>Ship either an in-tree crate or an external plugin binary.</li>
+	<li>Add pass and fail fixtures and a capability matrix entry.</li>
+</ol>
+<p><code>to_file</code> of an edge names the file that an import leads to. When the files of a package use each other without an import, as in Java or Go, also set <code>whole_packages: true</code> in the facts. A path of <a href="rules/forbidden-dependencies.html"><code>indirect: true</code></a> then goes on from the whole package.</p>
+<p>Package identity follows the language:</p>
+<ul>
+	<li>Java: <code>package</code> declarations</li>
+	<li>C#: <code>namespace</code> declarations, including file-scoped namespaces</li>
+	<li>Go: directories</li>
+	<li>Kotlin: <code>package</code> headers</li>
+	<li>TypeScript, JavaScript, Python, C, C++: directories</li>
+	<li>Rust: modules, with crate roots from <code>Cargo.toml</code></li>
+	<li>Stub: directories</li>
+</ul>
+<p>Keep parser libraries and language resolution inside the frontend. Core continues to merge facts, resolve policy, and run rules.</p>
+
+				<nav class="pager" aria-label="Nearby pages">
+					<a href="limits.html">Previous: Source-level limits</a>
+					<a href="ci.html">Next: Run in CI</a>
+				</nav>
+			</article>
+		</main>
+		<aside class="site-toc" aria-label="On this page">
+			<p class="toc-heading">On this page</p>
+			<ul><li><a href="#implement-the-contract">Implement the contract</a></li><li><a href="#map-language-concepts">Map language concepts</a></li><li><a href="#ship-the-frontend">Ship the frontend</a></li><li class="toc-sub"><a href="#speak-the-json-protocol">Speak the JSON protocol</a></li><li class="toc-sub"><a href="#discovery-and-startup">Discovery and startup</a></li><li><a href="#add-the-language">Add the language</a></li></ul>
+		</aside>
+	</div>
+	<script src="assets/search-index.js"></script>
+	<script src="assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,3669 @@
+{
+	"tool": "archmonitor 0.6.0",
+	"commit": "cac3df1",
+	"machine": "Intel(R) Xeon(R) Processor @ 2.10GHz, Linux",
+	"threads": 4,
+	"min_tokens": 100,
+	"fixed_memory": 18,
+	"languages": [
+		{
+			"id": "java",
+			"title": "Java",
+			"projects": [
+				{
+					"title": "Hibernate ORM 6.5.2",
+					"parts": {
+						"quarter": {
+							"lines": 179035,
+							"files": 1346,
+							"check": {
+								"elapsed": 1.458,
+								"cpu": 3.362,
+								"memory": 67,
+								"files": 1346,
+								"findings": 0,
+								"reported": 302
+							},
+							"rule": {
+								"elapsed": 1.746,
+								"cpu": 4.081,
+								"memory": 88,
+								"files": 1346,
+								"findings": 80,
+								"reported": 382
+							}
+						},
+						"half": {
+							"lines": 387953,
+							"files": 2692,
+							"check": {
+								"elapsed": 3.153,
+								"cpu": 7.07,
+								"memory": 102,
+								"files": 2691,
+								"findings": 0,
+								"reported": 397
+							},
+							"rule": {
+								"elapsed": 3.814,
+								"cpu": 8.929,
+								"memory": 155,
+								"files": 2691,
+								"findings": 161,
+								"reported": 558
+							}
+						},
+						"whole": {
+							"lines": 804344,
+							"files": 5384,
+							"check": {
+								"elapsed": 7.538,
+								"cpu": 16.072,
+								"memory": 213,
+								"files": 5381,
+								"findings": 0,
+								"reported": 274
+							},
+							"rule": {
+								"elapsed": 8.613,
+								"cpu": 19.783,
+								"memory": 330,
+								"files": 5381,
+								"findings": 388,
+								"reported": 662
+							},
+							"names": {
+								"elapsed": 8.623,
+								"cpu": 19.399,
+								"memory": 372,
+								"files": 5381,
+								"findings": 650,
+								"reported": 924
+							}
+						},
+						"copied": {
+							"lines": 775906,
+							"files": 5384,
+							"check": {
+								"elapsed": 7.034,
+								"cpu": 15.699,
+								"memory": 162,
+								"files": 5382,
+								"findings": 0,
+								"reported": 768
+							},
+							"rule": {
+								"elapsed": 8.334,
+								"cpu": 18.238,
+								"memory": 421,
+								"files": 5382,
+								"findings": 1447,
+								"reported": 2215
+							},
+							"names": {
+								"elapsed": 9.55,
+								"cpu": 19.916,
+								"memory": 609,
+								"files": 5382,
+								"findings": 1325,
+								"reported": 2093
+							}
+						}
+					}
+				}
+			],
+			"check": {
+				"serial": 5.59,
+				"parallel": 14.02,
+				"memory_start": 18,
+				"memory": 238
+			}
+		},
+		{
+			"id": "csharp",
+			"title": "C#",
+			"projects": [
+				{
+					"title": "KeePass 2.57",
+					"parts": {
+						"quarter": {
+							"lines": 44271,
+							"files": 131,
+							"check": {
+								"elapsed": 0.735,
+								"cpu": 1.744,
+								"memory": 84,
+								"files": 131,
+								"findings": 0,
+								"reported": 12
+							},
+							"rule": {
+								"elapsed": 0.876,
+								"cpu": 2.188,
+								"memory": 81,
+								"files": 131,
+								"findings": 13,
+								"reported": 25
+							}
+						},
+						"half": {
+							"lines": 91097,
+							"files": 261,
+							"check": {
+								"elapsed": 1.606,
+								"cpu": 3.659,
+								"memory": 147,
+								"files": 261,
+								"findings": 0,
+								"reported": 13
+							},
+							"rule": {
+								"elapsed": 1.932,
+								"cpu": 4.468,
+								"memory": 157,
+								"files": 261,
+								"findings": 22,
+								"reported": 35
+							}
+						},
+						"whole": {
+							"lines": 186166,
+							"files": 522,
+							"check": {
+								"elapsed": 4.522,
+								"cpu": 8.58,
+								"memory": 174,
+								"files": 522,
+								"findings": 0,
+								"reported": 12
+							},
+							"rule": {
+								"elapsed": 5.461,
+								"cpu": 11.488,
+								"memory": 189,
+								"files": 522,
+								"findings": 43,
+								"reported": 55
+							},
+							"names": {
+								"elapsed": 5.28,
+								"cpu": 10.917,
+								"memory": 199,
+								"files": 522,
+								"findings": 135,
+								"reported": 147
+							}
+						},
+						"copied": {
+							"lines": 182194,
+							"files": 522,
+							"check": {
+								"elapsed": 3.165,
+								"cpu": 7.382,
+								"memory": 166,
+								"files": 522,
+								"findings": 0,
+								"reported": 13
+							},
+							"rule": {
+								"elapsed": 4.776,
+								"cpu": 9.958,
+								"memory": 244,
+								"files": 522,
+								"findings": 223,
+								"reported": 236
+							},
+							"names": {
+								"elapsed": 5.182,
+								"cpu": 11.017,
+								"memory": 303,
+								"files": 522,
+								"findings": 179,
+								"reported": 192
+							}
+						}
+					}
+				},
+				{
+					"title": "Python.NET 3.2.1",
+					"parts": {
+						"quarter": {
+							"lines": 5930,
+							"files": 38,
+							"check": {
+								"elapsed": 0.108,
+								"cpu": 0.231,
+								"memory": 35,
+								"files": 38,
+								"findings": 0,
+								"reported": 0
+							},
+							"rule": {
+								"elapsed": 0.152,
+								"cpu": 0.331,
+								"memory": 35,
+								"files": 38,
+								"findings": 1,
+								"reported": 1
+							}
+						},
+						"half": {
+							"lines": 13534,
+							"files": 75,
+							"check": {
+								"elapsed": 0.259,
+								"cpu": 0.576,
+								"memory": 35,
+								"files": 75,
+								"findings": 0,
+								"reported": 3
+							},
+							"rule": {
+								"elapsed": 0.294,
+								"cpu": 0.677,
+								"memory": 35,
+								"files": 75,
+								"findings": 1,
+								"reported": 4
+							}
+						},
+						"whole": {
+							"lines": 26718,
+							"files": 150,
+							"check": {
+								"elapsed": 0.51,
+								"cpu": 1.138,
+								"memory": 52,
+								"files": 150,
+								"findings": 0,
+								"reported": 9
+							},
+							"rule": {
+								"elapsed": 0.592,
+								"cpu": 1.469,
+								"memory": 53,
+								"files": 150,
+								"findings": 2,
+								"reported": 11
+							},
+							"names": {
+								"elapsed": 0.568,
+								"cpu": 1.393,
+								"memory": 53,
+								"files": 150,
+								"findings": 12,
+								"reported": 21
+							}
+						},
+						"copied": {
+							"lines": 27068,
+							"files": 150,
+							"check": {
+								"elapsed": 0.474,
+								"cpu": 1.096,
+								"memory": 49,
+								"files": 150,
+								"findings": 0,
+								"reported": 3
+							},
+							"rule": {
+								"elapsed": 0.629,
+								"cpu": 1.511,
+								"memory": 59,
+								"files": 150,
+								"findings": 56,
+								"reported": 59
+							},
+							"names": {
+								"elapsed": 0.605,
+								"cpu": 1.377,
+								"memory": 68,
+								"files": 150,
+								"findings": 55,
+								"reported": 58
+							}
+						}
+					}
+				}
+			],
+			"check": {
+				"serial": 15.31,
+				"parallel": 29.34,
+				"memory_start": 37,
+				"memory": 827
+			}
+		},
+		{
+			"id": "typescript",
+			"title": "TypeScript",
+			"projects": [
+				{
+					"title": "Effect 4.2.2",
+					"parts": {
+						"quarter": {
+							"lines": 195527,
+							"files": 229,
+							"check": {
+								"elapsed": 1.197,
+								"cpu": 3.04,
+								"memory": 104,
+								"files": 229,
+								"findings": 0,
+								"reported": 3761
+							},
+							"rule": {
+								"elapsed": 1.619,
+								"cpu": 4.439,
+								"memory": 122,
+								"files": 229,
+								"findings": 72,
+								"reported": 3833
+							}
+						},
+						"half": {
+							"lines": 396326,
+							"files": 458,
+							"check": {
+								"elapsed": 2.667,
+								"cpu": 6.938,
+								"memory": 187,
+								"files": 458,
+								"findings": 0,
+								"reported": 6816
+							},
+							"rule": {
+								"elapsed": 3.689,
+								"cpu": 10.035,
+								"memory": 238,
+								"files": 458,
+								"findings": 147,
+								"reported": 6963
+							}
+						},
+						"whole": {
+							"lines": 725658,
+							"files": 916,
+							"check": {
+								"elapsed": 4.843,
+								"cpu": 13.356,
+								"memory": 241,
+								"files": 916,
+								"findings": 0,
+								"reported": 9429
+							},
+							"rule": {
+								"elapsed": 6.011,
+								"cpu": 16.632,
+								"memory": 331,
+								"files": 916,
+								"findings": 244,
+								"reported": 9673
+							},
+							"names": {
+								"elapsed": 6.71,
+								"cpu": 17.355,
+								"memory": 357,
+								"files": 916,
+								"findings": 475,
+								"reported": 9904
+							}
+						},
+						"copied": {
+							"lines": 792652,
+							"files": 916,
+							"check": {
+								"elapsed": 4.741,
+								"cpu": 12.689,
+								"memory": 264,
+								"files": 916,
+								"findings": 0,
+								"reported": 13596
+							},
+							"rule": {
+								"elapsed": 7.608,
+								"cpu": 18.115,
+								"memory": 538,
+								"files": 916,
+								"findings": 454,
+								"reported": 14050
+							},
+							"names": {
+								"elapsed": 9.693,
+								"cpu": 21.416,
+								"memory": 765,
+								"files": 916,
+								"findings": 465,
+								"reported": 14061
+							}
+						}
+					}
+				},
+				{
+					"title": "RxJS 7.8.2",
+					"parts": {
+						"quarter": {
+							"lines": 5522,
+							"files": 63,
+							"check": {
+								"elapsed": 0.039,
+								"cpu": 0.086,
+								"memory": 35,
+								"files": 63,
+								"findings": 0,
+								"reported": 3
+							},
+							"rule": {
+								"elapsed": 0.043,
+								"cpu": 0.109,
+								"memory": 35,
+								"files": 63,
+								"findings": 1,
+								"reported": 4
+							}
+						},
+						"half": {
+							"lines": 10722,
+							"files": 126,
+							"check": {
+								"elapsed": 0.063,
+								"cpu": 0.154,
+								"memory": 35,
+								"files": 126,
+								"findings": 0,
+								"reported": 14
+							},
+							"rule": {
+								"elapsed": 0.081,
+								"cpu": 0.209,
+								"memory": 35,
+								"files": 126,
+								"findings": 1,
+								"reported": 15
+							}
+						},
+						"whole": {
+							"lines": 21373,
+							"files": 251,
+							"check": {
+								"elapsed": 0.123,
+								"cpu": 0.312,
+								"memory": 35,
+								"files": 251,
+								"findings": 0,
+								"reported": 19
+							},
+							"rule": {
+								"elapsed": 0.157,
+								"cpu": 0.415,
+								"memory": 35,
+								"files": 251,
+								"findings": 5,
+								"reported": 24
+							},
+							"names": {
+								"elapsed": 0.148,
+								"cpu": 0.373,
+								"memory": 35,
+								"files": 251,
+								"findings": 13,
+								"reported": 32
+							}
+						},
+						"copied": {
+							"lines": 21444,
+							"files": 252,
+							"check": {
+								"elapsed": 0.137,
+								"cpu": 0.327,
+								"memory": 35,
+								"files": 252,
+								"findings": 0,
+								"reported": 28
+							},
+							"rule": {
+								"elapsed": 0.157,
+								"cpu": 0.406,
+								"memory": 35,
+								"files": 252,
+								"findings": 77,
+								"reported": 105
+							},
+							"names": {
+								"elapsed": 0.152,
+								"cpu": 0.367,
+								"memory": 35,
+								"files": 252,
+								"findings": 75,
+								"reported": 103
+							}
+						}
+					}
+				},
+				{
+					"title": "Redux Toolkit 2.17.0",
+					"parts": {
+						"quarter": {
+							"lines": 5326,
+							"files": 27,
+							"check": {
+								"elapsed": 0.039,
+								"cpu": 0.092,
+								"memory": 35,
+								"files": 27,
+								"findings": 0,
+								"reported": 11
+							},
+							"rule": {
+								"elapsed": 0.053,
+								"cpu": 0.14,
+								"memory": 35,
+								"files": 27,
+								"findings": 0,
+								"reported": 11
+							}
+						},
+						"half": {
+							"lines": 11535,
+							"files": 54,
+							"check": {
+								"elapsed": 0.065,
+								"cpu": 0.175,
+								"memory": 35,
+								"files": 54,
+								"findings": 0,
+								"reported": 21
+							},
+							"rule": {
+								"elapsed": 0.093,
+								"cpu": 0.251,
+								"memory": 35,
+								"files": 54,
+								"findings": 0,
+								"reported": 21
+							}
+						},
+						"whole": {
+							"lines": 23999,
+							"files": 108,
+							"check": {
+								"elapsed": 0.136,
+								"cpu": 0.36,
+								"memory": 35,
+								"files": 108,
+								"findings": 0,
+								"reported": 68
+							},
+							"rule": {
+								"elapsed": 0.162,
+								"cpu": 0.449,
+								"memory": 35,
+								"files": 108,
+								"findings": 2,
+								"reported": 70
+							},
+							"names": {
+								"elapsed": 0.185,
+								"cpu": 0.521,
+								"memory": 35,
+								"files": 108,
+								"findings": 6,
+								"reported": 74
+							}
+						},
+						"copied": {
+							"lines": 23070,
+							"files": 108,
+							"check": {
+								"elapsed": 0.119,
+								"cpu": 0.322,
+								"memory": 35,
+								"files": 108,
+								"findings": 0,
+								"reported": 42
+							},
+							"rule": {
+								"elapsed": 0.188,
+								"cpu": 0.486,
+								"memory": 35,
+								"files": 108,
+								"findings": 36,
+								"reported": 78
+							},
+							"names": {
+								"elapsed": 0.21,
+								"cpu": 0.514,
+								"memory": 42,
+								"files": 108,
+								"findings": 36,
+								"reported": 78
+							}
+						}
+					}
+				}
+			],
+			"check": {
+				"serial": 2.86,
+				"parallel": 15.2,
+				"memory_start": 34,
+				"memory": 310
+			}
+		},
+		{
+			"id": "javascript",
+			"title": "JavaScript",
+			"projects": [
+				{
+					"title": "Node.js 22.11.0 (lib)",
+					"parts": {
+						"quarter": {
+							"lines": 32183,
+							"files": 81,
+							"check": {
+								"elapsed": 0.2,
+								"cpu": 0.561,
+								"memory": 35,
+								"files": 81,
+								"findings": 0,
+								"reported": 1
+							},
+							"rule": {
+								"elapsed": 0.286,
+								"cpu": 0.803,
+								"memory": 40,
+								"files": 81,
+								"findings": 2,
+								"reported": 3
+							}
+						},
+						"half": {
+							"lines": 62201,
+							"files": 162,
+							"check": {
+								"elapsed": 0.354,
+								"cpu": 1.015,
+								"memory": 58,
+								"files": 162,
+								"findings": 0,
+								"reported": 2
+							},
+							"rule": {
+								"elapsed": 0.461,
+								"cpu": 1.366,
+								"memory": 67,
+								"files": 162,
+								"findings": 4,
+								"reported": 6
+							}
+						},
+						"whole": {
+							"lines": 126692,
+							"files": 324,
+							"check": {
+								"elapsed": 0.685,
+								"cpu": 2.041,
+								"memory": 86,
+								"files": 324,
+								"findings": 0,
+								"reported": 4
+							},
+							"rule": {
+								"elapsed": 0.97,
+								"cpu": 2.945,
+								"memory": 104,
+								"files": 324,
+								"findings": 15,
+								"reported": 19
+							},
+							"names": {
+								"elapsed": 0.961,
+								"cpu": 2.815,
+								"memory": 110,
+								"files": 324,
+								"findings": 62,
+								"reported": 66
+							}
+						},
+						"copied": {
+							"lines": 124402,
+							"files": 324,
+							"check": {
+								"elapsed": 0.711,
+								"cpu": 2.154,
+								"memory": 89,
+								"files": 324,
+								"findings": 0,
+								"reported": 4
+							},
+							"rule": {
+								"elapsed": 1.121,
+								"cpu": 2.819,
+								"memory": 143,
+								"files": 324,
+								"findings": 149,
+								"reported": 153
+							},
+							"names": {
+								"elapsed": 1.419,
+								"cpu": 3.361,
+								"memory": 192,
+								"files": 324,
+								"findings": 153,
+								"reported": 157
+							}
+						}
+					}
+				},
+				{
+					"title": "undici (in Node.js 22.11.0)",
+					"parts": {
+						"quarter": {
+							"lines": 4707,
+							"files": 24,
+							"check": {
+								"elapsed": 0.037,
+								"cpu": 0.09,
+								"memory": 35,
+								"files": 24,
+								"findings": 0,
+								"reported": 0
+							},
+							"rule": {
+								"elapsed": 0.057,
+								"cpu": 0.136,
+								"memory": 35,
+								"files": 24,
+								"findings": 0,
+								"reported": 0
+							}
+						},
+						"half": {
+							"lines": 13536,
+							"files": 48,
+							"check": {
+								"elapsed": 0.086,
+								"cpu": 0.232,
+								"memory": 35,
+								"files": 48,
+								"findings": 0,
+								"reported": 0
+							},
+							"rule": {
+								"elapsed": 0.113,
+								"cpu": 0.312,
+								"memory": 35,
+								"files": 48,
+								"findings": 0,
+								"reported": 0
+							}
+						},
+						"whole": {
+							"lines": 25779,
+							"files": 95,
+							"check": {
+								"elapsed": 0.134,
+								"cpu": 0.38,
+								"memory": 35,
+								"files": 95,
+								"findings": 0,
+								"reported": 1
+							},
+							"rule": {
+								"elapsed": 0.194,
+								"cpu": 0.569,
+								"memory": 35,
+								"files": 95,
+								"findings": 1,
+								"reported": 2
+							},
+							"names": {
+								"elapsed": 0.204,
+								"cpu": 0.538,
+								"memory": 35,
+								"files": 95,
+								"findings": 15,
+								"reported": 16
+							}
+						},
+						"copied": {
+							"lines": 27072,
+							"files": 96,
+							"check": {
+								"elapsed": 0.147,
+								"cpu": 0.424,
+								"memory": 35,
+								"files": 96,
+								"findings": 0,
+								"reported": 0
+							},
+							"rule": {
+								"elapsed": 0.244,
+								"cpu": 0.648,
+								"memory": 39,
+								"files": 96,
+								"findings": 41,
+								"reported": 41
+							},
+							"names": {
+								"elapsed": 0.268,
+								"cpu": 0.641,
+								"memory": 51,
+								"files": 96,
+								"findings": 41,
+								"reported": 41
+							}
+						}
+					}
+				}
+			],
+			"check": {
+				"serial": 1.94,
+				"parallel": 14.24,
+				"memory_start": 27,
+				"memory": 457
+			}
+		},
+		{
+			"id": "python",
+			"title": "Python",
+			"projects": [
+				{
+					"title": "SymPy 1.14.0",
+					"parts": {
+						"quarter": {
+							"lines": 174684,
+							"files": 386,
+							"check": {
+								"elapsed": 1.807,
+								"cpu": 4.529,
+								"memory": 174,
+								"files": 386,
+								"findings": 0,
+								"reported": 2
+							},
+							"rule": {
+								"elapsed": 2.356,
+								"cpu": 5.935,
+								"memory": 190,
+								"files": 386,
+								"findings": 21,
+								"reported": 23
+							}
+						},
+						"half": {
+							"lines": 374443,
+							"files": 772,
+							"check": {
+								"elapsed": 3.533,
+								"cpu": 9.276,
+								"memory": 225,
+								"files": 772,
+								"findings": 0,
+								"reported": 7
+							},
+							"rule": {
+								"elapsed": 4.441,
+								"cpu": 12.154,
+								"memory": 260,
+								"files": 772,
+								"findings": 63,
+								"reported": 70
+							}
+						},
+						"whole": {
+							"lines": 756337,
+							"files": 1543,
+							"check": {
+								"elapsed": 7.808,
+								"cpu": 19.899,
+								"memory": 293,
+								"files": 1543,
+								"findings": 0,
+								"reported": 34
+							},
+							"rule": {
+								"elapsed": 10.593,
+								"cpu": 28.039,
+								"memory": 357,
+								"files": 1543,
+								"findings": 149,
+								"reported": 183
+							},
+							"names": {
+								"elapsed": 10.458,
+								"cpu": 28.401,
+								"memory": 386,
+								"files": 1543,
+								"findings": 383,
+								"reported": 417
+							}
+						},
+						"copied": {
+							"lines": 748886,
+							"files": 1544,
+							"check": {
+								"elapsed": 7.137,
+								"cpu": 18.671,
+								"memory": 288,
+								"files": 1544,
+								"findings": 0,
+								"reported": 14
+							},
+							"rule": {
+								"elapsed": 11.507,
+								"cpu": 28.991,
+								"memory": 515,
+								"files": 1544,
+								"findings": 374,
+								"reported": 388
+							},
+							"names": {
+								"elapsed": 12.336,
+								"cpu": 29.975,
+								"memory": 686,
+								"files": 1544,
+								"findings": 401,
+								"reported": 415
+							}
+						}
+					}
+				},
+				{
+					"title": "Django 6.1.4",
+					"parts": {
+						"quarter": {
+							"lines": 136834,
+							"files": 728,
+							"check": {
+								"elapsed": 1.325,
+								"cpu": 3.205,
+								"memory": 86,
+								"files": 728,
+								"findings": 0,
+								"reported": 5
+							},
+							"rule": {
+								"elapsed": 1.58,
+								"cpu": 4.401,
+								"memory": 91,
+								"files": 728,
+								"findings": 0,
+								"reported": 5
+							}
+						},
+						"half": {
+							"lines": 266034,
+							"files": 1456,
+							"check": {
+								"elapsed": 2.448,
+								"cpu": 5.894,
+								"memory": 121,
+								"files": 1456,
+								"findings": 0,
+								"reported": 10
+							},
+							"rule": {
+								"elapsed": 3.204,
+								"cpu": 8.37,
+								"memory": 132,
+								"files": 1456,
+								"findings": 6,
+								"reported": 16
+							}
+						},
+						"whole": {
+							"lines": 522829,
+							"files": 2912,
+							"check": {
+								"elapsed": 5.617,
+								"cpu": 12.346,
+								"memory": 179,
+								"files": 2912,
+								"findings": 0,
+								"reported": 37
+							},
+							"rule": {
+								"elapsed": 6.675,
+								"cpu": 16.756,
+								"memory": 204,
+								"files": 2912,
+								"findings": 18,
+								"reported": 55
+							},
+							"names": {
+								"elapsed": 6.954,
+								"cpu": 17.552,
+								"memory": 203,
+								"files": 2912,
+								"findings": 51,
+								"reported": 88
+							}
+						},
+						"copied": {
+							"lines": 532068,
+							"files": 2912,
+							"check": {
+								"elapsed": 4.938,
+								"cpu": 11.739,
+								"memory": 178,
+								"files": 2912,
+								"findings": 0,
+								"reported": 40
+							},
+							"rule": {
+								"elapsed": 6.337,
+								"cpu": 16.266,
+								"memory": 219,
+								"files": 2912,
+								"findings": 267,
+								"reported": 307
+							},
+							"names": {
+								"elapsed": 6.766,
+								"cpu": 17.034,
+								"memory": 271,
+								"files": 2912,
+								"findings": 269,
+								"reported": 309
+							}
+						}
+					}
+				}
+			],
+			"check": {
+				"serial": 5.27,
+				"parallel": 19.85,
+				"memory_start": 81,
+				"memory": 264
+			}
+		},
+		{
+			"id": "c",
+			"title": "C",
+			"projects": [
+				{
+					"title": "OpenSSL (in Node.js 22.11.0)",
+					"parts": {
+						"quarter": {
+							"lines": 122037,
+							"files": 310,
+							"check": {
+								"elapsed": 0.755,
+								"cpu": 2.233,
+								"memory": 92,
+								"files": 310,
+								"findings": 0,
+								"reported": 784
+							},
+							"rule": {
+								"elapsed": 1.049,
+								"cpu": 2.973,
+								"memory": 116,
+								"files": 310,
+								"findings": 31,
+								"reported": 815
+							}
+						},
+						"half": {
+							"lines": 236714,
+							"files": 620,
+							"check": {
+								"elapsed": 1.674,
+								"cpu": 4.547,
+								"memory": 110,
+								"files": 620,
+								"findings": 0,
+								"reported": 1688
+							},
+							"rule": {
+								"elapsed": 2.07,
+								"cpu": 6.047,
+								"memory": 160,
+								"files": 620,
+								"findings": 82,
+								"reported": 1770
+							}
+						},
+						"whole": {
+							"lines": 466353,
+							"files": 1239,
+							"check": {
+								"elapsed": 3.654,
+								"cpu": 9.324,
+								"memory": 148,
+								"files": 1239,
+								"findings": 0,
+								"reported": 3456
+							},
+							"rule": {
+								"elapsed": 4.515,
+								"cpu": 12.786,
+								"memory": 269,
+								"files": 1239,
+								"findings": 190,
+								"reported": 3646
+							},
+							"names": {
+								"elapsed": 5.059,
+								"cpu": 13.026,
+								"memory": 300,
+								"files": 1239,
+								"findings": 535,
+								"reported": 3991
+							}
+						},
+						"copied": {
+							"lines": 473428,
+							"files": 1240,
+							"check": {
+								"elapsed": 4.102,
+								"cpu": 10.024,
+								"memory": 152,
+								"files": 1240,
+								"findings": 0,
+								"reported": 3376
+							},
+							"rule": {
+								"elapsed": 6.264,
+								"cpu": 14.909,
+								"memory": 408,
+								"files": 1240,
+								"findings": 548,
+								"reported": 3924
+							},
+							"names": {
+								"elapsed": 6.994,
+								"cpu": 15.408,
+								"memory": 560,
+								"files": 1240,
+								"findings": 489,
+								"reported": 3865
+							}
+						}
+					}
+				},
+				{
+					"title": "libuv (in Node.js 22.11.0)",
+					"parts": {
+						"quarter": {
+							"lines": 14224,
+							"files": 30,
+							"check": {
+								"elapsed": 0.073,
+								"cpu": 0.202,
+								"memory": 35,
+								"files": 30,
+								"findings": 0,
+								"reported": 60
+							},
+							"rule": {
+								"elapsed": 0.104,
+								"cpu": 0.297,
+								"memory": 35,
+								"files": 30,
+								"findings": 4,
+								"reported": 64
+							}
+						},
+						"half": {
+							"lines": 21858,
+							"files": 59,
+							"check": {
+								"elapsed": 0.123,
+								"cpu": 0.34,
+								"memory": 35,
+								"files": 59,
+								"findings": 0,
+								"reported": 85
+							},
+							"rule": {
+								"elapsed": 0.167,
+								"cpu": 0.473,
+								"memory": 35,
+								"files": 59,
+								"findings": 5,
+								"reported": 90
+							}
+						},
+						"whole": {
+							"lines": 59802,
+							"files": 118,
+							"check": {
+								"elapsed": 0.324,
+								"cpu": 0.965,
+								"memory": 45,
+								"files": 118,
+								"findings": 0,
+								"reported": 746
+							},
+							"rule": {
+								"elapsed": 0.437,
+								"cpu": 1.32,
+								"memory": 51,
+								"files": 118,
+								"findings": 16,
+								"reported": 762
+							},
+							"names": {
+								"elapsed": 0.423,
+								"cpu": 1.261,
+								"memory": 54,
+								"files": 118,
+								"findings": 28,
+								"reported": 774
+							}
+						},
+						"copied": {
+							"lines": 43716,
+							"files": 118,
+							"check": {
+								"elapsed": 0.247,
+								"cpu": 0.717,
+								"memory": 37,
+								"files": 118,
+								"findings": 0,
+								"reported": 170
+							},
+							"rule": {
+								"elapsed": 0.393,
+								"cpu": 1.025,
+								"memory": 54,
+								"files": 118,
+								"findings": 43,
+								"reported": 213
+							},
+							"names": {
+								"elapsed": 0.462,
+								"cpu": 1.126,
+								"memory": 74,
+								"files": 118,
+								"findings": 43,
+								"reported": 213
+							}
+						}
+					}
+				},
+				{
+					"title": "c-ares (in Node.js 22.11.0)",
+					"parts": {
+						"quarter": {
+							"lines": 12417,
+							"files": 31,
+							"check": {
+								"elapsed": 0.063,
+								"cpu": 0.173,
+								"memory": 35,
+								"files": 31,
+								"findings": 0,
+								"reported": 38
+							},
+							"rule": {
+								"elapsed": 0.105,
+								"cpu": 0.28,
+								"memory": 35,
+								"files": 31,
+								"findings": 3,
+								"reported": 41
+							}
+						},
+						"half": {
+							"lines": 20878,
+							"files": 61,
+							"check": {
+								"elapsed": 0.101,
+								"cpu": 0.277,
+								"memory": 35,
+								"files": 61,
+								"findings": 0,
+								"reported": 55
+							},
+							"rule": {
+								"elapsed": 0.159,
+								"cpu": 0.436,
+								"memory": 35,
+								"files": 61,
+								"findings": 3,
+								"reported": 58
+							}
+						},
+						"whole": {
+							"lines": 50037,
+							"files": 121,
+							"check": {
+								"elapsed": 2.652,
+								"cpu": 3.051,
+								"memory": 183,
+								"files": 121,
+								"findings": 0,
+								"reported": 43641
+							},
+							"rule": {
+								"elapsed": 3.744,
+								"cpu": 4.315,
+								"memory": 244,
+								"files": 121,
+								"findings": 6,
+								"reported": 43647
+							},
+							"names": {
+								"elapsed": 3.801,
+								"cpu": 4.408,
+								"memory": 188,
+								"files": 121,
+								"findings": 27,
+								"reported": 43668
+							}
+						},
+						"copied": {
+							"lines": 41756,
+							"files": 122,
+							"check": {
+								"elapsed": 0.183,
+								"cpu": 0.543,
+								"memory": 35,
+								"files": 122,
+								"findings": 0,
+								"reported": 110
+							},
+							"rule": {
+								"elapsed": 0.32,
+								"cpu": 0.847,
+								"memory": 51,
+								"files": 122,
+								"findings": 56,
+								"reported": 166
+							},
+							"names": {
+								"elapsed": 0.407,
+								"cpu": 0.996,
+								"memory": 61,
+								"files": 122,
+								"findings": 51,
+								"reported": 161
+							}
+						}
+					}
+				},
+				{
+					"title": "nghttp2 (in Node.js 22.11.0)",
+					"parts": {
+						"quarter": {
+							"lines": 11470,
+							"files": 14,
+							"check": {
+								"elapsed": 0.127,
+								"cpu": 0.169,
+								"memory": 35,
+								"files": 14,
+								"findings": 0,
+								"reported": 0
+							},
+							"rule": {
+								"elapsed": 0.178,
+								"cpu": 0.226,
+								"memory": 35,
+								"files": 14,
+								"findings": 1,
+								"reported": 1
+							}
+						},
+						"half": {
+							"lines": 15460,
+							"files": 28,
+							"check": {
+								"elapsed": 0.129,
+								"cpu": 0.214,
+								"memory": 35,
+								"files": 28,
+								"findings": 0,
+								"reported": 2
+							},
+							"rule": {
+								"elapsed": 0.193,
+								"cpu": 0.297,
+								"memory": 35,
+								"files": 28,
+								"findings": 1,
+								"reported": 3
+							}
+						},
+						"whole": {
+							"lines": 36191,
+							"files": 55,
+							"check": {
+								"elapsed": 0.161,
+								"cpu": 0.38,
+								"memory": 35,
+								"files": 55,
+								"findings": 0,
+								"reported": 186
+							},
+							"rule": {
+								"elapsed": 0.238,
+								"cpu": 0.575,
+								"memory": 35,
+								"files": 55,
+								"findings": 2,
+								"reported": 188
+							},
+							"names": {
+								"elapsed": 0.225,
+								"cpu": 0.571,
+								"memory": 37,
+								"files": 55,
+								"findings": 10,
+								"reported": 196
+							}
+						},
+						"copied": {
+							"lines": 30920,
+							"files": 56,
+							"check": {
+								"elapsed": 0.151,
+								"cpu": 0.369,
+								"memory": 35,
+								"files": 56,
+								"findings": 0,
+								"reported": 4
+							},
+							"rule": {
+								"elapsed": 0.283,
+								"cpu": 0.567,
+								"memory": 44,
+								"files": 56,
+								"findings": 23,
+								"reported": 27
+							},
+							"names": {
+								"elapsed": 0.356,
+								"cpu": 0.666,
+								"memory": 57,
+								"files": 56,
+								"findings": 23,
+								"reported": 27
+							}
+						}
+					}
+				}
+			],
+			"check": {
+				"serial": 3.92,
+				"parallel": 16.07,
+				"memory_start": 47,
+				"memory": 245
+			}
+		},
+		{
+			"id": "cpp",
+			"title": "C++",
+			"projects": [
+				{
+					"title": "V8 (in Node.js 22.11.0)",
+					"parts": {
+						"quarter": {
+							"lines": 178773,
+							"files": 347,
+							"check": {
+								"elapsed": 1.799,
+								"cpu": 5.104,
+								"memory": 124,
+								"files": 347,
+								"findings": 0,
+								"reported": 5654
+							},
+							"rule": {
+								"elapsed": 2.509,
+								"cpu": 7.189,
+								"memory": 157,
+								"files": 347,
+								"findings": 41,
+								"reported": 5695
+							}
+						},
+						"half": {
+							"lines": 370328,
+							"files": 694,
+							"check": {
+								"elapsed": 4.25,
+								"cpu": 11.276,
+								"memory": 169,
+								"files": 694,
+								"findings": 0,
+								"reported": 9489
+							},
+							"rule": {
+								"elapsed": 5.515,
+								"cpu": 15.886,
+								"memory": 250,
+								"files": 694,
+								"findings": 133,
+								"reported": 9622
+							}
+						},
+						"whole": {
+							"lines": 725491,
+							"files": 1388,
+							"check": {
+								"elapsed": 8.902,
+								"cpu": 23.523,
+								"memory": 232,
+								"files": 1388,
+								"findings": 0,
+								"reported": 15701
+							},
+							"rule": {
+								"elapsed": 11.371,
+								"cpu": 30.988,
+								"memory": 408,
+								"files": 1388,
+								"findings": 312,
+								"reported": 16013
+							},
+							"names": {
+								"elapsed": 12.419,
+								"cpu": 32.137,
+								"memory": 443,
+								"files": 1388,
+								"findings": 1085,
+								"reported": 16786
+							}
+						},
+						"copied": {
+							"lines": 740656,
+							"files": 1388,
+							"check": {
+								"elapsed": 9.221,
+								"cpu": 22.903,
+								"memory": 250,
+								"files": 1388,
+								"findings": 0,
+								"reported": 18974
+							},
+							"rule": {
+								"elapsed": 13.171,
+								"cpu": 32.342,
+								"memory": 661,
+								"files": 1388,
+								"findings": 610,
+								"reported": 19584
+							},
+							"names": {
+								"elapsed": 16.838,
+								"cpu": 37.415,
+								"memory": 951,
+								"files": 1388,
+								"findings": 735,
+								"reported": 19709
+							}
+						}
+					}
+				},
+				{
+					"title": "Node.js 22.11.0 (src)",
+					"parts": {
+						"quarter": {
+							"lines": 35328,
+							"files": 95,
+							"check": {
+								"elapsed": 0.255,
+								"cpu": 0.729,
+								"memory": 41,
+								"files": 95,
+								"findings": 0,
+								"reported": 528
+							},
+							"rule": {
+								"elapsed": 0.446,
+								"cpu": 1.26,
+								"memory": 47,
+								"files": 95,
+								"findings": 5,
+								"reported": 533
+							}
+						},
+						"half": {
+							"lines": 65205,
+							"files": 190,
+							"check": {
+								"elapsed": 0.538,
+								"cpu": 1.503,
+								"memory": 67,
+								"files": 190,
+								"findings": 0,
+								"reported": 884
+							},
+							"rule": {
+								"elapsed": 0.699,
+								"cpu": 1.946,
+								"memory": 77,
+								"files": 190,
+								"findings": 12,
+								"reported": 896
+							}
+						},
+						"whole": {
+							"lines": 143421,
+							"files": 380,
+							"check": {
+								"elapsed": 1.188,
+								"cpu": 3.407,
+								"memory": 108,
+								"files": 380,
+								"findings": 0,
+								"reported": 2027
+							},
+							"rule": {
+								"elapsed": 1.601,
+								"cpu": 4.904,
+								"memory": 131,
+								"files": 380,
+								"findings": 32,
+								"reported": 2059
+							},
+							"names": {
+								"elapsed": 1.626,
+								"cpu": 4.569,
+								"memory": 136,
+								"files": 380,
+								"findings": 135,
+								"reported": 2162
+							}
+						},
+						"copied": {
+							"lines": 130410,
+							"files": 380,
+							"check": {
+								"elapsed": 0.988,
+								"cpu": 2.735,
+								"memory": 94,
+								"files": 380,
+								"findings": 0,
+								"reported": 1762
+							},
+							"rule": {
+								"elapsed": 1.493,
+								"cpu": 4.069,
+								"memory": 151,
+								"files": 380,
+								"findings": 175,
+								"reported": 1937
+							},
+							"names": {
+								"elapsed": 1.793,
+								"cpu": 4.319,
+								"memory": 206,
+								"files": 380,
+								"findings": 179,
+								"reported": 1941
+							}
+						}
+					}
+				}
+			],
+			"check": {
+				"serial": 5.32,
+				"parallel": 26.24,
+				"memory_start": 58,
+				"memory": 258
+			}
+		},
+		{
+			"id": "rust",
+			"title": "Rust",
+			"projects": [
+				{
+					"title": "30 crates from crates.io",
+					"parts": {
+						"quarter": {
+							"lines": 161706,
+							"files": 337,
+							"check": {
+								"elapsed": 1.099,
+								"cpu": 3.011,
+								"memory": 131,
+								"files": 337,
+								"findings": 0,
+								"reported": 559
+							},
+							"rule": {
+								"elapsed": 1.521,
+								"cpu": 4.164,
+								"memory": 147,
+								"files": 337,
+								"findings": 63,
+								"reported": 622
+							}
+						},
+						"half": {
+							"lines": 272399,
+							"files": 674,
+							"check": {
+								"elapsed": 2.685,
+								"cpu": 5.714,
+								"memory": 154,
+								"files": 674,
+								"findings": 0,
+								"reported": 573
+							},
+							"rule": {
+								"elapsed": 3.397,
+								"cpu": 8.262,
+								"memory": 181,
+								"files": 674,
+								"findings": 131,
+								"reported": 704
+							}
+						},
+						"whole": {
+							"lines": 577422,
+							"files": 1347,
+							"check": {
+								"elapsed": 8.576,
+								"cpu": 14.989,
+								"memory": 252,
+								"files": 1347,
+								"findings": 0,
+								"reported": 623
+							},
+							"rule": {
+								"elapsed": 9.719,
+								"cpu": 18.41,
+								"memory": 317,
+								"files": 1347,
+								"findings": 329,
+								"reported": 952
+							},
+							"names": {
+								"elapsed": 10.647,
+								"cpu": 19.179,
+								"memory": 352,
+								"files": 1347,
+								"findings": 755,
+								"reported": 1378
+							}
+						},
+						"copied": {
+							"lines": 544798,
+							"files": 1348,
+							"check": {
+								"elapsed": 5.302,
+								"cpu": 11.352,
+								"memory": 234,
+								"files": 1348,
+								"findings": 0,
+								"reported": 1181
+							},
+							"rule": {
+								"elapsed": 7.302,
+								"cpu": 16.098,
+								"memory": 419,
+								"files": 1348,
+								"findings": 454,
+								"reported": 1635
+							},
+							"names": {
+								"elapsed": 8.274,
+								"cpu": 16.464,
+								"memory": 596,
+								"files": 1348,
+								"findings": 496,
+								"reported": 1677
+							}
+						}
+					}
+				},
+				{
+					"title": "archMonitor",
+					"parts": {
+						"quarter": {
+							"lines": 17188,
+							"files": 110,
+							"check": {
+								"elapsed": 0.143,
+								"cpu": 0.379,
+								"memory": 35,
+								"files": 110,
+								"findings": 0,
+								"reported": 0
+							},
+							"rule": {
+								"elapsed": 0.189,
+								"cpu": 0.509,
+								"memory": 35,
+								"files": 110,
+								"findings": 1,
+								"reported": 1
+							}
+						},
+						"half": {
+							"lines": 31784,
+							"files": 219,
+							"check": {
+								"elapsed": 0.372,
+								"cpu": 0.78,
+								"memory": 51,
+								"files": 219,
+								"findings": 0,
+								"reported": 0
+							},
+							"rule": {
+								"elapsed": 0.478,
+								"cpu": 1.094,
+								"memory": 53,
+								"files": 219,
+								"findings": 1,
+								"reported": 1
+							}
+						},
+						"whole": {
+							"lines": 63827,
+							"files": 437,
+							"check": {
+								"elapsed": 0.91,
+								"cpu": 1.784,
+								"memory": 65,
+								"files": 437,
+								"findings": 0,
+								"reported": 0
+							},
+							"rule": {
+								"elapsed": 1.086,
+								"cpu": 2.233,
+								"memory": 70,
+								"files": 437,
+								"findings": 18,
+								"reported": 18
+							},
+							"names": {
+								"elapsed": 1.156,
+								"cpu": 2.407,
+								"memory": 72,
+								"files": 437,
+								"findings": 29,
+								"reported": 29
+							}
+						},
+						"copied": {
+							"lines": 63568,
+							"files": 438,
+							"check": {
+								"elapsed": 0.683,
+								"cpu": 1.419,
+								"memory": 63,
+								"files": 438,
+								"findings": 0,
+								"reported": 1
+							},
+							"rule": {
+								"elapsed": 1.017,
+								"cpu": 2.225,
+								"memory": 81,
+								"files": 438,
+								"findings": 123,
+								"reported": 124
+							},
+							"names": {
+								"elapsed": 1.153,
+								"cpu": 2.339,
+								"memory": 104,
+								"files": 438,
+								"findings": 120,
+								"reported": 121
+							}
+						}
+					}
+				}
+			],
+			"check": {
+				"serial": 9.78,
+				"parallel": 14.91,
+				"memory_start": 44,
+				"memory": 377
+			}
+		},
+		{
+			"id": "go",
+			"title": "Go",
+			"projects": [
+				{
+					"title": "Go tools 0.24.0",
+					"parts": {
+						"quarter": {
+							"lines": 43539,
+							"files": 281,
+							"check": {
+								"elapsed": 0.266,
+								"cpu": 0.768,
+								"memory": 40,
+								"files": 281,
+								"findings": 0,
+								"reported": 122
+							},
+							"rule": {
+								"elapsed": 0.337,
+								"cpu": 1.014,
+								"memory": 43,
+								"files": 281,
+								"findings": 0,
+								"reported": 122
+							}
+						},
+						"half": {
+							"lines": 114307,
+							"files": 561,
+							"check": {
+								"elapsed": 0.864,
+								"cpu": 1.968,
+								"memory": 93,
+								"files": 561,
+								"findings": 0,
+								"reported": 220
+							},
+							"rule": {
+								"elapsed": 1.357,
+								"cpu": 2.939,
+								"memory": 114,
+								"files": 561,
+								"findings": 14,
+								"reported": 234
+							}
+						},
+						"whole": {
+							"lines": 215429,
+							"files": 1121,
+							"check": {
+								"elapsed": 1.769,
+								"cpu": 4.22,
+								"memory": 147,
+								"files": 1121,
+								"findings": 0,
+								"reported": 328
+							},
+							"rule": {
+								"elapsed": 2.705,
+								"cpu": 6.892,
+								"memory": 227,
+								"files": 1121,
+								"findings": 31,
+								"reported": 359
+							},
+							"names": {
+								"elapsed": 2.726,
+								"cpu": 6.561,
+								"memory": 241,
+								"files": 1121,
+								"findings": 72,
+								"reported": 400
+							}
+						},
+						"copied": {
+							"lines": 228614,
+							"files": 1122,
+							"check": {
+								"elapsed": 1.828,
+								"cpu": 4.321,
+								"memory": 127,
+								"files": 1122,
+								"findings": 0,
+								"reported": 594
+							},
+							"rule": {
+								"elapsed": 2.971,
+								"cpu": 6.965,
+								"memory": 228,
+								"files": 1122,
+								"findings": 255,
+								"reported": 849
+							},
+							"names": {
+								"elapsed": 2.994,
+								"cpu": 6.93,
+								"memory": 279,
+								"files": 1122,
+								"findings": 252,
+								"reported": 846
+							}
+						}
+					}
+				},
+				{
+					"title": "Prometheus 2.54.0",
+					"parts": {
+						"quarter": {
+							"lines": 62453,
+							"files": 131,
+							"check": {
+								"elapsed": 0.415,
+								"cpu": 1.145,
+								"memory": 67,
+								"files": 131,
+								"findings": 0,
+								"reported": 4
+							},
+							"rule": {
+								"elapsed": 0.571,
+								"cpu": 1.603,
+								"memory": 72,
+								"files": 131,
+								"findings": 30,
+								"reported": 34
+							}
+						},
+						"half": {
+							"lines": 123414,
+							"files": 261,
+							"check": {
+								"elapsed": 0.931,
+								"cpu": 2.636,
+								"memory": 127,
+								"files": 261,
+								"findings": 0,
+								"reported": 5
+							},
+							"rule": {
+								"elapsed": 1.241,
+								"cpu": 3.737,
+								"memory": 138,
+								"files": 261,
+								"findings": 51,
+								"reported": 56
+							}
+						},
+						"whole": {
+							"lines": 232678,
+							"files": 521,
+							"check": {
+								"elapsed": 1.736,
+								"cpu": 4.722,
+								"memory": 146,
+								"files": 521,
+								"findings": 0,
+								"reported": 7
+							},
+							"rule": {
+								"elapsed": 2.366,
+								"cpu": 6.743,
+								"memory": 167,
+								"files": 521,
+								"findings": 87,
+								"reported": 94
+							},
+							"names": {
+								"elapsed": 2.438,
+								"cpu": 7.137,
+								"memory": 169,
+								"files": 521,
+								"findings": 147,
+								"reported": 154
+							}
+						},
+						"copied": {
+							"lines": 246828,
+							"files": 522,
+							"check": {
+								"elapsed": 1.73,
+								"cpu": 5.041,
+								"memory": 160,
+								"files": 522,
+								"findings": 0,
+								"reported": 22
+							},
+							"rule": {
+								"elapsed": 2.755,
+								"cpu": 7.399,
+								"memory": 213,
+								"files": 522,
+								"findings": 146,
+								"reported": 168
+							},
+							"names": {
+								"elapsed": 3.186,
+								"cpu": 8.066,
+								"memory": 273,
+								"files": 522,
+								"findings": 144,
+								"reported": 166
+							}
+						}
+					}
+				}
+			],
+			"check": {
+				"serial": 3.67,
+				"parallel": 16.11,
+				"memory_start": 33,
+				"memory": 532
+			}
+		},
+		{
+			"id": "kotlin",
+			"title": "Kotlin",
+			"projects": [
+				{
+					"title": "kotlinx.coroutines 1.8.1",
+					"parts": {
+						"quarter": {
+							"lines": 6779,
+							"files": 42,
+							"check": {
+								"elapsed": 0.094,
+								"cpu": 0.202,
+								"memory": 31,
+								"files": 42,
+								"findings": 0,
+								"reported": 11
+							},
+							"rule": {
+								"elapsed": 0.096,
+								"cpu": 0.232,
+								"memory": 31,
+								"files": 42,
+								"findings": 0,
+								"reported": 11
+							}
+						},
+						"half": {
+							"lines": 13088,
+							"files": 84,
+							"check": {
+								"elapsed": 0.123,
+								"cpu": 0.289,
+								"memory": 31,
+								"files": 84,
+								"findings": 0,
+								"reported": 19
+							},
+							"rule": {
+								"elapsed": 0.147,
+								"cpu": 0.373,
+								"memory": 31,
+								"files": 84,
+								"findings": 0,
+								"reported": 19
+							}
+						},
+						"whole": {
+							"lines": 29524,
+							"files": 167,
+							"check": {
+								"elapsed": 0.27,
+								"cpu": 0.642,
+								"memory": 36,
+								"files": 167,
+								"findings": 0,
+								"reported": 10
+							},
+							"rule": {
+								"elapsed": 0.373,
+								"cpu": 0.971,
+								"memory": 38,
+								"files": 167,
+								"findings": 0,
+								"reported": 10
+							},
+							"names": {
+								"elapsed": 0.359,
+								"cpu": 0.866,
+								"memory": 38,
+								"files": 167,
+								"findings": 6,
+								"reported": 16
+							}
+						},
+						"copied": {
+							"lines": 26176,
+							"files": 168,
+							"check": {
+								"elapsed": 0.201,
+								"cpu": 0.518,
+								"memory": 32,
+								"files": 168,
+								"findings": 0,
+								"reported": 48
+							},
+							"rule": {
+								"elapsed": 0.296,
+								"cpu": 0.735,
+								"memory": 39,
+								"files": 168,
+								"findings": 60,
+								"reported": 108
+							},
+							"names": {
+								"elapsed": 0.329,
+								"cpu": 0.804,
+								"memory": 49,
+								"files": 168,
+								"findings": 60,
+								"reported": 108
+							}
+						}
+					}
+				},
+				{
+					"title": "OkHttp 4.12.0",
+					"parts": {
+						"quarter": {
+							"lines": 6598,
+							"files": 31,
+							"check": {
+								"elapsed": 0.07,
+								"cpu": 0.157,
+								"memory": 31,
+								"files": 31,
+								"findings": 0,
+								"reported": 5
+							},
+							"rule": {
+								"elapsed": 0.087,
+								"cpu": 0.217,
+								"memory": 31,
+								"files": 31,
+								"findings": 0,
+								"reported": 5
+							}
+						},
+						"half": {
+							"lines": 14795,
+							"files": 62,
+							"check": {
+								"elapsed": 0.136,
+								"cpu": 0.32,
+								"memory": 31,
+								"files": 62,
+								"findings": 0,
+								"reported": 5
+							},
+							"rule": {
+								"elapsed": 0.17,
+								"cpu": 0.438,
+								"memory": 31,
+								"files": 62,
+								"findings": 0,
+								"reported": 5
+							}
+						},
+						"whole": {
+							"lines": 27992,
+							"files": 123,
+							"check": {
+								"elapsed": 0.263,
+								"cpu": 0.653,
+								"memory": 36,
+								"files": 123,
+								"findings": 0,
+								"reported": 8
+							},
+							"rule": {
+								"elapsed": 0.319,
+								"cpu": 0.817,
+								"memory": 38,
+								"files": 123,
+								"findings": 0,
+								"reported": 8
+							},
+							"names": {
+								"elapsed": 0.339,
+								"cpu": 0.84,
+								"memory": 39,
+								"files": 123,
+								"findings": 9,
+								"reported": 17
+							}
+						},
+						"copied": {
+							"lines": 29590,
+							"files": 124,
+							"check": {
+								"elapsed": 0.26,
+								"cpu": 0.633,
+								"memory": 38,
+								"files": 124,
+								"findings": 0,
+								"reported": 21
+							},
+							"rule": {
+								"elapsed": 0.397,
+								"cpu": 1.006,
+								"memory": 46,
+								"files": 124,
+								"findings": 55,
+								"reported": 76
+							},
+							"names": {
+								"elapsed": 0.531,
+								"cpu": 1.144,
+								"memory": 57,
+								"files": 124,
+								"findings": 53,
+								"reported": 74
+							}
+						}
+					}
+				}
+			],
+			"check": {
+				"serial": 5.01,
+				"parallel": 17.55,
+				"memory_start": 29,
+				"memory": 242
+			}
+		}
+	],
+	"no_duplicate_code": {
+		"plain": {
+			"serial": 0.69,
+			"parallel": 7.01,
+			"memory": 142
+		},
+		"copied": {
+			"serial": 2.29,
+			"parallel": 6.8,
+			"memory": 361
+		},
+		"names": {
+			"serial": 1.34,
+			"parallel": 7.04,
+			"memory": 183
+		},
+		"names_copied": {
+			"serial": 4.25,
+			"parallel": 7.77,
+			"memory": 637
+		}
+	},
+	"generated": {
+		"file_lines": 400,
+		"sizes": [
+			{
+				"lines": 100000,
+				"files": 250,
+				"check": {
+					"elapsed": 0.913,
+					"cpu": 2.648,
+					"memory": 169,
+					"files": 250,
+					"findings": 0,
+					"reported": 1
+				},
+				"rule": {
+					"elapsed": 1.431,
+					"cpu": 4.017,
+					"memory": 189,
+					"files": 250,
+					"findings": 0,
+					"reported": 1
+				}
+			},
+			{
+				"lines": 200000,
+				"files": 500,
+				"check": {
+					"elapsed": 2.176,
+					"cpu": 6.245,
+					"memory": 195,
+					"files": 500,
+					"findings": 0,
+					"reported": 1
+				},
+				"rule": {
+					"elapsed": 2.723,
+					"cpu": 7.884,
+					"memory": 235,
+					"files": 500,
+					"findings": 0,
+					"reported": 1
+				}
+			},
+			{
+				"lines": 400000,
+				"files": 1000,
+				"check": {
+					"elapsed": 4.89,
+					"cpu": 12.784,
+					"memory": 214,
+					"files": 1000,
+					"findings": 0,
+					"reported": 2
+				},
+				"rule": {
+					"elapsed": 6.79,
+					"cpu": 18.68,
+					"memory": 347,
+					"files": 1000,
+					"findings": 0,
+					"reported": 2
+				}
+			},
+			{
+				"lines": 800000,
+				"files": 2000,
+				"check": {
+					"elapsed": 9.681,
+					"cpu": 25.667,
+					"memory": 263,
+					"files": 2000,
+					"findings": 0,
+					"reported": 4
+				},
+				"rule": {
+					"elapsed": 13.113,
+					"cpu": 36.744,
+					"memory": 570,
+					"files": 2000,
+					"findings": 0,
+					"reported": 4
+				}
+			},
+			{
+				"lines": 1600000,
+				"files": 4000,
+				"check": {
+					"elapsed": 20.029,
+					"cpu": 53.305,
+					"memory": 323,
+					"files": 4000,
+					"findings": 0,
+					"reported": 8
+				},
+				"rule": {
+					"elapsed": 26.567,
+					"cpu": 73.448,
+					"memory": 1049,
+					"files": 4000,
+					"findings": 0,
+					"reported": 8
+				}
+			},
+			{
+				"lines": 3200000,
+				"files": 8000,
+				"check": {
+					"elapsed": 38.253,
+					"cpu": 102.889,
+					"memory": 481,
+					"files": 8000,
+					"findings": 0,
+					"reported": 16
+				},
+				"rule": {
+					"elapsed": 49.262,
+					"cpu": 142.795,
+					"memory": 2064,
+					"files": 8000,
+					"findings": 0,
+					"reported": 16
+				}
+			}
+		],
+		"files": [
+			{
+				"lines": 800000,
+				"files": 100,
+				"check": {
+					"elapsed": 9.358,
+					"cpu": 23.933,
+					"memory": 339,
+					"files": 100,
+					"findings": 0,
+					"reported": 1
+				},
+				"rule": {
+					"elapsed": 12.596,
+					"cpu": 35.651,
+					"memory": 637,
+					"files": 100,
+					"findings": 0,
+					"reported": 1
+				}
+			},
+			{
+				"lines": 800000,
+				"files": 1000,
+				"check": {
+					"elapsed": 8.668,
+					"cpu": 23.705,
+					"memory": 352,
+					"files": 1000,
+					"findings": 0,
+					"reported": 2
+				},
+				"rule": {
+					"elapsed": 11.21,
+					"cpu": 32.621,
+					"memory": 632,
+					"files": 1000,
+					"findings": 0,
+					"reported": 2
+				}
+			},
+			{
+				"lines": 800000,
+				"files": 10000,
+				"check": {
+					"elapsed": 8.587,
+					"cpu": 23.682,
+					"memory": 131,
+					"files": 10000,
+					"findings": 0,
+					"reported": 20
+				},
+				"rule": {
+					"elapsed": 12.117,
+					"cpu": 34.799,
+					"memory": 548,
+					"files": 10000,
+					"findings": 0,
+					"reported": 20
+				}
+			},
+			{
+				"lines": 800000,
+				"files": 40000,
+				"check": {
+					"elapsed": 9.111,
+					"cpu": 24.764,
+					"memory": 155,
+					"files": 40000,
+					"findings": 0,
+					"reported": 81
+				},
+				"rule": {
+					"elapsed": 11.044,
+					"cpu": 32.168,
+					"memory": 496,
+					"files": 40000,
+					"findings": 0,
+					"reported": 81
+				}
+			}
+		]
+	},
+	"each_rule": {
+		"projects": [
+			{
+				"title": "SymPy 1.14.0",
+				"language": "Python",
+				"lines": 756337,
+				"files": 1543,
+				"layers": [
+					"tests",
+					"physics",
+					"polys",
+					"matrices",
+					"core",
+					"printing"
+				],
+				"rounds": 9,
+				"none": {
+					"elapsed": 7.111,
+					"cpu": 18.069,
+					"memory": 280.5,
+					"reported": 0
+				},
+				"limit": {
+					"elapsed": 0.71,
+					"cpu": 1.823,
+					"memory": 12.388
+				},
+				"rules": {
+					"min_interface_implementations": {
+						"elapsed": 0.204,
+						"cpu": 0.625,
+						"memory": 4.0,
+						"reported": 0
+					},
+					"max_package_width": {
+						"elapsed": 0.232,
+						"cpu": 0.233,
+						"memory": 4.0,
+						"reported": 18
+					},
+					"max_package_depth": {
+						"elapsed": 0.203,
+						"cpu": 0.424,
+						"memory": -2.5,
+						"reported": 0
+					},
+					"max_injected_dependencies": {
+						"elapsed": 0.019,
+						"cpu": 0.481,
+						"memory": 0.0,
+						"reported": 16
+					},
+					"package_dependency_direction": {
+						"elapsed": 0.352,
+						"cpu": 1.266,
+						"memory": 0.5,
+						"reported": 8
+					},
+					"no_package_cycles": {
+						"elapsed": 0.292,
+						"cpu": 0.041,
+						"memory": 1.0,
+						"reported": 0
+					},
+					"max_package_fan_out": {
+						"elapsed": 0.11,
+						"cpu": 0.067,
+						"memory": -1.5,
+						"reported": 1
+					},
+					"no_internal_imports": {
+						"elapsed": -0.143,
+						"cpu": -0.073,
+						"memory": -2.5,
+						"reported": 117
+					},
+					"no_nested_types": {
+						"elapsed": -0.189,
+						"cpu": -0.573,
+						"memory": 3.0,
+						"reported": 299
+					},
+					"no_production_depends_on_test": {
+						"elapsed": -0.11,
+						"cpu": -0.169,
+						"memory": 5.5,
+						"reported": 0
+					},
+					"forbidden_dependencies": {
+						"elapsed": -0.248,
+						"cpu": -0.564,
+						"memory": 1.0,
+						"reported": 0
+					},
+					"no_duplicate_code": {
+						"elapsed": 2.106,
+						"cpu": 6.139,
+						"memory": 81.0,
+						"reported": 149
+					},
+					"max_types_per_package": {
+						"elapsed": -0.332,
+						"cpu": -0.914,
+						"memory": 0.0,
+						"reported": 51
+					},
+					"max_types_per_file": {
+						"elapsed": 0.04,
+						"cpu": -0.108,
+						"memory": 3.0,
+						"reported": 59
+					},
+					"max_lines_per_file": {
+						"elapsed": 0.051,
+						"cpu": 0.345,
+						"memory": 0.0,
+						"reported": 493
+					},
+					"max_function_lines": {
+						"elapsed": -0.187,
+						"cpu": -0.399,
+						"memory": -2.5,
+						"reported": 1152
+					},
+					"max_nesting_depth": {
+						"elapsed": 0.298,
+						"cpu": 0.98,
+						"memory": -3.0,
+						"reported": 293
+					},
+					"max_cyclomatic_complexity": {
+						"elapsed": 0.191,
+						"cpu": 0.127,
+						"memory": 1.0,
+						"reported": 636
+					}
+				}
+			},
+			{
+				"title": "Django 6.1.4",
+				"language": "Python",
+				"lines": 522829,
+				"files": 2912,
+				"layers": [
+					"django",
+					"contrib",
+					"migrations",
+					"locale",
+					"conf",
+					"backends"
+				],
+				"rounds": 9,
+				"none": {
+					"elapsed": 5.477,
+					"cpu": 12.294,
+					"memory": 180.0,
+					"reported": 1
+				},
+				"limit": {
+					"elapsed": 0.534,
+					"cpu": 1.242,
+					"memory": 4.336
+				},
+				"rules": {
+					"min_interface_implementations": {
+						"elapsed": -0.021,
+						"cpu": 0.086,
+						"memory": -1.0,
+						"reported": 2
+					},
+					"max_package_width": {
+						"elapsed": 0.079,
+						"cpu": 0.275,
+						"memory": 0.0,
+						"reported": 22
+					},
+					"max_package_depth": {
+						"elapsed": 0.072,
+						"cpu": 0.149,
+						"memory": 1.0,
+						"reported": 1
+					},
+					"max_injected_dependencies": {
+						"elapsed": 0.186,
+						"cpu": 0.077,
+						"memory": 0.0,
+						"reported": 14
+					},
+					"package_dependency_direction": {
+						"elapsed": 0.014,
+						"cpu": 0.152,
+						"memory": 1.0,
+						"reported": 1
+					},
+					"no_package_cycles": {
+						"elapsed": 0.071,
+						"cpu": 0.471,
+						"memory": -1.0,
+						"reported": 2
+					},
+					"max_package_fan_out": {
+						"elapsed": -0.016,
+						"cpu": 0.087,
+						"memory": 0.0,
+						"reported": 1
+					},
+					"no_internal_imports": {
+						"elapsed": 0.154,
+						"cpu": 0.447,
+						"memory": 0.0,
+						"reported": 216
+					},
+					"no_nested_types": {
+						"elapsed": -0.147,
+						"cpu": 0.038,
+						"memory": 1.0,
+						"reported": 3534
+					},
+					"no_production_depends_on_test": {
+						"elapsed": 0.098,
+						"cpu": 0.251,
+						"memory": 0.0,
+						"reported": 1
+					},
+					"forbidden_dependencies": {
+						"elapsed": -0.037,
+						"cpu": -0.367,
+						"memory": -1.0,
+						"reported": 7
+					},
+					"no_duplicate_code": {
+						"elapsed": 1.467,
+						"cpu": 4.961,
+						"memory": 20.5,
+						"reported": 19
+					},
+					"max_types_per_package": {
+						"elapsed": 0.075,
+						"cpu": 0.16,
+						"memory": -1.0,
+						"reported": 174
+					},
+					"max_types_per_file": {
+						"elapsed": 0.163,
+						"cpu": 0.537,
+						"memory": 2.0,
+						"reported": 198
+					},
+					"max_lines_per_file": {
+						"elapsed": 0.082,
+						"cpu": 0.493,
+						"memory": -1.5,
+						"reported": 301
+					},
+					"max_function_lines": {
+						"elapsed": 0.046,
+						"cpu": 0.24,
+						"memory": 0.0,
+						"reported": 279
+					},
+					"max_nesting_depth": {
+						"elapsed": -0.237,
+						"cpu": -0.002,
+						"memory": 1.0,
+						"reported": 81
+					},
+					"max_cyclomatic_complexity": {
+						"elapsed": 0.163,
+						"cpu": 0.234,
+						"memory": -1.0,
+						"reported": 160
+					}
+				}
+			},
+			{
+				"title": "Hibernate ORM 6.5.2",
+				"language": "Java",
+				"lines": 804344,
+				"files": 5384,
+				"layers": [
+					"internal",
+					"spi",
+					"boot",
+					"query",
+					"jaxb",
+					"sql"
+				],
+				"rounds": 9,
+				"none": {
+					"elapsed": 7.919,
+					"cpu": 16.946,
+					"memory": 200.0,
+					"reported": 0
+				},
+				"limit": {
+					"elapsed": 0.7,
+					"cpu": 1.134,
+					"memory": 13.626
+				},
+				"rules": {
+					"min_interface_implementations": {
+						"elapsed": 0.053,
+						"cpu": 0.046,
+						"memory": 3.0,
+						"reported": 188
+					},
+					"max_package_width": {
+						"elapsed": 0.222,
+						"cpu": 0.393,
+						"memory": 2.0,
+						"reported": 70
+					},
+					"max_package_depth": {
+						"elapsed": 0.077,
+						"cpu": 0.208,
+						"memory": 7.0,
+						"reported": 0
+					},
+					"max_injected_dependencies": {
+						"elapsed": 0.106,
+						"cpu": 0.203,
+						"memory": 5.0,
+						"reported": 14
+					},
+					"package_dependency_direction": {
+						"elapsed": 0.383,
+						"cpu": 0.622,
+						"memory": -2.0,
+						"reported": 1405
+					},
+					"no_package_cycles": {
+						"elapsed": -0.004,
+						"cpu": -0.163,
+						"memory": -6.0,
+						"reported": 2
+					},
+					"max_package_fan_out": {
+						"elapsed": 0.085,
+						"cpu": -0.029,
+						"memory": 1.5,
+						"reported": 139
+					},
+					"no_internal_imports": {
+						"elapsed": 0.593,
+						"cpu": 0.191,
+						"memory": 2.0,
+						"reported": 3087
+					},
+					"no_nested_types": {
+						"elapsed": -0.033,
+						"cpu": -0.133,
+						"memory": 2.0,
+						"reported": 1735
+					},
+					"no_production_depends_on_test": {
+						"elapsed": -0.244,
+						"cpu": -0.302,
+						"memory": 1.0,
+						"reported": 0
+					},
+					"forbidden_dependencies": {
+						"elapsed": 2.497,
+						"cpu": 1.905,
+						"memory": 5.5,
+						"reported": 21236
+					},
+					"no_duplicate_code": {
+						"elapsed": 1.739,
+						"cpu": 4.655,
+						"memory": 128.5,
+						"reported": 388
+					},
+					"max_types_per_package": {
+						"elapsed": 0.293,
+						"cpu": 0.471,
+						"memory": -1.5,
+						"reported": 131
+					},
+					"max_types_per_file": {
+						"elapsed": -0.051,
+						"cpu": -0.026,
+						"memory": 3.0,
+						"reported": 0
+					},
+					"max_lines_per_file": {
+						"elapsed": 0.229,
+						"cpu": 0.339,
+						"memory": 2.0,
+						"reported": 245
+					},
+					"max_function_lines": {
+						"elapsed": 0.014,
+						"cpu": 0.04,
+						"memory": -4.0,
+						"reported": 349
+					},
+					"max_nesting_depth": {
+						"elapsed": -0.038,
+						"cpu": 0.276,
+						"memory": 9.0,
+						"reported": 152
+					},
+					"max_cyclomatic_complexity": {
+						"elapsed": -0.208,
+						"cpu": -0.049,
+						"memory": -4.0,
+						"reported": 198
+					}
+				}
+			},
+			{
+				"title": "Effect 4.2.2",
+				"language": "TypeScript",
+				"lines": 725658,
+				"files": 916,
+				"layers": [
+					"internal",
+					"ui",
+					"kit",
+					"html",
+					"http",
+					"cluster"
+				],
+				"rounds": 9,
+				"none": {
+					"elapsed": 4.771,
+					"cpu": 12.245,
+					"memory": 237.5,
+					"reported": 8821
+				},
+				"limit": {
+					"elapsed": 0.497,
+					"cpu": 1.236,
+					"memory": 4.955
+				},
+				"rules": {
+					"min_interface_implementations": {
+						"elapsed": 0.123,
+						"cpu": 0.271,
+						"memory": 0.5,
+						"reported": 9403
+					},
+					"max_package_width": {
+						"elapsed": 0.133,
+						"cpu": 0.181,
+						"memory": 0.5,
+						"reported": 8834
+					},
+					"max_package_depth": {
+						"elapsed": 0.007,
+						"cpu": 0.065,
+						"memory": 0.0,
+						"reported": 8821
+					},
+					"max_injected_dependencies": {
+						"elapsed": 0.175,
+						"cpu": 0.388,
+						"memory": 0.0,
+						"reported": 8822
+					},
+					"package_dependency_direction": {
+						"elapsed": -0.049,
+						"cpu": 0.13,
+						"memory": 0.5,
+						"reported": 9512
+					},
+					"no_package_cycles": {
+						"elapsed": 0.118,
+						"cpu": 0.391,
+						"memory": 0.0,
+						"reported": 8833
+					},
+					"max_package_fan_out": {
+						"elapsed": -0.029,
+						"cpu": 0.002,
+						"memory": 1.0,
+						"reported": 8822
+					},
+					"no_internal_imports": {
+						"elapsed": 0.179,
+						"cpu": 0.783,
+						"memory": 0.5,
+						"reported": 13735
+					},
+					"no_nested_types": {
+						"elapsed": -0.021,
+						"cpu": 0.334,
+						"memory": 0.0,
+						"reported": 9008
+					},
+					"no_production_depends_on_test": {
+						"elapsed": -0.106,
+						"cpu": -0.447,
+						"memory": 1.0,
+						"reported": 8825
+					},
+					"forbidden_dependencies": {
+						"elapsed": 0.092,
+						"cpu": 0.45,
+						"memory": 1.0,
+						"reported": 9367
+					},
+					"no_duplicate_code": {
+						"elapsed": 1.486,
+						"cpu": 4.734,
+						"memory": 85.0,
+						"reported": 9065
+					},
+					"max_types_per_package": {
+						"elapsed": -0.171,
+						"cpu": -0.029,
+						"memory": 0.0,
+						"reported": 8859
+					},
+					"max_types_per_file": {
+						"elapsed": 0.301,
+						"cpu": -0.071,
+						"memory": -1.0,
+						"reported": 8926
+					},
+					"max_lines_per_file": {
+						"elapsed": 0.004,
+						"cpu": -0.053,
+						"memory": -0.5,
+						"reported": 9070
+					},
+					"max_function_lines": {
+						"elapsed": -0.239,
+						"cpu": -0.104,
+						"memory": 0.0,
+						"reported": 9478
+					},
+					"max_nesting_depth": {
+						"elapsed": 0.007,
+						"cpu": -0.013,
+						"memory": 1.5,
+						"reported": 8868
+					},
+					"max_cyclomatic_complexity": {
+						"elapsed": 0.238,
+						"cpu": 0.073,
+						"memory": 2.0,
+						"reported": 9166
+					}
+				}
+			},
+			{
+				"title": "OpenSSL (in Node.js 22.11.0)",
+				"language": "C",
+				"lines": 466353,
+				"files": 1239,
+				"layers": [
+					"providers",
+					"implementations",
+					"ciphers",
+					"apps",
+					"evp",
+					"x509"
+				],
+				"rounds": 9,
+				"none": {
+					"elapsed": 3.868,
+					"cpu": 9.639,
+					"memory": 150.0,
+					"reported": 3439
+				},
+				"limit": {
+					"elapsed": 0.566,
+					"cpu": 1.002,
+					"memory": 7.433
+				},
+				"rules": {
+					"min_interface_implementations": {
+						"elapsed": -0.071,
+						"cpu": -0.159,
+						"memory": 0.5,
+						"reported": 3439
+					},
+					"max_package_width": {
+						"elapsed": 0.096,
+						"cpu": -0.122,
+						"memory": 2.0,
+						"reported": 3453
+					},
+					"max_package_depth": {
+						"elapsed": -0.034,
+						"cpu": -0.245,
+						"memory": 1.0,
+						"reported": 3439
+					},
+					"max_injected_dependencies": {
+						"elapsed": -0.065,
+						"cpu": -0.514,
+						"memory": -3.5,
+						"reported": 3439
+					},
+					"package_dependency_direction": {
+						"elapsed": -0.176,
+						"cpu": -0.574,
+						"memory": -1.0,
+						"reported": 3600
+					},
+					"no_package_cycles": {
+						"elapsed": -0.246,
+						"cpu": -0.657,
+						"memory": -4.0,
+						"reported": 3442
+					},
+					"max_package_fan_out": {
+						"elapsed": -0.297,
+						"cpu": -0.63,
+						"memory": -1.0,
+						"reported": 3439
+					},
+					"no_internal_imports": {
+						"elapsed": 0.102,
+						"cpu": -0.075,
+						"memory": 0.0,
+						"reported": 3440
+					},
+					"no_nested_types": {
+						"elapsed": 0.147,
+						"cpu": 0.05,
+						"memory": -4.0,
+						"reported": 3442
+					},
+					"no_production_depends_on_test": {
+						"elapsed": 0.011,
+						"cpu": 0.2,
+						"memory": -2.0,
+						"reported": 3441
+					},
+					"forbidden_dependencies": {
+						"elapsed": 0.007,
+						"cpu": -0.057,
+						"memory": 1.0,
+						"reported": 3621
+					},
+					"no_duplicate_code": {
+						"elapsed": 1.356,
+						"cpu": 3.591,
+						"memory": 113.5,
+						"reported": 3629
+					},
+					"max_types_per_package": {
+						"elapsed": 0.284,
+						"cpu": 0.299,
+						"memory": -1.0,
+						"reported": 3457
+					},
+					"max_types_per_file": {
+						"elapsed": -0.071,
+						"cpu": -0.16,
+						"memory": 2.0,
+						"reported": 3446
+					},
+					"max_lines_per_file": {
+						"elapsed": -0.053,
+						"cpu": -0.178,
+						"memory": -0.5,
+						"reported": 3725
+					},
+					"max_function_lines": {
+						"elapsed": -0.038,
+						"cpu": 0.221,
+						"memory": -2.0,
+						"reported": 4223
+					},
+					"max_nesting_depth": {
+						"elapsed": 0.071,
+						"cpu": 0.066,
+						"memory": -2.0,
+						"reported": 3525
+					},
+					"max_cyclomatic_complexity": {
+						"elapsed": 0.106,
+						"cpu": -0.184,
+						"memory": -1.0,
+						"reported": 4365
+					}
+				}
+			},
+			{
+				"title": "V8 (in Node.js 22.11.0)",
+				"language": "C++",
+				"lines": 725491,
+				"files": 1388,
+				"layers": [
+					"compiler",
+					"objects",
+					"heap",
+					"codegen",
+					"base",
+					"wasm"
+				],
+				"rounds": 9,
+				"none": {
+					"elapsed": 9.479,
+					"cpu": 23.334,
+					"memory": 233.5,
+					"reported": 15643
+				},
+				"limit": {
+					"elapsed": 1.516,
+					"cpu": 2.305,
+					"memory": 8.671
+				},
+				"rules": {
+					"min_interface_implementations": {
+						"elapsed": -0.13,
+						"cpu": -0.36,
+						"memory": -0.5,
+						"reported": 15671
+					},
+					"max_package_width": {
+						"elapsed": 0.889,
+						"cpu": 1.224,
+						"memory": -0.5,
+						"reported": 15662
+					},
+					"max_package_depth": {
+						"elapsed": -0.412,
+						"cpu": 0.233,
+						"memory": 2.0,
+						"reported": 15643
+					},
+					"max_injected_dependencies": {
+						"elapsed": -0.689,
+						"cpu": -0.406,
+						"memory": -5.0,
+						"reported": 15651
+					},
+					"package_dependency_direction": {
+						"elapsed": -0.345,
+						"cpu": -0.019,
+						"memory": 1.0,
+						"reported": 15853
+					},
+					"no_package_cycles": {
+						"elapsed": -0.008,
+						"cpu": -0.081,
+						"memory": -1.5,
+						"reported": 15646
+					},
+					"max_package_fan_out": {
+						"elapsed": 0.411,
+						"cpu": 0.866,
+						"memory": -1.5,
+						"reported": 15659
+					},
+					"no_internal_imports": {
+						"elapsed": -0.177,
+						"cpu": -0.017,
+						"memory": 0.5,
+						"reported": 15643
+					},
+					"no_nested_types": {
+						"elapsed": -0.402,
+						"cpu": -0.097,
+						"memory": -1.5,
+						"reported": 16615
+					},
+					"no_production_depends_on_test": {
+						"elapsed": 0.245,
+						"cpu": 0.242,
+						"memory": -2.0,
+						"reported": 15643
+					},
+					"forbidden_dependencies": {
+						"elapsed": -0.146,
+						"cpu": -0.124,
+						"memory": 2.0,
+						"reported": 15839
+					},
+					"no_duplicate_code": {
+						"elapsed": 2.207,
+						"cpu": 7.36,
+						"memory": 170.5,
+						"reported": 15955
+					},
+					"max_types_per_package": {
+						"elapsed": 0.32,
+						"cpu": 0.508,
+						"memory": -1.5,
+						"reported": 15684
+					},
+					"max_types_per_file": {
+						"elapsed": 0.612,
+						"cpu": 0.842,
+						"memory": 0.5,
+						"reported": 15706
+					},
+					"max_lines_per_file": {
+						"elapsed": -0.269,
+						"cpu": -0.384,
+						"memory": -2.5,
+						"reported": 15947
+					},
+					"max_function_lines": {
+						"elapsed": -0.129,
+						"cpu": 0.595,
+						"memory": -2.5,
+						"reported": 16415
+					},
+					"max_nesting_depth": {
+						"elapsed": 0.879,
+						"cpu": 0.914,
+						"memory": 0.0,
+						"reported": 15772
+					},
+					"max_cyclomatic_complexity": {
+						"elapsed": 0.493,
+						"cpu": 0.471,
+						"memory": -1.5,
+						"reported": 16264
+					}
+				}
+			},
+			{
+				"title": "30 crates from crates.io",
+				"language": "Rust",
+				"lines": 577422,
+				"files": 1347,
+				"layers": [
+					"tests",
+					"backend",
+					"linux_raw",
+					"libc",
+					"iter",
+					"util"
+				],
+				"rounds": 9,
+				"none": {
+					"elapsed": 8.366,
+					"cpu": 14.572,
+					"memory": 252.0,
+					"reported": 565
+				},
+				"limit": {
+					"elapsed": 1.28,
+					"cpu": 1.723,
+					"memory": 9.291
+				},
+				"rules": {
+					"min_interface_implementations": {
+						"elapsed": -0.074,
+						"cpu": 0.123,
+						"memory": -1.5,
+						"reported": 577
+					},
+					"max_package_width": {
+						"elapsed": 0.232,
+						"cpu": 0.318,
+						"memory": 1.5,
+						"reported": 572
+					},
+					"max_package_depth": {
+						"elapsed": 0.133,
+						"cpu": -0.102,
+						"memory": 1.0,
+						"reported": 565
+					},
+					"max_injected_dependencies": {
+						"elapsed": -0.161,
+						"cpu": 0.172,
+						"memory": 2.5,
+						"reported": 565
+					},
+					"package_dependency_direction": {
+						"elapsed": 0.168,
+						"cpu": 0.53,
+						"memory": 0.0,
+						"reported": 565
+					},
+					"no_package_cycles": {
+						"elapsed": -0.459,
+						"cpu": 0.059,
+						"memory": 1.0,
+						"reported": 604
+					},
+					"max_package_fan_out": {
+						"elapsed": -0.508,
+						"cpu": -0.663,
+						"memory": 0.5,
+						"reported": 603
+					},
+					"no_internal_imports": {
+						"elapsed": -0.37,
+						"cpu": -0.717,
+						"memory": 2.0,
+						"reported": 570
+					},
+					"no_nested_types": {
+						"elapsed": 0.058,
+						"cpu": -0.3,
+						"memory": 4.0,
+						"reported": 940
+					},
+					"no_production_depends_on_test": {
+						"elapsed": -0.158,
+						"cpu": -0.448,
+						"memory": -0.5,
+						"reported": 565
+					},
+					"forbidden_dependencies": {
+						"elapsed": -0.12,
+						"cpu": -0.169,
+						"memory": -1.0,
+						"reported": 1642
+					},
+					"no_duplicate_code": {
+						"elapsed": 1.895,
+						"cpu": 4.59,
+						"memory": 63.5,
+						"reported": 894
+					},
+					"max_types_per_package": {
+						"elapsed": 0.207,
+						"cpu": 0.157,
+						"memory": 0.5,
+						"reported": 599
+					},
+					"max_types_per_file": {
+						"elapsed": -0.518,
+						"cpu": -0.923,
+						"memory": -0.5,
+						"reported": 633
+					},
+					"max_lines_per_file": {
+						"elapsed": 0.027,
+						"cpu": -0.194,
+						"memory": -0.5,
+						"reported": 828
+					},
+					"max_function_lines": {
+						"elapsed": -0.078,
+						"cpu": -0.046,
+						"memory": 2.5,
+						"reported": 837
+					},
+					"max_nesting_depth": {
+						"elapsed": -0.027,
+						"cpu": -0.158,
+						"memory": 0.5,
+						"reported": 602
+					},
+					"max_cyclomatic_complexity": {
+						"elapsed": -0.109,
+						"cpu": -0.316,
+						"memory": -4.0,
+						"reported": 786
+					}
+				}
+			}
+		],
+		"rules": {
+			"min_interface_implementations": {
+				"elapsed": 0.0018,
+				"cpu": 0.0059,
+				"memory": 0.0033
+			},
+			"max_package_width": {
+				"elapsed": 0.0401,
+				"cpu": 0.0234,
+				"memory": 0.0062
+			},
+			"max_package_depth": {
+				"elapsed": 0.001,
+				"cpu": 0.0068,
+				"memory": 0.0062
+			},
+			"max_injected_dependencies": {
+				"elapsed": -0.0091,
+				"cpu": 0.0037,
+				"memory": -0.0007
+			},
+			"package_dependency_direction": {
+				"elapsed": 0.0074,
+				"cpu": 0.0197,
+				"memory": 0.0
+			},
+			"no_package_cycles": {
+				"elapsed": -0.005,
+				"cpu": 0.0006,
+				"memory": -0.0068
+			},
+			"max_package_fan_out": {
+				"elapsed": -0.0052,
+				"cpu": -0.0028,
+				"memory": -0.0007
+			},
+			"no_internal_imports": {
+				"elapsed": 0.0072,
+				"cpu": 0.005,
+				"memory": 0.0016
+			},
+			"no_nested_types": {
+				"elapsed": -0.0125,
+				"cpu": -0.0064,
+				"memory": 0.0029
+			},
+			"no_production_depends_on_test": {
+				"elapsed": -0.0056,
+				"cpu": -0.0063,
+				"memory": 0.002
+			},
+			"forbidden_dependencies": {
+				"elapsed": 0.0435,
+				"cpu": 0.01,
+				"memory": 0.0055
+			},
+			"no_duplicate_code": {
+				"elapsed": 0.2608,
+				"cpu": 0.3364,
+				"memory": 0.432
+			},
+			"max_types_per_package": {
+				"elapsed": 0.0144,
+				"cpu": 0.0061,
+				"memory": -0.0029
+			},
+			"max_types_per_file": {
+				"elapsed": 0.0101,
+				"cpu": 0.0008,
+				"memory": 0.0059
+			},
+			"max_lines_per_file": {
+				"elapsed": 0.0015,
+				"cpu": 0.0034,
+				"memory": -0.0023
+			},
+			"max_function_lines": {
+				"elapsed": -0.013,
+				"cpu": 0.0051,
+				"memory": -0.0055
+			},
+			"max_nesting_depth": {
+				"elapsed": 0.0203,
+				"cpu": 0.0193,
+				"memory": 0.0046
+			},
+			"max_cyclomatic_complexity": {
+				"elapsed": 0.0186,
+				"cpu": 0.0033,
+				"memory": -0.0055
+			}
+		},
+		"limit": {
+			"elapsed": 0.0512,
+			"cpu": 0.0385,
+			"memory": 0.016
+		}
+	},
+	"pace": {
+		"lines": 200000,
+		"elapsed": [
+			2.231,
+			2.154,
+			2.261,
+			2.003,
+			1.878,
+			2.037,
+			1.911,
+			1.768,
+			2.396,
+			2.138,
+			2.256,
+			2.106,
+			1.932,
+			1.961,
+			2.201,
+			2.39,
+			2.484,
+			2.0,
+			1.955,
+			1.83,
+			2.193,
+			1.823,
+			1.676,
+			1.651,
+			2.159,
+			2.284,
+			1.832,
+			2.18,
+			2.077,
+			1.964
+		]
+	}
+}

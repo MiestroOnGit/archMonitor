@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>package_dependency_direction · archMonitor</title>
+	<meta name="description" content="package_dependency_direction">
+	<link rel="stylesheet" href="../assets/site.css">
+	<script>
+		(function () {
+			var stored = null;
+			try { stored = localStorage.getItem("archmonitor-theme"); } catch (err) {}
+			var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+			var theme = stored === "light" || stored === "dark" ? stored : (dark ? "dark" : "light");
+			document.documentElement.setAttribute("data-theme", theme);
+			document.documentElement.setAttribute("data-theme-choice", stored === "light" || stored === "dark" ? stored : "system");
+		})();
+	</script>
+</head>
+<body data-root="../">
+	<a class="skip-link" href="#content">Skip to content</a>
+	<header class="site-header">
+		<button class="contents-button" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Contents">
+			<span class="hamburger" aria-hidden="true"></span>
+		</button>
+		<a class="site-name" href="../index.html">archMonitor</a>
+		<div class="header-tools">
+			<label class="search-label">
+				<span class="visually-hidden">Search</span>
+				<input id="search" class="search-input" type="search" placeholder="Search" autocomplete="off" aria-controls="search-results">
+			</label>
+			<label class="language-label">
+				<span class="visually-hidden">Language</span>
+				<select id="example-language" class="example-language">
+					<option value="java">Java</option>
+					<option value="csharp">C#</option>
+					<option value="typescript">TypeScript</option>
+					<option value="javascript">JavaScript</option>
+					<option value="python">Python</option>
+					<option value="c">C</option>
+					<option value="cpp">C++</option>
+					<option value="rust">Rust</option>
+					<option value="go">Go</option>
+					<option value="kotlin">Kotlin</option>
+					<option value="stub">Stub</option>
+				</select>
+			</label>
+			<button id="theme" class="theme-toggle" type="button" aria-label="Switch to dark theme">
+				<svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+					<circle cx="12" cy="12" r="4"></circle>
+					<path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"></path>
+				</svg>
+				<svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+					<path d="M15 4.5A7.5 7.5 0 1 0 19.5 15 6 6 0 0 1 15 4.5z"></path>
+				</svg>
+			</button>
+		</div>
+		<div id="search-results" class="search-results" hidden></div>
+	</header>
+	<div class="site-shell">
+		<nav id="site-nav" class="site-nav" aria-label="Documentation">
+			<div class="nav-group"><h2>Start</h2><ul><li><a href="../index.html">Introduction</a></li><li><a href="../first-check.html">First check</a></li></ul></div>
+<div class="nav-group"><h2>Configure</h2><ul><li><a href="../configure.html">Configure a repository</a></li><li><a href="../overrides.html">Set language and path overrides</a></li><li><a href="../nested.html">Give a module its own rules</a></li><li><a href="../exclude.html">Exclude legacy paths</a></li><li><a href="../accept.html">Accept existing findings</a></li><li><a href="../check-change.html">Check a change</a></li></ul></div>
+<div class="nav-group"><h2><a href="../languages/index.html">Languages</a></h2><ul><li><a href="../languages/java.html">Java</a></li><li><a href="../languages/csharp.html">C#</a></li><li><a href="../languages/typescript.html">TypeScript</a></li><li><a href="../languages/javascript.html">JavaScript</a></li><li><a href="../languages/python.html">Python</a></li><li><a href="../languages/c.html">C</a></li><li><a href="../languages/cpp.html">C++</a></li><li><a href="../languages/rust.html">Rust</a></li><li><a href="../languages/go.html">Go</a></li><li><a href="../languages/kotlin.html">Kotlin</a></li><li><a href="../languages/stub.html">Stub</a></li></ul></div>
+<div class="nav-group"><h2><a href="../rules/index.html">Checks</a></h2><ul><li><a href="../rules/min-interface-implementations.html"><span class="rule-id">min_interface_implementations</span></a></li><li><a href="../rules/max-package-width.html"><span class="rule-id">max_package_width</span></a></li><li><a href="../rules/max-package-depth.html"><span class="rule-id">max_package_depth</span></a></li><li><a href="../rules/max-injected-dependencies.html"><span class="rule-id">max_injected_dependencies</span></a></li><li><a href="../rules/package-dependency-direction.html" aria-current="page"><span class="rule-id">package_dependency_direction</span></a></li><li><a href="../rules/no-package-cycles.html"><span class="rule-id">no_package_cycles</span></a></li><li><a href="../rules/max-package-fan-out.html"><span class="rule-id">max_package_fan_out</span></a></li><li><a href="../rules/no-internal-imports.html"><span class="rule-id">no_internal_imports</span></a></li><li><a href="../rules/no-nested-types.html"><span class="rule-id">no_nested_types</span></a></li><li><a href="../rules/no-production-depends-on-test.html"><span class="rule-id">no_production_depends_on_test</span></a></li><li><a href="../rules/forbidden-dependencies.html"><span class="rule-id">forbidden_dependencies</span></a></li><li><a href="../rules/no-duplicate-code.html"><span class="rule-id">no_duplicate_code</span></a></li><li><a href="../rules/max-types-per-package.html"><span class="rule-id">max_types_per_package</span></a></li><li><a href="../rules/max-types-per-file.html"><span class="rule-id">max_types_per_file</span></a></li><li><a href="../rules/max-lines-per-file.html"><span class="rule-id">max_lines_per_file</span></a></li><li><a href="../rules/max-function-lines.html"><span class="rule-id">max_function_lines</span></a></li><li><a href="../rules/max-nesting-depth.html"><span class="rule-id">max_nesting_depth</span></a></li><li><a href="../rules/max-cyclomatic-complexity.html"><span class="rule-id">max_cyclomatic_complexity</span></a></li></ul></div>
+<div class="nav-group"><h2><a href="../integrations/index.html">Build tools</a></h2><ul><li><a href="../integrations/cargo.html">Cargo</a></li><li><a href="../integrations/dotnet.html">.NET</a></li><li><a href="../integrations/gradle.html">Gradle</a></li><li><a href="../integrations/maven.html">Maven</a></li><li><a href="../integrations/npm.html">npm and bun</a></li><li><a href="../integrations/cmake.html">CMake</a></li><li><a href="../integrations/bazel.html">Bazel</a></li><li><a href="../integrations/shell.html">Shell and Make</a></li><li><a href="../integrations/github-actions.html">GitHub Actions</a></li><li><a href="../integrations/coding-agents.html">Coding agents</a></li></ul></div>
+<div class="nav-group"><h2>Internals</h2><ul><li><a href="../cli.html">CLI</a></li><li><a href="../config.html">Configuration reference</a></li><li><a href="../reports.html">Reports</a></li><li><a href="../graph.html">Architecture graph</a></li><li><a href="../metrics.html">How metrics are calculated</a></li><li><a href="../policy.html">Policy resolution</a></li><li><a href="../limits.html">Source-level limits</a></li><li><a href="../plugin.html">Add a language plugin</a></li><li><a href="../ci.html">Run in CI</a></li></ul></div>
+		</nav>
+		<script>
+			(function () {
+				var nav = document.getElementById("site-nav");
+				var key = "archmonitor-nav-scroll";
+				try { nav.scrollTop = Number(sessionStorage.getItem(key)) || 0; } catch (err) {}
+				var current = nav.querySelector('[aria-current="page"]');
+				if (current) {
+					var box = nav.getBoundingClientRect();
+					var link = current.getBoundingClientRect();
+					if (link.top < box.top || link.bottom > box.bottom) {
+						nav.scrollTop += link.top - box.top - (nav.clientHeight - link.height) / 2;
+					}
+				}
+				window.addEventListener("pagehide", function () {
+					try { sessionStorage.setItem(key, String(nav.scrollTop)); } catch (err) {}
+				});
+			})();
+		</script>
+		<div class="nav-backdrop" hidden></div>
+		<main id="content" class="site-main">
+			<article class="sheet">
+				<h1>package_<wbr>dependency_<wbr>direction</h1>
+				<details class="toc-disclosure">
+					<summary>On this page</summary>
+					<ul><li><a href="#what-it-reads">What it reads</a></li><li><a href="#how-the-value-is-calculated">How the value is calculated</a></li><li><a href="#configuration">Configuration</a></li><li><a href="#finding">Finding</a></li><li><a href="#diagram">Diagram</a></li><li><a href="#cost">Cost</a></li><li><a href="#examples">Examples</a></li><li class="toc-sub"><a href="#passing-example">Passing example</a></li><li class="toc-sub"><a href="#failing-example">Failing example</a></li></ul>
+				</details>
+				<p>Named layers or packages may depend only in the configured direction.</p>
+
+<h2 id="what-it-reads">What it reads</h2>
+<p>The rule reads resolved edges between packages. It skips self-edges, unresolved targets, Rust <code>mod</code> declarations, and imports in <a href="no-production-depends-on-test.html">test code</a>.</p>
+
+<h2 id="how-the-value-is-calculated">How the value is calculated</h2>
+<p>With ordered <code>layers</code>, a package may depend on its own layer or a later layer. Layers are ordered highest to lowest. A package that matches no layer is allowed.</p>
+<p>With <code>may_depend_on</code>, a package that matches a key may depend only on the listed targets. Any other project package is rejected, even one that no key names. Libraries are not checked. If a package matches a key, <code>layers</code> does not apply to it. Packages that match the same key may use each other.</p>
+<p>A layer, a key, or a target is a name or a path:</p>
+<ul>
+	<li>A one-word name such as <code>domain</code> matches a package when any part of its name or path is <code>domain</code>, so it covers <code>com.example.domain.order</code>.</li>
+	<li>A path such as <code>src/domain</code> matches the package in that directory and every package below it. The path may start at any directory, so <code>domain/order</code> covers <code>src/domain/order</code> and what is below it.</li>
+	<li>A longer name with dots or <code>::</code>, such as <code>com.example.domain</code>, matches only that package, not the packages inside it.</li>
+	<li>Globs do not work here. A layer or a key that matches no package gets a note.</li>
+</ul>
+<p>When several match a package, the longest one wins. With the layers <code>src/api</code> and <code>src/api/web</code>, the packages below <code>src/api/web</code> are in the second one.</p>
+
+<h2 id="configuration">Configuration</h2>
+<pre><code>rules:
+  package_dependency_direction:
+    severity: error
+    layers: [api, domain, infrastructure]</code></pre>
+<p>Or list the allowed targets. Here, infrastructure depends on the domain:</p>
+<pre><code>rules:
+  package_dependency_direction:
+    may_depend_on:
+      api: [domain]
+      domain: []
+      infrastructure: [domain]</code></pre>
+<p><code>init</code> leaves this rule commented until you name layers. If both lists are empty, the rule does nothing.</p>
+<p>Set <code>skip_tests: false</code> to check test code, too.</p>
+
+<h2 id="finding">Finding</h2>
+<div class="rule-finding"><p>The failing Java example on this page prints:</p><figure class="check-result check-result-fail"><figcaption><code>archmonitor check</code><span class="check-result-status">Failed, exit code 1</span></figcaption><pre><code>error package_dependency_direction src/domain/Domain.java:3 package domain: package domain may not depend on package api
+1 error(s), 0 warning(s) in 2 file(s)</code></pre></figure></div>
+
+<h2 id="diagram">Diagram</h2>
+<div class="rule-diagram">
+<pre class="mermaid">
+flowchart TD
+  api --> domain
+  domain -.->|not allowed| api
+</pre>
+</div>
+
+<h2 id="cost">Cost</h2>
+<p>This rule adds no measurable time or memory to a check. With only this rule on, the checks of 7 open-source projects of 466,353 to 804,344 lines took 0.7% longer in all than with no rule, and the measurement cannot tell a difference of less than 5.1% from none. The measurement names the six directory names with the most files as its layers. <a href="index.html#cost-measured">How the cost was measured</a>.</p>
+
+<h2 id="examples">Examples</h2>
+<p>Use the language menu in the header. The page then shows a passing tree and a failing tree for that language.</p>
+<section class="rule-examples" data-rule="package_dependency_direction">
+	<h3 id="passing-example">Passing example</h3>
+	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>
+	<h3 id="failing-example">Failing example</h3>
+	<div class="example-body" data-outcome="fail"><p class="example-status">Loading examples.</p></div>
+</section>
+
+				<nav class="pager" aria-label="Nearby pages">
+					<a href="../rules/max-injected-dependencies.html">Previous: max_injected_dependencies</a>
+					<a href="../rules/no-package-cycles.html">Next: no_package_cycles</a>
+				</nav>
+			</article>
+		</main>
+		<aside class="site-toc" aria-label="On this page">
+			<p class="toc-heading">On this page</p>
+			<ul><li><a href="#what-it-reads">What it reads</a></li><li><a href="#how-the-value-is-calculated">How the value is calculated</a></li><li><a href="#configuration">Configuration</a></li><li><a href="#finding">Finding</a></li><li><a href="#diagram">Diagram</a></li><li><a href="#cost">Cost</a></li><li><a href="#examples">Examples</a></li><li class="toc-sub"><a href="#passing-example">Passing example</a></li><li class="toc-sub"><a href="#failing-example">Failing example</a></li></ul>
+		</aside>
+	</div>
+	<script src="../assets/search-index.js"></script>
+	<script src="../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>C# · archMonitor</title>
+	<meta name="description" content="C#">
+	<link rel="stylesheet" href="../assets/site.css">
+	<script>
+		(function () {
+			var stored = null;
+			try { stored = localStorage.getItem("archmonitor-theme"); } catch (err) {}
+			var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+			var theme = stored === "light" || stored === "dark" ? stored : (dark ? "dark" : "light");
+			document.documentElement.setAttribute("data-theme", theme);
+			document.documentElement.setAttribute("data-theme-choice", stored === "light" || stored === "dark" ? stored : "system");
+		})();
+	</script>
+</head>
+<body data-root="../">
+	<a class="skip-link" href="#content">Skip to content</a>
+	<header class="site-header">
+		<button class="contents-button" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Contents">
+			<span class="hamburger" aria-hidden="true"></span>
+		</button>
+		<a class="site-name" href="../index.html">archMonitor</a>
+		<div class="header-tools">
+			<label class="search-label">
+				<span class="visually-hidden">Search</span>
+				<input id="search" class="search-input" type="search" placeholder="Search" autocomplete="off" aria-controls="search-results">
+			</label>
+			<label class="language-label">
+				<span class="visually-hidden">Language</span>
+				<select id="example-language" class="example-language">
+					<option value="java">Java</option>
+					<option value="csharp">C#</option>
+					<option value="typescript">TypeScript</option>
+					<option value="javascript">JavaScript</option>
+					<option value="python">Python</option>
+					<option value="c">C</option>
+					<option value="cpp">C++</option>
+					<option value="rust">Rust</option>
+					<option value="go">Go</option>
+					<option value="kotlin">Kotlin</option>
+					<option value="stub">Stub</option>
+				</select>
+			</label>
+			<button id="theme" class="theme-toggle" type="button" aria-label="Switch to dark theme">
+				<svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+					<circle cx="12" cy="12" r="4"></circle>
+					<path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"></path>
+				</svg>
+				<svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+					<path d="M15 4.5A7.5 7.5 0 1 0 19.5 15 6 6 0 0 1 15 4.5z"></path>
+				</svg>
+			</button>
+		</div>
+		<div id="search-results" class="search-results" hidden></div>
+	</header>
+	<div class="site-shell">
+		<nav id="site-nav" class="site-nav" aria-label="Documentation">
+			<div class="nav-group"><h2>Start</h2><ul><li><a href="../index.html">Introduction</a></li><li><a href="../first-check.html">First check</a></li></ul></div>
+<div class="nav-group"><h2>Configure</h2><ul><li><a href="../configure.html">Configure a repository</a></li><li><a href="../overrides.html">Set language and path overrides</a></li><li><a href="../nested.html">Give a module its own rules</a></li><li><a href="../exclude.html">Exclude legacy paths</a></li><li><a href="../accept.html">Accept existing findings</a></li><li><a href="../check-change.html">Check a change</a></li></ul></div>
+<div class="nav-group"><h2><a href="../languages/index.html">Languages</a></h2><ul><li><a href="../languages/java.html">Java</a></li><li><a href="../languages/csharp.html" aria-current="page">C#</a></li><li><a href="../languages/typescript.html">TypeScript</a></li><li><a href="../languages/javascript.html">JavaScript</a></li><li><a href="../languages/python.html">Python</a></li><li><a href="../languages/c.html">C</a></li><li><a href="../languages/cpp.html">C++</a></li><li><a href="../languages/rust.html">Rust</a></li><li><a href="../languages/go.html">Go</a></li><li><a href="../languages/kotlin.html">Kotlin</a></li><li><a href="../languages/stub.html">Stub</a></li></ul></div>
+<div class="nav-group"><h2><a href="../rules/index.html">Checks</a></h2><ul><li><a href="../rules/min-interface-implementations.html"><span class="rule-id">min_interface_implementations</span></a></li><li><a href="../rules/max-package-width.html"><span class="rule-id">max_package_width</span></a></li><li><a href="../rules/max-package-depth.html"><span class="rule-id">max_package_depth</span></a></li><li><a href="../rules/max-injected-dependencies.html"><span class="rule-id">max_injected_dependencies</span></a></li><li><a href="../rules/package-dependency-direction.html"><span class="rule-id">package_dependency_direction</span></a></li><li><a href="../rules/no-package-cycles.html"><span class="rule-id">no_package_cycles</span></a></li><li><a href="../rules/max-package-fan-out.html"><span class="rule-id">max_package_fan_out</span></a></li><li><a href="../rules/no-internal-imports.html"><span class="rule-id">no_internal_imports</span></a></li><li><a href="../rules/no-nested-types.html"><span class="rule-id">no_nested_types</span></a></li><li><a href="../rules/no-production-depends-on-test.html"><span class="rule-id">no_production_depends_on_test</span></a></li><li><a href="../rules/forbidden-dependencies.html"><span class="rule-id">forbidden_dependencies</span></a></li><li><a href="../rules/no-duplicate-code.html"><span class="rule-id">no_duplicate_code</span></a></li><li><a href="../rules/max-types-per-package.html"><span class="rule-id">max_types_per_package</span></a></li><li><a href="../rules/max-types-per-file.html"><span class="rule-id">max_types_per_file</span></a></li><li><a href="../rules/max-lines-per-file.html"><span class="rule-id">max_lines_per_file</span></a></li><li><a href="../rules/max-function-lines.html"><span class="rule-id">max_function_lines</span></a></li><li><a href="../rules/max-nesting-depth.html"><span class="rule-id">max_nesting_depth</span></a></li><li><a href="../rules/max-cyclomatic-complexity.html"><span class="rule-id">max_cyclomatic_complexity</span></a></li></ul></div>
+<div class="nav-group"><h2><a href="../integrations/index.html">Build tools</a></h2><ul><li><a href="../integrations/cargo.html">Cargo</a></li><li><a href="../integrations/dotnet.html">.NET</a></li><li><a href="../integrations/gradle.html">Gradle</a></li><li><a href="../integrations/maven.html">Maven</a></li><li><a href="../integrations/npm.html">npm and bun</a></li><li><a href="../integrations/cmake.html">CMake</a></li><li><a href="../integrations/bazel.html">Bazel</a></li><li><a href="../integrations/shell.html">Shell and Make</a></li><li><a href="../integrations/github-actions.html">GitHub Actions</a></li><li><a href="../integrations/coding-agents.html">Coding agents</a></li></ul></div>
+<div class="nav-group"><h2>Internals</h2><ul><li><a href="../cli.html">CLI</a></li><li><a href="../config.html">Configuration reference</a></li><li><a href="../reports.html">Reports</a></li><li><a href="../graph.html">Architecture graph</a></li><li><a href="../metrics.html">How metrics are calculated</a></li><li><a href="../policy.html">Policy resolution</a></li><li><a href="../limits.html">Source-level limits</a></li><li><a href="../plugin.html">Add a language plugin</a></li><li><a href="../ci.html">Run in CI</a></li></ul></div>
+		</nav>
+		<script>
+			(function () {
+				var nav = document.getElementById("site-nav");
+				var key = "archmonitor-nav-scroll";
+				try { nav.scrollTop = Number(sessionStorage.getItem(key)) || 0; } catch (err) {}
+				var current = nav.querySelector('[aria-current="page"]');
+				if (current) {
+					var box = nav.getBoundingClientRect();
+					var link = current.getBoundingClientRect();
+					if (link.top < box.top || link.bottom > box.bottom) {
+						nav.scrollTop += link.top - box.top - (nav.clientHeight - link.height) / 2;
+					}
+				}
+				window.addEventListener("pagehide", function () {
+					try { sessionStorage.setItem(key, String(nav.scrollTop)); } catch (err) {}
+				});
+			})();
+		</script>
+		<div class="nav-backdrop" hidden></div>
+		<main id="content" class="site-main">
+			<article class="sheet">
+				<h1>C#</h1>
+				<details class="toc-disclosure">
+					<summary>On this page</summary>
+					<ul><li><a href="#what-it-extracts">What it extracts</a></li><li><a href="#resolution">Resolution</a></li><li><a href="#injection-count">Injection count</a></li><li><a href="#encapsulation">Encapsulation</a></li><li><a href="#limits">Limits</a></li><li><a href="#results-for-each-check">Results for each check</a></li><li class="toc-sub"><a href="#min_interface_implementations">min_interface_implementations</a></li><li class="toc-sub"><a href="#max_package_width">max_package_width</a></li><li class="toc-sub"><a href="#max_package_depth">max_package_depth</a></li><li class="toc-sub"><a href="#max_injected_dependencies">max_injected_dependencies</a></li><li class="toc-sub"><a href="#package_dependency_direction">package_dependency_direction</a></li><li class="toc-sub"><a href="#no_package_cycles">no_package_cycles</a></li><li class="toc-sub"><a href="#max_package_fan_out">max_package_fan_out</a></li><li class="toc-sub"><a href="#no_internal_imports">no_internal_imports</a></li><li class="toc-sub"><a href="#no_nested_types">no_nested_types</a></li><li class="toc-sub"><a href="#no_production_depends_on_test">no_production_depends_on_test</a></li><li class="toc-sub"><a href="#forbidden_dependencies">forbidden_dependencies</a></li><li class="toc-sub"><a href="#no_duplicate_code">no_duplicate_code</a></li><li class="toc-sub"><a href="#max_types_per_package">max_types_per_package</a></li><li class="toc-sub"><a href="#max_types_per_file">max_types_per_file</a></li><li class="toc-sub"><a href="#max_lines_per_file">max_lines_per_file</a></li><li class="toc-sub"><a href="#max_function_lines">max_function_lines</a></li><li class="toc-sub"><a href="#max_nesting_depth">max_nesting_depth</a></li><li class="toc-sub"><a href="#max_cyclomatic_complexity">max_cyclomatic_complexity</a></li></ul>
+				</details>
+				<p>The C# frontend reads <code>.cs</code> files. The language id is <code>csharp</code>. Packages come from <code>namespace</code> declarations, including file-scoped namespaces.</p>
+
+<h2 id="what-it-extracts">What it extracts</h2>
+<ul>
+	<li>Packages from <code>namespace</code> declarations</li>
+	<li>Classes, interfaces, structs, records, and enums</li>
+	<li>Contracts: interfaces, abstract classes, and abstract records. A <code>[ComImport]</code> interface is not one, because COM implements it.</li>
+	<li>Implementations from the base list after <code>:</code></li>
+	<li><code>using</code>, <code>using static</code>, alias <code>using</code>, and <code>global using</code></li>
+	<li>Constructor injection, primary constructors, and <code>[Inject]</code> fields, properties, and methods</li>
+	<li>Nested classes, interfaces, structs, records, and enums</li>
+	<li>Methods, constructors, local functions, lambdas, accessors, operators, and finalizers for function metrics.</li>
+</ul>
+
+<h2 id="resolution">Resolution</h2>
+<p>A file may declare more than one namespace. Compilation-unit <code>using</code> directives apply to every namespace that owns types in that file. <code>global using</code> emits an edge from the declaring file’s package, and name lookup for implementations sees global usings on every C# file. Partial types merge by qualified name, and one <code>abstract</code> part makes the type abstract. <code>Option</code> and <code>Option&lt;T&gt;</code> are two types.</p>
+<p>A base type is looked up as C# does it: in the namespace of the code, then in each namespace around it, innermost first. So <code>class OrderRepository : IRepository</code> in <code>Shop.Orders</code> implements <code>Shop.IRepository</code> without a <code>using</code>, and <code>Api.IPort</code> in <code>Shop.Web</code> names <code>Shop.Api.IPort</code>. A <code>using</code> inside a namespace may start at an enclosing one in the same way: <code>using Api;</code> in <code>Shop.Web</code> is an edge to <code>Shop.Api</code>. A type that is only used by its simple name from a parent namespace does not become an edge.</p>
+<p>Unresolved usings whose names start with <code>System</code>, <code>Microsoft</code>, or <code>Windows</code> stay external. Other unresolved usings stay unresolved. The frontend does not guess edges.</p>
+
+<h2 id="injection-count">Injection count</h2>
+<p>Plain values such as <code>int</code>, <code>string</code>, <code>TimeSpan</code>, and <code>List&lt;string&gt;</code> are not counted, and neither are records and enums of the project. The constructor of a record lists the parts of a value, so it is not counted either. Each <code>[Inject]</code> field or property adds one collaborator, and so does each parameter of an <code>[Inject]</code> method.</p>
+
+<h2 id="encapsulation">Encapsulation</h2>
+<p>A C# type is internal when its namespace has an internal name, by default <code>Internal</code>, <code>internal</code>, or <code>impl</code>, in its name or path. So is a type in a directory below other files of the same namespace. This is only checked where code names the type in full, in <code>using static</code>, or in an alias. A plain <code>using Shop.Store;</code> names no type.</p>
+
+<h2 id="limits">Limits</h2>
+<p>Analysis is source-level. Roslyn, MSBuild, <code>#if</code> evaluation, source generators, implicit SDK usings, <code>.csproj</code> project references, Razor, <code>.csx</code>, F#, and VB are not supported. Only the first branch of an <code>#if</code> is read, so types and dependencies in <code>#elif</code> and <code>#else</code> are not checked. Delegates and top-level statements as a synthetic type are not supported. Reflective lookups such as <code>Type.GetType</code> do not become graph edges. See <a href="../limits.html">source-level limits</a>.</p>
+<h2 id="results-for-each-check">Results for each check</h2>
+<p>This is what <code>archmonitor check</code> prints for a small C# project that passes each check and for one that fails it, where the check applies. The projects set <code>severity: error</code> and use low limits. Follow a rule name to see the source files.</p>
+<h3 id="min_interface_implementations"><a href="../rules/min-interface-implementations.html#examples" data-language="csharp">min_<wbr>interface_<wbr>implementations</a></h3>
+<figure class="check-result check-result-pass"><figcaption><code>archmonitor check</code><span class="check-result-status">Passed, exit code 0</span></figcaption><pre><code>0 error(s), 0 warning(s) in 2 file(s)</code></pre></figure>
+<figure class="check-result check-result-fail"><figcaption><code>archmonitor check</code><span class="check-result-status">Failed, exit code 1</span></figcaption><pre><code>error min_interface_implementations src/api/Store.cs:3 package api type api.Store: contract api.Store has 0 concrete implementation(s); minimum is 1
+1 error(s), 0 warning(s) in 1 file(s)</code></pre></figure>
+<h3 id="max_package_width"><a href="../rules/max-package-width.html#examples" data-language="csharp">max_<wbr>package_<wbr>width</a></h3>
+<figure class="check-result check-result-pass"><figcaption><code>archmonitor check</code><span class="check-result-status">Passed, exit code 0</span></figcaption><pre><code>0 error(s), 0 warning(s) in 2 file(s)</code></pre></figure>
+<figure class="check-result check-result-fail"><figcaption><code>archmonitor check</code><span class="check-result-status">Failed, exit code 1</span></figcaption><pre><code>error max_package_width src/api/One.cs package api: package api has width 3 (subpackages + source modules); maximum is 2
+1 error(s), 0 warning(s) in 3 file(s)</code></pre></figure>
+<h3 id="max_package_depth"><a href="../rules/max-package-depth.html#examples" data-language="csharp">max_<wbr>package_<wbr>depth</a></h3>
+<figure class="check-result check-result-pass"><figcaption><code>archmonitor check</code><span class="check-result-status">Passed, exit code 0</span></figcaption><pre><code>0 error(s), 0 warning(s) in 1 file(s)</code></pre></figure>
+<figure class="check-result check-result-fail"><figcaption><code>archmonitor check</code><span class="check-result-status">Failed, exit code 1</span></figcaption><pre><code>error max_package_depth src/a/b/c/d/Leaf.cs package a.b.c.d: package a.b.c.d has nesting depth 3; maximum is 2
+1 error(s), 0 warning(s) in 1 file(s)</code></pre></figure>
+<h3 id="max_injected_dependencies"><a href="../rules/max-injected-dependencies.html#examples" data-language="csharp">max_<wbr>injected_<wbr>dependencies</a></h3>
+<figure class="check-result check-result-pass"><figcaption><code>archmonitor check</code><span class="check-result-status">Passed, exit code 0</span></figcaption><pre><code>0 error(s), 0 warning(s) in 2 file(s)</code></pre></figure>
+<figure class="check-result check-result-fail"><figcaption><code>archmonitor check</code><span class="check-result-status">Failed, exit code 1</span></figcaption><pre><code>error max_injected_dependencies src/api/Service.cs:6 package api type api.Service: type api.Service injects 2 collaborator(s) at one budget; maximum is 1
+1 error(s), 0 warning(s) in 3 file(s)</code></pre></figure>
+<h3 id="package_dependency_direction"><a href="../rules/package-dependency-direction.html#examples" data-language="csharp">package_<wbr>dependency_<wbr>direction</a></h3>
+<figure class="check-result check-result-pass"><figcaption><code>archmonitor check</code><span class="check-result-status">Passed, exit code 0</span></figcaption><pre><code>0 error(s), 0 warning(s) in 2 file(s)</code></pre></figure>
+<figure class="check-result check-result-fail"><figcaption><code>archmonitor check</code><span class="check-result-status">Failed, exit code 1</span></figcaption><pre><code>error package_dependency_direction src/domain/Domain.cs:1 package domain: package domain may not depend on package api
+1 error(s), 0 warning(s) in 2 file(s)</code></pre></figure>
+<h3 id="no_package_cycles"><a href="../rules/no-package-cycles.html#examples" data-language="csharp">no_<wbr>package_<wbr>cycles</a></h3>
+<figure class="check-result check-result-pass"><figcaption><code>archmonitor check</code><span class="check-result-status">Passed, exit code 0</span></figcaption><pre><code>0 error(s), 0 warning(s) in 2 file(s)</code></pre></figure>
+<figure class="check-result check-result-fail"><figcaption><code>archmonitor check</code><span class="check-result-status">Failed, exit code 1</span></figcaption><pre><code>error no_package_cycles src/api/Api.cs:1 package api: package cycle: api -&gt; domain -&gt; api
+  at src/api/Api.cs:1 api depends on domain (domain)
+  at src/domain/Domain.cs:1 domain depends on api (api)
+1 error(s), 0 warning(s) in 2 file(s)</code></pre></figure>
+<h3 id="max_package_fan_out"><a href="../rules/max-package-fan-out.html#examples" data-language="csharp">max_<wbr>package_<wbr>fan_<wbr>out</a></h3>
+<figure class="check-result check-result-pass"><figcaption><code>archmonitor check</code><span class="check-result-status">Passed, exit code 0</span></figcaption><pre><code>0 error(s), 0 warning(s) in 2 file(s)</code></pre></figure>
+<figure class="check-result check-result-fail"><figcaption><code>archmonitor check</code><span class="check-result-status">Failed, exit code 1</span></figcaption><pre><code>error max_package_fan_out src/api/Api.cs package api: package api depends on 3 other package(s); maximum fan-out is 1
+1 error(s), 0 warning(s) in 4 file(s)</code></pre></figure>
+<h3 id="no_internal_imports"><a href="../rules/no-internal-imports.html#examples" data-language="csharp">no_<wbr>internal_<wbr>imports</a></h3>
+<figure class="check-result check-result-pass"><figcaption><code>archmonitor check</code><span class="check-result-status">Passed, exit code 0</span></figcaption><pre><code>0 error(s), 0 warning(s) in 2 file(s)</code></pre></figure>
+<figure class="check-result check-result-fail"><figcaption><code>archmonitor check</code><span class="check-result-status">Failed, exit code 1</span></figcaption><pre><code>error no_internal_imports src/app/App.cs:1 package app: package app imports internal unit of package api.hidden (api.hidden)
+1 error(s), 0 warning(s) in 3 file(s)</code></pre></figure>
+<h3 id="no_nested_types"><a href="../rules/no-nested-types.html#examples" data-language="csharp">no_<wbr>nested_<wbr>types</a></h3>
+<figure class="check-result check-result-pass"><figcaption><code>archmonitor check</code><span class="check-result-status">Passed, exit code 0</span></figcaption><pre><code>0 error(s), 0 warning(s) in 2 file(s)</code></pre></figure>
+<figure class="check-result check-result-fail"><figcaption><code>archmonitor check</code><span class="check-result-status">Failed, exit code 1</span></figcaption><pre><code>error no_nested_types src/api/Reader.cs:4 package api type api.Reader.State: type api.Reader.State is nested inside another type or function
+1 error(s), 0 warning(s) in 1 file(s)</code></pre></figure>
+<h3 id="no_production_depends_on_test"><a href="../rules/no-production-depends-on-test.html#examples" data-language="csharp">no_<wbr>production_<wbr>depends_<wbr>on_<wbr>test</a></h3>
+<figure class="check-result check-result-pass"><figcaption><code>archmonitor check</code><span class="check-result-status">Passed, exit code 0</span></figcaption><pre><code>0 error(s), 0 warning(s) in 3 file(s)</code></pre></figure>
+<figure class="check-result check-result-fail"><figcaption><code>archmonitor check</code><span class="check-result-status">Failed, exit code 1</span></figcaption><pre><code>error no_production_depends_on_test src/app/App.cs:1 package app: production package app depends on test target test
+1 error(s), 0 warning(s) in 3 file(s)</code></pre></figure>
+<h3 id="forbidden_dependencies"><a href="../rules/forbidden-dependencies.html#examples" data-language="csharp">forbidden_<wbr>dependencies</a></h3>
+<figure class="check-result check-result-pass"><figcaption><code>archmonitor check</code><span class="check-result-status">Passed, exit code 0</span></figcaption><pre><code>0 error(s), 0 warning(s) in 2 file(s)</code></pre></figure>
+<figure class="check-result check-result-fail"><figcaption><code>archmonitor check</code><span class="check-result-status">Failed, exit code 1</span></figcaption><pre><code>error forbidden_dependencies src/domain/Domain.cs:1 package domain: package domain is forbidden from depending on package api (domain -&gt; api)
+1 error(s), 0 warning(s) in 2 file(s)</code></pre></figure>
+<h3 id="no_duplicate_code"><a href="../rules/no-duplicate-code.html#examples" data-language="csharp">no_<wbr>duplicate_<wbr>code</a></h3>
+<figure class="check-result check-result-pass"><figcaption><code>archmonitor check</code><span class="check-result-status">Passed, exit code 0</span></figcaption><pre><code>0 error(s), 0 warning(s) in 2 file(s)</code></pre></figure>
+<figure class="check-result check-result-fail"><figcaption><code>archmonitor check</code><span class="check-result-status">Failed, exit code 1</span></figcaption><pre><code>error no_duplicate_code src/shop/Orders.cs:3 11 line(s) with 42 tokens are also in src/shop/Refunds.cs
+  at src/shop/Refunds.cs:3 to line 13
+1 error(s), 0 warning(s) in 2 file(s)</code></pre></figure>
+<h3 id="max_types_per_package"><a href="../rules/max-types-per-package.html#examples" data-language="csharp">max_<wbr>types_<wbr>per_<wbr>package</a></h3>
+<figure class="check-result check-result-pass"><figcaption><code>archmonitor check</code><span class="check-result-status">Passed, exit code 0</span></figcaption><pre><code>0 error(s), 0 warning(s) in 1 file(s)</code></pre></figure>
+<figure class="check-result check-result-fail"><figcaption><code>archmonitor check</code><span class="check-result-status">Failed, exit code 1</span></figcaption><pre><code>error max_types_per_package src/api/One.cs package api: package api contains 2 type(s); maximum is 1
+1 error(s), 0 warning(s) in 2 file(s)</code></pre></figure>
+<h3 id="max_types_per_file"><a href="../rules/max-types-per-file.html#examples" data-language="csharp">max_<wbr>types_<wbr>per_<wbr>file</a></h3>
+<figure class="check-result check-result-pass"><figcaption><code>archmonitor check</code><span class="check-result-status">Passed, exit code 0</span></figcaption><pre><code>0 error(s), 0 warning(s) in 1 file(s)</code></pre></figure>
+<figure class="check-result check-result-fail"><figcaption><code>archmonitor check</code><span class="check-result-status">Failed, exit code 1</span></figcaption><pre><code>error max_types_per_file src/api/Types.cs file src/api/Types.cs contains 2 top-level type(s); maximum is 1
+1 error(s), 0 warning(s) in 1 file(s)</code></pre></figure>
+<h3 id="max_lines_per_file"><a href="../rules/max-lines-per-file.html#examples" data-language="csharp">max_<wbr>lines_<wbr>per_<wbr>file</a></h3>
+<figure class="check-result check-result-pass"><figcaption><code>archmonitor check</code><span class="check-result-status">Passed, exit code 0</span></figcaption><pre><code>0 error(s), 0 warning(s) in 1 file(s)</code></pre></figure>
+<figure class="check-result check-result-fail"><figcaption><code>archmonitor check</code><span class="check-result-status">Failed, exit code 1</span></figcaption><pre><code>error max_lines_per_file src/api/One.cs file src/api/One.cs has 9 line(s); maximum is 4
+1 error(s), 0 warning(s) in 1 file(s)</code></pre></figure>
+<h3 id="max_function_lines"><a href="../rules/max-function-lines.html#examples" data-language="csharp">max_<wbr>function_<wbr>lines</a></h3>
+<figure class="check-result check-result-pass"><figcaption><code>archmonitor check</code><span class="check-result-status">Passed, exit code 0</span></figcaption><pre><code>0 error(s), 0 warning(s) in 1 file(s)</code></pre></figure>
+<figure class="check-result check-result-fail"><figcaption><code>archmonitor check</code><span class="check-result-status">Failed, exit code 1</span></figcaption><pre><code>error max_function_lines src/api/Handler.cs:4 function Handle has 6 line(s); maximum is 4
+1 error(s), 0 warning(s) in 1 file(s)</code></pre></figure>
+<h3 id="max_nesting_depth"><a href="../rules/max-nesting-depth.html#examples" data-language="csharp">max_<wbr>nesting_<wbr>depth</a></h3>
+<figure class="check-result check-result-pass"><figcaption><code>archmonitor check</code><span class="check-result-status">Passed, exit code 0</span></figcaption><pre><code>0 error(s), 0 warning(s) in 1 file(s)</code></pre></figure>
+<figure class="check-result check-result-fail"><figcaption><code>archmonitor check</code><span class="check-result-status">Failed, exit code 1</span></figcaption><pre><code>error max_nesting_depth src/api/Handler.cs:4 function Handle nests 2 level(s); maximum is 1
+1 error(s), 0 warning(s) in 1 file(s)</code></pre></figure>
+<h3 id="max_cyclomatic_complexity"><a href="../rules/max-cyclomatic-complexity.html#examples" data-language="csharp">max_<wbr>cyclomatic_<wbr>complexity</a></h3>
+<figure class="check-result check-result-pass"><figcaption><code>archmonitor check</code><span class="check-result-status">Passed, exit code 0</span></figcaption><pre><code>0 error(s), 0 warning(s) in 1 file(s)</code></pre></figure>
+<figure class="check-result check-result-fail"><figcaption><code>archmonitor check</code><span class="check-result-status">Failed, exit code 1</span></figcaption><pre><code>error max_cyclomatic_complexity src/api/Handler.cs:4 function Handle has cyclomatic complexity 2; maximum is 1
+1 error(s), 0 warning(s) in 1 file(s)</code></pre></figure>
+				<nav class="pager" aria-label="Nearby pages">
+					<a href="../languages/java.html">Previous: Java</a>
+					<a href="../languages/typescript.html">Next: TypeScript</a>
+				</nav>
+			</article>
+		</main>
+		<aside class="site-toc" aria-label="On this page">
+			<p class="toc-heading">On this page</p>
+			<ul><li><a href="#what-it-extracts">What it extracts</a></li><li><a href="#resolution">Resolution</a></li><li><a href="#injection-count">Injection count</a></li><li><a href="#encapsulation">Encapsulation</a></li><li><a href="#limits">Limits</a></li><li><a href="#results-for-each-check">Results for each check</a></li><li class="toc-sub"><a href="#min_interface_implementations">min_interface_implementations</a></li><li class="toc-sub"><a href="#max_package_width">max_package_width</a></li><li class="toc-sub"><a href="#max_package_depth">max_package_depth</a></li><li class="toc-sub"><a href="#max_injected_dependencies">max_injected_dependencies</a></li><li class="toc-sub"><a href="#package_dependency_direction">package_dependency_direction</a></li><li class="toc-sub"><a href="#no_package_cycles">no_package_cycles</a></li><li class="toc-sub"><a href="#max_package_fan_out">max_package_fan_out</a></li><li class="toc-sub"><a href="#no_internal_imports">no_internal_imports</a></li><li class="toc-sub"><a href="#no_nested_types">no_nested_types</a></li><li class="toc-sub"><a href="#no_production_depends_on_test">no_production_depends_on_test</a></li><li class="toc-sub"><a href="#forbidden_dependencies">forbidden_dependencies</a></li><li class="toc-sub"><a href="#no_duplicate_code">no_duplicate_code</a></li><li class="toc-sub"><a href="#max_types_per_package">max_types_per_package</a></li><li class="toc-sub"><a href="#max_types_per_file">max_types_per_file</a></li><li class="toc-sub"><a href="#max_lines_per_file">max_lines_per_file</a></li><li class="toc-sub"><a href="#max_function_lines">max_function_lines</a></li><li class="toc-sub"><a href="#max_nesting_depth">max_nesting_depth</a></li><li class="toc-sub"><a href="#max_cyclomatic_complexity">max_cyclomatic_complexity</a></li></ul>
+		</aside>
+	</div>
+	<script src="../assets/search-index.js"></script>
+	<script src="../assets/site.js"></script>
+</body>
+</html>

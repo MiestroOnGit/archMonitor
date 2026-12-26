@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>CLI · archMonitor</title>
+	<meta name="description" content="CLI">
+	<link rel="stylesheet" href="assets/site.css">
+	<script>
+		(function () {
+			var stored = null;
+			try { stored = localStorage.getItem("archmonitor-theme"); } catch (err) {}
+			var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+			var theme = stored === "light" || stored === "dark" ? stored : (dark ? "dark" : "light");
+			document.documentElement.setAttribute("data-theme", theme);
+			document.documentElement.setAttribute("data-theme-choice", stored === "light" || stored === "dark" ? stored : "system");
+		})();
+	</script>
+</head>
+<body data-root="">
+	<a class="skip-link" href="#content">Skip to content</a>
+	<header class="site-header">
+		<button class="contents-button" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Contents">
+			<span class="hamburger" aria-hidden="true"></span>
+		</button>
+		<a class="site-name" href="index.html">archMonitor</a>
+		<div class="header-tools">
+			<label class="search-label">
+				<span class="visually-hidden">Search</span>
+				<input id="search" class="search-input" type="search" placeholder="Search" autocomplete="off" aria-controls="search-results">
+			</label>
+			<label class="language-label">
+				<span class="visually-hidden">Language</span>
+				<select id="example-language" class="example-language">
+					<option value="java">Java</option>
+					<option value="csharp">C#</option>
+					<option value="typescript">TypeScript</option>
+					<option value="javascript">JavaScript</option>
+					<option value="python">Python</option>
+					<option value="c">C</option>
+					<option value="cpp">C++</option>
+					<option value="rust">Rust</option>
+					<option value="go">Go</option>
+					<option value="kotlin">Kotlin</option>
+					<option value="stub">Stub</option>
+				</select>
+			</label>
+			<button id="theme" class="theme-toggle" type="button" aria-label="Switch to dark theme">
+				<svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+					<circle cx="12" cy="12" r="4"></circle>
+					<path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"></path>
+				</svg>
+				<svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+					<path d="M15 4.5A7.5 7.5 0 1 0 19.5 15 6 6 0 0 1 15 4.5z"></path>
+				</svg>
+			</button>
+		</div>
+		<div id="search-results" class="search-results" hidden></div>
+	</header>
+	<div class="site-shell">
+		<nav id="site-nav" class="site-nav" aria-label="Documentation">
+			<div class="nav-group"><h2>Start</h2><ul><li><a href="index.html">Introduction</a></li><li><a href="first-check.html">First check</a></li></ul></div>
+<div class="nav-group"><h2>Configure</h2><ul><li><a href="configure.html">Configure a repository</a></li><li><a href="overrides.html">Set language and path overrides</a></li><li><a href="nested.html">Give a module its own rules</a></li><li><a href="exclude.html">Exclude legacy paths</a></li><li><a href="accept.html">Accept existing findings</a></li><li><a href="check-change.html">Check a change</a></li></ul></div>
+<div class="nav-group"><h2><a href="languages/index.html">Languages</a></h2><ul><li><a href="languages/java.html">Java</a></li><li><a href="languages/csharp.html">C#</a></li><li><a href="languages/typescript.html">TypeScript</a></li><li><a href="languages/javascript.html">JavaScript</a></li><li><a href="languages/python.html">Python</a></li><li><a href="languages/c.html">C</a></li><li><a href="languages/cpp.html">C++</a></li><li><a href="languages/rust.html">Rust</a></li><li><a href="languages/go.html">Go</a></li><li><a href="languages/kotlin.html">Kotlin</a></li><li><a href="languages/stub.html">Stub</a></li></ul></div>
+<div class="nav-group"><h2><a href="rules/index.html">Checks</a></h2><ul><li><a href="rules/min-interface-implementations.html"><span class="rule-id">min_interface_implementations</span></a></li><li><a href="rules/max-package-width.html"><span class="rule-id">max_package_width</span></a></li><li><a href="rules/max-package-depth.html"><span class="rule-id">max_package_depth</span></a></li><li><a href="rules/max-injected-dependencies.html"><span class="rule-id">max_injected_dependencies</span></a></li><li><a href="rules/package-dependency-direction.html"><span class="rule-id">package_dependency_direction</span></a></li><li><a href="rules/no-package-cycles.html"><span class="rule-id">no_package_cycles</span></a></li><li><a href="rules/max-package-fan-out.html"><span class="rule-id">max_package_fan_out</span></a></li><li><a href="rules/no-internal-imports.html"><span class="rule-id">no_internal_imports</span></a></li><li><a href="rules/no-nested-types.html"><span class="rule-id">no_nested_types</span></a></li><li><a href="rules/no-production-depends-on-test.html"><span class="rule-id">no_production_depends_on_test</span></a></li><li><a href="rules/forbidden-dependencies.html"><span class="rule-id">forbidden_dependencies</span></a></li><li><a href="rules/no-duplicate-code.html"><span class="rule-id">no_duplicate_code</span></a></li><li><a href="rules/max-types-per-package.html"><span class="rule-id">max_types_per_package</span></a></li><li><a href="rules/max-types-per-file.html"><span class="rule-id">max_types_per_file</span></a></li><li><a href="rules/max-lines-per-file.html"><span class="rule-id">max_lines_per_file</span></a></li><li><a href="rules/max-function-lines.html"><span class="rule-id">max_function_lines</span></a></li><li><a href="rules/max-nesting-depth.html"><span class="rule-id">max_nesting_depth</span></a></li><li><a href="rules/max-cyclomatic-complexity.html"><span class="rule-id">max_cyclomatic_complexity</span></a></li></ul></div>
+<div class="nav-group"><h2><a href="integrations/index.html">Build tools</a></h2><ul><li><a href="integrations/cargo.html">Cargo</a></li><li><a href="integrations/dotnet.html">.NET</a></li><li><a href="integrations/gradle.html">Gradle</a></li><li><a href="integrations/maven.html">Maven</a></li><li><a href="integrations/npm.html">npm and bun</a></li><li><a href="integrations/cmake.html">CMake</a></li><li><a href="integrations/bazel.html">Bazel</a></li><li><a href="integrations/shell.html">Shell and Make</a></li><li><a href="integrations/github-actions.html">GitHub Actions</a></li><li><a href="integrations/coding-agents.html">Coding agents</a></li></ul></div>
+<div class="nav-group"><h2>Internals</h2><ul><li><a href="cli.html" aria-current="page">CLI</a></li><li><a href="config.html">Configuration reference</a></li><li><a href="reports.html">Reports</a></li><li><a href="graph.html">Architecture graph</a></li><li><a href="metrics.html">How metrics are calculated</a></li><li><a href="policy.html">Policy resolution</a></li><li><a href="limits.html">Source-level limits</a></li><li><a href="plugin.html">Add a language plugin</a></li><li><a href="ci.html">Run in CI</a></li></ul></div>
+		</nav>
+		<script>
+			(function () {
+				var nav = document.getElementById("site-nav");
+				var key = "archmonitor-nav-scroll";
+				try { nav.scrollTop = Number(sessionStorage.getItem(key)) || 0; } catch (err) {}
+				var current = nav.querySelector('[aria-current="page"]');
+				if (current) {
+					var box = nav.getBoundingClientRect();
+					var link = current.getBoundingClientRect();
+					if (link.top < box.top || link.bottom > box.bottom) {
+						nav.scrollTop += link.top - box.top - (nav.clientHeight - link.height) / 2;
+					}
+				}
+				window.addEventListener("pagehide", function () {
+					try { sessionStorage.setItem(key, String(nav.scrollTop)); } catch (err) {}
+				});
+			})();
+		</script>
+		<div class="nav-backdrop" hidden></div>
+		<main id="content" class="site-main">
+			<article class="sheet">
+				<h1>CLI</h1>
+				<details class="toc-disclosure">
+					<summary>On this page</summary>
+					<ul><li><a href="#commands">Commands</a></li><li><a href="#check-flags">Check flags</a></li><li><a href="#graph-flags">Graph flags</a></li><li><a href="#config-discovery">Config discovery</a></li><li><a href="#exit-codes">Exit codes</a></li><li><a href="#environment">Environment</a></li><li><a href="#cargo-subcommand">Cargo subcommand</a></li></ul>
+				</details>
+				<p>The <code>archmonitor</code> binary is the only analysis entry. Adapters invoke this CLI.</p>
+
+<h2 id="commands">Commands</h2>
+<table>
+	<thead>
+		<tr><th>Command</th><th>Result</th></tr>
+	</thead>
+	<tbody>
+		<tr><td><code>archmonitor init</code></td><td>Detect languages and write <code>archmonitor.yaml</code> plus <code>archmonitor.exclude</code>. For Gradle and CMake projects, also write a build hook.</td></tr>
+		<tr><td><code>archmonitor init --format toml</code></td><td>Write <code>archmonitor.toml</code> instead.</td></tr>
+		<tr><td><code>archmonitor init --no-hooks</code></td><td>Write the config and exclude files without Gradle or CMake hooks.</td></tr>
+		<tr><td><code>archmonitor check</code></td><td>Run enabled rules against the current project.</td></tr>
+		<tr><td><code>archmonitor baseline</code></td><td>Accept the current findings, so later checks report only new ones.</td></tr>
+		<tr><td><code>archmonitor schema</code></td><td>Print the JSON Schema of the config file.</td></tr>
+		<tr><td><code>archmonitor graph</code></td><td>Print the merged architecture graph.</td></tr>
+		<tr><td><code>archmonitor rules</code></td><td>List built-in rule ids and one-line summaries.</td></tr>
+		<tr><td><code>archmonitor rules --active</code></td><td>Print the rules that are on, with their settings. A path after it prints those for a file or directory.</td></tr>
+		<tr><td><code>archmonitor allows &lt;from&gt; &lt;to&gt;</code></td><td>Say whether one package or file <a href="integrations/coding-agents.html#ask-before-a-change">may use another</a>. <code>--external &lt;library&gt;</code> asks about a library.</td></tr>
+		<tr><td><code>archmonitor agent-setup</code></td><td>Add a section for <a href="integrations/coding-agents.html">coding agents</a> to <code>AGENTS.md</code>. <code>--claude-hook</code> also sets up Claude Code.</td></tr>
+		<tr><td><code>archmonitor agent-hook</code></td><td>The check that Claude Code runs before it finishes.</td></tr>
+		<tr><td><code>archmonitor languages</code></td><td>List built-in languages and external plugins.</td></tr>
+	</tbody>
+</table>
+
+<h2 id="check-flags">Check flags</h2>
+<table>
+	<thead>
+		<tr><th>Flag</th><th>Values</th></tr>
+	</thead>
+	<tbody>
+		<tr><td><code>--format</code></td><td><code>text</code>, <code>json</code>, or <code>sarif</code>. Default is <code>text</code>.</td></tr>
+		<tr><td><code>--config</code></td><td>Explicit config path. The current directory stays the project root. Without this flag, discovery looks in the current directory and its parents.</td></tr>
+		<tr><td><code>--output</code></td><td>Write the report to a file and print the text report as well.</td></tr>
+		<tr><td><code>--fail-on</code></td><td><code>error</code>, <code>warn</code>, or <code>never</code>. Default is <code>error</code>. <code>warn</code> also fails a check in which no source file matched.</td></tr>
+		<tr><td><code>--no-baseline</code></td><td>Report findings that the baseline accepts.</td></tr>
+		<tr><td><code>--base</code></td><td>A branch, tag, or commit. Report only what <a href="check-change.html">got worse since the branch left it</a>, by its rules and by the current ones.</td></tr>
+		<tr><td><code>--allow-loosened</code></td><td>With <code>--base</code>, accept findings that changed rules or new comments hide.</td></tr>
+		<tr><td><code>--verbose</code></td><td>List every unresolved and external import, and every excluded directory and source file, in the text report.</td></tr>
+	</tbody>
+</table>
+
+<h2 id="graph-flags">Graph flags</h2>
+<table>
+	<thead>
+		<tr><th>Flag</th><th>Values</th></tr>
+	</thead>
+	<tbody>
+		<tr><td><code>--format</code></td><td><code>json</code> or <code>dot</code>. Default is <code>json</code>.</td></tr>
+		<tr><td><code>--config</code></td><td>Explicit config path.</td></tr>
+	</tbody>
+</table>
+
+<h2 id="config-discovery">Config discovery</h2>
+<ol>
+	<li><code>archmonitor.yaml</code></li>
+	<li><code>archmonitor.yml</code></li>
+	<li><code>archmonitor.toml</code></li>
+</ol>
+<p>If YAML and TOML both exist, YAML wins and the run reports the ignored TOML file. A config that <code>--config</code> names gets no such note. Configs in subdirectories apply as <a href="nested.html">nested configs</a>, with or without <code>--config</code>.</p>
+
+<h2 id="exit-codes">Exit codes</h2>
+<table>
+	<thead>
+		<tr><th>Code</th><th>Meaning</th></tr>
+	</thead>
+	<tbody>
+		<tr><td><code>0</code></td><td>The check completed with no error-severity findings, or <code>--fail-on</code> allowed them.</td></tr>
+		<tr><td><code>1</code></td><td>One or more findings have <code>severity: error</code>, or <code>--fail-on warn</code> is set and there is any finding or parse diagnostic, or no source file matched.</td></tr>
+		<tr><td><code>2</code></td><td>A config or tool error occurred, including a base that Git cannot find and a missing binary in adapters.</td></tr>
+	</tbody>
+</table>
+
+<h2 id="environment">Environment</h2>
+<table>
+	<thead>
+		<tr><th>Variable</th><th>Effect</th></tr>
+	</thead>
+	<tbody>
+		<tr><td><code>ARCHMONITOR_PLUGIN_TIMEOUT</code></td><td>Whole seconds that an <a href="plugin.html">external plugin</a> may take to answer. Without it, a plugin has 10 seconds at startup and 300 seconds for a request with files. <code>0</code> turns the limits off.</td></tr>
+	</tbody>
+</table>
+
+<h2 id="cargo-subcommand">Cargo subcommand</h2>
+<p><code>cargo-archmonitor</code> ships beside <code>archmonitor</code>. <code>cargo archmonitor</code> execs <code>archmonitor check</code>. See <a href="integrations/cargo.html">Cargo</a>.</p>
+
+				<nav class="pager" aria-label="Nearby pages">
+					<a href="integrations/coding-agents.html">Previous: Coding agents</a>
+					<a href="config.html">Next: Configuration reference</a>
+				</nav>
+			</article>
+		</main>
+		<aside class="site-toc" aria-label="On this page">
+			<p class="toc-heading">On this page</p>
+			<ul><li><a href="#commands">Commands</a></li><li><a href="#check-flags">Check flags</a></li><li><a href="#graph-flags">Graph flags</a></li><li><a href="#config-discovery">Config discovery</a></li><li><a href="#exit-codes">Exit codes</a></li><li><a href="#environment">Environment</a></li><li><a href="#cargo-subcommand">Cargo subcommand</a></li></ul>
+		</aside>
+	</div>
+	<script src="assets/search-index.js"></script>
+	<script src="assets/site.js"></script>
+</body>
+</html>

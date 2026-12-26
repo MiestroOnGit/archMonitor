@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Introduction · archMonitor</title>
+	<meta name="description" content="archMonitor measures a repository and reports architecture rule findings.">
+	<link rel="stylesheet" href="assets/site.css">
+	<script>
+		(function () {
+			var stored = null;
+			try { stored = localStorage.getItem("archmonitor-theme"); } catch (err) {}
+			var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+			var theme = stored === "light" || stored === "dark" ? stored : (dark ? "dark" : "light");
+			document.documentElement.setAttribute("data-theme", theme);
+			document.documentElement.setAttribute("data-theme-choice", stored === "light" || stored === "dark" ? stored : "system");
+		})();
+	</script>
+</head>
+<body data-root="">
+	<a class="skip-link" href="#content">Skip to content</a>
+	<header class="site-header">
+		<button class="contents-button" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Contents">
+			<span class="hamburger" aria-hidden="true"></span>
+		</button>
+		<a class="site-name" href="index.html">archMonitor</a>
+		<div class="header-tools">
+			<label class="search-label">
+				<span class="visually-hidden">Search</span>
+				<input id="search" class="search-input" type="search" placeholder="Search" autocomplete="off" aria-controls="search-results">
+			</label>
+			<label class="language-label">
+				<span class="visually-hidden">Language</span>
+				<select id="example-language" class="example-language">
+					<option value="java">Java</option>
+					<option value="csharp">C#</option>
+					<option value="typescript">TypeScript</option>
+					<option value="javascript">JavaScript</option>
+					<option value="python">Python</option>
+					<option value="c">C</option>
+					<option value="cpp">C++</option>
+					<option value="rust">Rust</option>
+					<option value="go">Go</option>
+					<option value="kotlin">Kotlin</option>
+					<option value="stub">Stub</option>
+				</select>
+			</label>
+			<button id="theme" class="theme-toggle" type="button" aria-label="Switch to dark theme">
+				<svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+					<circle cx="12" cy="12" r="4"></circle>
+					<path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"></path>
+				</svg>
+				<svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+					<path d="M15 4.5A7.5 7.5 0 1 0 19.5 15 6 6 0 0 1 15 4.5z"></path>
+				</svg>
+			</button>
+		</div>
+		<div id="search-results" class="search-results" hidden></div>
+	</header>
+	<div class="site-shell">
+		<nav id="site-nav" class="site-nav" aria-label="Documentation">
+			<div class="nav-group"><h2>Start</h2><ul><li><a href="index.html" aria-current="page">Introduction</a></li><li><a href="first-check.html">First check</a></li></ul></div>
+<div class="nav-group"><h2>Configure</h2><ul><li><a href="configure.html">Configure a repository</a></li><li><a href="overrides.html">Set language and path overrides</a></li><li><a href="nested.html">Give a module its own rules</a></li><li><a href="exclude.html">Exclude legacy paths</a></li><li><a href="accept.html">Accept existing findings</a></li><li><a href="check-change.html">Check a change</a></li></ul></div>
+<div class="nav-group"><h2><a href="languages/index.html">Languages</a></h2><ul><li><a href="languages/java.html">Java</a></li><li><a href="languages/csharp.html">C#</a></li><li><a href="languages/typescript.html">TypeScript</a></li><li><a href="languages/javascript.html">JavaScript</a></li><li><a href="languages/python.html">Python</a></li><li><a href="languages/c.html">C</a></li><li><a href="languages/cpp.html">C++</a></li><li><a href="languages/rust.html">Rust</a></li><li><a href="languages/go.html">Go</a></li><li><a href="languages/kotlin.html">Kotlin</a></li><li><a href="languages/stub.html">Stub</a></li></ul></div>
+<div class="nav-group"><h2><a href="rules/index.html">Checks</a></h2><ul><li><a href="rules/min-interface-implementations.html"><span class="rule-id">min_interface_implementations</span></a></li><li><a href="rules/max-package-width.html"><span class="rule-id">max_package_width</span></a></li><li><a href="rules/max-package-depth.html"><span class="rule-id">max_package_depth</span></a></li><li><a href="rules/max-injected-dependencies.html"><span class="rule-id">max_injected_dependencies</span></a></li><li><a href="rules/package-dependency-direction.html"><span class="rule-id">package_dependency_direction</span></a></li><li><a href="rules/no-package-cycles.html"><span class="rule-id">no_package_cycles</span></a></li><li><a href="rules/max-package-fan-out.html"><span class="rule-id">max_package_fan_out</span></a></li><li><a href="rules/no-internal-imports.html"><span class="rule-id">no_internal_imports</span></a></li><li><a href="rules/no-nested-types.html"><span class="rule-id">no_nested_types</span></a></li><li><a href="rules/no-production-depends-on-test.html"><span class="rule-id">no_production_depends_on_test</span></a></li><li><a href="rules/forbidden-dependencies.html"><span class="rule-id">forbidden_dependencies</span></a></li><li><a href="rules/no-duplicate-code.html"><span class="rule-id">no_duplicate_code</span></a></li><li><a href="rules/max-types-per-package.html"><span class="rule-id">max_types_per_package</span></a></li><li><a href="rules/max-types-per-file.html"><span class="rule-id">max_types_per_file</span></a></li><li><a href="rules/max-lines-per-file.html"><span class="rule-id">max_lines_per_file</span></a></li><li><a href="rules/max-function-lines.html"><span class="rule-id">max_function_lines</span></a></li><li><a href="rules/max-nesting-depth.html"><span class="rule-id">max_nesting_depth</span></a></li><li><a href="rules/max-cyclomatic-complexity.html"><span class="rule-id">max_cyclomatic_complexity</span></a></li></ul></div>
+<div class="nav-group"><h2><a href="integrations/index.html">Build tools</a></h2><ul><li><a href="integrations/cargo.html">Cargo</a></li><li><a href="integrations/dotnet.html">.NET</a></li><li><a href="integrations/gradle.html">Gradle</a></li><li><a href="integrations/maven.html">Maven</a></li><li><a href="integrations/npm.html">npm and bun</a></li><li><a href="integrations/cmake.html">CMake</a></li><li><a href="integrations/bazel.html">Bazel</a></li><li><a href="integrations/shell.html">Shell and Make</a></li><li><a href="integrations/github-actions.html">GitHub Actions</a></li><li><a href="integrations/coding-agents.html">Coding agents</a></li></ul></div>
+<div class="nav-group"><h2>Internals</h2><ul><li><a href="cli.html">CLI</a></li><li><a href="config.html">Configuration reference</a></li><li><a href="reports.html">Reports</a></li><li><a href="graph.html">Architecture graph</a></li><li><a href="metrics.html">How metrics are calculated</a></li><li><a href="policy.html">Policy resolution</a></li><li><a href="limits.html">Source-level limits</a></li><li><a href="plugin.html">Add a language plugin</a></li><li><a href="ci.html">Run in CI</a></li></ul></div>
+		</nav>
+		<script>
+			(function () {
+				var nav = document.getElementById("site-nav");
+				var key = "archmonitor-nav-scroll";
+				try { nav.scrollTop = Number(sessionStorage.getItem(key)) || 0; } catch (err) {}
+				var current = nav.querySelector('[aria-current="page"]');
+				if (current) {
+					var box = nav.getBoundingClientRect();
+					var link = current.getBoundingClientRect();
+					if (link.top < box.top || link.bottom > box.bottom) {
+						nav.scrollTop += link.top - box.top - (nav.clientHeight - link.height) / 2;
+					}
+				}
+				window.addEventListener("pagehide", function () {
+					try { sessionStorage.setItem(key, String(nav.scrollTop)); } catch (err) {}
+				});
+			})();
+		</script>
+		<div class="nav-backdrop" hidden></div>
+		<main id="content" class="site-main">
+			<article class="sheet">
+				<h1>Introduction</h1>
+				<details class="toc-disclosure">
+					<summary>On this page</summary>
+					<ul><li><a href="#what-a-check-looks-like">What a check looks like</a></li><li><a href="#what-you-can-do-next">What you can do next</a></li><li><a href="#what-the-tool-measures">What the tool measures</a></li></ul>
+				</details>
+				<p>archMonitor is a command-line tool that checks the architecture of a codebase. You write rules such as "a package may hold at most 20 files" or "packages may not depend on each other in a cycle". It reads the source, compares it with the rules, and lists every place that breaks one.</p>
+<p>It reads Java, C#, TypeScript, JavaScript, Python, C, C++, Rust, Go, and Kotlin. The same rules work for all of them.</p>
+
+<h2 id="what-a-check-looks-like">What a check looks like</h2>
+<p>The rules live in <code>archmonitor.yaml</code> at the root of the repository. This one allows two files or subpackages in a package:</p>
+<pre><code>version: 1
+roots: [src]
+severity: error
+rules:
+  max_package_width: 2</code></pre>
+<p>While the package <code>api</code> holds <code>One.java</code> and <code>Two.java</code>, the check passes:</p>
+<figure class="check-result check-result-pass"><figcaption><code>archmonitor check</code><span class="check-result-status">Passed, exit code 0</span></figcaption><pre><code>0 error(s), 0 warning(s) in 2 file(s)</code></pre></figure>
+<p>Someone adds <code>Three.java</code>. The check now fails, and it names the rule, the place, and the measured value:</p>
+<figure class="check-result check-result-fail"><figcaption><code>archmonitor check</code><span class="check-result-status">Failed, exit code 1</span></figcaption><pre><code>error max_package_width src/api/One.java package api: package api has width 3 (subpackages + source modules); maximum is 2
+1 error(s), 0 warning(s) in 3 file(s)</code></pre></figure>
+<p>The exit code <code>1</code> makes a build or CI job fail. With <code>severity: warn</code>, which is the default, the finding is only printed. Each <a href="rules/index.html">rule page</a> and <a href="languages/index.html">language page</a> shows results like these.</p>
+
+<h2 id="what-you-can-do-next">What you can do next</h2>
+<ul>
+	<li><a href="first-check.html">Run the first check</a></li>
+	<li><a href="rules/index.html">Look up a check</a></li>
+	<li><a href="metrics.html">See how a measured value is calculated</a></li>
+	<li><a href="configure.html">Configure a repository</a></li>
+	<li><a href="nested.html">Adjust the config for one module</a></li>
+	<li><a href="integrations/index.html">Call the CLI from a build tool</a></li>
+</ul>
+
+<h2 id="what-the-tool-measures">What the tool measures</h2>
+<p>Package rules count children, nesting, and dependencies. Type rules count implementations, injections, and nested types. File and function rules count lines, nesting depth, and cyclomatic complexity.</p>
+<p>Analysis is source-level. A check can run before or without a full compile. Reflection, dynamic imports, and macros stay partly invisible. See <a href="limits.html">source-level limits</a>.</p>
+
+				<nav class="pager" aria-label="Nearby pages">
+					<span></span>
+					<a href="first-check.html">Next: First check</a>
+				</nav>
+			</article>
+		</main>
+		<aside class="site-toc" aria-label="On this page">
+			<p class="toc-heading">On this page</p>
+			<ul><li><a href="#what-a-check-looks-like">What a check looks like</a></li><li><a href="#what-you-can-do-next">What you can do next</a></li><li><a href="#what-the-tool-measures">What the tool measures</a></li></ul>
+		</aside>
+	</div>
+	<script src="assets/search-index.js"></script>
+	<script src="assets/site.js"></script>
+</body>
+</html>

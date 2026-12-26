@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Checks · archMonitor</title>
+	<meta name="description" content="The 17 built-in architecture checks.">
+	<link rel="stylesheet" href="../assets/site.css">
+	<script>
+		(function () {
+			var stored = null;
+			try { stored = localStorage.getItem("archmonitor-theme"); } catch (err) {}
+			var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+			var theme = stored === "light" || stored === "dark" ? stored : (dark ? "dark" : "light");
+			document.documentElement.setAttribute("data-theme", theme);
+			document.documentElement.setAttribute("data-theme-choice", stored === "light" || stored === "dark" ? stored : "system");
+		})();
+	</script>
+</head>
+<body data-root="../">
+	<a class="skip-link" href="#content">Skip to content</a>
+	<header class="site-header">
+		<button class="contents-button" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Contents">
+			<span class="hamburger" aria-hidden="true"></span>
+		</button>
+		<a class="site-name" href="../index.html">archMonitor</a>
+		<div class="header-tools">
+			<label class="search-label">
+				<span class="visually-hidden">Search</span>
+				<input id="search" class="search-input" type="search" placeholder="Search" autocomplete="off" aria-controls="search-results">
+			</label>
+			<label class="language-label">
+				<span class="visually-hidden">Language</span>
+				<select id="example-language" class="example-language">
+					<option value="java">Java</option>
+					<option value="csharp">C#</option>
+					<option value="typescript">TypeScript</option>
+					<option value="javascript">JavaScript</option>
+					<option value="python">Python</option>
+					<option value="c">C</option>
+					<option value="cpp">C++</option>
+					<option value="rust">Rust</option>
+					<option value="go">Go</option>
+					<option value="kotlin">Kotlin</option>
+					<option value="stub">Stub</option>
+				</select>
+			</label>
+			<button id="theme" class="theme-toggle" type="button" aria-label="Switch to dark theme">
+				<svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+					<circle cx="12" cy="12" r="4"></circle>
+					<path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"></path>
+				</svg>
+				<svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+					<path d="M15 4.5A7.5 7.5 0 1 0 19.5 15 6 6 0 0 1 15 4.5z"></path>
+				</svg>
+			</button>
+		</div>
+		<div id="search-results" class="search-results" hidden></div>
+	</header>
+	<div class="site-shell">
+		<nav id="site-nav" class="site-nav" aria-label="Documentation">
+			<div class="nav-group"><h2>Start</h2><ul><li><a href="../index.html">Introduction</a></li><li><a href="../first-check.html">First check</a></li></ul></div>
+<div class="nav-group"><h2>Configure</h2><ul><li><a href="../configure.html">Configure a repository</a></li><li><a href="../overrides.html">Set language and path overrides</a></li><li><a href="../nested.html">Give a module its own rules</a></li><li><a href="../exclude.html">Exclude legacy paths</a></li><li><a href="../accept.html">Accept existing findings</a></li><li><a href="../check-change.html">Check a change</a></li></ul></div>
+<div class="nav-group"><h2><a href="../languages/index.html">Languages</a></h2><ul><li><a href="../languages/java.html">Java</a></li><li><a href="../languages/csharp.html">C#</a></li><li><a href="../languages/typescript.html">TypeScript</a></li><li><a href="../languages/javascript.html">JavaScript</a></li><li><a href="../languages/python.html">Python</a></li><li><a href="../languages/c.html">C</a></li><li><a href="../languages/cpp.html">C++</a></li><li><a href="../languages/rust.html">Rust</a></li><li><a href="../languages/go.html">Go</a></li><li><a href="../languages/kotlin.html">Kotlin</a></li><li><a href="../languages/stub.html">Stub</a></li></ul></div>
+<div class="nav-group"><h2><a href="../rules/index.html" aria-current="page">Checks</a></h2><ul><li><a href="../rules/min-interface-implementations.html"><span class="rule-id">min_interface_implementations</span></a></li><li><a href="../rules/max-package-width.html"><span class="rule-id">max_package_width</span></a></li><li><a href="../rules/max-package-depth.html"><span class="rule-id">max_package_depth</span></a></li><li><a href="../rules/max-injected-dependencies.html"><span class="rule-id">max_injected_dependencies</span></a></li><li><a href="../rules/package-dependency-direction.html"><span class="rule-id">package_dependency_direction</span></a></li><li><a href="../rules/no-package-cycles.html"><span class="rule-id">no_package_cycles</span></a></li><li><a href="../rules/max-package-fan-out.html"><span class="rule-id">max_package_fan_out</span></a></li><li><a href="../rules/no-internal-imports.html"><span class="rule-id">no_internal_imports</span></a></li><li><a href="../rules/no-nested-types.html"><span class="rule-id">no_nested_types</span></a></li><li><a href="../rules/no-production-depends-on-test.html"><span class="rule-id">no_production_depends_on_test</span></a></li><li><a href="../rules/forbidden-dependencies.html"><span class="rule-id">forbidden_dependencies</span></a></li><li><a href="../rules/no-duplicate-code.html"><span class="rule-id">no_duplicate_code</span></a></li><li><a href="../rules/max-types-per-package.html"><span class="rule-id">max_types_per_package</span></a></li><li><a href="../rules/max-types-per-file.html"><span class="rule-id">max_types_per_file</span></a></li><li><a href="../rules/max-lines-per-file.html"><span class="rule-id">max_lines_per_file</span></a></li><li><a href="../rules/max-function-lines.html"><span class="rule-id">max_function_lines</span></a></li><li><a href="../rules/max-nesting-depth.html"><span class="rule-id">max_nesting_depth</span></a></li><li><a href="../rules/max-cyclomatic-complexity.html"><span class="rule-id">max_cyclomatic_complexity</span></a></li></ul></div>
+<div class="nav-group"><h2><a href="../integrations/index.html">Build tools</a></h2><ul><li><a href="../integrations/cargo.html">Cargo</a></li><li><a href="../integrations/dotnet.html">.NET</a></li><li><a href="../integrations/gradle.html">Gradle</a></li><li><a href="../integrations/maven.html">Maven</a></li><li><a href="../integrations/npm.html">npm and bun</a></li><li><a href="../integrations/cmake.html">CMake</a></li><li><a href="../integrations/bazel.html">Bazel</a></li><li><a href="../integrations/shell.html">Shell and Make</a></li><li><a href="../integrations/github-actions.html">GitHub Actions</a></li><li><a href="../integrations/coding-agents.html">Coding agents</a></li></ul></div>
+<div class="nav-group"><h2>Internals</h2><ul><li><a href="../cli.html">CLI</a></li><li><a href="../config.html">Configuration reference</a></li><li><a href="../reports.html">Reports</a></li><li><a href="../graph.html">Architecture graph</a></li><li><a href="../metrics.html">How metrics are calculated</a></li><li><a href="../policy.html">Policy resolution</a></li><li><a href="../limits.html">Source-level limits</a></li><li><a href="../plugin.html">Add a language plugin</a></li><li><a href="../ci.html">Run in CI</a></li></ul></div>
+		</nav>
+		<script>
+			(function () {
+				var nav = document.getElementById("site-nav");
+				var key = "archmonitor-nav-scroll";
+				try { nav.scrollTop = Number(sessionStorage.getItem(key)) || 0; } catch (err) {}
+				var current = nav.querySelector('[aria-current="page"]');
+				if (current) {
+					var box = nav.getBoundingClientRect();
+					var link = current.getBoundingClientRect();
+					if (link.top < box.top || link.bottom > box.bottom) {
+						nav.scrollTop += link.top - box.top - (nav.clientHeight - link.height) / 2;
+					}
+				}
+				window.addEventListener("pagehide", function () {
+					try { sessionStorage.setItem(key, String(nav.scrollTop)); } catch (err) {}
+				});
+			})();
+		</script>
+		<div class="nav-backdrop" hidden></div>
+		<main id="content" class="site-main">
+			<article class="sheet">
+				<h1>Checks</h1>
+				<details class="toc-disclosure">
+					<summary>On this page</summary>
+					<ul><li><a href="#structure-checks">Structure checks</a></li><li><a href="#duplicate-code">Duplicate code</a></li><li><a href="#size-checks">Size checks</a></li><li><a href="#cost">Cost</a></li><li class="toc-sub"><a href="#cost-measured">How the cost was measured</a></li><li><a href="#how-values-are-counted">How values are counted</a></li></ul>
+				</details>
+				<p>Rules read the merged architecture graph, the resolved policy for the subject, and source locations. They evaluate the same way in every language.</p>
+<p>The language menu in the header chooses the passing example and the failing example on each rule page.</p>
+<p><code>archmonitor rules</code> lists the built-in rule ids.</p>
+<p>Each rule has <code>severity: error|warn|off</code> and optional path excludes. If a rule omits severity, it inherits the top-level severity. The default top-level severity is <code>warn</code>.</p>
+
+<h2 id="structure-checks">Structure checks</h2>
+<ul>
+	<li><a href="min-interface-implementations.html"><code>min_interface_implementations</code></a></li>
+	<li><a href="max-package-width.html"><code>max_package_width</code></a></li>
+	<li><a href="max-package-depth.html"><code>max_package_depth</code></a></li>
+	<li><a href="max-injected-dependencies.html"><code>max_injected_dependencies</code></a></li>
+	<li><a href="package-dependency-direction.html"><code>package_dependency_direction</code></a></li>
+	<li><a href="no-package-cycles.html"><code>no_package_cycles</code></a></li>
+	<li><a href="max-package-fan-out.html"><code>max_package_fan_out</code></a></li>
+	<li><a href="no-internal-imports.html"><code>no_internal_imports</code></a></li>
+	<li><a href="no-nested-types.html"><code>no_nested_types</code></a></li>
+	<li><a href="no-production-depends-on-test.html"><code>no_production_depends_on_test</code></a></li>
+	<li><a href="forbidden-dependencies.html"><code>forbidden_dependencies</code></a></li>
+</ul>
+
+<h2 id="duplicate-code">Duplicate code</h2>
+<ul>
+	<li><a href="no-duplicate-code.html"><code>no_duplicate_code</code></a></li>
+</ul>
+
+<h2 id="size-checks">Size checks</h2>
+<ul>
+	<li><a href="max-types-per-package.html"><code>max_types_per_package</code></a></li>
+	<li><a href="max-types-per-file.html"><code>max_types_per_file</code></a></li>
+	<li><a href="max-lines-per-file.html"><code>max_lines_per_file</code></a></li>
+	<li><a href="max-function-lines.html"><code>max_function_lines</code></a></li>
+	<li><a href="max-nesting-depth.html"><code>max_nesting_depth</code></a></li>
+	<li><a href="max-cyclomatic-complexity.html"><code>max_cyclomatic_complexity</code></a></li>
+</ul>
+
+<h2 id="cost">Cost</h2>
+<p>A check reads every source file once. That is where its time and its memory go, and both grow in step with the lines of code. For one million lines, with the rules that <code>init</code> turns on:</p>
+<table>
+<tr><th>Language</th><th>Time on 4 cores</th><th>CPU time</th><th>Peak memory</th><th>Measured on</th></tr>
+<tr><td>Java</td><td class="cost-number">9.1 s</td><td class="cost-number">20 s</td><td class="cost-number">260 MB</td><td>Hibernate ORM 6.5.2 (up to 804,344 lines)</td></tr>
+<tr><td>C#</td><td class="cost-number">23 s</td><td class="cost-number">45 s</td><td class="cost-number">860 MB</td><td>KeePass 2.57, Python.NET 3.2.1 (up to 186,166 lines)</td></tr>
+<tr><td>TypeScript</td><td class="cost-number">6.7 s</td><td class="cost-number">18 s</td><td class="cost-number">340 MB</td><td>Effect 4.2.2, RxJS 7.8.2, Redux Toolkit 2.17.0 (up to 792,652 lines)</td></tr>
+<tr><td>JavaScript</td><td class="cost-number">5.5 s</td><td class="cost-number">16 s</td><td class="cost-number">480 MB</td><td>Node.js 22.11.0 (lib), undici (in Node.js 22.11.0) (up to 126,692 lines)</td></tr>
+<tr><td>Python</td><td class="cost-number">10 s</td><td class="cost-number">25 s</td><td class="cost-number">340 MB</td><td>SymPy 1.14.0, Django 6.1.4 (up to 756,337 lines)</td></tr>
+<tr><td>C</td><td class="cost-number">7.9 s</td><td class="cost-number">20 s</td><td class="cost-number">290 MB</td><td>OpenSSL (in Node.js 22.11.0), libuv (in Node.js 22.11.0), c-ares (in Node.js 22.11.0), nghttp2 (in Node.js 22.11.0) (up to 473,428 lines)</td></tr>
+<tr><td>C++</td><td class="cost-number">12 s</td><td class="cost-number">32 s</td><td class="cost-number">320 MB</td><td>V8 (in Node.js 22.11.0), Node.js 22.11.0 (src) (up to 740,656 lines)</td></tr>
+<tr><td>Rust</td><td class="cost-number">14 s</td><td class="cost-number">25 s</td><td class="cost-number">420 MB</td><td>30 crates from crates.io, archMonitor (up to 577,422 lines)</td></tr>
+<tr><td>Go</td><td class="cost-number">7.7 s</td><td class="cost-number">20 s</td><td class="cost-number">560 MB</td><td>Go tools 0.24.0, Prometheus 2.54.0 (up to 246,828 lines)</td></tr>
+<tr><td>Kotlin</td><td class="cost-number">9.4 s</td><td class="cost-number">23 s</td><td class="cost-number">270 MB</td><td>kotlinx.coroutines 1.8.1, OkHttp 4.12.0 (up to 29,590 lines)</td></tr>
+</table>
+<p>The rules then work on what was read. Each rule page has the measurements under "Cost":</p>
+<table>
+<tr><th>Rule</th><th>What it adds to a check</th></tr>
+<tr><td><a href="min-interface-implementations.html#cost"><code>min_interface_implementations</code></a></td><td>Nothing measurable</td></tr>
+<tr><td><a href="max-package-width.html#cost"><code>max_package_width</code></a></td><td>Nothing measurable</td></tr>
+<tr><td><a href="max-package-depth.html#cost"><code>max_package_depth</code></a></td><td>Nothing measurable</td></tr>
+<tr><td><a href="max-injected-dependencies.html#cost"><code>max_injected_dependencies</code></a></td><td>Nothing measurable</td></tr>
+<tr><td><a href="package-dependency-direction.html#cost"><code>package_dependency_direction</code></a></td><td>Nothing measurable</td></tr>
+<tr><td><a href="no-package-cycles.html#cost"><code>no_package_cycles</code></a></td><td>Nothing measurable</td></tr>
+<tr><td><a href="max-package-fan-out.html#cost"><code>max_package_fan_out</code></a></td><td>Nothing measurable</td></tr>
+<tr><td><a href="no-internal-imports.html#cost"><code>no_internal_imports</code></a></td><td>Nothing measurable</td></tr>
+<tr><td><a href="no-nested-types.html#cost"><code>no_nested_types</code></a></td><td>Nothing measurable</td></tr>
+<tr><td><a href="no-production-depends-on-test.html#cost"><code>no_production_depends_on_test</code></a></td><td>Nothing measurable</td></tr>
+<tr><td><a href="forbidden-dependencies.html#cost"><code>forbidden_dependencies</code></a></td><td>Up to 2.5 s (32% of the check), in Hibernate ORM 6.5.2</td></tr>
+<tr><td><a href="no-duplicate-code.html#cost"><code>no_duplicate_code</code></a></td><td>About 2.4 s and 140 MB for each million lines</td></tr>
+<tr><td><a href="max-types-per-package.html#cost"><code>max_types_per_package</code></a></td><td>Nothing measurable</td></tr>
+<tr><td><a href="max-types-per-file.html#cost"><code>max_types_per_file</code></a></td><td>Nothing measurable</td></tr>
+<tr><td><a href="max-lines-per-file.html#cost"><code>max_lines_per_file</code></a></td><td>Nothing measurable</td></tr>
+<tr><td><a href="max-function-lines.html#cost"><code>max_function_lines</code></a></td><td>Nothing measurable</td></tr>
+<tr><td><a href="max-nesting-depth.html#cost"><code>max_nesting_depth</code></a></td><td>Nothing measurable</td></tr>
+<tr><td><a href="max-cyclomatic-complexity.html#cost"><code>max_cyclomatic_complexity</code></a></td><td>Nothing measurable</td></tr>
+</table>
+
+<h3 id="cost-measured">How the cost was measured</h3>
+<p>The numbers come from <code>archmonitor 0.6.0</code> at commit <code>cac3df1</code> on 4 cores (Intel(R) Xeon(R) Processor @ 2.10GHz, Linux). The projects are the source files of open-source code as it was published. Another machine is faster or slower, and other code has longer or shorter lines, so take the numbers as a guide and not as a promise.</p>
+<p>The machine is a shared virtual machine, and it was not equally fast all the time. One check of a generated project of 200,000 lines ran 30 times between the others, and took from 1.7 s to 2.5 s.</p>
+<p>For the cost of a check and of <code>no_duplicate_code</code>, each check ran three times, and the fastest run counts.</p>
+<p>For the other rules, each rule ran alone on SymPy 1.14.0 (Python, 756,337 lines), Django 6.1.4 (Python, 522,829 lines), Hibernate ORM 6.5.2 (Java, 804,344 lines), Effect 4.2.2 (TypeScript, 725,658 lines), OpenSSL (in Node.js 22.11.0) (C, 466,353 lines), V8 (in Node.js 22.11.0) (C++, 725,491 lines), 30 crates from crates.io (Rust, 577,422 lines). Two runs of one check can differ by more than most rules add, so each rule ran 9 times, in turns with a check that has no rule. What a rule adds is the middle of the 9 differences. A difference of less than 9 to 16% of the time of a check, by project, cannot be told from none that way, or less than 5.1% for all projects together.</p>
+<p><code>scripts/measure-check-cost.py</code> in the repository repeats the measurements.</p>
+
+<h2 id="how-values-are-counted">How values are counted</h2>
+<p>See <a href="../metrics.html">how metrics are calculated</a>.</p>
+
+				<nav class="pager" aria-label="Nearby pages">
+					<a href="../languages/stub.html">Previous: Stub</a>
+					<a href="../rules/min-interface-implementations.html">Next: min_interface_implementations</a>
+				</nav>
+			</article>
+		</main>
+		<aside class="site-toc" aria-label="On this page">
+			<p class="toc-heading">On this page</p>
+			<ul><li><a href="#structure-checks">Structure checks</a></li><li><a href="#duplicate-code">Duplicate code</a></li><li><a href="#size-checks">Size checks</a></li><li><a href="#cost">Cost</a></li><li class="toc-sub"><a href="#cost-measured">How the cost was measured</a></li><li><a href="#how-values-are-counted">How values are counted</a></li></ul>
+		</aside>
+	</div>
+	<script src="../assets/search-index.js"></script>
+	<script src="../assets/site.js"></script>
+</body>
+</html>

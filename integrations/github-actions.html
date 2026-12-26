@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>GitHub Actions · archMonitor</title>
+	<meta name="description" content="GitHub Actions">
+	<link rel="stylesheet" href="../assets/site.css">
+	<script>
+		(function () {
+			var stored = null;
+			try { stored = localStorage.getItem("archmonitor-theme"); } catch (err) {}
+			var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+			var theme = stored === "light" || stored === "dark" ? stored : (dark ? "dark" : "light");
+			document.documentElement.setAttribute("data-theme", theme);
+			document.documentElement.setAttribute("data-theme-choice", stored === "light" || stored === "dark" ? stored : "system");
+		})();
+	</script>
+</head>
+<body data-root="../">
+	<a class="skip-link" href="#content">Skip to content</a>
+	<header class="site-header">
+		<button class="contents-button" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Contents">
+			<span class="hamburger" aria-hidden="true"></span>
+		</button>
+		<a class="site-name" href="../index.html">archMonitor</a>
+		<div class="header-tools">
+			<label class="search-label">
+				<span class="visually-hidden">Search</span>
+				<input id="search" class="search-input" type="search" placeholder="Search" autocomplete="off" aria-controls="search-results">
+			</label>
+			<label class="language-label">
+				<span class="visually-hidden">Language</span>
+				<select id="example-language" class="example-language">
+					<option value="java">Java</option>
+					<option value="csharp">C#</option>
+					<option value="typescript">TypeScript</option>
+					<option value="javascript">JavaScript</option>
+					<option value="python">Python</option>
+					<option value="c">C</option>
+					<option value="cpp">C++</option>
+					<option value="rust">Rust</option>
+					<option value="go">Go</option>
+					<option value="kotlin">Kotlin</option>
+					<option value="stub">Stub</option>
+				</select>
+			</label>
+			<button id="theme" class="theme-toggle" type="button" aria-label="Switch to dark theme">
+				<svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+					<circle cx="12" cy="12" r="4"></circle>
+					<path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"></path>
+				</svg>
+				<svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+					<path d="M15 4.5A7.5 7.5 0 1 0 19.5 15 6 6 0 0 1 15 4.5z"></path>
+				</svg>
+			</button>
+		</div>
+		<div id="search-results" class="search-results" hidden></div>
+	</header>
+	<div class="site-shell">
+		<nav id="site-nav" class="site-nav" aria-label="Documentation">
+			<div class="nav-group"><h2>Start</h2><ul><li><a href="../index.html">Introduction</a></li><li><a href="../first-check.html">First check</a></li></ul></div>
+<div class="nav-group"><h2>Configure</h2><ul><li><a href="../configure.html">Configure a repository</a></li><li><a href="../overrides.html">Set language and path overrides</a></li><li><a href="../nested.html">Give a module its own rules</a></li><li><a href="../exclude.html">Exclude legacy paths</a></li><li><a href="../accept.html">Accept existing findings</a></li><li><a href="../check-change.html">Check a change</a></li></ul></div>
+<div class="nav-group"><h2><a href="../languages/index.html">Languages</a></h2><ul><li><a href="../languages/java.html">Java</a></li><li><a href="../languages/csharp.html">C#</a></li><li><a href="../languages/typescript.html">TypeScript</a></li><li><a href="../languages/javascript.html">JavaScript</a></li><li><a href="../languages/python.html">Python</a></li><li><a href="../languages/c.html">C</a></li><li><a href="../languages/cpp.html">C++</a></li><li><a href="../languages/rust.html">Rust</a></li><li><a href="../languages/go.html">Go</a></li><li><a href="../languages/kotlin.html">Kotlin</a></li><li><a href="../languages/stub.html">Stub</a></li></ul></div>
+<div class="nav-group"><h2><a href="../rules/index.html">Checks</a></h2><ul><li><a href="../rules/min-interface-implementations.html"><span class="rule-id">min_interface_implementations</span></a></li><li><a href="../rules/max-package-width.html"><span class="rule-id">max_package_width</span></a></li><li><a href="../rules/max-package-depth.html"><span class="rule-id">max_package_depth</span></a></li><li><a href="../rules/max-injected-dependencies.html"><span class="rule-id">max_injected_dependencies</span></a></li><li><a href="../rules/package-dependency-direction.html"><span class="rule-id">package_dependency_direction</span></a></li><li><a href="../rules/no-package-cycles.html"><span class="rule-id">no_package_cycles</span></a></li><li><a href="../rules/max-package-fan-out.html"><span class="rule-id">max_package_fan_out</span></a></li><li><a href="../rules/no-internal-imports.html"><span class="rule-id">no_internal_imports</span></a></li><li><a href="../rules/no-nested-types.html"><span class="rule-id">no_nested_types</span></a></li><li><a href="../rules/no-production-depends-on-test.html"><span class="rule-id">no_production_depends_on_test</span></a></li><li><a href="../rules/forbidden-dependencies.html"><span class="rule-id">forbidden_dependencies</span></a></li><li><a href="../rules/no-duplicate-code.html"><span class="rule-id">no_duplicate_code</span></a></li><li><a href="../rules/max-types-per-package.html"><span class="rule-id">max_types_per_package</span></a></li><li><a href="../rules/max-types-per-file.html"><span class="rule-id">max_types_per_file</span></a></li><li><a href="../rules/max-lines-per-file.html"><span class="rule-id">max_lines_per_file</span></a></li><li><a href="../rules/max-function-lines.html"><span class="rule-id">max_function_lines</span></a></li><li><a href="../rules/max-nesting-depth.html"><span class="rule-id">max_nesting_depth</span></a></li><li><a href="../rules/max-cyclomatic-complexity.html"><span class="rule-id">max_cyclomatic_complexity</span></a></li></ul></div>
+<div class="nav-group"><h2><a href="../integrations/index.html">Build tools</a></h2><ul><li><a href="../integrations/cargo.html">Cargo</a></li><li><a href="../integrations/dotnet.html">.NET</a></li><li><a href="../integrations/gradle.html">Gradle</a></li><li><a href="../integrations/maven.html">Maven</a></li><li><a href="../integrations/npm.html">npm and bun</a></li><li><a href="../integrations/cmake.html">CMake</a></li><li><a href="../integrations/bazel.html">Bazel</a></li><li><a href="../integrations/shell.html">Shell and Make</a></li><li><a href="../integrations/github-actions.html" aria-current="page">GitHub Actions</a></li><li><a href="../integrations/coding-agents.html">Coding agents</a></li></ul></div>
+<div class="nav-group"><h2>Internals</h2><ul><li><a href="../cli.html">CLI</a></li><li><a href="../config.html">Configuration reference</a></li><li><a href="../reports.html">Reports</a></li><li><a href="../graph.html">Architecture graph</a></li><li><a href="../metrics.html">How metrics are calculated</a></li><li><a href="../policy.html">Policy resolution</a></li><li><a href="../limits.html">Source-level limits</a></li><li><a href="../plugin.html">Add a language plugin</a></li><li><a href="../ci.html">Run in CI</a></li></ul></div>
+		</nav>
+		<script>
+			(function () {
+				var nav = document.getElementById("site-nav");
+				var key = "archmonitor-nav-scroll";
+				try { nav.scrollTop = Number(sessionStorage.getItem(key)) || 0; } catch (err) {}
+				var current = nav.querySelector('[aria-current="page"]');
+				if (current) {
+					var box = nav.getBoundingClientRect();
+					var link = current.getBoundingClientRect();
+					if (link.top < box.top || link.bottom > box.bottom) {
+						nav.scrollTop += link.top - box.top - (nav.clientHeight - link.height) / 2;
+					}
+				}
+				window.addEventListener("pagehide", function () {
+					try { sessionStorage.setItem(key, String(nav.scrollTop)); } catch (err) {}
+				});
+			})();
+		</script>
+		<div class="nav-backdrop" hidden></div>
+		<main id="content" class="site-main">
+			<article class="sheet">
+				<h1>GitHub Actions</h1>
+				<details class="toc-disclosure">
+					<summary>On this page</summary>
+					<ul><li><a href="#show-findings-on-the-pull-request">Show findings on the pull request</a></li><li><a href="#check-only-what-a-pull-request-changes">Check only what a pull request changes</a></li><li><a href="#preinstalled-binary">Preinstalled binary</a></li><li><a href="#make-target">Make target</a></li></ul>
+				</details>
+				<p>The action installs a release and runs <code>archmonitor check</code>. It works on Linux, macOS, and Windows runners.</p>
+<pre><code>name: architecture
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  archmonitor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: MiestroOnGit/archMonitor@v0.7.0</code></pre>
+<table>
+	<thead>
+		<tr><th>Input</th><th>Default</th><th>Meaning</th></tr>
+	</thead>
+	<tbody>
+		<tr><td><code>version</code></td><td>the release that the tag or the pinned commit of the action names, otherwise <code>latest</code></td><td>Release to install: <code>0.7.0</code>, <code>nightly</code>, or <code>latest</code>.</td></tr>
+		<tr><td><code>args</code></td><td><code>check</code></td><td>Arguments for <code>archmonitor</code>, split on spaces and line breaks. Quotes have no meaning.</td></tr>
+		<tr><td><code>working-directory</code></td><td><code>.</code></td><td>Directory to run in.</td></tr>
+	</tbody>
+</table>
+<p>Later steps in the job can call <code>archmonitor</code> too.</p>
+
+<h2 id="show-findings-on-the-pull-request">Show findings on the pull request</h2>
+<pre><code>jobs:
+  archmonitor:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: MiestroOnGit/archMonitor@v0.7.0
+        with:
+          args: check --format sarif --output archmonitor.sarif
+      - uses: github/codeql-action/upload-sarif@v4
+        if: always()
+        with:
+          sarif_file: archmonitor.sarif</code></pre>
+
+<h2 id="check-only-what-a-pull-request-changes">Check only what a pull request changes</h2>
+<p>With <code>--base</code>, the check reports only what the pull request makes worse, and it fails when the pull request loosens the rules to pass. It needs 0.7.0 or later, and the whole history, which <code>fetch-depth: 0</code> fetches:</p>
+<pre><code>jobs:
+  archmonitor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: MiestroOnGit/archMonitor@v0.7.0
+        with:
+          args: check --base origin/${{ github.base_ref }}</code></pre>
+<p>To let a person accept loosened rules, start the workflow on labels too, and pass <code>--allow-loosened</code> when the label is there:</p>
+<pre><code>on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]</code></pre>
+<pre><code>          args: check --base origin/${{ github.base_ref }} ${{ contains(github.event.pull_request.labels.*.name, 'rules-approved') &amp;&amp; '--allow-loosened' || '' }}</code></pre>
+<p>Use this in a workflow for pull requests, because other events have no <code>github.base_ref</code>. Anyone who can add the label can accept loosened rules. See <a href="../check-change.html">Check a change</a>.</p>
+
+<h2 id="preinstalled-binary">Preinstalled binary</h2>
+<pre><code>      - name: Architecture check
+        run: archmonitor check --format sarif</code></pre>
+<p>Put <code>archmonitor</code> on <code>PATH</code>, or call the binary by path. Only the build-tool adapters read <code>ARCHMONITOR_BIN</code>.</p>
+
+<h2 id="make-target">Make target</h2>
+<pre><code>      - name: Architecture check
+        run: make archmonitor</code></pre>
+<p>See <a href="shell.html">shell and Make</a> for the Make snippet.</p>
+
+				<nav class="pager" aria-label="Nearby pages">
+					<a href="../integrations/shell.html">Previous: Shell and Make</a>
+					<a href="../integrations/coding-agents.html">Next: Coding agents</a>
+				</nav>
+			</article>
+		</main>
+		<aside class="site-toc" aria-label="On this page">
+			<p class="toc-heading">On this page</p>
+			<ul><li><a href="#show-findings-on-the-pull-request">Show findings on the pull request</a></li><li><a href="#check-only-what-a-pull-request-changes">Check only what a pull request changes</a></li><li><a href="#preinstalled-binary">Preinstalled binary</a></li><li><a href="#make-target">Make target</a></li></ul>
+		</aside>
+	</div>
+	<script src="../assets/search-index.js"></script>
+	<script src="../assets/site.js"></script>
+</body>
+</html>

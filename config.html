@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Configuration reference · archMonitor</title>
+	<meta name="description" content="Configuration reference">
+	<link rel="stylesheet" href="assets/site.css">
+	<script>
+		(function () {
+			var stored = null;
+			try { stored = localStorage.getItem("archmonitor-theme"); } catch (err) {}
+			var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+			var theme = stored === "light" || stored === "dark" ? stored : (dark ? "dark" : "light");
+			document.documentElement.setAttribute("data-theme", theme);
+			document.documentElement.setAttribute("data-theme-choice", stored === "light" || stored === "dark" ? stored : "system");
+		})();
+	</script>
+</head>
+<body data-root="">
+	<a class="skip-link" href="#content">Skip to content</a>
+	<header class="site-header">
+		<button class="contents-button" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Contents">
+			<span class="hamburger" aria-hidden="true"></span>
+		</button>
+		<a class="site-name" href="index.html">archMonitor</a>
+		<div class="header-tools">
+			<label class="search-label">
+				<span class="visually-hidden">Search</span>
+				<input id="search" class="search-input" type="search" placeholder="Search" autocomplete="off" aria-controls="search-results">
+			</label>
+			<label class="language-label">
+				<span class="visually-hidden">Language</span>
+				<select id="example-language" class="example-language">
+					<option value="java">Java</option>
+					<option value="csharp">C#</option>
+					<option value="typescript">TypeScript</option>
+					<option value="javascript">JavaScript</option>
+					<option value="python">Python</option>
+					<option value="c">C</option>
+					<option value="cpp">C++</option>
+					<option value="rust">Rust</option>
+					<option value="go">Go</option>
+					<option value="kotlin">Kotlin</option>
+					<option value="stub">Stub</option>
+				</select>
+			</label>
+			<button id="theme" class="theme-toggle" type="button" aria-label="Switch to dark theme">
+				<svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+					<circle cx="12" cy="12" r="4"></circle>
+					<path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"></path>
+				</svg>
+				<svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+					<path d="M15 4.5A7.5 7.5 0 1 0 19.5 15 6 6 0 0 1 15 4.5z"></path>
+				</svg>
+			</button>
+		</div>
+		<div id="search-results" class="search-results" hidden></div>
+	</header>
+	<div class="site-shell">
+		<nav id="site-nav" class="site-nav" aria-label="Documentation">
+			<div class="nav-group"><h2>Start</h2><ul><li><a href="index.html">Introduction</a></li><li><a href="first-check.html">First check</a></li></ul></div>
+<div class="nav-group"><h2>Configure</h2><ul><li><a href="configure.html">Configure a repository</a></li><li><a href="overrides.html">Set language and path overrides</a></li><li><a href="nested.html">Give a module its own rules</a></li><li><a href="exclude.html">Exclude legacy paths</a></li><li><a href="accept.html">Accept existing findings</a></li><li><a href="check-change.html">Check a change</a></li></ul></div>
+<div class="nav-group"><h2><a href="languages/index.html">Languages</a></h2><ul><li><a href="languages/java.html">Java</a></li><li><a href="languages/csharp.html">C#</a></li><li><a href="languages/typescript.html">TypeScript</a></li><li><a href="languages/javascript.html">JavaScript</a></li><li><a href="languages/python.html">Python</a></li><li><a href="languages/c.html">C</a></li><li><a href="languages/cpp.html">C++</a></li><li><a href="languages/rust.html">Rust</a></li><li><a href="languages/go.html">Go</a></li><li><a href="languages/kotlin.html">Kotlin</a></li><li><a href="languages/stub.html">Stub</a></li></ul></div>
+<div class="nav-group"><h2><a href="rules/index.html">Checks</a></h2><ul><li><a href="rules/min-interface-implementations.html"><span class="rule-id">min_interface_implementations</span></a></li><li><a href="rules/max-package-width.html"><span class="rule-id">max_package_width</span></a></li><li><a href="rules/max-package-depth.html"><span class="rule-id">max_package_depth</span></a></li><li><a href="rules/max-injected-dependencies.html"><span class="rule-id">max_injected_dependencies</span></a></li><li><a href="rules/package-dependency-direction.html"><span class="rule-id">package_dependency_direction</span></a></li><li><a href="rules/no-package-cycles.html"><span class="rule-id">no_package_cycles</span></a></li><li><a href="rules/max-package-fan-out.html"><span class="rule-id">max_package_fan_out</span></a></li><li><a href="rules/no-internal-imports.html"><span class="rule-id">no_internal_imports</span></a></li><li><a href="rules/no-nested-types.html"><span class="rule-id">no_nested_types</span></a></li><li><a href="rules/no-production-depends-on-test.html"><span class="rule-id">no_production_depends_on_test</span></a></li><li><a href="rules/forbidden-dependencies.html"><span class="rule-id">forbidden_dependencies</span></a></li><li><a href="rules/no-duplicate-code.html"><span class="rule-id">no_duplicate_code</span></a></li><li><a href="rules/max-types-per-package.html"><span class="rule-id">max_types_per_package</span></a></li><li><a href="rules/max-types-per-file.html"><span class="rule-id">max_types_per_file</span></a></li><li><a href="rules/max-lines-per-file.html"><span class="rule-id">max_lines_per_file</span></a></li><li><a href="rules/max-function-lines.html"><span class="rule-id">max_function_lines</span></a></li><li><a href="rules/max-nesting-depth.html"><span class="rule-id">max_nesting_depth</span></a></li><li><a href="rules/max-cyclomatic-complexity.html"><span class="rule-id">max_cyclomatic_complexity</span></a></li></ul></div>
+<div class="nav-group"><h2><a href="integrations/index.html">Build tools</a></h2><ul><li><a href="integrations/cargo.html">Cargo</a></li><li><a href="integrations/dotnet.html">.NET</a></li><li><a href="integrations/gradle.html">Gradle</a></li><li><a href="integrations/maven.html">Maven</a></li><li><a href="integrations/npm.html">npm and bun</a></li><li><a href="integrations/cmake.html">CMake</a></li><li><a href="integrations/bazel.html">Bazel</a></li><li><a href="integrations/shell.html">Shell and Make</a></li><li><a href="integrations/github-actions.html">GitHub Actions</a></li><li><a href="integrations/coding-agents.html">Coding agents</a></li></ul></div>
+<div class="nav-group"><h2>Internals</h2><ul><li><a href="cli.html">CLI</a></li><li><a href="config.html" aria-current="page">Configuration reference</a></li><li><a href="reports.html">Reports</a></li><li><a href="graph.html">Architecture graph</a></li><li><a href="metrics.html">How metrics are calculated</a></li><li><a href="policy.html">Policy resolution</a></li><li><a href="limits.html">Source-level limits</a></li><li><a href="plugin.html">Add a language plugin</a></li><li><a href="ci.html">Run in CI</a></li></ul></div>
+		</nav>
+		<script>
+			(function () {
+				var nav = document.getElementById("site-nav");
+				var key = "archmonitor-nav-scroll";
+				try { nav.scrollTop = Number(sessionStorage.getItem(key)) || 0; } catch (err) {}
+				var current = nav.querySelector('[aria-current="page"]');
+				if (current) {
+					var box = nav.getBoundingClientRect();
+					var link = current.getBoundingClientRect();
+					if (link.top < box.top || link.bottom > box.bottom) {
+						nav.scrollTop += link.top - box.top - (nav.clientHeight - link.height) / 2;
+					}
+				}
+				window.addEventListener("pagehide", function () {
+					try { sessionStorage.setItem(key, String(nav.scrollTop)); } catch (err) {}
+				});
+			})();
+		</script>
+		<div class="nav-backdrop" hidden></div>
+		<main id="content" class="site-main">
+			<article class="sheet">
+				<h1>Configuration reference</h1>
+				<details class="toc-disclosure">
+					<summary>On this page</summary>
+					<ul><li><a href="#discovery">Discovery</a></li><li><a href="#editor-completion">Editor completion</a></li><li><a href="#version">Version</a></li><li><a href="#top-level-fields">Top-level fields</a></li><li><a href="#paths-and-globs">Paths and globs</a></li><li><a href="#validation">Validation</a></li><li><a href="#rule-values">Rule values</a></li><li><a href="#init-defaults">Init defaults</a></li><li><a href="#overrides">Overrides</a></li><li><a href="#encapsulation">Encapsulation</a></li><li><a href="#toml">TOML</a></li></ul>
+				</details>
+				<p>archMonitor reads a declarative config file at the root of a project. <a href="nested.html">Nested configs</a> adjust it for single modules. Write it in YAML or TOML. Both formats have the same settings. The examples on this site use YAML, and <a href="#toml">TOML</a> shows how the same settings look there.</p>
+
+<h2 id="discovery">Discovery</h2>
+<p><code>archmonitor check</code> looks in the project root unless <code>--config</code> is set:</p>
+<ol>
+	<li><code>archmonitor.yaml</code></li>
+	<li><code>archmonitor.yml</code></li>
+	<li><code>archmonitor.toml</code></li>
+</ol>
+<p>Without a config in the current directory, <code>check</code>, <code>baseline</code>, and <code>graph</code> look in each parent directory up to the root of the Git repository. The directory that holds the config is the project root. With <code>--config</code>, the current directory is the project root, wherever the config is, and paths in the config are relative to it.</p>
+
+<h2 id="editor-completion">Editor completion</h2>
+<p>The config has a JSON Schema. It describes the YAML and TOML formats alike. <code>init</code> writes the comment that points your editor at it. The YAML language server reads this one:</p>
+<pre><code># yaml-language-server: $schema=https://miestroongit.github.io/archMonitor/assets/archmonitor.schema.json</code></pre>
+<p>Taplo, which the Even Better TOML extension uses, reads this one at the top of a TOML file:</p>
+<pre><code>#:schema https://miestroongit.github.io/archMonitor/assets/archmonitor.schema.json</code></pre>
+<p><code>archmonitor schema</code> prints the schema of the installed version.</p>
+
+<h2 id="version">Version</h2>
+<p>Config schema version for v1 is <code>1</code>. Any other <code>version</code> is a config error.</p>
+
+<h2 id="top-level-fields">Top-level fields</h2>
+<table>
+	<thead>
+		<tr><th>Field</th><th>Role</th></tr>
+	</thead>
+	<tbody>
+		<tr><td><code>version</code></td><td>Config schema version. v1 uses <code>1</code>.</td></tr>
+		<tr><td><code>roots</code></td><td>Source roots to walk. Empty means the project root.</td></tr>
+		<tr><td><code>severity</code></td><td>Default severity inherited by rules: <code>error</code>, <code>warn</code>, or <code>off</code>. Default is <code>warn</code>.</td></tr>
+		<tr><td><code>exclude</code></td><td>Glob list skipped by discovery and package metrics.</td></tr>
+		<tr><td><code>exclude_from</code></td><td>Newline-delimited exclude file for long legacy path lists.</td></tr>
+		<tr><td><code>respect_gitignore</code></td><td>Skip files that <code>.gitignore</code> names. Default is <code>true</code>.</td></tr>
+		<tr><td><code>rules</code></td><td>Default policy for every language and path.</td></tr>
+		<tr><td><code>overrides</code></td><td>Language and path replacements for selected rules and encapsulation.</td></tr>
+		<tr><td><code>encapsulation</code></td><td>Public entry points and internal names used by <code>no_internal_imports</code>.</td></tr>
+	</tbody>
+</table>
+
+<h2 id="paths-and-globs">Paths and globs</h2>
+<p>Paths and globs are relative to the project root, and in a <a href="nested.html">nested config</a> to its directory. A trailing <code>/</code> and a leading <code>./</code> make no difference: <code>src/api</code>, <code>./src/api</code>, and <code>src/api/</code> mean the same. A leading <code>/</code> is ignored in globs, but in <code>roots</code> it starts an absolute path.</p>
+<ul>
+	<li><code>*</code> also matches <code>/</code>, so <code>src/*.java</code> covers files in subdirectories.</li>
+	<li>A path without wildcards covers everything below it.</li>
+	<li>In the top-level <code>exclude</code> and in <code>exclude_from</code>, a path without wildcards matches at any depth: <code>src/legacy</code> also excludes <code>other/src/legacy</code>.</li>
+	<li>In the <code>exclude</code> of a rule, only a single name such as <code>legacy</code> matches at any depth. In the <code>paths</code> of an override, write <code>**/legacy/**</code> for that.</li>
+</ul>
+
+<h2 id="validation">Validation</h2>
+<p>The config is checked before anything runs. These are config errors with exit code <code>2</code>:</p>
+<ul>
+	<li>an unknown field, or an unknown rule id</li>
+	<li>a setting that a rule does not read, such as <code>min</code> on <code>max_lines_per_file</code></li>
+	<li>a glob that does not compile</li>
+	<li>a root that does not exist</li>
+</ul>
+<p>These settings load, but they leave something unchecked. The run completes and prints a note:</p>
+<ul>
+	<li>the roots hold no source files, or the config enables no rule</li>
+	<li>an override names a language that no frontend provides, or a path that matches no file</li>
+	<li>a layer, or a <code>forbidden_dependencies</code> glob, matches no package, or <code>test_paths</code> matches no file</li>
+</ul>
+<p>A run that cannot read a directory completes, too. A note names the directory, and its files are not checked.</p>
+<p>With <code>--fail-on warn</code>, a run that finds no source files exits with code <code>1</code>.</p>
+
+<h2 id="rule-values">Rule values</h2>
+<p>A rule entry may be a boolean, a number, or a table.</p>
+<pre><code>rules:
+  no_package_cycles: true
+  max_package_width: 20
+  max_injected_dependencies:
+    max: 8
+    severity: error
+    exclude: ["**/generated/**"]</code></pre>
+<table>
+	<thead>
+		<tr><th>Table field</th><th>Role</th></tr>
+	</thead>
+	<tbody>
+		<tr><td><code>enabled</code></td><td>Turn the rule on or off.</td></tr>
+		<tr><td><code>severity</code></td><td><code>error</code>, <code>warn</code>, or <code>off</code>. Omitted severity inherits the top-level value. <code>off</code> turns the rule off, as <code>enabled: false</code> does.</td></tr>
+		<tr><td><code>exclude</code></td><td>Path globs skipped by this rule. For a dependency, the importing file counts.</td></tr>
+		<tr><td><code>min</code> and <code>max</code></td><td>Numeric thresholds.</td></tr>
+		<tr><td><code>allow_static_nested</code></td><td>Used by <code>no_nested_types</code>.</td></tr>
+		<tr><td><code>allow_parent</code></td><td>Used by <code>no_internal_imports</code>. Default <code>true</code> lets a package import the internal packages right below it.</td></tr>
+		<tr><td><code>allow_within</code></td><td>Used by <code>no_internal_imports</code>. Default <code>true</code> lets packages inside one internal package import each other.</td></tr>
+		<tr><td><code>skip_comments</code></td><td>Used by <code>max_lines_per_file</code>. Default <code>true</code> omits comment-only lines.</td></tr>
+		<tr><td><code>skip_tests</code></td><td>Used by <code>package_dependency_direction</code>, <code>forbidden_dependencies</code>, and <code>no_duplicate_code</code>. Default <code>true</code> skips test code.</td></tr>
+		<tr><td><code>skip_type_imports</code></td><td>Used by <code>no_package_cycles</code>. <code>true</code> skips imports that only serve type checks. Default <code>false</code>.</td></tr>
+		<tr><td><code>test_paths</code></td><td>Globs of test files, set on <code>no_production_depends_on_test</code> for every rule that tells test code apart. They replace the built-in names.</td></tr>
+		<tr><td><code>layers</code></td><td>Ordered layers for <code>package_dependency_direction</code>.</td></tr>
+		<tr><td><code>may_depend_on</code></td><td>Explicit allowed edges for <code>package_dependency_direction</code>.</td></tr>
+		<tr><td><code>forbidden</code></td><td><code>from</code> with <code>to</code> or <code>external</code>, for <code>forbidden_dependencies</code>.</td></tr>
+		<tr><td><code>min_tokens</code></td><td>Used by <code>no_duplicate_code</code>. The shortest block that counts as a copy. Default <code>100</code>, at least <code>20</code>.</td></tr>
+		<tr><td><code>ignore_names</code></td><td>Used by <code>no_duplicate_code</code>. <code>true</code> also finds copies with other names and values. Default <code>false</code>.</td></tr>
+	</tbody>
+</table>
+<p>A rule starts disabled unless the config enables it. <code>severity: off</code> in its table disables it. Numeric defaults fill in only for enabled rules that omit <code>min</code> or <code>max</code>.</p>
+
+<h2 id="init-defaults">Init defaults</h2>
+<ul>
+	<li><code>max_package_width</code>: 20</li>
+	<li><code>max_package_depth</code>: 8</li>
+	<li><code>max_injected_dependencies</code>: 8</li>
+	<li><code>min_interface_implementations</code>: 1</li>
+	<li>top-level <code>severity</code>: <code>warn</code></li>
+	<li><code>no_package_cycles</code>: on</li>
+	<li>file, function, fan-out, nested-type, encapsulation, and direction rules: commented out</li>
+</ul>
+
+<h2 id="overrides">Overrides</h2>
+<p>See <a href="overrides.html">set language and path overrides</a>, <a href="nested.html">nested configs</a>, and <a href="policy.html">policy resolution</a>.</p>
+
+<h2 id="encapsulation">Encapsulation</h2>
+<p>Frontends emit paths and module names. Core classifies a unit as public or internal from <code>encapsulation</code>.</p>
+<ul>
+	<li>TypeScript and JavaScript public entries: <code>index.ts</code>, <code>index.js</code>, <code>index.tsx</code></li>
+	<li>Python public entries: <code>__init__.py</code></li>
+	<li>Go: <code>x/internal</code> is open to packages below <code>x</code>, as in Go itself</li>
+	<li>Java, C#, Go, Kotlin, and Rust packages are otherwise public unless an internal name marks them</li>
+	<li>C and C++: headers are public, source files are not</li>
+	<li>Java and C#: a type in a directory below other files of its package or namespace is internal</li>
+	<li>Internal directory and file names: <code>internal</code>, <code>impl</code>, and in C# also <code>Internal</code>. Your own <code>internal_names</code> replace them.</li>
+</ul>
+<p>A name matches a path segment or a file stem. <code>internal_names: [detail]</code> matches <code>detail/</code> and <code>detail.rs</code>. It does not match <code>OrderDetail</code> as a type-name substring. <code>internal_names: []</code> means that no name is internal. A package with no declared or default entry point is treated as fully public.</p>
+
+<h2 id="toml">TOML</h2>
+<p>TOML supports every setting that YAML does, under the same names and with the same checks. <code>archmonitor init --format toml</code> writes a TOML config. This one uses each kind of setting:</p>
+<pre><code>version = 1
+roots = ["src"]
+severity = "warn"
+exclude = ["**/target/**"]
+
+[rules]
+max_package_width = 20
+no_package_cycles = true
+max_lines_per_file = { max = 400, severity = "error" }
+
+[rules.package_dependency_direction]
+layers = ["ui", "service", "db"]
+
+[[rules.forbidden_dependencies.forbidden]]
+from = "**/api/**"
+to = "**/db/**"
+
+[[overrides]]
+languages = ["python"]
+paths = ["scripts/**"]
+rules = { max_lines_per_file = 800 }
+
+[encapsulation]
+internal_names = ["internal", "impl"]</code></pre>
+
+				<nav class="pager" aria-label="Nearby pages">
+					<a href="cli.html">Previous: CLI</a>
+					<a href="reports.html">Next: Reports</a>
+				</nav>
+			</article>
+		</main>
+		<aside class="site-toc" aria-label="On this page">
+			<p class="toc-heading">On this page</p>
+			<ul><li><a href="#discovery">Discovery</a></li><li><a href="#editor-completion">Editor completion</a></li><li><a href="#version">Version</a></li><li><a href="#top-level-fields">Top-level fields</a></li><li><a href="#paths-and-globs">Paths and globs</a></li><li><a href="#validation">Validation</a></li><li><a href="#rule-values">Rule values</a></li><li><a href="#init-defaults">Init defaults</a></li><li><a href="#overrides">Overrides</a></li><li><a href="#encapsulation">Encapsulation</a></li><li><a href="#toml">TOML</a></li></ul>
+		</aside>
+	</div>
+	<script src="assets/search-index.js"></script>
+	<script src="assets/site.js"></script>
+</body>
+</html>

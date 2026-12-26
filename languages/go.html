@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Go · archMonitor</title>
+	<meta name="description" content="Go">
+	<link rel="stylesheet" href="../assets/site.css">
+	<script>
+		(function () {
+			var stored = null;
+			try { stored = localStorage.getItem("archmonitor-theme"); } catch (err) {}
+			var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+			var theme = stored === "light" || stored === "dark" ? stored : (dark ? "dark" : "light");
+			document.documentElement.setAttribute("data-theme", theme);
+			document.documentElement.setAttribute("data-theme-choice", stored === "light" || stored === "dark" ? stored : "system");
+		})();
+	</script>
+</head>
+<body data-root="../">
+	<a class="skip-link" href="#content">Skip to content</a>
+	<header class="site-header">
+		<button class="contents-button" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Contents">
+			<span class="hamburger" aria-hidden="true"></span>
+		</button>
+		<a class="site-name" href="../index.html">archMonitor</a>
+		<div class="header-tools">
+			<label class="search-label">
+				<span class="visually-hidden">Search</span>
+				<input id="search" class="search-input" type="search" placeholder="Search" autocomplete="off" aria-controls="search-results">
+			</label>
+			<label class="language-label">
+				<span class="visually-hidden">Language</span>
+				<select id="example-language" class="example-language">
+					<option value="java">Java</option>
+					<option value="csharp">C#</option>
+					<option value="typescript">TypeScript</option>
+					<option value="javascript">JavaScript</option>
+					<option value="python">Python</option>
+					<option value="c">C</option>
+					<option value="cpp">C++</option>
+					<option value="rust">Rust</option>
+					<option value="go">Go</option>
+					<option value="kotlin">Kotlin</option>
+					<option value="stub">Stub</option>
+				</select>
+			</label>
+			<button id="theme" class="theme-toggle" type="button" aria-label="Switch to dark theme">
+				<svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+					<circle cx="12" cy="12" r="4"></circle>
+					<path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"></path>
+				</svg>
+				<svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+					<path d="M15 4.5A7.5 7.5 0 1 0 19.5 15 6 6 0 0 1 15 4.5z"></path>
+				</svg>
+			</button>
+		</div>
+		<div id="search-results" class="search-results" hidden></div>
+	</header>
+	<div class="site-shell">
+		<nav id="site-nav" class="site-nav" aria-label="Documentation">
+			<div class="nav-group"><h2>Start</h2><ul><li><a href="../index.html">Introduction</a></li><li><a href="../first-check.html">First check</a></li></ul></div>
+<div class="nav-group"><h2>Configure</h2><ul><li><a href="../configure.html">Configure a repository</a></li><li><a href="../overrides.html">Set language and path overrides</a></li><li><a href="../nested.html">Give a module its own rules</a></li><li><a href="../exclude.html">Exclude legacy paths</a></li><li><a href="../accept.html">Accept existing findings</a></li><li><a href="../check-change.html">Check a change</a></li></ul></div>
+<div class="nav-group"><h2><a href="../languages/index.html">Languages</a></h2><ul><li><a href="../languages/java.html">Java</a></li><li><a href="../languages/csharp.html">C#</a></li><li><a href="../languages/typescript.html">TypeScript</a></li><li><a href="../languages/javascript.html">JavaScript</a></li><li><a href="../languages/python.html">Python</a></li><li><a href="../languages/c.html">C</a></li><li><a href="../languages/cpp.html">C++</a></li><li><a href="../languages/rust.html">Rust</a></li><li><a href="../languages/go.html" aria-current="page">Go</a></li><li><a href="../languages/kotlin.html">Kotlin</a></li><li><a href="../languages/stub.html">Stub</a></li></ul></div>
+<div class="nav-group"><h2><a href="../rules/index.html">Checks</a></h2><ul><li><a href="../rules/min-interface-implementations.html"><span class="rule-id">min_interface_implementations</span></a></li><li><a href="../rules/max-package-width.html"><span class="rule-id">max_package_width</span></a></li><li><a href="../rules/max-package-depth.html"><span class="rule-id">max_package_depth</span></a></li><li><a href="../rules/max-injected-dependencies.html"><span class="rule-id">max_injected_dependencies</span></a></li><li><a href="../rules/package-dependency-direction.html"><span class="rule-id">package_dependency_direction</span></a></li><li><a href="../rules/no-package-cycles.html"><span class="rule-id">no_package_cycles</span></a></li><li><a href="../rules/max-package-fan-out.html"><span class="rule-id">max_package_fan_out</span></a></li><li><a href="../rules/no-internal-imports.html"><span class="rule-id">no_internal_imports</span></a></li><li><a href="../rules/no-nested-types.html"><span class="rule-id">no_nested_types</span></a></li><li><a href="../rules/no-production-depends-on-test.html"><span class="rule-id">no_production_depends_on_test</span></a></li><li><a href="../rules/forbidden-dependencies.html"><span class="rule-id">forbidden_dependencies</span></a></li><li><a href="../rules/no-duplicate-code.html"><span class="rule-id">no_duplicate_code</span></a></li><li><a href="../rules/max-types-per-package.html"><span class="rule-id">max_types_per_package</span></a></li><li><a href="../rules/max-types-per-file.html"><span class="rule-id">max_types_per_file</span></a></li><li><a href="../rules/max-lines-per-file.html"><span class="rule-id">max_lines_per_file</span></a></li><li><a href="../rules/max-function-lines.html"><span class="rule-id">max_function_lines</span></a></li><li><a href="../rules/max-nesting-depth.html"><span class="rule-id">max_nesting_depth</span></a></li><li><a href="../rules/max-cyclomatic-complexity.html"><span class="rule-id">max_cyclomatic_complexity</span></a></li></ul></div>
+<div class="nav-group"><h2><a href="../integrations/index.html">Build tools</a></h2><ul><li><a href="../integrations/cargo.html">Cargo</a></li><li><a href="../integrations/dotnet.html">.NET</a></li><li><a href="../integrations/gradle.html">Gradle</a></li><li><a href="../integrations/maven.html">Maven</a></li><li><a href="../integrations/npm.html">npm and bun</a></li><li><a href="../integrations/cmake.html">CMake</a></li><li><a href="../integrations/bazel.html">Bazel</a></li><li><a href="../integrations/shell.html">Shell and Make</a></li><li><a href="../integrations/github-actions.html">GitHub Actions</a></li><li><a href="../integrations/coding-agents.html">Coding agents</a></li></ul></div>
+<div class="nav-group"><h2>Internals</h2><ul><li><a href="../cli.html">CLI</a></li><li><a href="../config.html">Configuration reference</a></li><li><a href="../reports.html">Reports</a></li><li><a href="../graph.html">Architecture graph</a></li><li><a href="../metrics.html">How metrics are calculated</a></li><li><a href="../policy.html">Policy resolution</a></li><li><a href="../limits.html">Source-level limits</a></li><li><a href="../plugin.html">Add a language plugin</a></li><li><a href="../ci.html">Run in CI</a></li></ul></div>
+		</nav>
+		<script>
+			(function () {
+				var nav = document.getElementById("site-nav");
+				var key = "archmonitor-nav-scroll";
+				try { nav.scrollTop = Number(sessionStorage.getItem(key)) || 0; } catch (err) {}
+				var current = nav.querySelector('[aria-current="page"]');
+				if (current) {
+					var box = nav.getBoundingClientRect();
+					var link = current.getBoundingClientRect();
+					if (link.top < box.top || link.bottom > box.bottom) {
+						nav.scrollTop += link.top - box.top - (nav.clientHeight - link.height) / 2;
+					}
+				}
+				window.addEventListener("pagehide", function () {
+					try { sessionStorage.setItem(key, String(nav.scrollTop)); } catch (err) {}
+				});
+			})();
+		</script>
+		<div class="nav-backdrop" hidden></div>
+		<main id="content" class="site-main">
+			<article class="sheet">
+				<h1>Go</h1>
+				<details class="toc-disclosure">
+					<summary>On this page</summary>
+					<ul><li><a href="#what-it-extracts">What it extracts</a></li><li><a href="#resolution">Resolution</a></li><li><a href="#implementations">Implementations</a></li><li><a href="#injection-count">Injection count</a></li><li><a href="#encapsulation">Encapsulation</a></li><li><a href="#limits">Limits</a></li><li><a href="#results-for-each-check">Results for each check</a></li><li class="toc-sub"><a href="#min_interface_implementations">min_interface_implementations</a></li><li class="toc-sub"><a href="#max_package_width">max_package_width</a></li><li class="toc-sub"><a href="#max_package_depth">max_package_depth</a></li><li class="toc-sub"><a href="#max_injected_dependencies">max_injected_dependencies</a></li><li class="toc-sub"><a href="#package_dependency_direction">package_dependency_direction</a></li><li class="toc-sub"><a href="#no_package_cycles">no_package_cycles</a></li><li class="toc-sub"><a href="#max_package_fan_out">max_package_fan_out</a></li><li class="toc-sub"><a href="#no_internal_imports">no_internal_imports</a></li><li class="toc-sub"><a href="#no_nested_types">no_nested_types</a></li><li class="toc-sub"><a href="#no_production_depends_on_test">no_production_depends_on_test</a></li><li class="toc-sub"><a href="#forbidden_dependencies">forbidden_dependencies</a></li><li class="toc-sub"><a href="#no_duplicate_code">no_duplicate_code</a></li><li class="toc-sub"><a href="#max_types_per_package">max_types_per_package</a></li><li class="toc-sub"><a href="#max_types_per_file">max_types_per_file</a></li><li class="toc-sub"><a href="#max_lines_per_file">max_lines_per_file</a></li><li class="toc-sub"><a href="#max_function_lines">max_function_lines</a></li><li class="toc-sub"><a href="#max_nesting_depth">max_nesting_depth</a></li><li class="toc-sub"><a href="#max_cyclomatic_complexity">max_cyclomatic_complexity</a></li></ul>
+				</details>
+				<p>The Go frontend reads <code>.go</code> files, with the syntax up to Go 1.27. Packages are directories.</p>
+
+<h2 id="what-it-extracts">What it extracts</h2>
+<ul>
+	<li>Directory packages</li>
+	<li>Interfaces with methods as contracts</li>
+	<li>Implementations, matched by method set</li>
+	<li>Imports, resolved through <code>go.mod</code></li>
+	<li>Parameters of <code>New…</code> functions as injection</li>
+	<li>Types declared inside a function</li>
+	<li>Functions, methods, and function literals for function metrics</li>
+</ul>
+
+<h2 id="resolution">Resolution</h2>
+<p>An import path belongs to the project when it starts with the module path of a <code>go.mod</code> file. Every module in the project counts, so workspaces resolve. When the project is a subdirectory of a module, the <code>go.mod</code> above it is used.</p>
+<p>A <code>package store_test</code> beside <code>package store</code> is a package of its own, as it is for the Go compiler. Its imports do not make <code>store</code> part of a cycle. The same goes for a file with another package clause, such as a generator with <code>//go:build ignore</code> and <code>package main</code>.</p>
+
+<h2 id="implementations">Implementations</h2>
+<p>Go has no <code>implements</code>. A type implements an interface when it has all its methods, by name, number of parameters, and number of results. Methods of embedded project types count. Parameter types are not compared.</p>
+<p>Library code is not read, so the methods that a struct gets from an embedded library type are not known. When no type is known to implement an interface, such a struct counts as an implementation if the library type could have the methods that it lacks: <code>type Buffer struct{ *bytes.Buffer }</code> implements an interface with <code>Write</code>. A library type has no unexported method of the project, and it does not replace a method that the struct has under the same name.</p>
+<p>The methods of <code>sync.Mutex</code>, <code>sync.RWMutex</code>, <code>sync.Once</code>, and <code>sync.WaitGroup</code> are known. A struct with a mutex gets <code>Lock</code> and <code>Unlock</code> and nothing else, so <code>type Guard struct{ sync.Mutex }</code> implements an interface with these two.</p>
+<p>An assertion such as <code>var _ Querier = (*DB)(nil)</code> counts too. Use one when <code>DB</code> gets the methods from an embedded library type and another type implements <code>Querier</code> as well.</p>
+<p>An interface is a contract when it has at least one known method. <code>any</code>, type constraints, and interfaces that only embed an interface of a library are not contracts. Neither is an interface that is only asserted for library types.</p>
+<p>Library code is not read. When only a library type implements an interface, add an assertion such as <code>var _ HTTPClient = (*http.Client)(nil)</code>. Without one, <code>min_interface_implementations</code> reports the interface.</p>
+
+<h2 id="injection-count">Injection count</h2>
+<p>A function whose name starts with <code>New</code> counts as the constructor of the type it returns first. Built-in types, <code>context.Context</code>, <code>time.Duration</code>, <code>time.Time</code>, slices, maps, functions, and variadic options are not counted. Neither are types of the project such as <code>type Level int</code>.</p>
+
+<h2 id="encapsulation">Encapsulation</h2>
+<p>A package below <code>x/internal</code> is open to every package below <code>x</code>, as in Go itself. Import paths decide, so this also holds between the modules of one project. Other names in <code>encapsulation.internal_names</code>, such as <code>impl</code>, stay closed to every package but the one right above, which <code>allow_parent</code> controls, and the packages inside, which <code>allow_within</code> controls.</p>
+
+<h2 id="limits">Limits</h2>
+<p>A struct that embeds a library type may have any exported method, so it counts for each interface that no other type implements. One such struct can keep <code>min_interface_implementations</code> from reporting an interface that nothing implements.</p>
+<p>An interface that embeds a library interface, such as <code>io.Closer</code>, is checked for its own methods only. A type without <code>Close</code> counts as an implementation.</p>
+<p>Build tags are not evaluated, so files for every platform contribute facts. Generated code and a <code>vendor</code> directory are checked like other files. Add them to <a href="../exclude.html">exclude</a>. See <a href="../limits.html">source-level limits</a>.</p>
+<h2 id="results-for-each-check">Results for each check</h2>
+<p>This is what <code>archmonitor check</code> prints for a small Go project that passes each check and for one that fails it, where the check applies. The projects set <code>severity: error</code> and use low limits. Follow a rule name to see the source files.</p>
+<h3 id="min_interface_implementations"><a href="../rules/min-interface-implementations.html#examples" data-language="go">min_<wbr>interface_<wbr>implementations</a></h3>
+<figure class="check-result check-result-pass"><figcaption><code>archmonitor check</code><span class="check-result-status">Passed, exit code 0</span></figcaption><pre><code>0 error(s), 0 warning(s) in 2 file(s)</code></pre></figure>
+<figure class="check-result check-result-fail"><figcaption><code>archmonitor check</code><span class="check-result-status">Failed, exit code 1</span></figcaption><pre><code>error min_interface_implementations src/api/store.go:3 package src/api type api.Store: contract api.Store has 0 concrete implementation(s); minimum is 1
+1 error(s), 0 warning(s) in 1 file(s)</code></pre></figure>
+<h3 id="max_package_width"><a href="../rules/max-package-width.html#examples" data-language="go">max_<wbr>package_<wbr>width</a></h3>
+<figure class="check-result check-result-pass"><figcaption><code>archmonitor check</code><span class="check-result-status">Passed, exit code 0</span></figcaption><pre><code>0 error(s), 0 warning(s) in 2 file(s)</code></pre></figure>
+<figure class="check-result check-result-fail"><figcaption><code>archmonitor check</code><span class="check-result-status">Failed, exit code 1</span></figcaption><pre><code>error max_package_width src/api/one.go package src/api: package src/api has width 3 (subpackages + source modules); maximum is 2
+1 error(s), 0 warning(s) in 3 file(s)</code></pre></figure>
+<h3 id="max_package_depth"><a href="../rules/max-package-depth.html#examples" data-language="go">max_<wbr>package_<wbr>depth</a></h3>
+<figure class="check-result check-result-pass"><figcaption><code>archmonitor check</code><span class="check-result-status">Passed, exit code 0</span></figcaption><pre><code>0 error(s), 0 warning(s) in 1 file(s)</code></pre></figure>
+<figure class="check-result check-result-fail"><figcaption><code>archmonitor check</code><span class="check-result-status">Failed, exit code 1</span></figcaption><pre><code>error max_package_depth src/a/b/b.go package src/a/b: package src/a/b has nesting depth 3; maximum is 2
+1 error(s), 0 warning(s) in 1 file(s)</code></pre></figure>
+<h3 id="max_injected_dependencies"><a href="../rules/max-injected-dependencies.html#examples" data-language="go">max_<wbr>injected_<wbr>dependencies</a></h3>
+<figure class="check-result check-result-pass"><figcaption><code>archmonitor check</code><span class="check-result-status">Passed, exit code 0</span></figcaption><pre><code>0 error(s), 0 warning(s) in 1 file(s)</code></pre></figure>
+<figure class="check-result check-result-fail"><figcaption><code>archmonitor check</code><span class="check-result-status">Failed, exit code 1</span></figcaption><pre><code>error max_injected_dependencies src/api/service.go:12 package src/api type api.Service: type api.Service injects 2 collaborator(s) at one budget; maximum is 1
+1 error(s), 0 warning(s) in 1 file(s)</code></pre></figure>
+<h3 id="package_dependency_direction"><a href="../rules/package-dependency-direction.html#examples" data-language="go">package_<wbr>dependency_<wbr>direction</a></h3>
+<figure class="check-result check-result-pass"><figcaption><code>archmonitor check</code><span class="check-result-status">Passed, exit code 0</span></figcaption><pre><code>0 error(s), 0 warning(s) in 2 file(s)</code></pre></figure>
+<figure class="check-result check-result-fail"><figcaption><code>archmonitor check</code><span class="check-result-status">Failed, exit code 1</span></figcaption><pre><code>error package_dependency_direction src/domain/domain.go:3 package src/domain: package src/domain may not depend on package src/api
+1 error(s), 0 warning(s) in 2 file(s)</code></pre></figure>
+<h3 id="no_package_cycles"><a href="../rules/no-package-cycles.html#examples" data-language="go">no_<wbr>package_<wbr>cycles</a></h3>
+<figure class="check-result check-result-pass"><figcaption><code>archmonitor check</code><span class="check-result-status">Passed, exit code 0</span></figcaption><pre><code>0 error(s), 0 warning(s) in 2 file(s)</code></pre></figure>
+<figure class="check-result check-result-fail"><figcaption><code>archmonitor check</code><span class="check-result-status">Failed, exit code 1</span></figcaption><pre><code>error no_package_cycles src/api/api.go:3 package src/api: package cycle: src/api -&gt; src/domain -&gt; src/api
+  at src/api/api.go:3 src/api depends on src/domain (example.com/demo/src/domain)
+  at src/domain/domain.go:3 src/domain depends on src/api (example.com/demo/src/api)
+1 error(s), 0 warning(s) in 2 file(s)</code></pre></figure>
+<h3 id="max_package_fan_out"><a href="../rules/max-package-fan-out.html#examples" data-language="go">max_<wbr>package_<wbr>fan_<wbr>out</a></h3>
+<figure class="check-result check-result-pass"><figcaption><code>archmonitor check</code><span class="check-result-status">Passed, exit code 0</span></figcaption><pre><code>0 error(s), 0 warning(s) in 2 file(s)</code></pre></figure>
+<figure class="check-result check-result-fail"><figcaption><code>archmonitor check</code><span class="check-result-status">Failed, exit code 1</span></figcaption><pre><code>error max_package_fan_out src/api/api.go package src/api: package src/api depends on 3 other package(s); maximum fan-out is 1
+1 error(s), 0 warning(s) in 4 file(s)</code></pre></figure>
+<h3 id="no_internal_imports"><a href="../rules/no-internal-imports.html#examples" data-language="go">no_<wbr>internal_<wbr>imports</a></h3>
+<figure class="check-result check-result-pass"><figcaption><code>archmonitor check</code><span class="check-result-status">Passed, exit code 0</span></figcaption><pre><code>0 error(s), 0 warning(s) in 2 file(s)</code></pre></figure>
+<figure class="check-result check-result-fail"><figcaption><code>archmonitor check</code><span class="check-result-status">Failed, exit code 1</span></figcaption><pre><code>error no_internal_imports src/app/app.go:3 package src/app: package src/app imports internal unit of package src/api/hidden (example.com/demo/src/api/hidden)
+1 error(s), 0 warning(s) in 3 file(s)</code></pre></figure>
+<h3 id="no_nested_types"><a href="../rules/no-nested-types.html#examples" data-language="go">no_<wbr>nested_<wbr>types</a></h3>
+<figure class="check-result check-result-pass"><figcaption><code>archmonitor check</code><span class="check-result-status">Passed, exit code 0</span></figcaption><pre><code>0 error(s), 0 warning(s) in 1 file(s)</code></pre></figure>
+<figure class="check-result check-result-fail"><figcaption><code>archmonitor check</code><span class="check-result-status">Failed, exit code 1</span></figcaption><pre><code>error no_nested_types src/api/reader.go:4 package src/api type api.state: type api.state is nested inside another type or function
+1 error(s), 0 warning(s) in 1 file(s)</code></pre></figure>
+<h3 id="no_production_depends_on_test"><a href="../rules/no-production-depends-on-test.html#examples" data-language="go">no_<wbr>production_<wbr>depends_<wbr>on_<wbr>test</a></h3>
+<figure class="check-result check-result-pass"><figcaption><code>archmonitor check</code><span class="check-result-status">Passed, exit code 0</span></figcaption><pre><code>0 error(s), 0 warning(s) in 3 file(s)</code></pre></figure>
+<figure class="check-result check-result-fail"><figcaption><code>archmonitor check</code><span class="check-result-status">Failed, exit code 1</span></figcaption><pre><code>error no_production_depends_on_test src/app/app.go:3 package src/app: production package src/app depends on test target example.com/demo/src/test
+1 error(s), 0 warning(s) in 3 file(s)</code></pre></figure>
+<h3 id="forbidden_dependencies"><a href="../rules/forbidden-dependencies.html#examples" data-language="go">forbidden_<wbr>dependencies</a></h3>
+<figure class="check-result check-result-pass"><figcaption><code>archmonitor check</code><span class="check-result-status">Passed, exit code 0</span></figcaption><pre><code>0 error(s), 0 warning(s) in 2 file(s)</code></pre></figure>
+<figure class="check-result check-result-fail"><figcaption><code>archmonitor check</code><span class="check-result-status">Failed, exit code 1</span></figcaption><pre><code>error forbidden_dependencies src/domain/domain.go:3 package src/domain: package src/domain is forbidden from depending on package src/api (domain -&gt; api)
+1 error(s), 0 warning(s) in 2 file(s)</code></pre></figure>
+<h3 id="no_duplicate_code"><a href="../rules/no-duplicate-code.html#examples" data-language="go">no_<wbr>duplicate_<wbr>code</a></h3>
+<figure class="check-result check-result-pass"><figcaption><code>archmonitor check</code><span class="check-result-status">Passed, exit code 0</span></figcaption><pre><code>0 error(s), 0 warning(s) in 2 file(s)</code></pre></figure>
+<figure class="check-result check-result-fail"><figcaption><code>archmonitor check</code><span class="check-result-status">Failed, exit code 1</span></figcaption><pre><code>error no_duplicate_code src/orders/orders.go:3 9 line(s) with 34 tokens are also in src/refunds/refunds.go
+  at src/refunds/refunds.go:3 to line 11
+1 error(s), 0 warning(s) in 2 file(s)</code></pre></figure>
+<h3 id="max_types_per_package"><a href="../rules/max-types-per-package.html#examples" data-language="go">max_<wbr>types_<wbr>per_<wbr>package</a></h3>
+<figure class="check-result check-result-pass"><figcaption><code>archmonitor check</code><span class="check-result-status">Passed, exit code 0</span></figcaption><pre><code>0 error(s), 0 warning(s) in 1 file(s)</code></pre></figure>
+<figure class="check-result check-result-fail"><figcaption><code>archmonitor check</code><span class="check-result-status">Failed, exit code 1</span></figcaption><pre><code>error max_types_per_package src/api/one.go package src/api: package src/api contains 2 type(s); maximum is 1
+1 error(s), 0 warning(s) in 2 file(s)</code></pre></figure>
+<h3 id="max_types_per_file"><a href="../rules/max-types-per-file.html#examples" data-language="go">max_<wbr>types_<wbr>per_<wbr>file</a></h3>
+<figure class="check-result check-result-pass"><figcaption><code>archmonitor check</code><span class="check-result-status">Passed, exit code 0</span></figcaption><pre><code>0 error(s), 0 warning(s) in 1 file(s)</code></pre></figure>
+<figure class="check-result check-result-fail"><figcaption><code>archmonitor check</code><span class="check-result-status">Failed, exit code 1</span></figcaption><pre><code>error max_types_per_file src/api/types.go file src/api/types.go contains 2 top-level type(s); maximum is 1
+1 error(s), 0 warning(s) in 1 file(s)</code></pre></figure>
+<h3 id="max_lines_per_file"><a href="../rules/max-lines-per-file.html#examples" data-language="go">max_<wbr>lines_<wbr>per_<wbr>file</a></h3>
+<figure class="check-result check-result-pass"><figcaption><code>archmonitor check</code><span class="check-result-status">Passed, exit code 0</span></figcaption><pre><code>0 error(s), 0 warning(s) in 1 file(s)</code></pre></figure>
+<figure class="check-result check-result-fail"><figcaption><code>archmonitor check</code><span class="check-result-status">Failed, exit code 1</span></figcaption><pre><code>error max_lines_per_file src/api/types.go file src/api/types.go has 7 line(s); maximum is 4
+1 error(s), 0 warning(s) in 1 file(s)</code></pre></figure>
+<h3 id="max_function_lines"><a href="../rules/max-function-lines.html#examples" data-language="go">max_<wbr>function_<wbr>lines</a></h3>
+<figure class="check-result check-result-pass"><figcaption><code>archmonitor check</code><span class="check-result-status">Passed, exit code 0</span></figcaption><pre><code>0 error(s), 0 warning(s) in 1 file(s)</code></pre></figure>
+<figure class="check-result check-result-fail"><figcaption><code>archmonitor check</code><span class="check-result-status">Failed, exit code 1</span></figcaption><pre><code>error max_function_lines src/api/handler.go:3 function Handle has 6 line(s); maximum is 4
+1 error(s), 0 warning(s) in 1 file(s)</code></pre></figure>
+<h3 id="max_nesting_depth"><a href="../rules/max-nesting-depth.html#examples" data-language="go">max_<wbr>nesting_<wbr>depth</a></h3>
+<figure class="check-result check-result-pass"><figcaption><code>archmonitor check</code><span class="check-result-status">Passed, exit code 0</span></figcaption><pre><code>0 error(s), 0 warning(s) in 1 file(s)</code></pre></figure>
+<figure class="check-result check-result-fail"><figcaption><code>archmonitor check</code><span class="check-result-status">Failed, exit code 1</span></figcaption><pre><code>error max_nesting_depth src/api/handler.go:3 function Handle nests 2 level(s); maximum is 1
+1 error(s), 0 warning(s) in 1 file(s)</code></pre></figure>
+<h3 id="max_cyclomatic_complexity"><a href="../rules/max-cyclomatic-complexity.html#examples" data-language="go">max_<wbr>cyclomatic_<wbr>complexity</a></h3>
+<figure class="check-result check-result-pass"><figcaption><code>archmonitor check</code><span class="check-result-status">Passed, exit code 0</span></figcaption><pre><code>0 error(s), 0 warning(s) in 1 file(s)</code></pre></figure>
+<figure class="check-result check-result-fail"><figcaption><code>archmonitor check</code><span class="check-result-status">Failed, exit code 1</span></figcaption><pre><code>error max_cyclomatic_complexity src/api/handler.go:3 function Handle has cyclomatic complexity 2; maximum is 1
+1 error(s), 0 warning(s) in 1 file(s)</code></pre></figure>
+				<nav class="pager" aria-label="Nearby pages">
+					<a href="../languages/rust.html">Previous: Rust</a>
+					<a href="../languages/kotlin.html">Next: Kotlin</a>
+				</nav>
+			</article>
+		</main>
+		<aside class="site-toc" aria-label="On this page">
+			<p class="toc-heading">On this page</p>
+			<ul><li><a href="#what-it-extracts">What it extracts</a></li><li><a href="#resolution">Resolution</a></li><li><a href="#implementations">Implementations</a></li><li><a href="#injection-count">Injection count</a></li><li><a href="#encapsulation">Encapsulation</a></li><li><a href="#limits">Limits</a></li><li><a href="#results-for-each-check">Results for each check</a></li><li class="toc-sub"><a href="#min_interface_implementations">min_interface_implementations</a></li><li class="toc-sub"><a href="#max_package_width">max_package_width</a></li><li class="toc-sub"><a href="#max_package_depth">max_package_depth</a></li><li class="toc-sub"><a href="#max_injected_dependencies">max_injected_dependencies</a></li><li class="toc-sub"><a href="#package_dependency_direction">package_dependency_direction</a></li><li class="toc-sub"><a href="#no_package_cycles">no_package_cycles</a></li><li class="toc-sub"><a href="#max_package_fan_out">max_package_fan_out</a></li><li class="toc-sub"><a href="#no_internal_imports">no_internal_imports</a></li><li class="toc-sub"><a href="#no_nested_types">no_nested_types</a></li><li class="toc-sub"><a href="#no_production_depends_on_test">no_production_depends_on_test</a></li><li class="toc-sub"><a href="#forbidden_dependencies">forbidden_dependencies</a></li><li class="toc-sub"><a href="#no_duplicate_code">no_duplicate_code</a></li><li class="toc-sub"><a href="#max_types_per_package">max_types_per_package</a></li><li class="toc-sub"><a href="#max_types_per_file">max_types_per_file</a></li><li class="toc-sub"><a href="#max_lines_per_file">max_lines_per_file</a></li><li class="toc-sub"><a href="#max_function_lines">max_function_lines</a></li><li class="toc-sub"><a href="#max_nesting_depth">max_nesting_depth</a></li><li class="toc-sub"><a href="#max_cyclomatic_complexity">max_cyclomatic_complexity</a></li></ul>
+		</aside>
+	</div>
+	<script src="../assets/search-index.js"></script>
+	<script src="../assets/site.js"></script>
+</body>
+</html>

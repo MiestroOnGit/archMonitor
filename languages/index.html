@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Languages · archMonitor</title>
+	<meta name="description" content="Languages">
+	<link rel="stylesheet" href="../assets/site.css">
+	<script>
+		(function () {
+			var stored = null;
+			try { stored = localStorage.getItem("archmonitor-theme"); } catch (err) {}
+			var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+			var theme = stored === "light" || stored === "dark" ? stored : (dark ? "dark" : "light");
+			document.documentElement.setAttribute("data-theme", theme);
+			document.documentElement.setAttribute("data-theme-choice", stored === "light" || stored === "dark" ? stored : "system");
+		})();
+	</script>
+</head>
+<body data-root="../">
+	<a class="skip-link" href="#content">Skip to content</a>
+	<header class="site-header">
+		<button class="contents-button" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Contents">
+			<span class="hamburger" aria-hidden="true"></span>
+		</button>
+		<a class="site-name" href="../index.html">archMonitor</a>
+		<div class="header-tools">
+			<label class="search-label">
+				<span class="visually-hidden">Search</span>
+				<input id="search" class="search-input" type="search" placeholder="Search" autocomplete="off" aria-controls="search-results">
+			</label>
+			<label class="language-label">
+				<span class="visually-hidden">Language</span>
+				<select id="example-language" class="example-language">
+					<option value="java">Java</option>
+					<option value="csharp">C#</option>
+					<option value="typescript">TypeScript</option>
+					<option value="javascript">JavaScript</option>
+					<option value="python">Python</option>
+					<option value="c">C</option>
+					<option value="cpp">C++</option>
+					<option value="rust">Rust</option>
+					<option value="go">Go</option>
+					<option value="kotlin">Kotlin</option>
+					<option value="stub">Stub</option>
+				</select>
+			</label>
+			<button id="theme" class="theme-toggle" type="button" aria-label="Switch to dark theme">
+				<svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+					<circle cx="12" cy="12" r="4"></circle>
+					<path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"></path>
+				</svg>
+				<svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+					<path d="M15 4.5A7.5 7.5 0 1 0 19.5 15 6 6 0 0 1 15 4.5z"></path>
+				</svg>
+			</button>
+		</div>
+		<div id="search-results" class="search-results" hidden></div>
+	</header>
+	<div class="site-shell">
+		<nav id="site-nav" class="site-nav" aria-label="Documentation">
+			<div class="nav-group"><h2>Start</h2><ul><li><a href="../index.html">Introduction</a></li><li><a href="../first-check.html">First check</a></li></ul></div>
+<div class="nav-group"><h2>Configure</h2><ul><li><a href="../configure.html">Configure a repository</a></li><li><a href="../overrides.html">Set language and path overrides</a></li><li><a href="../nested.html">Give a module its own rules</a></li><li><a href="../exclude.html">Exclude legacy paths</a></li><li><a href="../accept.html">Accept existing findings</a></li><li><a href="../check-change.html">Check a change</a></li></ul></div>
+<div class="nav-group"><h2><a href="../languages/index.html" aria-current="page">Languages</a></h2><ul><li><a href="../languages/java.html">Java</a></li><li><a href="../languages/csharp.html">C#</a></li><li><a href="../languages/typescript.html">TypeScript</a></li><li><a href="../languages/javascript.html">JavaScript</a></li><li><a href="../languages/python.html">Python</a></li><li><a href="../languages/c.html">C</a></li><li><a href="../languages/cpp.html">C++</a></li><li><a href="../languages/rust.html">Rust</a></li><li><a href="../languages/go.html">Go</a></li><li><a href="../languages/kotlin.html">Kotlin</a></li><li><a href="../languages/stub.html">Stub</a></li></ul></div>
+<div class="nav-group"><h2><a href="../rules/index.html">Checks</a></h2><ul><li><a href="../rules/min-interface-implementations.html"><span class="rule-id">min_interface_implementations</span></a></li><li><a href="../rules/max-package-width.html"><span class="rule-id">max_package_width</span></a></li><li><a href="../rules/max-package-depth.html"><span class="rule-id">max_package_depth</span></a></li><li><a href="../rules/max-injected-dependencies.html"><span class="rule-id">max_injected_dependencies</span></a></li><li><a href="../rules/package-dependency-direction.html"><span class="rule-id">package_dependency_direction</span></a></li><li><a href="../rules/no-package-cycles.html"><span class="rule-id">no_package_cycles</span></a></li><li><a href="../rules/max-package-fan-out.html"><span class="rule-id">max_package_fan_out</span></a></li><li><a href="../rules/no-internal-imports.html"><span class="rule-id">no_internal_imports</span></a></li><li><a href="../rules/no-nested-types.html"><span class="rule-id">no_nested_types</span></a></li><li><a href="../rules/no-production-depends-on-test.html"><span class="rule-id">no_production_depends_on_test</span></a></li><li><a href="../rules/forbidden-dependencies.html"><span class="rule-id">forbidden_dependencies</span></a></li><li><a href="../rules/no-duplicate-code.html"><span class="rule-id">no_duplicate_code</span></a></li><li><a href="../rules/max-types-per-package.html"><span class="rule-id">max_types_per_package</span></a></li><li><a href="../rules/max-types-per-file.html"><span class="rule-id">max_types_per_file</span></a></li><li><a href="../rules/max-lines-per-file.html"><span class="rule-id">max_lines_per_file</span></a></li><li><a href="../rules/max-function-lines.html"><span class="rule-id">max_function_lines</span></a></li><li><a href="../rules/max-nesting-depth.html"><span class="rule-id">max_nesting_depth</span></a></li><li><a href="../rules/max-cyclomatic-complexity.html"><span class="rule-id">max_cyclomatic_complexity</span></a></li></ul></div>
+<div class="nav-group"><h2><a href="../integrations/index.html">Build tools</a></h2><ul><li><a href="../integrations/cargo.html">Cargo</a></li><li><a href="../integrations/dotnet.html">.NET</a></li><li><a href="../integrations/gradle.html">Gradle</a></li><li><a href="../integrations/maven.html">Maven</a></li><li><a href="../integrations/npm.html">npm and bun</a></li><li><a href="../integrations/cmake.html">CMake</a></li><li><a href="../integrations/bazel.html">Bazel</a></li><li><a href="../integrations/shell.html">Shell and Make</a></li><li><a href="../integrations/github-actions.html">GitHub Actions</a></li><li><a href="../integrations/coding-agents.html">Coding agents</a></li></ul></div>
+<div class="nav-group"><h2>Internals</h2><ul><li><a href="../cli.html">CLI</a></li><li><a href="../config.html">Configuration reference</a></li><li><a href="../reports.html">Reports</a></li><li><a href="../graph.html">Architecture graph</a></li><li><a href="../metrics.html">How metrics are calculated</a></li><li><a href="../policy.html">Policy resolution</a></li><li><a href="../limits.html">Source-level limits</a></li><li><a href="../plugin.html">Add a language plugin</a></li><li><a href="../ci.html">Run in CI</a></li></ul></div>
+		</nav>
+		<script>
+			(function () {
+				var nav = document.getElementById("site-nav");
+				var key = "archmonitor-nav-scroll";
+				try { nav.scrollTop = Number(sessionStorage.getItem(key)) || 0; } catch (err) {}
+				var current = nav.querySelector('[aria-current="page"]');
+				if (current) {
+					var box = nav.getBoundingClientRect();
+					var link = current.getBoundingClientRect();
+					if (link.top < box.top || link.bottom > box.bottom) {
+						nav.scrollTop += link.top - box.top - (nav.clientHeight - link.height) / 2;
+					}
+				}
+				window.addEventListener("pagehide", function () {
+					try { sessionStorage.setItem(key, String(nav.scrollTop)); } catch (err) {}
+				});
+			})();
+		</script>
+		<div class="nav-backdrop" hidden></div>
+		<main id="content" class="site-main">
+			<article class="sheet">
+				<h1>Languages</h1>
+				<details class="toc-disclosure">
+					<summary>On this page</summary>
+					<ul><li><a href="#package-identity">Package identity</a></li><li><a href="#capability-matrix">Capability matrix</a></li><li class="toc-sub"><a href="#java">Java</a></li><li class="toc-sub"><a href="#c">C#</a></li><li class="toc-sub"><a href="#typescript">TypeScript</a></li><li class="toc-sub"><a href="#javascript">JavaScript</a></li><li class="toc-sub"><a href="#python">Python</a></li><li class="toc-sub"><a href="#c-2">C</a></li><li class="toc-sub"><a href="#c-3">C++</a></li><li class="toc-sub"><a href="#rust">Rust</a></li><li class="toc-sub"><a href="#go">Go</a></li><li class="toc-sub"><a href="#kotlin">Kotlin</a></li><li><a href="#file-assignment">File assignment</a></li><li><a href="#resolution">Resolution</a></li></ul>
+				</details>
+				<p>archMonitor analyzes source. Each language frontend owns parsing and resolution for that language. Core merges the resolved facts and runs the same rules everywhere.</p>
+<p><code>archmonitor languages</code> lists the frontends compiled into the binary, and the <a href="../plugin.html">external plugins</a> that it finds on <code>PATH</code>.</p>
+
+<h2 id="package-identity">Package identity</h2>
+<table>
+	<thead>
+		<tr><th>Language</th><th>Package unit</th></tr>
+	</thead>
+	<tbody>
+		<tr><td><a href="java.html">Java</a></td><td>Named package from <code>package</code> declarations</td></tr>
+		<tr><td><a href="csharp.html">C#</a></td><td>Named namespace from <code>namespace</code> declarations, including file-scoped namespaces</td></tr>
+		<tr><td><a href="typescript.html">TypeScript</a> and <a href="javascript.html">JavaScript</a></td><td>Directory</td></tr>
+		<tr><td><a href="python.html">Python</a></td><td>Directory</td></tr>
+		<tr><td><a href="c.html">C</a> and <a href="cpp.html">C++</a></td><td>Directory. C++ namespaces are optional.</td></tr>
+		<tr><td><a href="rust.html">Rust</a></td><td>Module, with crate roots from <code>Cargo.toml</code></td></tr>
+		<tr><td><a href="go.html">Go</a></td><td>Directory, with import paths from <code>go.mod</code></td></tr>
+		<tr><td><a href="kotlin.html">Kotlin</a></td><td>Named package from <code>package</code> headers</td></tr>
+		<tr><td><a href="stub.html">Stub</a></td><td>Directory</td></tr>
+	</tbody>
+</table>
+
+<h2 id="capability-matrix">Capability matrix</h2>
+<p>Each language page lists what that frontend extracts. These tables summarize them.</p>
+
+<h3 id="java">Java</h3>
+<table>
+	<thead><tr><th>Capability</th><th>Java</th></tr></thead>
+	<tbody>
+		<tr><td>Packages</td><td>declarations</td></tr>
+		<tr><td>Contracts</td><td>interfaces, abstract classes</td></tr>
+		<tr><td>Implementations</td><td><code>implements</code> / <code>extends</code></td></tr>
+		<tr><td>Injection</td><td>constructors, <code>@Inject</code> / <code>@Autowired</code> / <code>@Resource</code> fields and methods, Lombok constructors</td></tr>
+		<tr><td>Nested types</td><td>member, inner, local, anonymous</td></tr>
+		<tr><td>Functions</td><td>methods, constructors, lambdas</td></tr>
+		<tr><td>Dependencies</td><td><code>import</code>, qualified names</td></tr>
+		<tr><td>File extensions</td><td><code>.java</code></td></tr>
+	</tbody>
+</table>
+
+<h3 id="c">C#</h3>
+<table>
+	<thead><tr><th>Capability</th><th>C#</th></tr></thead>
+	<tbody>
+		<tr><td>Packages</td><td>namespaces</td></tr>
+		<tr><td>Contracts</td><td>interfaces, abstract classes and records</td></tr>
+		<tr><td>Implementations</td><td>base list after <code>:</code></td></tr>
+		<tr><td>Injection</td><td>constructors, primary constructors, <code>[Inject]</code> fields, properties, and methods</td></tr>
+		<tr><td>Nested types</td><td>nested class, interface, struct, record, enum</td></tr>
+		<tr><td>Functions</td><td>methods, constructors, local functions, lambdas, accessors, operators, finalizers</td></tr>
+		<tr><td>Dependencies</td><td><code>using</code>, <code>using static</code>, alias <code>using</code>, <code>global using</code>, qualified names</td></tr>
+		<tr><td>File extensions</td><td><code>.cs</code></td></tr>
+	</tbody>
+</table>
+
+<h3 id="typescript">TypeScript</h3>
+<table>
+	<thead><tr><th>Capability</th><th>TypeScript</th></tr></thead>
+	<tbody>
+		<tr><td>Packages</td><td>directories</td></tr>
+		<tr><td>Contracts</td><td>interfaces with methods, abstract classes</td></tr>
+		<tr><td>Implementations</td><td><code>implements</code> / <code>extends</code>, typed object literals</td></tr>
+		<tr><td>Injection</td><td>constructor params, <code>@Inject()</code> properties, <code>inject()</code> fields</td></tr>
+		<tr><td>Nested types</td><td>class/interface/enum in class, namespace, or function</td></tr>
+		<tr><td>Functions</td><td>functions, methods, arrow functions</td></tr>
+		<tr><td>Dependencies</td><td>ES imports, <code>tsconfig</code> paths</td></tr>
+		<tr><td>File extensions</td><td><code>.ts</code>, <code>.tsx</code>, <code>.mts</code>, <code>.cts</code>, <code>.vue</code>, <code>.svelte</code></td></tr>
+	</tbody>
+</table>
+
+<h3 id="javascript">JavaScript</h3>
+<table>
+	<thead><tr><th>Capability</th><th>JavaScript</th></tr></thead>
+	<tbody>
+		<tr><td>Packages</td><td>directories</td></tr>
+		<tr><td>Contracts</td><td>not applicable</td></tr>
+		<tr><td>Implementations</td><td>not applicable</td></tr>
+		<tr><td>Injection</td><td>constructor params</td></tr>
+		<tr><td>Nested types</td><td>class in class or function</td></tr>
+		<tr><td>Functions</td><td>functions, methods, arrow functions</td></tr>
+		<tr><td>Dependencies</td><td>ES and CJS imports</td></tr>
+		<tr><td>File extensions</td><td><code>.js</code>, <code>.jsx</code>, <code>.mjs</code>, <code>.cjs</code></td></tr>
+	</tbody>
+</table>
+
+<h3 id="python">Python</h3>
+<table>
+	<thead><tr><th>Capability</th><th>Python</th></tr></thead>
+	<tbody>
+		<tr><td>Packages</td><td>directories</td></tr>
+		<tr><td>Contracts</td><td><code>ABC</code> / <code>Protocol</code></td></tr>
+		<tr><td>Implementations</td><td>class bases, <code>register</code>, matching <code>Protocol</code> methods</td></tr>
+		<tr><td>Injection</td><td><code>__init__</code> params, <code>@dataclass</code> fields</td></tr>
+		<tr><td>Nested types</td><td>class in class or function</td></tr>
+		<tr><td>Functions</td><td>functions, lambdas</td></tr>
+		<tr><td>Dependencies</td><td><code>import</code> / <code>from</code></td></tr>
+		<tr><td>File extensions</td><td><code>.py</code></td></tr>
+	</tbody>
+</table>
+
+<h3 id="c-2">C</h3>
+<table>
+	<thead><tr><th>Capability</th><th>C</th></tr></thead>
+	<tbody>
+		<tr><td>Packages</td><td>directories</td></tr>
+		<tr><td>Contracts</td><td>not applicable</td></tr>
+		<tr><td>Implementations</td><td>not applicable</td></tr>
+		<tr><td>Injection</td><td>not applicable</td></tr>
+		<tr><td>Nested types</td><td>nested struct/union/enum</td></tr>
+		<tr><td>Functions</td><td>functions</td></tr>
+		<tr><td>Dependencies</td><td><code>#include</code></td></tr>
+		<tr><td>File extensions</td><td><code>.c</code>, <code>.h</code></td></tr>
+	</tbody>
+</table>
+
+<h3 id="c-3">C++</h3>
+<table>
+	<thead><tr><th>Capability</th><th>C++</th></tr></thead>
+	<tbody>
+		<tr><td>Packages</td><td>directories</td></tr>
+		<tr><td>Contracts</td><td>abstract classes</td></tr>
+		<tr><td>Implementations</td><td>base list after <code>:</code></td></tr>
+		<tr><td>Injection</td><td>constructors</td></tr>
+		<tr><td>Nested types</td><td>nested class/struct/union/enum</td></tr>
+		<tr><td>Functions</td><td>functions, methods, lambdas</td></tr>
+		<tr><td>Dependencies</td><td><code>#include</code></td></tr>
+		<tr><td>File extensions</td><td><code>.cc</code>, <code>.cpp</code>, <code>.cxx</code>, <code>.hpp</code>, <code>.hh</code>, <code>.hxx</code>, <code>.h</code></td></tr>
+	</tbody>
+</table>
+
+<h3 id="rust">Rust</h3>
+<table>
+	<thead><tr><th>Capability</th><th>Rust</th></tr></thead>
+	<tbody>
+		<tr><td>Packages</td><td>modules</td></tr>
+		<tr><td>Contracts</td><td>traits</td></tr>
+		<tr><td>Implementations</td><td><code>impl Trait for Type</code>, <code>#[derive(Trait)]</code></td></tr>
+		<tr><td>Injection</td><td><code>new</code> / <code>from_*</code> params</td></tr>
+		<tr><td>Nested types</td><td>type in type, function, or impl</td></tr>
+		<tr><td>Functions</td><td>functions, closures</td></tr>
+		<tr><td>Dependencies</td><td><code>use</code> / <code>mod</code>, inline paths</td></tr>
+		<tr><td>File extensions</td><td><code>.rs</code></td></tr>
+	</tbody>
+</table>
+<h3 id="go">Go</h3>
+<table>
+	<thead><tr><th>Capability</th><th>Go</th></tr></thead>
+	<tbody>
+		<tr><td>Packages</td><td>directories</td></tr>
+		<tr><td>Contracts</td><td>interfaces with methods</td></tr>
+		<tr><td>Implementations</td><td>matching method sets</td></tr>
+		<tr><td>Injection</td><td><code>New…</code> params</td></tr>
+		<tr><td>Nested types</td><td>type in function</td></tr>
+		<tr><td>Functions</td><td>functions, methods, function literals</td></tr>
+		<tr><td>Dependencies</td><td><code>import</code> through <code>go.mod</code></td></tr>
+		<tr><td>File extensions</td><td><code>.go</code></td></tr>
+	</tbody>
+</table>
+
+<h3 id="kotlin">Kotlin</h3>
+<table>
+	<thead><tr><th>Capability</th><th>Kotlin</th></tr></thead>
+	<tbody>
+		<tr><td>Packages</td><td>headers</td></tr>
+		<tr><td>Contracts</td><td>interfaces, abstract and sealed classes</td></tr>
+		<tr><td>Implementations</td><td>supertypes</td></tr>
+		<tr><td>Injection</td><td>constructors, <code>@Inject</code> / <code>@Autowired</code> / <code>@Resource</code> properties and functions</td></tr>
+		<tr><td>Nested types</td><td>nested, inner, local, anonymous</td></tr>
+		<tr><td>Functions</td><td>functions, constructors, <code>init</code> blocks, property accessors</td></tr>
+		<tr><td>Dependencies</td><td><code>import</code>, qualified names</td></tr>
+		<tr><td>File extensions</td><td><code>.kt</code></td></tr>
+	</tbody>
+</table>
+<p>Plain JavaScript and C have no contracts, so <code>min_interface_implementations</code> never reports anything for them.</p>
+<p>The stub language emits directory packages, including parent directories, so package width and depth still apply. Only <code>max_package_width</code>, <code>max_package_depth</code>, and <code>max_lines_per_file</code> can report anything for stub. The other rules need facts that stub does not have.</p>
+
+<h2 id="file-assignment">File assignment</h2>
+<p>Discovery assigns each file to one frontend by extension. <code>.h</code> is claimed by both C and C++. If the discovered set contains a C++ source or header extension, <code>.h</code> files go to the C++ frontend. Otherwise they go to C. Prefer <code>.hpp</code> for C++ headers.</p>
+
+<h2 id="resolution">Resolution</h2>
+<ul>
+	<li>TypeScript path aliases such as <code>$lib</code> need <code>tsconfig</code> <code>paths</code>.</li>
+	<li>C and C++ includes resolve relative paths first. If <code>compile_commands.json</code> exists, its include paths are used. Otherwise project headers are matched by suffix.</li>
+	<li>Rust <code>crate::</code>, <code>super::</code>, and <code>self::</code> paths resolve inside the current crate.</li>
+	<li>C# packages follow declared namespaces. Unresolved usings whose names start with <code>System</code>, <code>Microsoft</code>, or <code>Windows</code> stay external.</li>
+	<li>External libraries stay external and do not become project edges.</li>
+</ul>
+<p>See <a href="../limits.html">source-level limits</a>.</p>
+
+				<nav class="pager" aria-label="Nearby pages">
+					<a href="../check-change.html">Previous: Check a change</a>
+					<a href="../languages/java.html">Next: Java</a>
+				</nav>
+			</article>
+		</main>
+		<aside class="site-toc" aria-label="On this page">
+			<p class="toc-heading">On this page</p>
+			<ul><li><a href="#package-identity">Package identity</a></li><li><a href="#capability-matrix">Capability matrix</a></li><li class="toc-sub"><a href="#java">Java</a></li><li class="toc-sub"><a href="#c">C#</a></li><li class="toc-sub"><a href="#typescript">TypeScript</a></li><li class="toc-sub"><a href="#javascript">JavaScript</a></li><li class="toc-sub"><a href="#python">Python</a></li><li class="toc-sub"><a href="#c-2">C</a></li><li class="toc-sub"><a href="#c-3">C++</a></li><li class="toc-sub"><a href="#rust">Rust</a></li><li class="toc-sub"><a href="#go">Go</a></li><li class="toc-sub"><a href="#kotlin">Kotlin</a></li><li><a href="#file-assignment">File assignment</a></li><li><a href="#resolution">Resolution</a></li></ul>
+		</aside>
+	</div>
+	<script src="../assets/search-index.js"></script>
+	<script src="../assets/site.js"></script>
+</body>
+</html>

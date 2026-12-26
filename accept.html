@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Accept existing findings · archMonitor</title>
+	<meta name="description" content="Record a baseline and suppress single findings with a reason.">
+	<link rel="stylesheet" href="assets/site.css">
+	<script>
+		(function () {
+			var stored = null;
+			try { stored = localStorage.getItem("archmonitor-theme"); } catch (err) {}
+			var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+			var theme = stored === "light" || stored === "dark" ? stored : (dark ? "dark" : "light");
+			document.documentElement.setAttribute("data-theme", theme);
+			document.documentElement.setAttribute("data-theme-choice", stored === "light" || stored === "dark" ? stored : "system");
+		})();
+	</script>
+</head>
+<body data-root="">
+	<a class="skip-link" href="#content">Skip to content</a>
+	<header class="site-header">
+		<button class="contents-button" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Contents">
+			<span class="hamburger" aria-hidden="true"></span>
+		</button>
+		<a class="site-name" href="index.html">archMonitor</a>
+		<div class="header-tools">
+			<label class="search-label">
+				<span class="visually-hidden">Search</span>
+				<input id="search" class="search-input" type="search" placeholder="Search" autocomplete="off" aria-controls="search-results">
+			</label>
+			<label class="language-label">
+				<span class="visually-hidden">Language</span>
+				<select id="example-language" class="example-language">
+					<option value="java">Java</option>
+					<option value="csharp">C#</option>
+					<option value="typescript">TypeScript</option>
+					<option value="javascript">JavaScript</option>
+					<option value="python">Python</option>
+					<option value="c">C</option>
+					<option value="cpp">C++</option>
+					<option value="rust">Rust</option>
+					<option value="go">Go</option>
+					<option value="kotlin">Kotlin</option>
+					<option value="stub">Stub</option>
+				</select>
+			</label>
+			<button id="theme" class="theme-toggle" type="button" aria-label="Switch to dark theme">
+				<svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+					<circle cx="12" cy="12" r="4"></circle>
+					<path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"></path>
+				</svg>
+				<svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+					<path d="M15 4.5A7.5 7.5 0 1 0 19.5 15 6 6 0 0 1 15 4.5z"></path>
+				</svg>
+			</button>
+		</div>
+		<div id="search-results" class="search-results" hidden></div>
+	</header>
+	<div class="site-shell">
+		<nav id="site-nav" class="site-nav" aria-label="Documentation">
+			<div class="nav-group"><h2>Start</h2><ul><li><a href="index.html">Introduction</a></li><li><a href="first-check.html">First check</a></li></ul></div>
+<div class="nav-group"><h2>Configure</h2><ul><li><a href="configure.html">Configure a repository</a></li><li><a href="overrides.html">Set language and path overrides</a></li><li><a href="nested.html">Give a module its own rules</a></li><li><a href="exclude.html">Exclude legacy paths</a></li><li><a href="accept.html" aria-current="page">Accept existing findings</a></li><li><a href="check-change.html">Check a change</a></li></ul></div>
+<div class="nav-group"><h2><a href="languages/index.html">Languages</a></h2><ul><li><a href="languages/java.html">Java</a></li><li><a href="languages/csharp.html">C#</a></li><li><a href="languages/typescript.html">TypeScript</a></li><li><a href="languages/javascript.html">JavaScript</a></li><li><a href="languages/python.html">Python</a></li><li><a href="languages/c.html">C</a></li><li><a href="languages/cpp.html">C++</a></li><li><a href="languages/rust.html">Rust</a></li><li><a href="languages/go.html">Go</a></li><li><a href="languages/kotlin.html">Kotlin</a></li><li><a href="languages/stub.html">Stub</a></li></ul></div>
+<div class="nav-group"><h2><a href="rules/index.html">Checks</a></h2><ul><li><a href="rules/min-interface-implementations.html"><span class="rule-id">min_interface_implementations</span></a></li><li><a href="rules/max-package-width.html"><span class="rule-id">max_package_width</span></a></li><li><a href="rules/max-package-depth.html"><span class="rule-id">max_package_depth</span></a></li><li><a href="rules/max-injected-dependencies.html"><span class="rule-id">max_injected_dependencies</span></a></li><li><a href="rules/package-dependency-direction.html"><span class="rule-id">package_dependency_direction</span></a></li><li><a href="rules/no-package-cycles.html"><span class="rule-id">no_package_cycles</span></a></li><li><a href="rules/max-package-fan-out.html"><span class="rule-id">max_package_fan_out</span></a></li><li><a href="rules/no-internal-imports.html"><span class="rule-id">no_internal_imports</span></a></li><li><a href="rules/no-nested-types.html"><span class="rule-id">no_nested_types</span></a></li><li><a href="rules/no-production-depends-on-test.html"><span class="rule-id">no_production_depends_on_test</span></a></li><li><a href="rules/forbidden-dependencies.html"><span class="rule-id">forbidden_dependencies</span></a></li><li><a href="rules/no-duplicate-code.html"><span class="rule-id">no_duplicate_code</span></a></li><li><a href="rules/max-types-per-package.html"><span class="rule-id">max_types_per_package</span></a></li><li><a href="rules/max-types-per-file.html"><span class="rule-id">max_types_per_file</span></a></li><li><a href="rules/max-lines-per-file.html"><span class="rule-id">max_lines_per_file</span></a></li><li><a href="rules/max-function-lines.html"><span class="rule-id">max_function_lines</span></a></li><li><a href="rules/max-nesting-depth.html"><span class="rule-id">max_nesting_depth</span></a></li><li><a href="rules/max-cyclomatic-complexity.html"><span class="rule-id">max_cyclomatic_complexity</span></a></li></ul></div>
+<div class="nav-group"><h2><a href="integrations/index.html">Build tools</a></h2><ul><li><a href="integrations/cargo.html">Cargo</a></li><li><a href="integrations/dotnet.html">.NET</a></li><li><a href="integrations/gradle.html">Gradle</a></li><li><a href="integrations/maven.html">Maven</a></li><li><a href="integrations/npm.html">npm and bun</a></li><li><a href="integrations/cmake.html">CMake</a></li><li><a href="integrations/bazel.html">Bazel</a></li><li><a href="integrations/shell.html">Shell and Make</a></li><li><a href="integrations/github-actions.html">GitHub Actions</a></li><li><a href="integrations/coding-agents.html">Coding agents</a></li></ul></div>
+<div class="nav-group"><h2>Internals</h2><ul><li><a href="cli.html">CLI</a></li><li><a href="config.html">Configuration reference</a></li><li><a href="reports.html">Reports</a></li><li><a href="graph.html">Architecture graph</a></li><li><a href="metrics.html">How metrics are calculated</a></li><li><a href="policy.html">Policy resolution</a></li><li><a href="limits.html">Source-level limits</a></li><li><a href="plugin.html">Add a language plugin</a></li><li><a href="ci.html">Run in CI</a></li></ul></div>
+		</nav>
+		<script>
+			(function () {
+				var nav = document.getElementById("site-nav");
+				var key = "archmonitor-nav-scroll";
+				try { nav.scrollTop = Number(sessionStorage.getItem(key)) || 0; } catch (err) {}
+				var current = nav.querySelector('[aria-current="page"]');
+				if (current) {
+					var box = nav.getBoundingClientRect();
+					var link = current.getBoundingClientRect();
+					if (link.top < box.top || link.bottom > box.bottom) {
+						nav.scrollTop += link.top - box.top - (nav.clientHeight - link.height) / 2;
+					}
+				}
+				window.addEventListener("pagehide", function () {
+					try { sessionStorage.setItem(key, String(nav.scrollTop)); } catch (err) {}
+				});
+			})();
+		</script>
+		<div class="nav-backdrop" hidden></div>
+		<main id="content" class="site-main">
+			<article class="sheet">
+				<h1>Accept existing findings</h1>
+				<details class="toc-disclosure">
+					<summary>On this page</summary>
+					<ul><li><a href="#write-a-baseline">Write a baseline</a></li><li><a href="#what-counts-as-the-same-finding">What counts as the same finding</a></li><li><a href="#suppress-one-finding-in-the-source">Suppress one finding in the source</a></li></ul>
+				</details>
+				<p>An existing project rarely starts clean. Accept what is there, then fail on what is new.</p>
+
+<h2 id="write-a-baseline">Write a baseline</h2>
+<pre><code>archmonitor baseline
+archmonitor check</code></pre>
+<p><code>archmonitor baseline</code> writes the current findings to <code>archmonitor.baseline.json</code> beside the config. Another config has its own baseline: <code>strict.yaml</code> uses <code>strict.baseline.json</code>. Commit the file. Later checks leave those findings out of the report and the exit code, and count them in the summary line. <code>archmonitor check --no-baseline</code> shows them again.</p>
+
+<h2 id="what-counts-as-the-same-finding">What counts as the same finding</h2>
+<p>A finding stays accepted when its line number changes. One more finding of the same kind in the same place is new. Functions of the same name are told apart by the class or function around them, and a JavaScript callback by its call, as in <code>it('adds', …)</code>. Functions that share all of that, such as overloads, the methods of two unnamed classes in one function, or callbacks without a label as in <code>each(…)</code>, share their recorded values too. A function whose class or label has a new name takes over the recorded value of a function that is gone.</p>
+<p>For a rule with a limit, the baseline records the measured value. An accepted finding may get 10% worse than that. Beyond it, the check reports the finding again and names the recorded value:</p>
+<pre><code>error max_function_lines src/load.py:1 function load has 131 line(s); maximum is 80, and the baseline accepted 100</code></pre>
+<p>The allowance is rounded down, so a function that was accepted at a nesting depth of 5 may not reach 6. It always counts from the recorded value, so small steps do not add up. Writing the baseline again keeps the recorded value of a finding that got worse within the allowance. To accept its current value, delete the file first. A finding beyond the allowance is recorded at its current value. <code>growth</code> sets another percentage, <code>0</code> allows none, and <code>any</code> lets accepted findings grow without a limit:</p>
+<pre><code>baseline:
+  growth: 25</code></pre>
+<p>Only the config of the project root can set it. A baseline that 0.6.0 or earlier wrote has no values. Its findings may keep growing until <code>archmonitor baseline</code> runs again, and a note says how many there are. 0.6.0 does not read the baselines of later versions.</p>
+<p>An accepted cycle is recorded with every dependency that takes part in it. A dependency that joins the tangle later is reported, and so is every cycle through it.</p>
+<p>When accepted findings are fixed, the check says so. Run <code>archmonitor baseline</code> again to drop them.</p>
+
+<h2 id="suppress-one-finding-in-the-source">Suppress one finding in the source</h2>
+<pre><code>// archmonitor:ignore no_nested_types -- mirrors the wire format
+// archmonitor:ignore-file max_lines_per_file -- generated table</code></pre>
+<ul>
+	<li><code>archmonitor:ignore</code> covers its own line, or the item directly below it, without a blank line, when the comment stands alone. Decorators, attributes, and other comments may stand in between.</li>
+	<li><code>archmonitor:ignore-file</code> covers the whole file.</li>
+	<li>For <code>no_package_cycles</code>, a comment on an import accepts that dependency between the two packages. Cycles that do not need it are still reported.</li>
+	<li>Separate several rules with commas.</li>
+	<li>The reason after <code>--</code> is required. A comment without one, or with an unknown rule, suppresses nothing and is reported.</li>
+	<li>A comment that matches no finding is named in a note, so it can be moved or removed.</li>
+</ul>
+<p>Findings about a whole package have no line. Use <code>archmonitor:ignore-file</code> in any file of the package, or an <a href="overrides.html">override</a>.</p>
+
+				<nav class="pager" aria-label="Nearby pages">
+					<a href="exclude.html">Previous: Exclude legacy paths</a>
+					<a href="check-change.html">Next: Check a change</a>
+				</nav>
+			</article>
+		</main>
+		<aside class="site-toc" aria-label="On this page">
+			<p class="toc-heading">On this page</p>
+			<ul><li><a href="#write-a-baseline">Write a baseline</a></li><li><a href="#what-counts-as-the-same-finding">What counts as the same finding</a></li><li><a href="#suppress-one-finding-in-the-source">Suppress one finding in the source</a></li></ul>
+		</aside>
+	</div>
+	<script src="assets/search-index.js"></script>
+	<script src="assets/site.js"></script>
+</body>
+</html>

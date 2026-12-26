@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>forbidden_dependencies · archMonitor</title>
+	<meta name="description" content="forbidden_dependencies">
+	<link rel="stylesheet" href="../assets/site.css">
+	<script>
+		(function () {
+			var stored = null;
+			try { stored = localStorage.getItem("archmonitor-theme"); } catch (err) {}
+			var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+			var theme = stored === "light" || stored === "dark" ? stored : (dark ? "dark" : "light");
+			document.documentElement.setAttribute("data-theme", theme);
+			document.documentElement.setAttribute("data-theme-choice", stored === "light" || stored === "dark" ? stored : "system");
+		})();
+	</script>
+</head>
+<body data-root="../">
+	<a class="skip-link" href="#content">Skip to content</a>
+	<header class="site-header">
+		<button class="contents-button" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Contents">
+			<span class="hamburger" aria-hidden="true"></span>
+		</button>
+		<a class="site-name" href="../index.html">archMonitor</a>
+		<div class="header-tools">
+			<label class="search-label">
+				<span class="visually-hidden">Search</span>
+				<input id="search" class="search-input" type="search" placeholder="Search" autocomplete="off" aria-controls="search-results">
+			</label>
+			<label class="language-label">
+				<span class="visually-hidden">Language</span>
+				<select id="example-language" class="example-language">
+					<option value="java">Java</option>
+					<option value="csharp">C#</option>
+					<option value="typescript">TypeScript</option>
+					<option value="javascript">JavaScript</option>
+					<option value="python">Python</option>
+					<option value="c">C</option>
+					<option value="cpp">C++</option>
+					<option value="rust">Rust</option>
+					<option value="go">Go</option>
+					<option value="kotlin">Kotlin</option>
+					<option value="stub">Stub</option>
+				</select>
+			</label>
+			<button id="theme" class="theme-toggle" type="button" aria-label="Switch to dark theme">
+				<svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+					<circle cx="12" cy="12" r="4"></circle>
+					<path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"></path>
+				</svg>
+				<svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+					<path d="M15 4.5A7.5 7.5 0 1 0 19.5 15 6 6 0 0 1 15 4.5z"></path>
+				</svg>
+			</button>
+		</div>
+		<div id="search-results" class="search-results" hidden></div>
+	</header>
+	<div class="site-shell">
+		<nav id="site-nav" class="site-nav" aria-label="Documentation">
+			<div class="nav-group"><h2>Start</h2><ul><li><a href="../index.html">Introduction</a></li><li><a href="../first-check.html">First check</a></li></ul></div>
+<div class="nav-group"><h2>Configure</h2><ul><li><a href="../configure.html">Configure a repository</a></li><li><a href="../overrides.html">Set language and path overrides</a></li><li><a href="../nested.html">Give a module its own rules</a></li><li><a href="../exclude.html">Exclude legacy paths</a></li><li><a href="../accept.html">Accept existing findings</a></li><li><a href="../check-change.html">Check a change</a></li></ul></div>
+<div class="nav-group"><h2><a href="../languages/index.html">Languages</a></h2><ul><li><a href="../languages/java.html">Java</a></li><li><a href="../languages/csharp.html">C#</a></li><li><a href="../languages/typescript.html">TypeScript</a></li><li><a href="../languages/javascript.html">JavaScript</a></li><li><a href="../languages/python.html">Python</a></li><li><a href="../languages/c.html">C</a></li><li><a href="../languages/cpp.html">C++</a></li><li><a href="../languages/rust.html">Rust</a></li><li><a href="../languages/go.html">Go</a></li><li><a href="../languages/kotlin.html">Kotlin</a></li><li><a href="../languages/stub.html">Stub</a></li></ul></div>
+<div class="nav-group"><h2><a href="../rules/index.html">Checks</a></h2><ul><li><a href="../rules/min-interface-implementations.html"><span class="rule-id">min_interface_implementations</span></a></li><li><a href="../rules/max-package-width.html"><span class="rule-id">max_package_width</span></a></li><li><a href="../rules/max-package-depth.html"><span class="rule-id">max_package_depth</span></a></li><li><a href="../rules/max-injected-dependencies.html"><span class="rule-id">max_injected_dependencies</span></a></li><li><a href="../rules/package-dependency-direction.html"><span class="rule-id">package_dependency_direction</span></a></li><li><a href="../rules/no-package-cycles.html"><span class="rule-id">no_package_cycles</span></a></li><li><a href="../rules/max-package-fan-out.html"><span class="rule-id">max_package_fan_out</span></a></li><li><a href="../rules/no-internal-imports.html"><span class="rule-id">no_internal_imports</span></a></li><li><a href="../rules/no-nested-types.html"><span class="rule-id">no_nested_types</span></a></li><li><a href="../rules/no-production-depends-on-test.html"><span class="rule-id">no_production_depends_on_test</span></a></li><li><a href="../rules/forbidden-dependencies.html" aria-current="page"><span class="rule-id">forbidden_dependencies</span></a></li><li><a href="../rules/no-duplicate-code.html"><span class="rule-id">no_duplicate_code</span></a></li><li><a href="../rules/max-types-per-package.html"><span class="rule-id">max_types_per_package</span></a></li><li><a href="../rules/max-types-per-file.html"><span class="rule-id">max_types_per_file</span></a></li><li><a href="../rules/max-lines-per-file.html"><span class="rule-id">max_lines_per_file</span></a></li><li><a href="../rules/max-function-lines.html"><span class="rule-id">max_function_lines</span></a></li><li><a href="../rules/max-nesting-depth.html"><span class="rule-id">max_nesting_depth</span></a></li><li><a href="../rules/max-cyclomatic-complexity.html"><span class="rule-id">max_cyclomatic_complexity</span></a></li></ul></div>
+<div class="nav-group"><h2><a href="../integrations/index.html">Build tools</a></h2><ul><li><a href="../integrations/cargo.html">Cargo</a></li><li><a href="../integrations/dotnet.html">.NET</a></li><li><a href="../integrations/gradle.html">Gradle</a></li><li><a href="../integrations/maven.html">Maven</a></li><li><a href="../integrations/npm.html">npm and bun</a></li><li><a href="../integrations/cmake.html">CMake</a></li><li><a href="../integrations/bazel.html">Bazel</a></li><li><a href="../integrations/shell.html">Shell and Make</a></li><li><a href="../integrations/github-actions.html">GitHub Actions</a></li><li><a href="../integrations/coding-agents.html">Coding agents</a></li></ul></div>
+<div class="nav-group"><h2>Internals</h2><ul><li><a href="../cli.html">CLI</a></li><li><a href="../config.html">Configuration reference</a></li><li><a href="../reports.html">Reports</a></li><li><a href="../graph.html">Architecture graph</a></li><li><a href="../metrics.html">How metrics are calculated</a></li><li><a href="../policy.html">Policy resolution</a></li><li><a href="../limits.html">Source-level limits</a></li><li><a href="../plugin.html">Add a language plugin</a></li><li><a href="../ci.html">Run in CI</a></li></ul></div>
+		</nav>
+		<script>
+			(function () {
+				var nav = document.getElementById("site-nav");
+				var key = "archmonitor-nav-scroll";
+				try { nav.scrollTop = Number(sessionStorage.getItem(key)) || 0; } catch (err) {}
+				var current = nav.querySelector('[aria-current="page"]');
+				if (current) {
+					var box = nav.getBoundingClientRect();
+					var link = current.getBoundingClientRect();
+					if (link.top < box.top || link.bottom > box.bottom) {
+						nav.scrollTop += link.top - box.top - (nav.clientHeight - link.height) / 2;
+					}
+				}
+				window.addEventListener("pagehide", function () {
+					try { sessionStorage.setItem(key, String(nav.scrollTop)); } catch (err) {}
+				});
+			})();
+		</script>
+		<div class="nav-backdrop" hidden></div>
+		<main id="content" class="site-main">
+			<article class="sheet">
+				<h1>forbidden_<wbr>dependencies</h1>
+				<details class="toc-disclosure">
+					<summary>On this page</summary>
+					<ul><li><a href="#what-it-reads">What it reads</a></li><li><a href="#how-the-value-is-calculated">How the value is calculated</a></li><li><a href="#configuration">Configuration</a></li><li class="toc-sub"><a href="#check-paths-through-other-packages">Check paths through other packages</a></li><li class="toc-sub"><a href="#check-test-code">Check test code</a></li><li><a href="#finding">Finding</a></li><li><a href="#diagram">Diagram</a></li><li><a href="#cost">Cost</a></li><li><a href="#examples">Examples</a></li><li class="toc-sub"><a href="#passing-example">Passing example</a></li><li class="toc-sub"><a href="#failing-example">Failing example</a></li></ul>
+				</details>
+				<p>Configured packages may not depend on other packages or on libraries.</p>
+
+<h2 id="what-it-reads">What it reads</h2>
+<p>The rule reads dependencies between packages, imports of libraries, and the <code>forbidden</code> list on the source package policy.</p>
+
+<h2 id="how-the-value-is-calculated">How the value is calculated</h2>
+<p>Each pair has a <code>from</code> glob and a <code>to</code> glob. A glob matches a package name, path, or id. An edge fails when both ends match one pair. A <code>to</code> pair is compared only with imports that resolve to another project package. A Rust <code>mod</code> declaration is not an import. Imports in <a href="no-production-depends-on-test.html">test code</a> are skipped.</p>
+<p>A plain name such as <code>domain</code> covers every package with that name and the packages inside it: <code>com.example.domain</code>, <code>com.example.domain.order</code>, <code>src/domain</code>, and <code>app::domain</code>. A glob must match the whole name, so <code>**/domain</code> leaves out the packages inside. Write <code>**/domain/**</code> to cover <code>domain</code> and everything in it. A <code>*</code> also matches across dots and slashes.</p>
+<p>A pair with <code>external</code> instead of <code>to</code> names a library outside the project. It is compared with the imports that do not resolve to a project package. It covers the library and everything inside it, so <code>org.springframework</code> covers <code>org.springframework.web.Controller</code>. Globs work too, such as <code>@angular/*</code>. Either spelling works for Rust crates (<code>async-trait</code> or <code>async_trait</code>) and Node built-ins (<code>fs</code> or <code>node:fs</code>).</p>
+<p>In Java, C#, and Kotlin, only <code>import</code> and <code>using</code> lines count as library use. A fully qualified library name inside the code is not seen.</p>
+
+<h2 id="configuration">Configuration</h2>
+<pre><code>rules:
+  forbidden_dependencies:
+    forbidden:
+      - from: domain
+        to: infrastructure
+      - from: domain
+        external: org.springframework</code></pre>
+<p><code>init</code> leaves this rule commented with an empty list.</p>
+
+<h3 id="check-paths-through-other-packages">Check paths through other packages</h3>
+<p><code>indirect: true</code> also reports a package that reaches the other one, or the library, through the rest of the project:</p>
+<pre><code>rules:
+  forbidden_dependencies:
+    forbidden:
+      - from: domain
+        to: infrastructure
+        indirect: true</code></pre>
+<p>The report lists the import behind each step:</p>
+<pre><code>warn forbidden_dependencies src/domain/order.py:3 package src/domain: package src/domain is forbidden from reaching package src/infrastructure through other packages (domain -&gt; infrastructure)
+  at src/domain/order.py:3 src/domain depends on src/shared (shared.store)
+  at src/shared/store.py:1 src/shared depends on src/infrastructure (infrastructure.sql)</code></pre>
+<p>Each pair of packages gets one finding, with the shortest path. It stands at the first import. An ignore comment on any import of the path accepts the paths through that import, and another way is still reported. It does so for every pair and every package whose path goes through it, and for paths that come later. That includes a comment that was written for a direct dependency. So put it on the first import to accept the path of one package only. A path ends at the next package that <code>from</code> covers, because that one gets its own finding. It does not go through a file or directory that <code>exclude</code> names. A direct dependency is a finding of its own beside it. What a library itself depends on is not read.</p>
+<p>A path goes from file to file. In Java, Kotlin, C#, and Go, the files of a package use each other without an import, so there a path goes from package to package and can include one that no code uses. In C and C++, a path that enters <code>store.h</code> goes on from <code>store.c</code> too, in the same directory or where a library keeps its sources, such as <code>src</code> beside <code>include</code>, <code>Src</code> beside <code>Inc</code>, or <code>Private</code> beside <code>Public</code>. A header that a file of another name implements ends the path. In Python, importing <code>shared.text</code> also runs <code>shared/__init__.py</code>.</p>
+<p>Try it on one pair first. In a project whose packages are closely connected, most of them reach most others.</p>
+
+<h3 id="check-test-code">Check test code</h3>
+<p>Set <code>skip_tests: false</code> to check test code, too, for example to ban a test library:</p>
+<pre><code>rules:
+  forbidden_dependencies:
+    skip_tests: false
+    forbidden:
+      - from: "**"
+        external: org.mockito</code></pre>
+
+<h2 id="finding">Finding</h2>
+<div class="rule-finding"><p>The failing Java example on this page prints:</p><figure class="check-result check-result-fail"><figcaption><code>archmonitor check</code><span class="check-result-status">Failed, exit code 1</span></figcaption><pre><code>error forbidden_dependencies src/domain/Domain.java:3 package domain: package domain is forbidden from depending on package api (domain -&gt; api)
+1 error(s), 0 warning(s) in 2 file(s)</code></pre></figure></div>
+
+<h2 id="diagram">Diagram</h2>
+<div class="rule-diagram">
+<pre class="mermaid">
+flowchart LR
+  domain -->|forbidden| api
+</pre>
+</div>
+
+<h2 id="cost">Cost</h2>
+<p>A pair looks at each import once. With <code>indirect: true</code>, the rule also follows the imports from every package that <code>from</code> covers. Its time then grows with the packages of the pair and with the paths that it reports, and not with the lines of code.</p>
+<p>With only this rule on, the checks of 7 open-source projects took this much longer than with no rule, on 4 cores. The measurement forbids each of the six directory names with the most files from reaching the next one, with <code>indirect: true</code>.</p>
+<table>
+<tr><th>Project</th><th>Lines of code</th><th>Findings of the rule</th><th>Check with no rule</th><th>This rule adds</th></tr>
+<tr><td>Hibernate ORM 6.5.2 (Java)</td><td class="cost-number">804,344</td><td class="cost-number">21,236</td><td class="cost-number">7.9 s, 200 MB</td><td class="cost-number">2.5 s (32%), 2.5 s of CPU time</td></tr>
+<tr><td>Effect 4.2.2 (TypeScript)</td><td class="cost-number">725,658</td><td class="cost-number">546</td><td class="cost-number">4.8 s, 240 MB</td><td class="cost-number">Nothing measurable</td></tr>
+<tr><td>OpenSSL (in Node.js 22.11.0) (C)</td><td class="cost-number">466,353</td><td class="cost-number">182</td><td class="cost-number">3.9 s, 150 MB</td><td class="cost-number">Nothing measurable</td></tr>
+<tr><td>Django 6.1.4 (Python)</td><td class="cost-number">522,829</td><td class="cost-number">6</td><td class="cost-number">5.5 s, 180 MB</td><td class="cost-number">Nothing measurable</td></tr>
+<tr><td>30 crates from crates.io (Rust)</td><td class="cost-number">577,422</td><td class="cost-number">1,077</td><td class="cost-number">8.4 s, 250 MB</td><td class="cost-number">Nothing measurable</td></tr>
+<tr><td>V8 (in Node.js 22.11.0) (C++)</td><td class="cost-number">725,491</td><td class="cost-number">196</td><td class="cost-number">9.5 s, 230 MB</td><td class="cost-number">Nothing measurable</td></tr>
+<tr><td>SymPy 1.14.0 (Python)</td><td class="cost-number">756,337</td><td class="cost-number">0</td><td class="cost-number">7.1 s, 280 MB</td><td class="cost-number">Nothing measurable</td></tr>
+</table>
+<p>"Nothing measurable" is a difference that the measurement cannot tell from none: less than 9 to 16% of the time of the check, by project. <a href="index.html#cost-measured">How the cost was measured</a>.</p>
+
+<h2 id="examples">Examples</h2>
+<p>Use the language menu in the header. The page then shows a passing tree and a failing tree for that language.</p>
+<section class="rule-examples" data-rule="forbidden_dependencies">
+	<h3 id="passing-example">Passing example</h3>
+	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>
+	<h3 id="failing-example">Failing example</h3>
+	<div class="example-body" data-outcome="fail"><p class="example-status">Loading examples.</p></div>
+</section>
+
+				<nav class="pager" aria-label="Nearby pages">
+					<a href="../rules/no-production-depends-on-test.html">Previous: no_production_depends_on_test</a>
+					<a href="../rules/no-duplicate-code.html">Next: no_duplicate_code</a>
+				</nav>
+			</article>
+		</main>
+		<aside class="site-toc" aria-label="On this page">
+			<p class="toc-heading">On this page</p>
+			<ul><li><a href="#what-it-reads">What it reads</a></li><li><a href="#how-the-value-is-calculated">How the value is calculated</a></li><li><a href="#configuration">Configuration</a></li><li class="toc-sub"><a href="#check-paths-through-other-packages">Check paths through other packages</a></li><li class="toc-sub"><a href="#check-test-code">Check test code</a></li><li><a href="#finding">Finding</a></li><li><a href="#diagram">Diagram</a></li><li><a href="#cost">Cost</a></li><li><a href="#examples">Examples</a></li><li class="toc-sub"><a href="#passing-example">Passing example</a></li><li class="toc-sub"><a href="#failing-example">Failing example</a></li></ul>
+		</aside>
+	</div>
+	<script src="../assets/search-index.js"></script>
+	<script src="../assets/site.js"></script>
+</body>
+</html>

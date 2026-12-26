@@ -1,0 +1,256 @@
+{
+  "rule": "max_package_depth",
+  "languages": {
+    "java": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/a/b/c/Leaf.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n```\n\n`src/a/b/c/Leaf.java`\n\n```java\npackage a.b.c;\n\npublic class Leaf {}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n",
+          "src/a/b/c/Leaf.java": "package a.b.c;\n\npublic class Leaf {}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/a/b/c/d/Leaf.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n```\n\n`src/a/b/c/d/Leaf.java`\n\n```java\npackage a.b.c.d;\n\npublic class Leaf {}\n```\n\n**Result:** the check reports a finding because the package is deeper than the limit.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n",
+          "src/a/b/c/d/Leaf.java": "package a.b.c.d;\n\npublic class Leaf {}\n"
+        },
+        "output": "error max_package_depth src/a/b/c/d/Leaf.java package a.b.c.d: package a.b.c.d has nesting depth 3; maximum is 2\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "csharp": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/a/b/c/Leaf.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n```\n\n`src/a/b/c/Leaf.cs`\n\n```csharp\nnamespace a.b.c;\n\npublic class Leaf {}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n",
+          "src/a/b/c/Leaf.cs": "namespace a.b.c;\n\npublic class Leaf {}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/a/b/c/d/Leaf.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n```\n\n`src/a/b/c/d/Leaf.cs`\n\n```csharp\nnamespace a.b.c.d;\n\npublic class Leaf {}\n```\n\n**Result:** the check reports a finding because the package is deeper than the limit.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n",
+          "src/a/b/c/d/Leaf.cs": "namespace a.b.c.d;\n\npublic class Leaf {}\n"
+        },
+        "output": "error max_package_depth src/a/b/c/d/Leaf.cs package a.b.c.d: package a.b.c.d has nesting depth 3; maximum is 2\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "typescript": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short. The project directory has depth 0 and `src` has depth 1.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/a/leaf.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n```\n\n`src/a/leaf.ts`\n\n```ts\nexport const leaf = 1;\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n",
+          "src/a/leaf.ts": "export const leaf = 1;\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short. The project directory has depth 0 and `src` has depth 1.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/a/b/leaf.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n```\n\n`src/a/b/leaf.ts`\n\n```ts\nexport const leaf = 1;\n```\n\n**Result:** the check reports a finding because the package is deeper than the limit.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n",
+          "src/a/b/leaf.ts": "export const leaf = 1;\n"
+        },
+        "output": "error max_package_depth src/a/b/leaf.ts package src/a/b: package src/a/b has nesting depth 3; maximum is 2\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "javascript": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short. The project directory has depth 0 and `src` has depth 1.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/a/leaf.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n```\n\n`src/a/leaf.js`\n\n```js\nexport const leaf = 1;\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n",
+          "src/a/leaf.js": "export const leaf = 1;\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short. The project directory has depth 0 and `src` has depth 1.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/a/b/leaf.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n```\n\n`src/a/b/leaf.js`\n\n```js\nexport const leaf = 1;\n```\n\n**Result:** the check reports a finding because the package is deeper than the limit.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n",
+          "src/a/b/leaf.js": "export const leaf = 1;\n"
+        },
+        "output": "error max_package_depth src/a/b/leaf.js package src/a/b: package src/a/b has nesting depth 3; maximum is 2\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "python": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short. The project directory has depth 0 and `src` has depth 1.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/a/leaf.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n```\n\n`src/a/leaf.py`\n\n```python\nVALUE = 1\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n",
+          "src/a/leaf.py": "VALUE = 1\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short. The project directory has depth 0 and `src` has depth 1.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/a/b/leaf.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n```\n\n`src/a/b/leaf.py`\n\n```python\nVALUE = 1\n```\n\n**Result:** the check reports a finding because the package is deeper than the limit.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n",
+          "src/a/b/leaf.py": "VALUE = 1\n"
+        },
+        "output": "error max_package_depth src/a/b/leaf.py package src/a/b: package src/a/b has nesting depth 3; maximum is 2\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "c": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short. The project directory has depth 0 and `src` has depth 1.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/a/leaf.c\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n```\n\n`src/a/leaf.c`\n\n```c\nint leaf(void) { return 1; }\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n",
+          "src/a/leaf.c": "int leaf(void) { return 1; }\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short. The project directory has depth 0 and `src` has depth 1.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/a/b/leaf.c\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n```\n\n`src/a/b/leaf.c`\n\n```c\nint leaf(void) { return 1; }\n```\n\n**Result:** the check reports a finding because the package is deeper than the limit.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n",
+          "src/a/b/leaf.c": "int leaf(void) { return 1; }\n"
+        },
+        "output": "error max_package_depth src/a/b/leaf.c package src/a/b: package src/a/b has nesting depth 3; maximum is 2\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "cpp": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short. The project directory has depth 0 and `src` has depth 1.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/a/leaf.cpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n```\n\n`src/a/leaf.cpp`\n\n```cpp\nint leaf() { return 1; }\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n",
+          "src/a/leaf.cpp": "int leaf() { return 1; }\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short. The project directory has depth 0 and `src` has depth 1.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/a/b/leaf.cpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n```\n\n`src/a/b/leaf.cpp`\n\n```cpp\nint leaf() { return 1; }\n```\n\n**Result:** the check reports a finding because the package is deeper than the limit.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n",
+          "src/a/b/leaf.cpp": "int leaf() { return 1; }\n"
+        },
+        "output": "error max_package_depth src/a/b/leaf.cpp package src/a/b: package src/a/b has nesting depth 3; maximum is 2\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "rust": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/a.rs\nsrc/a/b.rs\nsrc/lib.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\nmod a;\n```\n\n`src/a.rs`\n\n```rust\nmod b;\n```\n\n`src/a/b.rs`\n\n```rust\npub fn leaf() {}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n",
+          "src/lib.rs": "mod a;\n",
+          "src/a.rs": "mod b;\n",
+          "src/a/b.rs": "pub fn leaf() {}\n",
+          "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/a.rs\nsrc/a/b.rs\nsrc/a/b/c.rs\nsrc/lib.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\nmod a;\n```\n\n`src/a.rs`\n\n```rust\nmod b;\n```\n\n`src/a/b.rs`\n\n```rust\nmod c;\n```\n\n`src/a/b/c.rs`\n\n```rust\npub fn leaf() {}\n```\n\n**Result:** the check reports a finding because the package is deeper than the limit.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n",
+          "src/lib.rs": "mod a;\n",
+          "src/a.rs": "mod b;\n",
+          "src/a/b.rs": "mod c;\n",
+          "src/a/b/c.rs": "pub fn leaf() {}\n",
+          "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+        },
+        "output": "error max_package_depth src/a/b/c.rs package demo::a::b::c: package demo::a::b::c has nesting depth 3; maximum is 2\n1 error(s), 0 warning(s) in 4 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "go": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short. The project directory has depth 0 and `src` has depth 1.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/a/a.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/a/a.go`\n\n```go\npackage a\n\nfunc Run() {}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n",
+          "go.mod": "module example.com/demo\n\ngo 1.21\n",
+          "src/a/a.go": "package a\n\nfunc Run() {}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short. The project directory has depth 0 and `src` has depth 1.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/a/b/b.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/a/b/b.go`\n\n```go\npackage b\n\nfunc Run() {}\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n",
+          "go.mod": "module example.com/demo\n\ngo 1.21\n",
+          "src/a/b/b.go": "package b\n\nfunc Run() {}\n"
+        },
+        "output": "error max_package_depth src/a/b/b.go package src/a/b: package src/a/b has nesting depth 3; maximum is 2\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "kotlin": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/a/b/c/C.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n```\n\n`src/a/b/c/C.kt`\n\n```kotlin\npackage a.b.c\n\nclass C\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n",
+          "src/a/b/c/C.kt": "package a.b.c\n\nclass C\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/a/b/c/d/D.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n```\n\n`src/a/b/c/d/D.kt`\n\n```kotlin\npackage a.b.c.d\n\nclass D\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n",
+          "src/a/b/c/d/D.kt": "package a.b.c.d\n\nclass D\n"
+        },
+        "output": "error max_package_depth src/a/b/c/d/D.kt package a.b.c.d: package a.b.c.d has nesting depth 3; maximum is 2\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "stub": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short. The project directory has depth 0 and `src` has depth 1.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/a/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n```\n\n`src/a/one.stub`\n\n```text\none\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n",
+          "src/a/one.stub": "one\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short. The project directory has depth 0 and `src` has depth 1.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/a/b/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n```\n\n`src/a/b/one.stub`\n\n```text\none\n```\n\n**Result:** the check reports a finding because the package is deeper than the limit.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n",
+          "src/a/b/one.stub": "one\n"
+        },
+        "output": "error max_package_depth src/a/b/one.stub package src/a/b: package src/a/b has nesting depth 3; maximum is 2\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    }
+  }
+}
