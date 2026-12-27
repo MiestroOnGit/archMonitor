@@ -1,0 +1,56 @@
+# Temporary: puts back two deleted releases from the builds that made them.
+name: Restore releases
+
+on:
+  push:
+    branches: [dev/fervent-ptolemy-r3x680]
+    paths: [.github/workflows/restore-releases.yml]
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  restore:
+    name: Restore ${{ matrix.tag }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - tag: v0.2.0
+            previous: v0.1.0
+            run: "50701763832"
+            commit: e4088ac6170c880e4367ef370fd0ce0b327baeec
+          - tag: v0.4.0
+            previous: v0.3.0
+            run: "51011803807"
+            commit: 2d64dd9c9c03aeec02c077cbfb20b1b6c040bee9
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Download the original builds
+        uses: actions/download-artifact@v8
+        with:
+          run-id: ${{ matrix.run }}
+          github-token: ${{ github.token }}
+          pattern: release-*
+          merge-multiple: true
+          path: dist
+
+      - name: Write checksums
+        run: bash .github/scripts/write-checksums.sh dist
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ matrix.tag }}
+          PREVIOUS: ${{ matrix.previous }}
+          COMMIT: ${{ matrix.commit }}
+        run: |
+          test "$(git ls-remote origin "refs/tags/${TAG}" | cut -f 1)" = "${COMMIT}"
+          ls -l dist
+          test "$(ls dist | wc -l)" -eq 7
+          cat dist/SHA256SUMS
+          gh release create "${TAG}" dist/* --title "${TAG}" --verify-tag --latest=false --generate-notes --notes-start-tag "${PREVIOUS}"
