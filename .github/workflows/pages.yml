@@ -37,6 +37,8 @@ jobs:
           name: docs-site
           path: docs-site/dist
           include-hidden-files: true
+          # Only the job below needs it.
+          retention-days: 1
 
   publish:
     name: Publish gh-pages

@@ -163,6 +163,8 @@ jobs:
           name: release-${{ matrix.target }}
           path: dist/
           if-no-files-found: error
+          # Only the jobs below need these. The release keeps its own copy.
+          retention-days: 1
 
   nightly:
     name: Update the nightly release
