@@ -1,6 +1,8 @@
 //! `graph` says of each test what skips it, when it stops early, what it asserts, and
 //! what it calls.
 
+mod python;
+
 use assert_cmd::cargo::cargo_bin_cmd;
 use serde_json::Value;
 use std::fs;

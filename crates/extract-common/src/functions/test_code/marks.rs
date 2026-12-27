@@ -25,7 +25,7 @@ const TESTS: &[&str] = &[
 ];
 
 /// Attributes and decorators that always skip.
-const SKIPS: &[&str] = &[
+pub(super) const SKIPS: &[&str] = &[
     "Disabled",
     "Ignore",
     "expectedFailure",

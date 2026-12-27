@@ -4,6 +4,7 @@ mod assertions;
 mod lost;
 mod marks;
 mod names;
+mod python;
 mod strength;
 
 use super::scope::Scope;
@@ -50,6 +51,9 @@ pub fn extract_tests(
     };
     let mut tests = Vec::new();
     reader.visit(tree.root_node(), &Scope::default(), false, &mut tests);
+    if matches!(style, TestStyle::Name(_)) {
+        python::drop_replaced(&mut tests);
+    }
     tests
 }
 
@@ -74,7 +78,9 @@ impl Reader<'_> {
     fn visit(&self, node: Node<'_>, scope: &Scope, skipped: bool, out: &mut Vec<TestFact>) {
         let is_function = self.block_of(node).is_some();
         let marks = self.marks(node, is_function);
-        let skipped_here = skipped || marks.skipped.is_some();
+        let skipped_here = skipped
+            || marks.skipped.is_some()
+            || matches!(self.style, TestStyle::Name(_)) && python::skips_all(node, self.source);
         // A callback inside a test is a part of that test.
         if is_function && !marks.is_suite && (marks.is_test || !scope.in_function) {
             out.push(self.fact(node, scope, &marks, skipped));
