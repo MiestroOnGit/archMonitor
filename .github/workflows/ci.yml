@@ -117,6 +117,42 @@ jobs:
         if: github.event_name == 'push'
         run: bash .github/scripts/package-release.sh dist linux-x86_64
 
+  # The self-check above uses the rules of the change. This job uses those from before
+  # it as well, so a raised limit or a new ignore comment does not make it pass.
+  against-base:
+    name: Check against the base
+    runs-on: ubuntu-latest
+    env:
+      # GitHub checks out the merge of a pull request into main, so this judges what
+      # would land. The first parent of the merge is main.
+      BASE: ${{ github.event_name == 'push' && github.event.before || 'HEAD^1' }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          path: change
+          fetch-depth: 0
+
+      - name: Check out the base
+        run: git -C change worktree add --detach "$PWD/base" "$BASE"
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: base
+
+      # The program comes from the base too, because the change could contain any other.
+      - name: Build archmonitor from the base
+        working-directory: base
+        run: cargo build -p archmonitor-cli --locked --release
+
+      - name: Check the change
+        working-directory: change
+        run: ../base/target/release/archmonitor check --config archmonitor.yaml --fail-on warn --base "$BASE"
+
   platform:
     name: Test ${{ matrix.target }}
     runs-on: ${{ matrix.runner }}

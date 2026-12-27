@@ -13,6 +13,7 @@ GitHub Actions checks pull requests and merges, rebuilds the nightly release onc
 - runs `cargo test --workspace --locked`, including the language-by-rule matrix in `crates/archmonitor-cli/tests/language_checks.rs`
 - builds the release binaries
 - runs the repository self-check, which fails on warnings as well as errors
+- checks the change against the commit before it, with an archMonitor built from that commit, so that a loosened rule or a new ignore comment does not make the self-check pass
 - checks that the rule examples in the docs still print what they record, with `scripts/verify-rule-examples.py`
 - installs Temurin 21 and verifies adapter wrappers, the npm package, and the Gradle, Maven, and CMake fixtures
 - runs the Gradle fixture through the committed wrapper in `integrations/gradle`
