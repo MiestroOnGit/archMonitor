@@ -153,7 +153,7 @@ fn call_around(function: Node<'_>, source: &str) -> Option<String> {
 
 /// The label without its brackets if one has no partner, so that the end of the label
 /// stays clear.
-fn paired(label: &str) -> Cow<'_, str> {
+pub(crate) fn paired(label: &str) -> Cow<'_, str> {
     const BRACKETS: [char; 4] = ['(', ')', '<', '>'];
     let mut open = Vec::new();
     let mut brackets = label.chars().filter(|ch| BRACKETS.contains(ch));

@@ -2,6 +2,7 @@ mod scope;
 
 use crate::ts::node_text;
 use archmonitor_plugin_api::{FunctionFact, SourceFile};
+pub(crate) use scope::paired;
 use scope::Scope;
 use tree_sitter::{Node, Tree};
 

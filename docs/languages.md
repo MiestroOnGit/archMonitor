@@ -78,6 +78,13 @@ TypeScript and JavaScript `import()` expressions are dynamic. An `import()` with
 
 A macro between `class`, `struct`, or `union` and the name of a type, such as the export macro in `class MYLIB_EXPORT Sink : public Base {`, is skipped, so the type, its bases, and its members are read. An empty type with such a macro, `struct MYLIB_EXPORT Tag {};`, reads like a variable and is not seen.
 
+In C++, macros that stand in place of a declaration or a statement are read by their form:
+
+- A macro in capitals before a declaration or alone on its line, such as `Q_OBJECT`, `Q_PROPERTY(…)`, or `MYLIB_EXPORT int add(int a);`, is skipped. `signals:` and `public slots:` are access specifiers, and `emit` is skipped.
+- A macro with a body at file, namespace, or class level is a function, such as `TEST_CASE("adds a price") { … }` of Catch2 and doctest or `TEST(Cart, Adds) { … }` of GoogleTest. Its name holds the arguments up to the first string, as in `TEST_CASE(adds a price)`.
+- A macro with a body inside a function, such as `SECTION("empty") { … }`, is a plain block of that function.
+- `foreach (…)`, `Q_FOREACH (…)`, and `forever` are loops.
+
 An `#if`, `#else`, or `#endif` line between the elements of an initializer, as in a table whose rows depend on a macro, is skipped, so the table is read with the rows of every branch.
 
 ### Other source-level gaps

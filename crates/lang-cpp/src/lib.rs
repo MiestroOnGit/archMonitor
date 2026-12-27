@@ -10,7 +10,8 @@
 //! suffix match. Macros are not expanded. A macro before the name of a type,
 //! as in `class MYLIB_EXPORT Sink`, is blanked out before the file is parsed,
 //! and so is an `#if`, `#else`, or `#endif` line between the elements of an
-//! initializer.
+//! initializer. A macro in place of a declaration or a statement, such as
+//! `Q_OBJECT` or `TEST_CASE("adds")`, is read by its form.
 
 mod collect;
 mod contracts;
@@ -26,7 +27,7 @@ use archmonitor_plugin_api::{
     ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
     SourceComment, SourceFile, SourceToken,
 };
-use extract_common::c_family::{self, readable};
+use extract_common::c_family::{self, readable_cpp};
 use extract_common::{run_frontend_pipeline, FrontendHooks, FunctionSyntax};
 use std::cell::RefCell;
 use tree_sitter::{Language, Tree};
@@ -47,8 +48,10 @@ impl LanguageFrontend for CppFrontend {
         cx: &ExtractContext,
         files: &[SourceFile],
     ) -> Result<LanguageFacts, FrontendError> {
-        let files = readable(files, &tree_sitter_cpp::LANGUAGE.into());
-        run_frontend_pipeline(&CppHooks::default(), cx, &files)
+        let (files, tests) = readable_cpp(files, &tree_sitter_cpp::LANGUAGE.into());
+        let mut facts = run_frontend_pipeline(&CppHooks::default(), cx, &files)?;
+        tests.apply(&mut facts.functions);
+        Ok(facts)
     }
 
     fn file_metrics(&self, file: &SourceFile) -> FileMetrics {

@@ -11,6 +11,13 @@
 
 <h2>C and C++ macros</h2>
 <p><code>#include</code> directives are read from source. Macros are not expanded, so include paths, declarations, bases, and constructors that a macro produces are not seen.</p>
+<p>In C++, macros that stand in place of a declaration or a statement are read by their form:</p>
+<ul>
+<li>A macro in capitals before a declaration or alone on its line, such as <code>Q_OBJECT</code>, <code>Q_PROPERTY(…)</code>, or <code>MYLIB_EXPORT int add(int a);</code>, is skipped. <code>signals:</code> and <code>public slots:</code> are access specifiers, and <code>emit</code> is skipped.</li>
+<li>A macro with a body at file, namespace, or class level is a function, such as <code>TEST_CASE("adds a price") { … }</code> of Catch2 and doctest or <code>TEST(Cart, Adds) { … }</code> of GoogleTest. Its name holds the arguments up to the first string, as in <code>TEST_CASE(adds a price)</code>.</li>
+<li>A macro with a body inside a function, such as <code>SECTION("empty") { … }</code>, is a plain block of that function.</li>
+<li><code>foreach (…)</code>, <code>Q_FOREACH (…)</code>, and <code>forever</code> are loops.</li>
+</ul>
 
 <h2>Other source-level gaps</h2>
 <ul>

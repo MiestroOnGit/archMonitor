@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Behavior changes
+
+- C++ tests that a macro declares have a name of their own in findings and in the baseline, such as `TEST(CartTest, AddsItems)`. All GoogleTest tests of a file used to be called `TEST`, so the baseline and `check --base` could not tell them apart, and one that grew could pass for another. Findings about them that a baseline accepts are reported again once. Write the baseline again to accept them.
+- Catch2 and doctest tests such as `TEST_CASE("adds a price") { … }` are functions, so the limits on functions apply to them. They were syntax errors and were passed over. An existing project can get new findings. Use a baseline to accept them.
+- In C++, `foreach (…)`, `Q_FOREACH (…)`, and `forever` count as loops for nesting depth and complexity.
+
+### Fixed
+
+- The first member after `Q_OBJECT` is read. The macro used to turn it into a bit field without a word, so a pure virtual method, a constructor, or a nested type there was missed, and `min_interface_implementations` could report a class that is no interface. Other macros in the place of a declaration, such as `Q_PROPERTY(…)`, `signals:`, `emit`, or `MYLIB_EXPORT int add(int a);`, are no syntax errors anymore. In two open source projects, a Qt application and Catch2, `parse_diagnostic` warnings fell from 1,087 to 384 and from 1,457 to 23.
+
 ### Changed
 
 - The nightly release has the tag `nightly-build` instead of `nightly`, so direct links to its files change. `ARCHMONITOR_VERSION=nightly` still installs it with the current install script. In the GitHub Action, use `version: nightly-build` with 0.7.0 and older.
