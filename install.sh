@@ -30,6 +30,8 @@ platform() {
 release_url() {
   case "$1" in
     latest) echo "${RELEASES}/latest/download" ;;
+    # The tag `nightly` belonged to an immutable release, so GitHub blocks it.
+    nightly) echo "${RELEASES}/download/nightly-build" ;;
     [0-9]*) echo "${RELEASES}/download/v$1" ;;
     *) echo "${RELEASES}/download/$1" ;;
   esac

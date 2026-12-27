@@ -52,7 +52,9 @@ Clippy uses [`clippy.toml`](../clippy.toml) for function-length and nesting limi
 
 ## Nightly release
 
-[`.github/workflows/release.yml`](../.github/workflows/release.yml) runs every night at 02:23 UTC. If `main` has changed since the last nightly, it checks formatting, runs Clippy, tests, builds each release platform, and replaces the `nightly` prerelease. The release body names the commit and the merged pull request title, or the commit subject when there is no pull request.
+[`.github/workflows/release.yml`](../.github/workflows/release.yml) runs every night at 02:23 UTC. If `main` has changed since the last nightly, it checks formatting, runs Clippy, tests, builds each release platform, and replaces the prerelease with the tag `nightly-build`. The release body names the commit and the merged pull request title, or the commit subject when there is no pull request.
+
+The install script and the GitHub Action call this release `nightly`. Leave release immutability off in the repository settings. GitHub does not let the tag of an immutable release be used again, so the next nightly would fail. That is why the tag is no longer `nightly`.
 
 Every release attaches these archives and `SHA256SUMS`:
 
