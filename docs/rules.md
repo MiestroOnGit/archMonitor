@@ -286,6 +286,39 @@ This rule takes more time and memory than the others: see [Cost](#cost).
 
 `init` default: `min_tokens: 100`. The rule starts commented out.
 
+### `weakened_tests`
+
+A change may not make a test check less than before. The rule compares two versions, so it only works in [`archmonitor check --base`](configuration.md#check-a-change). Without `--base`, it checks nothing and a note says so.
+
+```yaml
+weakened_tests: true
+```
+
+```text
+error weakened_tests test_cart.py:10 test test_total_of_nothing ran before and is skipped now: @pytest.mark.skip(reason="flaky")
+  fix: Let the test check what it checked before, and change the code until it passes. If the behavior is meant to go away, leave this finding for a person to approve.
+error weakened_tests test_cart.py:14 test test_count no longer compares a value; it had assert count([1,2])==2
+  fix: Let the test check what it checked before, and change the code until it passes. If the behavior is meant to go away, leave this finding for a person to approve.
+```
+
+A finding says that a test
+
+- is skipped, or stops early under a condition that it did not have before
+- is gone, while all functions of the project that it called are still there
+- has no assertion left, or fewer that compare a value than before
+- only checks whether there is a value, where it compared one before
+- has nothing but assertions that cannot fail, such as `assert True`
+
+A test keeps its identity when it moves to another file. When it gets another name, the rule recognizes it by its assertions or by what it calls. Assertions in helpers of the test code count for every test that calls them, and an assertion that moved to another test is not lost. Tests of files that the change leaves alone are not compared.
+
+The rule reads code and does not run it. It cannot tell a test that is weaker from one that had to change because the behavior did, so expect findings that a person has to approve. It does not see a condition that was there before and is true more often now, an assertion in a loop that no longer runs, test settings or a `conftest.py` that leave tests out or replace the code under test, or an expected value that was changed to fit wrong code or that the code under test now computes itself.
+
+A baseline never accepts these findings. An ignore comment does, and `--base` reports a new comment. A comment that is already there keeps accepting what later changes do to the test, so remove it once the change is merged.
+
+An external plugin that does not report the functions of test code gets no findings.
+
+`init` default: `true`. The rule starts commented out.
+
 ### `max_types_per_package`
 
 A package may declare at most N types. Nested types count. Classes, interfaces, traits, enums, records, structs, unions, and Kotlin objects count as types. So do Go defined types such as `type Level int`. Type aliases and C# delegates do not count.
@@ -337,6 +370,7 @@ A check reads every source file once. That is where its time and its memory go, 
 The rules then work on what was read. Most add no measurable time or memory. These can:
 
 - `no_duplicate_code` reads every file a second time and then compares all of the code. For each million lines it added about 2.4 seconds on four cores and 140 MB in the measurements, and about 4.0 seconds and 360 MB where every file had a copy.
+- `weakened_tests` reads the tests of both versions in `check --base`. In nine open-source projects, that added 7% to 26% to the time of the check.
 - `forbidden_dependencies` with `indirect: true` follows the imports from every package that `from` covers. Its time grows with the packages of the pair and with the paths that it reports, and not with the lines of code.
 
 The [rule pages of the site](https://miestroongit.github.io/archMonitor/rules/) show the measurements for each rule, and the page of `no_duplicate_code` estimates the cost for a repository. `scripts/measure-check-cost.py` repeats the measurements.

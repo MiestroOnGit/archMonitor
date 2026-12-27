@@ -49,7 +49,7 @@ impl CheckFacade {
             })
         });
         let pipeline = self.extract(root, after.config.clone(), files.collect(), false)?;
-        Ok(self.judge(pipeline))
+        Ok(self.judge(pipeline, None))
     }
 }
 

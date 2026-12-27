@@ -11,7 +11,9 @@ use crate::config::{load_config, LoadedConfig, RawConfig};
 use crate::coverage::unmatched_setting_notes;
 use crate::discovery::Excluded;
 use crate::encapsulation::classify_visibility;
-use crate::graph::{attach_file_metrics, attach_tokens, merge_graph, ArchGraph, FunctionNames};
+use crate::graph::{
+    attach_file_metrics, attach_tokens, merge_graph, ArchGraph, Earlier, FunctionNames,
+};
 use crate::policy::PolicyIndex;
 use crate::report::{CheckReport, Finding, OutputFormat};
 use crate::rules::{add_remedies, builtin_rules, RuleEngine};
@@ -67,19 +69,26 @@ impl CheckFacade {
     }
 
     pub fn check(&self, options: &CheckOptions) -> Result<CheckReport, FacadeError> {
-        let mut report = self.run(&Code::current(options), options)?.report;
+        let checked = self.judge(self.run_pipeline(options)?, None);
+        let mut report = checked.report;
+        if checked.config.turns_on("weakened_tests") {
+            let note = "weakened_tests compares two versions, so it checks nothing without --base";
+            report.notes.push(note.into());
+        }
         add_remedies(&mut report);
         Ok(report)
     }
 
-    /// Check `code` with the config that `options` names.
+    /// Check `code` with the config that `options` names, for a comparison.
     fn run(&self, code: &Code, options: &CheckOptions) -> Result<Checked, FacadeError> {
-        Ok(self.judge(self.run_pipeline_on(code, options, false)?))
+        Ok(self.judge(self.run_pipeline_on(code, options, Tests::ForRules)?, None))
     }
 
-    /// Look for what breaks the rules.
-    fn judge(&self, pipeline: Pipeline) -> Checked {
+    /// Look for what breaks the rules. Those about what a change does need the `earlier`
+    /// version.
+    fn judge(&self, pipeline: Pipeline, earlier: Option<Earlier>) -> Checked {
         let mut graph = pipeline.graph;
+        graph.earlier = earlier;
         let policies = PolicyIndex::new(pipeline.config);
         self.classify_packages(&graph, &policies);
         let suppressions =
@@ -127,7 +136,7 @@ impl CheckFacade {
         options: &CheckOptions,
         with_tokens: bool,
     ) -> Result<String, FacadeError> {
-        let mut pipeline = self.run_pipeline_on(&Code::current(options), options, true)?;
+        let mut pipeline = self.run_pipeline_on(&Code::current(options), options, Tests::All)?;
         if with_tokens {
             attach_tokens(&mut pipeline.graph, &pipeline.files, &self.frontends);
         }
@@ -143,15 +152,14 @@ impl CheckFacade {
     }
 
     fn run_pipeline(&self, options: &CheckOptions) -> Result<Pipeline, FacadeError> {
-        self.run_pipeline_on(&Code::current(options), options, false)
+        self.run_pipeline_on(&Code::current(options), options, Tests::None)
     }
 
-    /// `with_tests` also collects the functions of test code.
     fn run_pipeline_on(
         &self,
         code: &Code,
         options: &CheckOptions,
-        with_tests: bool,
+        tests: Tests,
     ) -> Result<Pipeline, FacadeError> {
         let config_path = resolved_config_path(options);
         let mut config = load_config(&options.project_root, config_path.as_deref())?;
@@ -165,6 +173,11 @@ impl CheckFacade {
         let mut notes = ignored_config_notes(&config);
         notes.append(&mut discovery.unreadable);
         notes.extend(coverage_notes(&config, &frontend_refs, &discovery.files));
+        let with_tests = match tests {
+            Tests::None => false,
+            Tests::ForRules => config.turns_on("weakened_tests"),
+            Tests::All => true,
+        };
         let mut pipeline = self.extract(code.root, config, discovery.files, with_tests)?;
         pipeline.excluded = discovery.excluded;
         if !pipeline.files.is_empty() {
@@ -239,6 +252,15 @@ struct Checked {
     config: LoadedConfig,
     graph: Rc<ArchGraph>,
     paths: Option<PathComments>,
+}
+
+/// Whether to collect the functions of test code, which takes time.
+#[derive(Clone, Copy)]
+enum Tests {
+    None,
+    /// If a rule that compares two versions is on.
+    ForRules,
+    All,
 }
 
 struct Pipeline {

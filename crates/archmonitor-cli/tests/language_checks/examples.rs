@@ -8,11 +8,15 @@ use std::path::Path;
 
 const CONFIG: &str = "archmonitor.yaml";
 
+/// The rules that a single tree can pass or fail. `weakened_tests` compares two versions,
+/// and `tests/weakened_tests.rs` covers it for each language.
+pub fn rules() -> impl Iterator<Item = &'static str> {
+    let all = BUILTIN_RULE_IDS.iter().copied();
+    all.filter(|rule| *rule != "weakened_tests")
+}
+
 pub fn cases(language: &'static str) -> Vec<Case> {
-    BUILTIN_RULE_IDS
-        .iter()
-        .flat_map(|rule| cases_of(language, rule))
-        .collect()
+    rules().flat_map(|rule| cases_of(language, rule)).collect()
 }
 
 pub fn cases_of(language: &'static str, rule: &'static str) -> [Case; 2] {

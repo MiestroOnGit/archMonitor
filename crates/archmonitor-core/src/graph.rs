@@ -11,8 +11,9 @@ use archmonitor_plugin_api::{
     TypeFact, TypeId, TypeKind, UnresolvedDependency,
 };
 use rayon::prelude::*;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 
 #[derive(Clone, Debug, Default)]
 pub struct ArchGraph {
@@ -40,6 +41,16 @@ pub struct ArchGraph {
     pub(crate) accepted_cycle_imports: BTreeSet<(PathBuf, u32)>,
     /// Imports that a comment accepts as a part of a forbidden path.
     pub(crate) accepted_paths: BTreeSet<(PathBuf, u32)>,
+    /// The version from before a change, for the rules about what a change does.
+    pub(crate) earlier: Option<Earlier>,
+}
+
+/// The code from before a change.
+#[derive(Clone, Debug)]
+pub(crate) struct Earlier {
+    pub(crate) graph: Rc<ArchGraph>,
+    /// Files that the change renamed, from the old path to the new one.
+    pub(crate) renames: HashMap<PathBuf, PathBuf>,
 }
 
 #[derive(Clone, Debug)]

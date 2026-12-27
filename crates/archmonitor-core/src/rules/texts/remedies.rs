@@ -45,6 +45,10 @@ const REMEDIES: &[(&str, &str)] = &[
         "Remove the import. Move what production code needs out of the test code into a production package.",
     ),
     (
+        "weakened_tests",
+        "Let the test check what it checked before, and change the code until it passes. If the behavior is meant to go away, leave this finding for a person to approve.",
+    ),
+    (
         "forbidden_dependencies",
         "Remove the import, or for an indirect dependency one import on the path. Move the code that needs it to a package that may depend on it, and call it from there.",
     ),

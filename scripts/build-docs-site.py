@@ -25,6 +25,9 @@ HEADING_RE = re.compile(r"<h([23])([^>]*)>(.*?)</h\1>", re.IGNORECASE | re.DOTAL
 ID_RE = re.compile(r'\bid=["\']([^"\']+)["\']')
 HREF_RE = re.compile(r'''(?:href|src)=["']([^"']+)["']''', re.IGNORECASE)
 TAG_RE = re.compile(r"<[^>]+>")
+# These rules compare two versions, so no single tree can pass or fail them, and a check
+# without `--base` spends no time on them.
+COMPARING = {"weakened_tests"}
 RESULT_RE = re.compile(r"\{\{RESULT ([a-z_]+) ([a-z]+) (pass|fail)\}\}")
 FINDING_RE = re.compile(r"\{\{FINDING ([a-z_]+)\}\}")
 COST_RE = re.compile(r"\{\{COST ([a-z_]+)\}\}")
@@ -511,6 +514,7 @@ def main() -> int:
 		for page in pages
 		if page["path"].startswith("rules/") and page.get("mono")
 	]
+	rules = [rule for rule in rules if rule not in COMPARING]
 	if DIST.exists():
 		shutil.rmtree(DIST)
 	DIST.mkdir(parents=True)

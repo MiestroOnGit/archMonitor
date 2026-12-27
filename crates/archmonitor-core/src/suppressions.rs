@@ -163,12 +163,15 @@ fn files_of_package<'a>(graph: &'a ArchGraph, finding: &Finding) -> Vec<&'a Path
 }
 
 /// Name the comments that suppress nothing. The finding is gone, or the comment
-/// is in the wrong place. A rule that is off has no findings to compare with.
+/// is in the wrong place. A rule that is off has no findings to compare with, and one
+/// about changes has them only until the change is merged.
 fn unused_notes(
     by_file: &HashMap<PathBuf, Vec<Suppression>>,
     config: &LoadedConfig,
 ) -> BTreeSet<String> {
-    let is_configured = |id: &String| config.rule_maps().any(|rules| rules.contains_key(id));
+    let is_configured = |id: &String| {
+        id != "weakened_tests" && config.rule_maps().any(|rules| rules.contains_key(id))
+    };
     let all = by_file
         .iter()
         .flat_map(|(file, items)| items.iter().map(move |item| (file, item)));

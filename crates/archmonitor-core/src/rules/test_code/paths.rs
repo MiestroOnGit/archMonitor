@@ -1,9 +1,9 @@
 //! Recognize test code by its mark, and test files and directories by the globs
 //! of the config, or else by the naming habits of each language.
 
-use super::support::path_excluded;
 use crate::graph::{ArchGraph, GraphFile, ResolvedEdge};
 use crate::policy::{PolicyIndex, ResolvedPolicy};
+use crate::rules::support::path_excluded;
 use crate::scope::Scoped;
 use archmonitor_plugin_api::{slash_path, LanguageId, PackageId, UnresolvedDependency};
 use std::collections::HashSet;
@@ -54,7 +54,7 @@ pub(crate) fn is_test_file_of(policy: &ResolvedPolicy, file: &Path) -> bool {
 }
 
 /// Like `is_test_file`, for a file that no import leads to.
-pub(super) fn is_test_file_at(policies: &PolicyIndex, language: &LanguageId, file: &Path) -> bool {
+pub(crate) fn is_test_file_at(policies: &PolicyIndex, language: &LanguageId, file: &Path) -> bool {
     is_test_file_of(&policies.for_language_path(language, file), file)
 }
 
