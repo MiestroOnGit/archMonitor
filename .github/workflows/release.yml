@@ -22,6 +22,11 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  # GitHub never lets a tag of an immutable release be used again, and `nightly` was
+  # one. install.sh turns the version `nightly` into this tag.
+  NIGHTLY_TAG: nightly-build
+
 jobs:
   changes:
     name: Look for changes since the last nightly
@@ -35,7 +40,7 @@ jobs:
       - name: Compare with the nightly tag
         id: compare
         run: |
-          nightly="$(git ls-remote origin refs/tags/nightly | cut -f 1)"
+          nightly="$(git ls-remote origin "refs/tags/${NIGHTLY_TAG}" | cut -f 1)"
           if [[ "${GITHUB_EVENT_NAME}" == schedule && "${nightly}" == "${GITHUB_SHA}" ]]; then
             echo "::notice::The nightly release is already built from ${GITHUB_SHA}"
             echo "build=false" >> "$GITHUB_OUTPUT"
@@ -206,14 +211,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view nightly >/dev/null 2>&1; then
-            gh release delete nightly --cleanup-tag --yes
+          if gh release view "${NIGHTLY_TAG}" >/dev/null 2>&1; then
+            gh release delete "${NIGHTLY_TAG}" --cleanup-tag --yes
           fi
 
       - name: Create nightly release
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: nightly
+          tag_name: ${{ env.NIGHTLY_TAG }}
           target_commitish: ${{ github.sha }}
           name: Nightly
           body: |
