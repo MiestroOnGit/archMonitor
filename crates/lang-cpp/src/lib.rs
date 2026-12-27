@@ -27,7 +27,7 @@ use archmonitor_plugin_api::{
     SourceComment, SourceFile, SourceToken,
 };
 use extract_common::c_family::{self, readable};
-use extract_common::{run_frontend_pipeline, FrontendHooks, FunctionSyntax};
+use extract_common::{run_frontend_pipeline, FrontendHooks, FunctionSyntax, TestStyle};
 use std::cell::RefCell;
 use tree_sitter::{Language, Tree};
 
@@ -103,5 +103,9 @@ impl FrontendHooks for CppHooks {
 
     fn function_syntax(&self) -> Option<&'static FunctionSyntax> {
         Some(&functions::FUNCTION_SYNTAX)
+    }
+
+    fn test_style(&self) -> Option<TestStyle> {
+        Some(TestStyle::Macro)
     }
 }

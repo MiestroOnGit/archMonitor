@@ -6,6 +6,7 @@ mod functions;
 mod implementations;
 mod injections;
 mod packages;
+mod tests;
 mod types;
 
 pub use dependencies::{EdgeFact, UnresolvedDependency};
@@ -14,6 +15,7 @@ pub use functions::FunctionFact;
 pub use implementations::{ImplementationFact, SupertypeFact};
 pub use injections::{InjectionFact, InjectionSite};
 pub use packages::PackageFact;
+pub use tests::{AssertionFact, Strength, TestFact};
 pub use types::{TypeFact, TypeKind};
 
 use crate::ids::{LanguageId, PackageId};
@@ -51,6 +53,10 @@ pub struct LanguageFacts {
     /// reports them.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub test_files: Vec<PathBuf>,
+    /// The functions of test code. `None` when the frontend does not report them, so
+    /// that this is not taken for a project without tests.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tests: Option<Vec<TestFact>>,
 }
 
 impl LanguageFacts {

@@ -22,7 +22,7 @@ fn check_without_config_is_a_config_error() {
 fn graph_without_config_is_a_config_error() {
     let dir = TempDir::new().unwrap();
     let facade = CheckFacade::new(Vec::new());
-    let err = facade.graph_json(&options(&dir)).unwrap_err();
+    let err = facade.graph_json(&options(&dir), false).unwrap_err();
     assert!(matches!(err, FacadeError::Config(_)));
 }
 
@@ -40,7 +40,9 @@ fn check_runs_pipeline_when_config_loads() {
         Ok(_) => {
             let report = facade.check(&options(&dir)).expect("check");
             assert_eq!(report.error_count(), 0);
-            let json = facade.graph_json(&options(&dir)).expect("graph json");
+            let json = facade
+                .graph_json(&options(&dir), false)
+                .expect("graph json");
             let value: serde_json::Value = serde_json::from_str(&json).expect("graph json parse");
             assert!(value.get("packages").is_some());
             let dot = facade.graph_dot(&options(&dir)).expect("graph dot");

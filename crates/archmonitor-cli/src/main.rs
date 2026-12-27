@@ -67,6 +67,9 @@ enum Commands {
         /// Explicit config path
         #[arg(long)]
         config: Option<PathBuf>,
+        /// Add the tokens of each file to the JSON
+        #[arg(long)]
+        tokens: bool,
     },
     /// List built-in architecture rules
     Rules {
@@ -166,7 +169,11 @@ fn run_command(command: Commands) -> Result<u8> {
         Commands::Init { no_hooks, format } => run_init(!no_hooks, format.into()),
         Commands::Check(args) => args.run(),
         Commands::Baseline { config } => run_baseline(config),
-        Commands::Graph { format, config } => run_graph(format, config),
+        Commands::Graph {
+            format,
+            config,
+            tokens,
+        } => run_graph(format, config, tokens),
         Commands::Schema => {
             print!("{}", config_schema());
             Ok(0)
@@ -260,11 +267,11 @@ fn run_init(add_hooks: bool, format: ConfigFormat) -> Result<u8> {
     Ok(0)
 }
 
-fn run_graph(format: GraphFormat, config: Option<PathBuf>) -> Result<u8> {
+fn run_graph(format: GraphFormat, config: Option<PathBuf>, tokens: bool) -> Result<u8> {
     let options = check_options(config)?;
     let facade = CheckFacade::new(registry::frontends());
     let rendered = match format {
-        GraphFormat::Json => facade.graph_json(&options)?,
+        GraphFormat::Json => facade.graph_json(&options, tokens)?,
         GraphFormat::Dot => facade.graph_dot(&options)?,
     };
     write_out(&format!("{rendered}\n"))?;

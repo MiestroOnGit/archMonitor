@@ -4,11 +4,13 @@
 
 ### Behavior changes
 
-- In the `archmonitor-core` crate, `Finding` has a new field.
+- In the `archmonitor-core` crate, `Finding` has a new field, and `CheckFacade::graph_json` has a new argument that says whether to add the tokens. `LanguageFacts` in `archmonitor-plugin-api` has a new field.
 
 ### Added
 
 - Each finding says what to do about it: in a line that starts with `fix:` in the text report, in `remediation` in the JSON report, and in `properties.remediation` in the SARIF report.
+- `archmonitor graph --format json` lists files, functions, and tests, and marks what belongs to test code with `in_test` and imports that only serve type checks with `type_only`. `--tokens` adds the tokens of each file.
+- Frontends report the functions of test code: what skips a test, the conditions under which it stops early, its assertions and what they compare, and the functions that it calls. All built-in languages do. A plugin may leave them out, and one that does keeps working.
 
 ## 0.7.0
 

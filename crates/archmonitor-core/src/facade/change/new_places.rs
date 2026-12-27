@@ -48,7 +48,7 @@ impl CheckFacade {
                 contents: String::from_utf8_lossy(&contents).into_owned(),
             })
         });
-        let pipeline = self.extract(root, after.config.clone(), files.collect())?;
+        let pipeline = self.extract(root, after.config.clone(), files.collect(), false)?;
         Ok(self.judge(pipeline))
     }
 }

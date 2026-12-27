@@ -17,6 +17,7 @@ fn extract(files: Vec<SourceFile>) -> archmonitor_plugin_api::LanguageFacts {
         project_root: PathBuf::from("/project"),
         roots: vec![PathBuf::from("/project/src"), PathBuf::from("src")],
         files: files.clone(),
+        with_tests: false,
     };
     PythonFrontend.extract(&cx, &files).expect("extract")
 }
@@ -35,6 +36,7 @@ fn load_fixture(kind: &str) -> (ExtractContext, Vec<SourceFile>) {
         project_root: root.clone(),
         roots: vec![root.join("src")],
         files: files.clone(),
+        with_tests: false,
     };
     (cx, files)
 }

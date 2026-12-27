@@ -42,5 +42,6 @@ fn context(files: &[SourceFile]) -> ExtractContext {
         project_root: PathBuf::from("."),
         roots: vec![PathBuf::from("src")],
         files: files.to_vec(),
+        with_tests: false,
     }
 }

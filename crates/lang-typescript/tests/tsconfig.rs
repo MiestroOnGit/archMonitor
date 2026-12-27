@@ -44,6 +44,7 @@ fn extract_below(project: &str, files: &[(&str, &str)]) -> LanguageFacts {
         project_root: root,
         roots: Vec::new(),
         files: sources.clone(),
+        with_tests: false,
     };
     let facts = TypeScriptFrontend.extract(&cx, &sources).unwrap();
     let _ = fs::remove_dir_all(&directory);

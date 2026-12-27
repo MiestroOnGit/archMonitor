@@ -1,8 +1,8 @@
-use crate::functions::{extract_functions, FunctionSyntax};
+use crate::functions::{extract_functions, extract_tests, FunctionSyntax, TestStyle};
 use crate::ts::{collect_error_diagnostics, parse_source, ParseFailure};
 use archmonitor_plugin_api::{
     ExtractContext, FrontendError, FunctionFact, LanguageFacts, LanguageId, ParseDiagnostic,
-    SourceFile,
+    SourceFile, TestFact,
 };
 use rayon::prelude::*;
 use tree_sitter::{Language, Tree};
@@ -36,6 +36,11 @@ pub trait FrontendHooks {
     fn function_syntax(&self) -> Option<&'static FunctionSyntax> {
         None
     }
+
+    /// How the language marks a test. `None` reports no tests at all.
+    fn test_style(&self) -> Option<TestStyle> {
+        None
+    }
 }
 
 pub fn run_frontend_pipeline<H: FrontendHooks>(
@@ -45,8 +50,11 @@ pub fn run_frontend_pipeline<H: FrontendHooks>(
 ) -> Result<LanguageFacts, FrontendError> {
     let mut facts = LanguageFacts::new(hooks.language_id());
     let syntax = hooks.function_syntax();
-    let read =
-        |file: &SourceFile, tree: Result<Tree, ParseFailure>| ParsedFile::new(file, tree, syntax);
+    let style = hooks.test_style().filter(|_| cx.with_tests);
+    facts.tests = style.map(|_| Vec::new());
+    let read = |file: &SourceFile, tree: Result<Tree, ParseFailure>| {
+        ParsedFile::new(file, tree, syntax, style)
+    };
     in_batches(
         files,
         |file| hooks.language_for_file(file),
@@ -57,6 +65,9 @@ pub fn run_frontend_pipeline<H: FrontendHooks>(
                 hooks.collect_file(cx, file, &tree, &mut facts)?;
             }
             facts.functions.extend(parsed.functions);
+            if let Some(tests) = &mut facts.tests {
+                tests.extend(parsed.tests);
+            }
             Ok(())
         },
     )?;
@@ -111,6 +122,7 @@ struct ParsedFile {
     tree: Option<Tree>,
     diagnostics: Vec<ParseDiagnostic>,
     functions: Vec<FunctionFact>,
+    tests: Vec<TestFact>,
 }
 
 impl ParsedFile {
@@ -118,12 +130,17 @@ impl ParsedFile {
         file: &SourceFile,
         tree: Result<Tree, ParseFailure>,
         syntax: Option<&FunctionSyntax>,
+        style: Option<TestStyle>,
     ) -> Self {
         match tree {
             Ok(tree) => Self {
                 diagnostics: collect_error_diagnostics(file, &tree),
                 functions: syntax
                     .map(|syntax| extract_functions(file, &tree, syntax))
+                    .unwrap_or_default(),
+                tests: syntax
+                    .zip(style)
+                    .map(|(syntax, style)| extract_tests(file, &tree, syntax, style))
                     .unwrap_or_default(),
                 tree: Some(tree),
             },
@@ -135,6 +152,7 @@ impl ParsedFile {
                     message: err.to_string(),
                 }],
                 functions: Vec::new(),
+                tests: Vec::new(),
             },
         }
     }

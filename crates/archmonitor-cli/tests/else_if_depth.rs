@@ -13,6 +13,7 @@ fn score(frontend: &dyn LanguageFrontend, source: &str) -> FunctionFact {
         project_root: "/project".into(),
         roots: Vec::new(),
         files: vec![file.clone()],
+        with_tests: false,
     };
     let facts = frontend.extract(&cx, &[file]).unwrap();
     facts.functions[0].clone()

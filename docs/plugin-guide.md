@@ -109,13 +109,14 @@ External plugins read a `PluginRequest` on stdin and write a `PluginResponse` on
 }
 ```
 
-`file_extensions` defaults to the language id. Every field of `facts` in this example is required. Without one of them, the plugin counts as broken. Five more fields may be left out:
+`file_extensions` defaults to the language id. Every field of `facts` in this example is required. Without one of them, the plugin counts as broken. Six more fields may be left out:
 
 - `functions`: function and method metrics. Their `scope`, the names of the types and functions around one, tells functions of the same name apart in a baseline.
 - `whole_packages`: whether the files of a package use each other without an import, as in Java and Go.
 - `import_paths`: for each package id, the path that code imports the package by, where a language has rules about it. Of the built-in languages, only Go does.
 - `supertypes`: supertypes that a related language may declare. Of the built-in languages, only Java and Kotlin report them, in a project that holds both.
 - `test_files`: files that only a test build compiles, where another file says so, as `#[cfg(test)] mod tests;` does in Rust. `no_duplicate_code` skips them. It has no effect on files of other languages.
+- `tests`: the functions of test code, each with what skips it, the conditions under which it stops early, its assertions, and the names of the functions that it calls. Leave the field out if the plugin does not look for tests, because an empty list says that there are none. Nothing reads them unless `with_tests` in the context of the request is true.
 
 The protocol has no request for `file_metrics`, `comments`, or `tokens`, so an external plugin gets their defaults:
 

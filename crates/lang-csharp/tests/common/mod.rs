@@ -16,6 +16,7 @@ pub fn extract(files: Vec<SourceFile>) -> archmonitor_plugin_api::LanguageFacts 
         project_root: PathBuf::from("/project"),
         roots: vec![PathBuf::from("src")],
         files: files.clone(),
+        with_tests: false,
     };
     CSharpFrontend.extract(&cx, &files).expect("extract")
 }

@@ -19,6 +19,10 @@ pub struct ExtractContext {
     pub project_root: PathBuf,
     pub roots: Vec<PathBuf>,
     pub files: Vec<SourceFile>,
+    /// Whether anything reads [`LanguageFacts::tests`](crate::LanguageFacts::tests). To
+    /// collect them takes time, so a frontend may leave them out otherwise.
+    #[serde(default)]
+    pub with_tests: bool,
 }
 
 impl ExtractContext {

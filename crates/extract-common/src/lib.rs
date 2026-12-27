@@ -15,7 +15,7 @@ mod ts;
 
 pub use comments::comments_in;
 pub use data_types::DataTypes;
-pub use functions::{extract_functions, FunctionSyntax};
+pub use functions::{extract_functions, extract_tests, FunctionSyntax, TestStyle};
 pub use jvm::JvmPeers;
 pub use lookup::{keep_first_declarations, TypeLookup};
 pub use metrics::{metrics_for_parsed_file, metrics_from_tree};

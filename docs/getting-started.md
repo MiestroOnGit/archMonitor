@@ -87,6 +87,7 @@ archmonitor check --base origin/main
 archmonitor check --format sarif --output report.sarif
 archmonitor baseline
 archmonitor graph --format json
+archmonitor graph --format json --tokens
 archmonitor graph --format dot
 archmonitor rules
 archmonitor rules --active

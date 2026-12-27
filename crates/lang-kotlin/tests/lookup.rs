@@ -22,6 +22,7 @@ fn extract(files: &[(&str, &str)]) -> LanguageFacts {
         project_root: "/project".into(),
         roots: Vec::new(),
         files: sources.clone(),
+        with_tests: false,
     };
     let kotlin: Vec<_> = sources
         .into_iter()

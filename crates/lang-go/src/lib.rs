@@ -22,7 +22,7 @@ use archmonitor_plugin_api::{
 };
 use extract_common::{
     comments_in, metrics_for_parsed_file, run_frontend_pipeline, tokens_in, FrontendHooks,
-    FunctionSyntax,
+    FunctionSyntax, TestStyle,
 };
 use std::cell::RefCell;
 use tree_sitter::{Language, Tree};
@@ -103,5 +103,9 @@ impl FrontendHooks for GoHooks {
 
     fn function_syntax(&self) -> Option<&'static FunctionSyntax> {
         Some(&functions::FUNCTION_SYNTAX)
+    }
+
+    fn test_style(&self) -> Option<TestStyle> {
+        Some(TestStyle::Name("Test"))
     }
 }

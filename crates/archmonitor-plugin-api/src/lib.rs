@@ -11,8 +11,9 @@ mod protocol;
 
 pub use context::{physical_line_count, slash_path, ExtractContext, FileMetrics, SourceFile};
 pub use facts::{
-    EdgeFact, FunctionFact, ImplementationFact, InjectionFact, InjectionSite, LanguageFacts,
-    PackageFact, ParseDiagnostic, SupertypeFact, TypeFact, TypeKind, UnresolvedDependency,
+    AssertionFact, EdgeFact, FunctionFact, ImplementationFact, InjectionFact, InjectionSite,
+    LanguageFacts, PackageFact, ParseDiagnostic, Strength, SupertypeFact, TestFact, TypeFact,
+    TypeKind, UnresolvedDependency,
 };
 pub use frontend::{FrontendError, LanguageFrontend, SourceComment, SourceToken, TokenKind};
 pub use ids::{LanguageId, PackageId, TypeId};

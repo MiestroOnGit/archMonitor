@@ -34,6 +34,7 @@ fn links_that_lead_back_up_do_not_stall_the_search_for_manifests() {
         project_root: root.clone(),
         roots: vec![root],
         files: vec![file.clone()],
+        with_tests: false,
     };
     let (done, result) = mpsc::channel();
     std::thread::spawn(move || {

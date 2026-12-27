@@ -13,6 +13,7 @@
 		<tr><td>Injection</td><td>The collaborators of a constructor or initializer, or of an injected field or method.</td></tr>
 		<tr><td>Function</td><td>A function or method with line count, nesting depth, and cyclomatic complexity.</td></tr>
 		<tr><td>File</td><td>A discovered source file and its line count.</td></tr>
+		<tr><td>Test</td><td>A function of test code: a test, or a helper that tests call. It holds what skips the test, the conditions under which it stops early, its assertions, and the names of the functions that it calls.</td></tr>
 	</tbody>
 </table>
 
@@ -36,4 +37,11 @@
 <h2>Inspect the graph</h2>
 <pre><code>archmonitor graph --format json
 archmonitor graph --format dot</code></pre>
-<p>The JSON has every unit except functions and files, plus unresolved imports and parse diagnostics. DOT has packages and their dependencies only.</p>
+<p>The JSON has every unit, plus unresolved imports and parse diagnostics. DOT has packages and their dependencies only.</p>
+<ul>
+	<li>Files, dependencies, and unresolved imports have <code>in_test</code>. It is true for test code, by the path of the file or because only a test build compiles it.</li>
+	<li>Dependencies have <code>type_only</code>. It is true for an import that only serves type checks, such as <code>import type</code> in TypeScript.</li>
+	<li><code>tests</code> lists the tests by language. A language that is not in it does not report tests, so its tests are unknown.</li>
+	<li>Each assertion of a test has a <code>strength</code>: <code>value</code> if it compares a value, <code>presence</code> if it only looks for the presence or kind of one, and <code>constant</code> if it cannot fail, such as <code>assert!(true)</code>.</li>
+	<li><code>--tokens</code> adds the tokens of each file, as <code>[text, line, kind, in_test]</code>. The text is a hash. This makes the output many times larger.</li>
+</ul>

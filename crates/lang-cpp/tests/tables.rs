@@ -47,6 +47,7 @@ fn extract(contents: &str) -> LanguageFacts {
         project_root: "/project".into(),
         roots: vec!["/project".into()],
         files: vec![file.clone()],
+        with_tests: false,
     };
     CppFrontend.extract(&cx, &[file]).expect("extract")
 }

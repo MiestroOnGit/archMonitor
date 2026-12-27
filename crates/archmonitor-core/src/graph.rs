@@ -7,8 +7,8 @@ use self::supertypes::link_supertypes;
 pub(crate) use self::tokens::{attach_tokens, FileTokens, Token};
 use archmonitor_plugin_api::{
     EdgeFact, FileMetrics, FunctionFact, ImplementationFact, InjectionFact, LanguageFacts,
-    LanguageFrontend, LanguageId, PackageFact, PackageId, ParseDiagnostic, SourceFile, TypeFact,
-    TypeId, TypeKind, UnresolvedDependency,
+    LanguageFrontend, LanguageId, PackageFact, PackageId, ParseDiagnostic, SourceFile, TestFact,
+    TypeFact, TypeId, TypeKind, UnresolvedDependency,
 };
 use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
@@ -25,6 +25,8 @@ pub struct ArchGraph {
     pub diagnostics: Vec<ParseDiagnostic>,
     pub files: Vec<GraphFile>,
     pub functions: Vec<GraphFunction>,
+    /// The functions of test code, by the language that reports them.
+    pub(crate) tests: BTreeMap<LanguageId, Vec<TestFact>>,
     /// The path that code imports a package by, if its language has rules about it.
     pub(crate) import_paths: BTreeMap<PackageId, String>,
     /// Files that only a test build compiles, because another file says so,
@@ -205,6 +207,9 @@ fn absorb_language_facts(graph: &mut ArchGraph, item: &LanguageFacts) {
             .iter()
             .map(|function| graph_function(item, function)),
     );
+    if let Some(tests) = &item.tests {
+        graph.tests.insert(item.language.clone(), tests.clone());
+    }
     for package in &item.packages {
         merge_package(graph, package);
     }
