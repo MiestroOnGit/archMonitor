@@ -24,7 +24,7 @@ The same workflow also tests, builds, self-checks, and packages these platforms:
 - Windows x86_64 (`windows-x86_64`)
 - Windows ARM64 (`windows-aarch64`)
 
-Two more jobs build with the oldest supported Rust version (`rust-version` in `Cargo.toml`) and run the [GitHub Action](integrations/github-actions.md) on Linux and Windows.
+Two more jobs build with the oldest supported Rust version (`rust-version` in `Cargo.toml`) and run the [GitHub Action](integrations/github-actions.md) on Linux and Windows. The action installs release 0.2.0 there and on macOS, so do not delete that release.
 
 ## Merges
 
@@ -64,6 +64,8 @@ Every release attaches these archives and `SHA256SUMS`:
 - `archmonitor-windows-aarch64.zip`
 
 Each archive contains `archmonitor` and `cargo-archmonitor` (`.exe` on Windows), `LICENSE`, and `THIRD-PARTY-LICENSES.txt` with the license texts of the crates in the binaries. The Linux binaries are linked statically with musl.
+
+The jobs pass the archives to each other as workflow artifacts, which GitHub deletes after one day. If a run fails before it makes the release, use **Re-run failed jobs** on the same day. After that, start the workflow again.
 
 ## Full releases
 
