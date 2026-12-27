@@ -89,9 +89,9 @@ fn functions_that_share_a_name_are_held_to_their_own_values() {
         "src/a.py:1 function load has 190 line(s); maximum is 10, and the baseline accepted 20",
     ));
     project.functions(&[20, 200, 20]);
-    project.run(&["check"]).code(1).stdout(contains(
-        "function load has 20 line(s); maximum is 10\n1 error(s)",
-    ));
+    project.run(&["check"]).code(1).stdout(
+        contains("function load has 20 line(s); maximum is 10\n").and(contains("\n1 error(s)")),
+    );
 }
 
 /// A method `run` for each class, with its number of lines.

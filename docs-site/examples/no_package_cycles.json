@@ -19,7 +19,7 @@
           "src/api/Api.java": "package api;\n\nimport domain.Domain;\n\npublic class Api {\n    Domain domain;\n}\n",
           "src/domain/Domain.java": "package domain;\n\nimport api.Api;\n\npublic class Domain {\n    Api api;\n}\n"
         },
-        "output": "error no_package_cycles src/api/Api.java:3 package api: package cycle: api -> domain -> api\n  at src/api/Api.java:3 api depends on domain (domain.Domain)\n  at src/domain/Domain.java:3 domain depends on api (api.Api)\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "output": "error no_package_cycles src/api/Api.java:3 package api: package cycle: api -> domain -> api\n  at src/api/Api.java:3 api depends on domain (domain.Domain)\n  at src/domain/Domain.java:3 domain depends on api (api.Api)\n  fix: Remove one of the imports on the cycle. Move the code that both sides need into a package that imports neither, or let one side pass a value or a function in instead of being imported.\n1 error(s), 0 warning(s) in 2 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -43,7 +43,7 @@
           "src/api/Api.cs": "using domain;\nnamespace api;\n\npublic class Api {\n    Domain domain;\n}\n",
           "src/domain/Domain.cs": "using api;\nnamespace domain;\n\npublic class Domain {\n    Api api;\n}\n"
         },
-        "output": "error no_package_cycles src/api/Api.cs:1 package api: package cycle: api -> domain -> api\n  at src/api/Api.cs:1 api depends on domain (domain)\n  at src/domain/Domain.cs:1 domain depends on api (api)\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "output": "error no_package_cycles src/api/Api.cs:1 package api: package cycle: api -> domain -> api\n  at src/api/Api.cs:1 api depends on domain (domain)\n  at src/domain/Domain.cs:1 domain depends on api (api)\n  fix: Remove one of the imports on the cycle. Move the code that both sides need into a package that imports neither, or let one side pass a value or a function in instead of being imported.\n1 error(s), 0 warning(s) in 2 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -67,7 +67,7 @@
           "src/api/api.ts": "import { domain } from \"../domain/domain\";\nexport function api(): number {\n  return 1;\n}\nexport function readDomain(): number {\n  return domain();\n}\n",
           "src/domain/domain.ts": "import { api } from \"../api/api\";\nexport function domain(): number {\n  return 1;\n}\nexport function readApi(): number {\n  return api();\n}\n"
         },
-        "output": "error no_package_cycles src/api/api.ts:1 package src/api: package cycle: src/api -> src/domain -> src/api\n  at src/api/api.ts:1 src/api depends on src/domain (../domain/domain)\n  at src/domain/domain.ts:1 src/domain depends on src/api (../api/api)\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "output": "error no_package_cycles src/api/api.ts:1 package src/api: package cycle: src/api -> src/domain -> src/api\n  at src/api/api.ts:1 src/api depends on src/domain (../domain/domain)\n  at src/domain/domain.ts:1 src/domain depends on src/api (../api/api)\n  fix: Remove one of the imports on the cycle. Move the code that both sides need into a package that imports neither, or let one side pass a value or a function in instead of being imported.\n1 error(s), 0 warning(s) in 2 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -91,7 +91,7 @@
           "src/api/api.js": "import { domain } from \"../domain/domain.js\";\nexport function api() {\n  return 1;\n}\nexport function readDomain() {\n  return domain();\n}\n",
           "src/domain/domain.js": "import { api } from \"../api/api.js\";\nexport function domain() {\n  return 1;\n}\nexport function readApi() {\n  return api();\n}\n"
         },
-        "output": "error no_package_cycles src/api/api.js:1 package src/api: package cycle: src/api -> src/domain -> src/api\n  at src/api/api.js:1 src/api depends on src/domain (../domain/domain.js)\n  at src/domain/domain.js:1 src/domain depends on src/api (../api/api.js)\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "output": "error no_package_cycles src/api/api.js:1 package src/api: package cycle: src/api -> src/domain -> src/api\n  at src/api/api.js:1 src/api depends on src/domain (../domain/domain.js)\n  at src/domain/domain.js:1 src/domain depends on src/api (../api/api.js)\n  fix: Remove one of the imports on the cycle. Move the code that both sides need into a package that imports neither, or let one side pass a value or a function in instead of being imported.\n1 error(s), 0 warning(s) in 2 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -119,7 +119,7 @@
           "src/api/api.py": "import domain.domain\nAPI = 1\n",
           "src/domain/domain.py": "import api.api\nDOMAIN = 1\n"
         },
-        "output": "error no_package_cycles src/api/api.py:1 package src/api: package cycle: src/api -> src/domain -> src/api\n  at src/api/api.py:1 src/api depends on src/domain (domain.domain)\n  at src/domain/domain.py:1 src/domain depends on src/api (api.api)\n1 error(s), 0 warning(s) in 4 file(s)\n",
+        "output": "error no_package_cycles src/api/api.py:1 package src/api: package cycle: src/api -> src/domain -> src/api\n  at src/api/api.py:1 src/api depends on src/domain (domain.domain)\n  at src/domain/domain.py:1 src/domain depends on src/api (api.api)\n  fix: Remove one of the imports on the cycle. Move the code that both sides need into a package that imports neither, or let one side pass a value or a function in instead of being imported.\n1 error(s), 0 warning(s) in 4 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -146,7 +146,7 @@
           "src/domain/domain.c": "#include \"../api/api.h\"\nint domain(void) { return api(); }\n",
           "src/api/api.h": "int api(void);\n"
         },
-        "output": "error no_package_cycles src/api/api.c:1 package src/api: package cycle: src/api -> src/domain -> src/api\n  at src/api/api.c:1 src/api depends on src/domain (../domain/domain.h)\n  at src/domain/domain.c:1 src/domain depends on src/api (../api/api.h)\n1 error(s), 0 warning(s) in 4 file(s)\n",
+        "output": "error no_package_cycles src/api/api.c:1 package src/api: package cycle: src/api -> src/domain -> src/api\n  at src/api/api.c:1 src/api depends on src/domain (../domain/domain.h)\n  at src/domain/domain.c:1 src/domain depends on src/api (../api/api.h)\n  fix: Remove one of the imports on the cycle. Move the code that both sides need into a package that imports neither, or let one side pass a value or a function in instead of being imported.\n1 error(s), 0 warning(s) in 4 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -173,7 +173,7 @@
           "src/domain/domain.cpp": "#include \"../api/api.hpp\"\nint domain() { return api(); }\n",
           "src/api/api.hpp": "int api();\n"
         },
-        "output": "error no_package_cycles src/api/api.cpp:1 package src/api: package cycle: src/api -> src/domain -> src/api\n  at src/api/api.cpp:1 src/api depends on src/domain (../domain/domain.hpp)\n  at src/domain/domain.cpp:1 src/domain depends on src/api (../api/api.hpp)\n1 error(s), 0 warning(s) in 4 file(s)\n",
+        "output": "error no_package_cycles src/api/api.cpp:1 package src/api: package cycle: src/api -> src/domain -> src/api\n  at src/api/api.cpp:1 src/api depends on src/domain (../domain/domain.hpp)\n  at src/domain/domain.cpp:1 src/domain depends on src/api (../api/api.hpp)\n  fix: Remove one of the imports on the cycle. Move the code that both sides need into a package that imports neither, or let one side pass a value or a function in instead of being imported.\n1 error(s), 0 warning(s) in 4 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -201,7 +201,7 @@
           "src/domain.rs": "use crate::api::api;\npub fn domain() { api(); }\n",
           "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
         },
-        "output": "error no_package_cycles src/api.rs:1 package demo::api: package cycle: demo::api -> demo::domain -> demo::api\n  at src/api.rs:1 demo::api depends on demo::domain (crate::domain::domain)\n  at src/domain.rs:1 demo::domain depends on demo::api (crate::api::api)\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error no_package_cycles src/api.rs:1 package demo::api: package cycle: demo::api -> demo::domain -> demo::api\n  at src/api.rs:1 demo::api depends on demo::domain (crate::domain::domain)\n  at src/domain.rs:1 demo::domain depends on demo::api (crate::api::api)\n  fix: Remove one of the imports on the cycle. Move the code that both sides need into a package that imports neither, or let one side pass a value or a function in instead of being imported.\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -227,7 +227,7 @@
           "src/api/api.go": "package api\n\nimport \"example.com/demo/src/domain\"\n\nfunc Run() {\n\tdomain.Run()\n}\n",
           "src/domain/domain.go": "package domain\n\nimport \"example.com/demo/src/api\"\n\nfunc Run() {\n\tapi.Run()\n}\n"
         },
-        "output": "error no_package_cycles src/api/api.go:3 package src/api: package cycle: src/api -> src/domain -> src/api\n  at src/api/api.go:3 src/api depends on src/domain (example.com/demo/src/domain)\n  at src/domain/domain.go:3 src/domain depends on src/api (example.com/demo/src/api)\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "output": "error no_package_cycles src/api/api.go:3 package src/api: package cycle: src/api -> src/domain -> src/api\n  at src/api/api.go:3 src/api depends on src/domain (example.com/demo/src/domain)\n  at src/domain/domain.go:3 src/domain depends on src/api (example.com/demo/src/api)\n  fix: Remove one of the imports on the cycle. Move the code that both sides need into a package that imports neither, or let one side pass a value or a function in instead of being imported.\n1 error(s), 0 warning(s) in 2 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -251,7 +251,7 @@
           "src/api/Api.kt": "package api\n\nimport domain.Domain\n\nclass Api {\n    val domain = Domain()\n}\n",
           "src/domain/Domain.kt": "package domain\n\nimport api.Api\n\nclass Domain {\n    val api = Api()\n}\n"
         },
-        "output": "error no_package_cycles src/api/Api.kt:3 package api: package cycle: api -> domain -> api\n  at src/api/Api.kt:3 api depends on domain (domain.Domain)\n  at src/domain/Domain.kt:3 domain depends on api (api.Api)\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "output": "error no_package_cycles src/api/Api.kt:3 package api: package cycle: api -> domain -> api\n  at src/api/Api.kt:3 api depends on domain (domain.Domain)\n  at src/domain/Domain.kt:3 domain depends on api (api.Api)\n  fix: Remove one of the imports on the cycle. Move the code that both sides need into a package that imports neither, or let one side pass a value or a function in instead of being imported.\n1 error(s), 0 warning(s) in 2 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,

@@ -300,6 +300,7 @@ For a rule with a limit, the baseline records the measured value. An accepted fi
 
 ```text
 error max_function_lines src/load.py:1 function load has 131 line(s); maximum is 80, and the baseline accepted 100
+  fix: Move steps of the function into functions of their own, until its number of lines is at most 80. Do not join lines to get there.
 ```
 
 The allowance is rounded down, so a function that was accepted at a nesting depth of 5 may not reach 6. It always counts from the recorded value, so small steps do not add up. Writing the baseline again keeps the recorded value of a finding that got worse within the allowance. To accept its current value, delete the file first. A finding beyond the allowance is recorded at its current value. `growth` sets another percentage, `0` allows none, and `any` lets accepted findings grow without a limit:
@@ -347,8 +348,11 @@ When the change edits a config, the check applies the old and the new one. A fin
 
 ```text
 error max_function_lines src/load.py:1 function load has 31 line(s); maximum is 10; the changed config accepts it
+  fix: Take back what this change does to the config or the baseline. Move steps of the function into functions of their own, until its number of lines is at most 10. Do not join lines to get there.
 error max_function_lines src/save.py:1 function save has 40 line(s); maximum is 10; the changed baseline accepts it
+  fix: Take back what this change does to the config or the baseline. Move steps of the function into functions of their own, until its number of lines is at most 10. Do not join lines to get there.
 error max_function_lines src/send.py:2 function send has 25 line(s); maximum is 10; a new comment accepts it
+  fix: Remove the new ignore comment. Move steps of the function into functions of their own, until its number of lines is at most 10. Do not join lines to get there.
 ```
 
 A config change that hides no new finding is a note. A comment on a finding that the base has is fine. When a source root or the directory of the project moves, the old rules move with it. A file that moves by itself is judged by the settings of its new place.

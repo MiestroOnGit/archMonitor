@@ -17,7 +17,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_lines_per_file: 4\n",
           "src/api/One.java": "package api;\n\npublic class One {\n    int extra1 = 1;\n    int extra2 = 2;\n    int extra3 = 3;\n    int extra4 = 4;\n    int extra5 = 5;\n}\n"
         },
-        "output": "error max_lines_per_file src/api/One.java file src/api/One.java has 9 line(s); maximum is 4\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_lines_per_file src/api/One.java file src/api/One.java has 9 line(s); maximum is 4\n  fix: Move functions or types that belong together into another file, until the number of lines here is at most 4. Do not join lines to get there.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -39,7 +39,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_lines_per_file: 4\n",
           "src/api/One.cs": "namespace api;\n\npublic class One {\n    int extra1 = 1;\n    int extra2 = 2;\n    int extra3 = 3;\n    int extra4 = 4;\n    int extra5 = 5;\n}\n"
         },
-        "output": "error max_lines_per_file src/api/One.cs file src/api/One.cs has 9 line(s); maximum is 4\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_lines_per_file src/api/One.cs file src/api/One.cs has 9 line(s); maximum is 4\n  fix: Move functions or types that belong together into another file, until the number of lines here is at most 4. Do not join lines to get there.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -61,7 +61,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_lines_per_file: 4\n",
           "src/api/one.ts": "export const extra1 = 1;\nexport const extra2 = 2;\nexport const extra3 = 3;\nexport const extra4 = 4;\nexport const extra5 = 5;\nexport const extra6 = 6;\n"
         },
-        "output": "error max_lines_per_file src/api/one.ts file src/api/one.ts has 6 line(s); maximum is 4\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_lines_per_file src/api/one.ts file src/api/one.ts has 6 line(s); maximum is 4\n  fix: Move functions or types that belong together into another file, until the number of lines here is at most 4. Do not join lines to get there.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -83,7 +83,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_lines_per_file: 4\n",
           "src/api/one.js": "export const extra1 = 1;\nexport const extra2 = 2;\nexport const extra3 = 3;\nexport const extra4 = 4;\nexport const extra5 = 5;\nexport const extra6 = 6;\n"
         },
-        "output": "error max_lines_per_file src/api/one.js file src/api/one.js has 6 line(s); maximum is 4\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_lines_per_file src/api/one.js file src/api/one.js has 6 line(s); maximum is 4\n  fix: Move functions or types that belong together into another file, until the number of lines here is at most 4. Do not join lines to get there.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -105,7 +105,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_lines_per_file: 4\n",
           "src/api/one.py": "EXTRA1 = 1\nEXTRA2 = 2\nEXTRA3 = 3\nEXTRA4 = 4\nEXTRA5 = 5\nEXTRA6 = 6\n"
         },
-        "output": "error max_lines_per_file src/api/one.py file src/api/one.py has 6 line(s); maximum is 4\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_lines_per_file src/api/one.py file src/api/one.py has 6 line(s); maximum is 4\n  fix: Move functions or types that belong together into another file, until the number of lines here is at most 4. Do not join lines to get there.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -127,7 +127,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_lines_per_file: 4\n",
           "src/api/one.c": "int one(void) { return 1; }\nint extra1 = 1;\nint extra2 = 2;\nint extra3 = 3;\nint extra4 = 4;\nint extra5 = 5;\n"
         },
-        "output": "error max_lines_per_file src/api/one.c file src/api/one.c has 6 line(s); maximum is 4\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_lines_per_file src/api/one.c file src/api/one.c has 6 line(s); maximum is 4\n  fix: Move functions or types that belong together into another file, until the number of lines here is at most 4. Do not join lines to get there.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -149,7 +149,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_lines_per_file: 4\n",
           "src/api/one.cpp": "int one() { return 1; }\nint extra1 = 1;\nint extra2 = 2;\nint extra3 = 3;\nint extra4 = 4;\nint extra5 = 5;\n"
         },
-        "output": "error max_lines_per_file src/api/one.cpp file src/api/one.cpp has 6 line(s); maximum is 4\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_lines_per_file src/api/one.cpp file src/api/one.cpp has 6 line(s); maximum is 4\n  fix: Move functions or types that belong together into another file, until the number of lines here is at most 4. Do not join lines to get there.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -173,7 +173,7 @@
           "src/lib.rs": "pub fn one() {}\npub fn extra1() {}\npub fn extra2() {}\npub fn extra3() {}\npub fn extra4() {}\npub fn extra5() {}\n",
           "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
         },
-        "output": "error max_lines_per_file src/lib.rs file src/lib.rs has 6 line(s); maximum is 4\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_lines_per_file src/lib.rs file src/lib.rs has 6 line(s); maximum is 4\n  fix: Move functions or types that belong together into another file, until the number of lines here is at most 4. Do not join lines to get there.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -197,7 +197,7 @@
           "go.mod": "module example.com/demo\n\ngo 1.21\n",
           "src/api/types.go": "package api\n\ntype One struct{}\n\ntype Two struct{}\n\ntype Three struct{}\n"
         },
-        "output": "error max_lines_per_file src/api/types.go file src/api/types.go has 7 line(s); maximum is 4\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_lines_per_file src/api/types.go file src/api/types.go has 7 line(s); maximum is 4\n  fix: Move functions or types that belong together into another file, until the number of lines here is at most 4. Do not join lines to get there.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -219,7 +219,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_lines_per_file: 4\n",
           "src/api/Types.kt": "package api\n\nclass One\n\nclass Two\n\nclass Three\n"
         },
-        "output": "error max_lines_per_file src/api/Types.kt file src/api/Types.kt has 7 line(s); maximum is 4\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_lines_per_file src/api/Types.kt file src/api/Types.kt has 7 line(s); maximum is 4\n  fix: Move functions or types that belong together into another file, until the number of lines here is at most 4. Do not join lines to get there.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -241,7 +241,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_lines_per_file: 4\n",
           "src/api/one.stub": "one\ntwo\nthree\nfour\nfive\nsix\n"
         },
-        "output": "error max_lines_per_file src/api/one.stub file src/api/one.stub has 6 line(s); maximum is 4\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_lines_per_file src/api/one.stub file src/api/one.stub has 6 line(s); maximum is 4\n  fix: Move functions or types that belong together into another file, until the number of lines here is at most 4. Do not join lines to get there.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,

@@ -20,7 +20,7 @@
           "src/api/Two.java": "package api;\n\npublic class Two {}\n",
           "src/api/Three.java": "package api;\n\npublic class Three {}\n"
         },
-        "output": "error max_package_width src/api/One.java package api: package api has width 3 (subpackages + source modules); maximum is 2\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error max_package_width src/api/One.java package api: package api has width 3 (subpackages + source modules); maximum is 2\n  fix: Move modules that belong together into subpackages, until the width is at most 2. Each new subpackage has the same limit, and the file that declares it counts.\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -45,7 +45,7 @@
           "src/api/Two.cs": "namespace api;\n\npublic class Two {}\n",
           "src/api/Three.cs": "namespace api;\n\npublic class Three {}\n"
         },
-        "output": "error max_package_width src/api/One.cs package api: package api has width 3 (subpackages + source modules); maximum is 2\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error max_package_width src/api/One.cs package api: package api has width 3 (subpackages + source modules); maximum is 2\n  fix: Move modules that belong together into subpackages, until the width is at most 2. Each new subpackage has the same limit, and the file that declares it counts.\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -70,7 +70,7 @@
           "src/api/two.ts": "export const two = 1;\n",
           "src/api/three.ts": "export const three = 1;\n"
         },
-        "output": "error max_package_width src/api/one.ts package src/api: package src/api has width 3 (subpackages + source modules); maximum is 2\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error max_package_width src/api/one.ts package src/api: package src/api has width 3 (subpackages + source modules); maximum is 2\n  fix: Move modules that belong together into subpackages, until the width is at most 2. Each new subpackage has the same limit, and the file that declares it counts.\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -95,7 +95,7 @@
           "src/api/two.js": "export const two = 1;\n",
           "src/api/three.js": "export const three = 1;\n"
         },
-        "output": "error max_package_width src/api/one.js package src/api: package src/api has width 3 (subpackages + source modules); maximum is 2\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error max_package_width src/api/one.js package src/api: package src/api has width 3 (subpackages + source modules); maximum is 2\n  fix: Move modules that belong together into subpackages, until the width is at most 2. Each new subpackage has the same limit, and the file that declares it counts.\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -120,7 +120,7 @@
           "src/api/two.py": "VALUE = 1\n",
           "src/api/three.py": "VALUE = 1\n"
         },
-        "output": "error max_package_width src/api/one.py package src/api: package src/api has width 3 (subpackages + source modules); maximum is 2\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error max_package_width src/api/one.py package src/api: package src/api has width 3 (subpackages + source modules); maximum is 2\n  fix: Move modules that belong together into subpackages, until the width is at most 2. Each new subpackage has the same limit, and the file that declares it counts.\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -145,7 +145,7 @@
           "src/api/two.c": "int two(void) { return 1; }\n",
           "src/api/three.c": "int three(void) { return 1; }\n"
         },
-        "output": "error max_package_width src/api/one.c package src/api: package src/api has width 3 (subpackages + source modules); maximum is 2\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error max_package_width src/api/one.c package src/api: package src/api has width 3 (subpackages + source modules); maximum is 2\n  fix: Move modules that belong together into subpackages, until the width is at most 2. Each new subpackage has the same limit, and the file that declares it counts.\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -170,7 +170,7 @@
           "src/api/two.cpp": "int two() { return 1; }\n",
           "src/api/three.cpp": "int three() { return 1; }\n"
         },
-        "output": "error max_package_width src/api/one.cpp package src/api: package src/api has width 3 (subpackages + source modules); maximum is 2\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error max_package_width src/api/one.cpp package src/api: package src/api has width 3 (subpackages + source modules); maximum is 2\n  fix: Move modules that belong together into subpackages, until the width is at most 2. Each new subpackage has the same limit, and the file that declares it counts.\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -197,7 +197,7 @@
           "src/m3.rs": "pub fn m3() {}\n",
           "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
         },
-        "output": "error max_package_width src/lib.rs package demo: package demo has width 4 (subpackages + source modules); maximum is 2\n1 error(s), 0 warning(s) in 4 file(s)\n",
+        "output": "error max_package_width src/lib.rs package demo: package demo has width 4 (subpackages + source modules); maximum is 2\n  fix: Move modules that belong together into subpackages, until the width is at most 2. Each new subpackage has the same limit, and the file that declares it counts.\n1 error(s), 0 warning(s) in 4 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -224,7 +224,7 @@
           "src/api/two.go": "package api\n\ntype Two struct{}\n",
           "src/api/three.go": "package api\n\ntype Three struct{}\n"
         },
-        "output": "error max_package_width src/api/one.go package src/api: package src/api has width 3 (subpackages + source modules); maximum is 2\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error max_package_width src/api/one.go package src/api: package src/api has width 3 (subpackages + source modules); maximum is 2\n  fix: Move modules that belong together into subpackages, until the width is at most 2. Each new subpackage has the same limit, and the file that declares it counts.\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -249,7 +249,7 @@
           "src/api/Two.kt": "package api\n\nclass Two\n",
           "src/api/Three.kt": "package api\n\nclass Three\n"
         },
-        "output": "error max_package_width src/api/One.kt package api: package api has width 3 (subpackages + source modules); maximum is 2\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error max_package_width src/api/One.kt package api: package api has width 3 (subpackages + source modules); maximum is 2\n  fix: Move modules that belong together into subpackages, until the width is at most 2. Each new subpackage has the same limit, and the file that declares it counts.\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -274,7 +274,7 @@
           "src/api/two.stub": "two\n",
           "src/api/three.stub": "three\n"
         },
-        "output": "error max_package_width src/api/one.stub package src/api: package src/api has width 3 (subpackages + source modules); maximum is 2\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error max_package_width src/api/one.stub package src/api: package src/api has width 3 (subpackages + source modules); maximum is 2\n  fix: Move modules that belong together into subpackages, until the width is at most 2. Each new subpackage has the same limit, and the file that declares it counts.\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,

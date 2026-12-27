@@ -19,7 +19,7 @@
           "src/api/Api.java": "package api;\n\nimport domain.Domain;\n\npublic class Api {\n    Domain domain;\n}\n",
           "src/domain/Domain.java": "package domain;\n\nimport api.Api;\n\npublic class Domain {\n    Api api;\n}\n"
         },
-        "output": "error package_dependency_direction src/domain/Domain.java:3 package domain: package domain may not depend on package api\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "output": "error package_dependency_direction src/domain/Domain.java:3 package domain: package domain may not depend on package api\n  fix: Remove the import. Declare what the importing package needs as an interface there and let the other package implement it, or move the code to a package that may have this import.\n1 error(s), 0 warning(s) in 2 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -43,7 +43,7 @@
           "src/api/Api.cs": "using domain;\nnamespace api;\n\npublic class Api {\n    Domain domain;\n}\n",
           "src/domain/Domain.cs": "using api;\nnamespace domain;\n\npublic class Domain {\n    Api api;\n}\n"
         },
-        "output": "error package_dependency_direction src/domain/Domain.cs:1 package domain: package domain may not depend on package api\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "output": "error package_dependency_direction src/domain/Domain.cs:1 package domain: package domain may not depend on package api\n  fix: Remove the import. Declare what the importing package needs as an interface there and let the other package implement it, or move the code to a package that may have this import.\n1 error(s), 0 warning(s) in 2 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -67,7 +67,7 @@
           "src/api/api.ts": "import { domain } from \"../domain/domain\";\nexport function api(): number {\n  return domain();\n}\n",
           "src/domain/domain.ts": "import { api } from \"../api/api\";\nexport function domain(): number {\n  return 1;\n}\nexport function readApi(): number {\n  return api();\n}\n"
         },
-        "output": "error package_dependency_direction src/domain/domain.ts:1 package src/domain: package src/domain may not depend on package src/api\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "output": "error package_dependency_direction src/domain/domain.ts:1 package src/domain: package src/domain may not depend on package src/api\n  fix: Remove the import. Declare what the importing package needs as an interface there and let the other package implement it, or move the code to a package that may have this import.\n1 error(s), 0 warning(s) in 2 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -91,7 +91,7 @@
           "src/api/api.js": "import { domain } from \"../domain/domain.js\";\nexport function api() {\n  return domain();\n}\n",
           "src/domain/domain.js": "import { api } from \"../api/api.js\";\nexport function domain() {\n  return 1;\n}\nexport function readApi() {\n  return api();\n}\n"
         },
-        "output": "error package_dependency_direction src/domain/domain.js:1 package src/domain: package src/domain may not depend on package src/api\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "output": "error package_dependency_direction src/domain/domain.js:1 package src/domain: package src/domain may not depend on package src/api\n  fix: Remove the import. Declare what the importing package needs as an interface there and let the other package implement it, or move the code to a package that may have this import.\n1 error(s), 0 warning(s) in 2 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -119,7 +119,7 @@
           "src/api/api.py": "API = 1\n",
           "src/domain/domain.py": "import api.api\nDOMAIN = 1\n"
         },
-        "output": "error package_dependency_direction src/domain/domain.py:1 package src/domain: package src/domain may not depend on package src/api\n1 error(s), 0 warning(s) in 4 file(s)\n",
+        "output": "error package_dependency_direction src/domain/domain.py:1 package src/domain: package src/domain may not depend on package src/api\n  fix: Remove the import. Declare what the importing package needs as an interface there and let the other package implement it, or move the code to a package that may have this import.\n1 error(s), 0 warning(s) in 4 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -145,7 +145,7 @@
           "src/api/api.h": "int api(void);\n",
           "src/domain/domain.c": "#include \"../api/api.h\"\nint domain(void) { return api(); }\n"
         },
-        "output": "error package_dependency_direction src/domain/domain.c:1 package src/domain: package src/domain may not depend on package src/api\n1 error(s), 0 warning(s) in 4 file(s)\n",
+        "output": "error package_dependency_direction src/domain/domain.c:1 package src/domain: package src/domain may not depend on package src/api\n  fix: Remove the import. Declare what the importing package needs as an interface there and let the other package implement it, or move the code to a package that may have this import.\n1 error(s), 0 warning(s) in 4 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -171,7 +171,7 @@
           "src/api/api.hpp": "int api();\n",
           "src/domain/domain.cpp": "#include \"../api/api.hpp\"\nint domain() { return api(); }\n"
         },
-        "output": "error package_dependency_direction src/domain/domain.cpp:1 package src/domain: package src/domain may not depend on package src/api\n1 error(s), 0 warning(s) in 4 file(s)\n",
+        "output": "error package_dependency_direction src/domain/domain.cpp:1 package src/domain: package src/domain may not depend on package src/api\n  fix: Remove the import. Declare what the importing package needs as an interface there and let the other package implement it, or move the code to a package that may have this import.\n1 error(s), 0 warning(s) in 4 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -199,7 +199,7 @@
           "src/domain.rs": "use crate::api::api;\npub fn domain() { api(); }\n",
           "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
         },
-        "output": "error package_dependency_direction src/domain.rs:1 package demo::domain: package demo::domain may not depend on package demo::api\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error package_dependency_direction src/domain.rs:1 package demo::domain: package demo::domain may not depend on package demo::api\n  fix: Remove the import. Declare what the importing package needs as an interface there and let the other package implement it, or move the code to a package that may have this import.\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -225,7 +225,7 @@
           "src/api/api.go": "package api\n\nfunc Run() {}\n",
           "src/domain/domain.go": "package domain\n\nimport \"example.com/demo/src/api\"\n\nfunc Run() {\n\tapi.Run()\n}\n"
         },
-        "output": "error package_dependency_direction src/domain/domain.go:3 package src/domain: package src/domain may not depend on package src/api\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "output": "error package_dependency_direction src/domain/domain.go:3 package src/domain: package src/domain may not depend on package src/api\n  fix: Remove the import. Declare what the importing package needs as an interface there and let the other package implement it, or move the code to a package that may have this import.\n1 error(s), 0 warning(s) in 2 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -249,7 +249,7 @@
           "src/api/Api.kt": "package api\n\nclass Api\n",
           "src/domain/Domain.kt": "package domain\n\nimport api.Api\n\nclass Domain {\n    val api = Api()\n}\n"
         },
-        "output": "error package_dependency_direction src/domain/Domain.kt:3 package domain: package domain may not depend on package api\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "output": "error package_dependency_direction src/domain/Domain.kt:3 package domain: package domain may not depend on package api\n  fix: Remove the import. Declare what the importing package needs as an interface there and let the other package implement it, or move the code to a package that may have this import.\n1 error(s), 0 warning(s) in 2 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,

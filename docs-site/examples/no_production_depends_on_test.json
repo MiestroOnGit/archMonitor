@@ -21,7 +21,7 @@
           "src/test/Fixture.java": "package test;\n\npublic class Fixture {}\n",
           "src/app/App.java": "package app;\n\nimport test.Fixture;\n\npublic class App {\n    Fixture fixture;\n}\n"
         },
-        "output": "error no_production_depends_on_test src/app/App.java:3 package app: production package app depends on test target test.Fixture\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error no_production_depends_on_test src/app/App.java:3 package app: production package app depends on test target test.Fixture\n  fix: Remove the import. Move what production code needs out of the test code into a production package.\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -47,7 +47,7 @@
           "src/test/Fixture.cs": "namespace test;\n\npublic class Fixture {}\n",
           "src/app/App.cs": "using test;\nnamespace app;\n\npublic class App {\n    Fixture fixture;\n}\n"
         },
-        "output": "error no_production_depends_on_test src/app/App.cs:1 package app: production package app depends on test target test\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error no_production_depends_on_test src/app/App.cs:1 package app: production package app depends on test target test\n  fix: Remove the import. Move what production code needs out of the test code into a production package.\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -73,7 +73,7 @@
           "src/test/fixture.ts": "export const fixture = 1;\n",
           "src/app/app.ts": "import { fixture } from \"../test/fixture\";\nexport const app = fixture;\n"
         },
-        "output": "error no_production_depends_on_test src/app/app.ts:1 package src/app: production package src/app depends on test target ../test/fixture\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error no_production_depends_on_test src/app/app.ts:1 package src/app: production package src/app depends on test target ../test/fixture\n  fix: Remove the import. Move what production code needs out of the test code into a production package.\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -99,7 +99,7 @@
           "src/test/fixture.js": "export const fixture = 1;\n",
           "src/app/app.js": "import { fixture } from \"../test/fixture.js\";\nexport const app = fixture;\n"
         },
-        "output": "error no_production_depends_on_test src/app/app.js:1 package src/app: production package src/app depends on test target ../test/fixture.js\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error no_production_depends_on_test src/app/app.js:1 package src/app: production package src/app depends on test target ../test/fixture.js\n  fix: Remove the import. Move what production code needs out of the test code into a production package.\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -131,7 +131,7 @@
           "src/app/__init__.py": "",
           "src/app/app.py": "from test.fixture import FIXTURE\n"
         },
-        "output": "error no_production_depends_on_test src/app/app.py:1 package src/app: production package src/app depends on test target test.fixture\n1 error(s), 0 warning(s) in 6 file(s)\n",
+        "output": "error no_production_depends_on_test src/app/app.py:1 package src/app: production package src/app depends on test target test.fixture\n  fix: Remove the import. Move what production code needs out of the test code into a production package.\n1 error(s), 0 warning(s) in 6 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -157,7 +157,7 @@
           "src/test/fixture.h": "int fixture(void);\n",
           "src/app/app.c": "#include \"../test/fixture.h\"\nint app(void) { return fixture(); }\n"
         },
-        "output": "error no_production_depends_on_test src/app/app.c:1 package src/app: production package src/app depends on test target ../test/fixture.h\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error no_production_depends_on_test src/app/app.c:1 package src/app: production package src/app depends on test target ../test/fixture.h\n  fix: Remove the import. Move what production code needs out of the test code into a production package.\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -183,7 +183,7 @@
           "src/test/fixture.hpp": "int fixture();\n",
           "src/app/app.cpp": "#include \"../test/fixture.hpp\"\nint app() { return fixture(); }\n"
         },
-        "output": "error no_production_depends_on_test src/app/app.cpp:1 package src/app: production package src/app depends on test target ../test/fixture.hpp\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error no_production_depends_on_test src/app/app.cpp:1 package src/app: production package src/app depends on test target ../test/fixture.hpp\n  fix: Remove the import. Move what production code needs out of the test code into a production package.\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -212,7 +212,7 @@
           "src/app.rs": "use crate::fixture_test::fixture;\npub fn app() { fixture(); }\n",
           "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
         },
-        "output": "error no_production_depends_on_test src/lib.rs:3 package demo: production package demo depends on test target mod fixture_test\nerror no_production_depends_on_test src/app.rs:1 package demo::app: production package demo::app depends on test target crate::fixture_test::fixture\n2 error(s), 0 warning(s) in 4 file(s)\n",
+        "output": "error no_production_depends_on_test src/lib.rs:3 package demo: production package demo depends on test target mod fixture_test\n  fix: Remove the import. Move what production code needs out of the test code into a production package.\nerror no_production_depends_on_test src/app.rs:1 package demo::app: production package demo::app depends on test target crate::fixture_test::fixture\n  fix: Remove the import. Move what production code needs out of the test code into a production package.\n2 error(s), 0 warning(s) in 4 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -240,7 +240,7 @@
           "src/test/test.go": "package test\n\nfunc Run() {}\n",
           "src/app/app.go": "package app\n\nimport \"example.com/demo/src/test\"\n\nfunc Run() {\n\ttest.Run()\n}\n"
         },
-        "output": "error no_production_depends_on_test src/app/app.go:3 package src/app: production package src/app depends on test target example.com/demo/src/test\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error no_production_depends_on_test src/app/app.go:3 package src/app: production package src/app depends on test target example.com/demo/src/test\n  fix: Remove the import. Move what production code needs out of the test code into a production package.\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -266,7 +266,7 @@
           "src/test/Test.kt": "package test\n\nclass Test\n",
           "src/app/App.kt": "package app\n\nimport test.Test\n\nclass App {\n    val test = Test()\n}\n"
         },
-        "output": "error no_production_depends_on_test src/app/App.kt:3 package app: production package app depends on test target test.Test\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error no_production_depends_on_test src/app/App.kt:3 package app: production package app depends on test target test.Test\n  fix: Remove the import. Move what production code needs out of the test code into a production package.\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,

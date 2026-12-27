@@ -18,7 +18,7 @@
           "src/api/One.java": "package api;\n\npublic class One {}\n",
           "src/api/Two.java": "package api;\n\npublic class Two {}\n"
         },
-        "output": "error max_types_per_package src/api/One.java package api: package api contains 2 type(s); maximum is 1\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "output": "error max_types_per_package src/api/One.java package api: package api contains 2 type(s); maximum is 1\n  fix: Move types that belong together into a package of their own, until the number of types here is at most 1.\n1 error(s), 0 warning(s) in 2 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -41,7 +41,7 @@
           "src/api/One.cs": "namespace api;\n\npublic class One {}\n",
           "src/api/Two.cs": "namespace api;\n\npublic class Two {}\n"
         },
-        "output": "error max_types_per_package src/api/One.cs package api: package api contains 2 type(s); maximum is 1\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "output": "error max_types_per_package src/api/One.cs package api: package api contains 2 type(s); maximum is 1\n  fix: Move types that belong together into a package of their own, until the number of types here is at most 1.\n1 error(s), 0 warning(s) in 2 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -63,7 +63,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_package: 1\n",
           "src/api/types.ts": "export interface One { value: number }\nexport interface Two { value: number }\n"
         },
-        "output": "error max_types_per_package src/api/types.ts package src/api: package src/api contains 2 type(s); maximum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_types_per_package src/api/types.ts package src/api: package src/api contains 2 type(s); maximum is 1\n  fix: Move types that belong together into a package of their own, until the number of types here is at most 1.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -85,7 +85,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_package: 1\n",
           "src/api/types.js": "export class One {}\nexport class Two {}\n"
         },
-        "output": "error max_types_per_package src/api/types.js package src/api: package src/api contains 2 type(s); maximum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_types_per_package src/api/types.js package src/api: package src/api contains 2 type(s); maximum is 1\n  fix: Move types that belong together into a package of their own, until the number of types here is at most 1.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -107,7 +107,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_package: 1\n",
           "src/api/types.py": "class One:\n    pass\n\nclass Two:\n    pass\n"
         },
-        "output": "error max_types_per_package src/api/types.py package src/api: package src/api contains 2 type(s); maximum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_types_per_package src/api/types.py package src/api: package src/api contains 2 type(s); maximum is 1\n  fix: Move types that belong together into a package of their own, until the number of types here is at most 1.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -129,7 +129,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_package: 1\n",
           "src/api/types.c": "struct One { int n; };\nstruct Two { int n; };\n"
         },
-        "output": "error max_types_per_package src/api/types.c package src/api: package src/api contains 2 type(s); maximum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_types_per_package src/api/types.c package src/api: package src/api contains 2 type(s); maximum is 1\n  fix: Move types that belong together into a package of their own, until the number of types here is at most 1.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -151,7 +151,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_package: 1\n",
           "src/api/types.hpp": "class One {};\nclass Two {};\n"
         },
-        "output": "error max_types_per_package src/api/types.hpp package src/api: package src/api contains 2 type(s); maximum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_types_per_package src/api/types.hpp package src/api: package src/api contains 2 type(s); maximum is 1\n  fix: Move types that belong together into a package of their own, until the number of types here is at most 1.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -175,7 +175,7 @@
           "src/lib.rs": "pub struct One;\npub struct Two;\n",
           "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
         },
-        "output": "error max_types_per_package src/lib.rs package demo: package demo contains 2 type(s); maximum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_types_per_package src/lib.rs package demo: package demo contains 2 type(s); maximum is 1\n  fix: Move types that belong together into a package of their own, until the number of types here is at most 1.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -200,7 +200,7 @@
           "src/api/one.go": "package api\n\ntype One struct{}\n",
           "src/api/two.go": "package api\n\ntype Two struct{}\n"
         },
-        "output": "error max_types_per_package src/api/one.go package src/api: package src/api contains 2 type(s); maximum is 1\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "output": "error max_types_per_package src/api/one.go package src/api: package src/api contains 2 type(s); maximum is 1\n  fix: Move types that belong together into a package of their own, until the number of types here is at most 1.\n1 error(s), 0 warning(s) in 2 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -223,7 +223,7 @@
           "src/api/One.kt": "package api\n\nclass One\n",
           "src/api/Two.kt": "package api\n\nclass Two\n"
         },
-        "output": "error max_types_per_package src/api/One.kt package api: package api contains 2 type(s); maximum is 1\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "output": "error max_types_per_package src/api/One.kt package api: package api contains 2 type(s); maximum is 1\n  fix: Move types that belong together into a package of their own, until the number of types here is at most 1.\n1 error(s), 0 warning(s) in 2 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,

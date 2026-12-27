@@ -124,6 +124,29 @@ fn sarif_report_includes_rule_location_and_subject() {
 }
 
 #[test]
+fn every_format_says_what_to_do_about_a_finding() {
+    let mut report = sample_report();
+    report.findings[0].remediation = Some("Move modules into a subpackage.".into());
+    let render = |format| render_report(&report, format, TextDetail::Findings);
+    let json = |format| serde_json::from_str::<serde_json::Value>(&render(format)).expect("json");
+
+    let text = render(OutputFormat::Text);
+    assert!(
+        text.contains("\n  fix: Move modules into a subpackage.\n"),
+        "{text}"
+    );
+    assert_eq!(
+        json(OutputFormat::Json)["findings"][0]["remediation"],
+        "Move modules into a subpackage."
+    );
+    let sarif = json(OutputFormat::Sarif);
+    assert_eq!(
+        sarif["runs"][0]["results"][0]["properties"]["remediation"],
+        "Move modules into a subpackage."
+    );
+}
+
+#[test]
 fn warning_only_report_counts_warnings() {
     let report = CheckReport {
         findings: vec![Finding {

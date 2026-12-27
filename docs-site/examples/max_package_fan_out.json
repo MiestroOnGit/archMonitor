@@ -21,7 +21,7 @@
           "src/catalog/Catalog.java": "package catalog;\n\npublic class Catalog {}\n",
           "src/shipping/Shipping.java": "package shipping;\n\npublic class Shipping {}\n"
         },
-        "output": "error max_package_fan_out src/api/Api.java package api: package api depends on 3 other package(s); maximum fan-out is 1\n1 error(s), 0 warning(s) in 4 file(s)\n",
+        "output": "error max_package_fan_out src/api/Api.java package api: package api depends on 3 other package(s); maximum fan-out is 1\n  fix: Move code to the package that it uses most, or split this package by task, until the number of packages it imports is at most 1.\n1 error(s), 0 warning(s) in 4 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -47,7 +47,7 @@
           "src/catalog/Catalog.cs": "namespace catalog;\n\npublic class Catalog {}\n",
           "src/shipping/Shipping.cs": "namespace shipping;\n\npublic class Shipping {}\n"
         },
-        "output": "error max_package_fan_out src/api/Api.cs package api: package api depends on 3 other package(s); maximum fan-out is 1\n1 error(s), 0 warning(s) in 4 file(s)\n",
+        "output": "error max_package_fan_out src/api/Api.cs package api: package api depends on 3 other package(s); maximum fan-out is 1\n  fix: Move code to the package that it uses most, or split this package by task, until the number of packages it imports is at most 1.\n1 error(s), 0 warning(s) in 4 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -73,7 +73,7 @@
           "src/catalog/catalog.ts": "export const catalog = 1;\n",
           "src/shipping/shipping.ts": "export const shipping = 1;\n"
         },
-        "output": "error max_package_fan_out src/api/api.ts package src/api: package src/api depends on 3 other package(s); maximum fan-out is 1\n1 error(s), 0 warning(s) in 4 file(s)\n",
+        "output": "error max_package_fan_out src/api/api.ts package src/api: package src/api depends on 3 other package(s); maximum fan-out is 1\n  fix: Move code to the package that it uses most, or split this package by task, until the number of packages it imports is at most 1.\n1 error(s), 0 warning(s) in 4 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -99,7 +99,7 @@
           "src/catalog/catalog.js": "export const catalog = 1;\n",
           "src/shipping/shipping.js": "export const shipping = 1;\n"
         },
-        "output": "error max_package_fan_out src/api/api.js package src/api: package src/api depends on 3 other package(s); maximum fan-out is 1\n1 error(s), 0 warning(s) in 4 file(s)\n",
+        "output": "error max_package_fan_out src/api/api.js package src/api: package src/api depends on 3 other package(s); maximum fan-out is 1\n  fix: Move code to the package that it uses most, or split this package by task, until the number of packages it imports is at most 1.\n1 error(s), 0 warning(s) in 4 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -131,7 +131,7 @@
           "src/shipping/__init__.py": "",
           "src/shipping/item.py": "ITEM = 1\n"
         },
-        "output": "error max_package_fan_out src/api/__init__.py package src/api: package src/api depends on 3 other package(s); maximum fan-out is 1\n1 error(s), 0 warning(s) in 8 file(s)\n",
+        "output": "error max_package_fan_out src/api/__init__.py package src/api: package src/api depends on 3 other package(s); maximum fan-out is 1\n  fix: Move code to the package that it uses most, or split this package by task, until the number of packages it imports is at most 1.\n1 error(s), 0 warning(s) in 8 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -157,7 +157,7 @@
           "src/catalog/item.h": "int item(void);\n",
           "src/shipping/item.h": "int item(void);\n"
         },
-        "output": "error max_package_fan_out src/api/api.c package src/api: package src/api depends on 3 other package(s); maximum fan-out is 1\n1 error(s), 0 warning(s) in 4 file(s)\n",
+        "output": "error max_package_fan_out src/api/api.c package src/api: package src/api depends on 3 other package(s); maximum fan-out is 1\n  fix: Move code to the package that it uses most, or split this package by task, until the number of packages it imports is at most 1.\n1 error(s), 0 warning(s) in 4 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -183,7 +183,7 @@
           "src/catalog/item.hpp": "int item();\n",
           "src/shipping/item.hpp": "int item();\n"
         },
-        "output": "error max_package_fan_out src/api/api.cpp package src/api: package src/api depends on 3 other package(s); maximum fan-out is 1\n1 error(s), 0 warning(s) in 4 file(s)\n",
+        "output": "error max_package_fan_out src/api/api.cpp package src/api: package src/api depends on 3 other package(s); maximum fan-out is 1\n  fix: Move code to the package that it uses most, or split this package by task, until the number of packages it imports is at most 1.\n1 error(s), 0 warning(s) in 4 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -213,7 +213,7 @@
           "src/api/shipping.rs": "pub fn item() {}\n",
           "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
         },
-        "output": "error max_package_fan_out src/api/mod.rs package demo::api: package demo::api depends on 3 other package(s); maximum fan-out is 1\n1 error(s), 0 warning(s) in 5 file(s)\n",
+        "output": "error max_package_fan_out src/api/mod.rs package demo::api: package demo::api depends on 3 other package(s); maximum fan-out is 1\n  fix: Move code to the package that it uses most, or split this package by task, until the number of packages it imports is at most 1.\n1 error(s), 0 warning(s) in 5 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -241,7 +241,7 @@
           "src/catalog/catalog.go": "package catalog\n\nfunc Run() {}\n",
           "src/shipping/shipping.go": "package shipping\n\nfunc Run() {}\n"
         },
-        "output": "error max_package_fan_out src/api/api.go package src/api: package src/api depends on 3 other package(s); maximum fan-out is 1\n1 error(s), 0 warning(s) in 4 file(s)\n",
+        "output": "error max_package_fan_out src/api/api.go package src/api: package src/api depends on 3 other package(s); maximum fan-out is 1\n  fix: Move code to the package that it uses most, or split this package by task, until the number of packages it imports is at most 1.\n1 error(s), 0 warning(s) in 4 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -267,7 +267,7 @@
           "src/catalog/Catalog.kt": "package catalog\n\nclass Catalog\n",
           "src/shipping/Shipping.kt": "package shipping\n\nclass Shipping\n"
         },
-        "output": "error max_package_fan_out src/api/Api.kt package api: package api depends on 3 other package(s); maximum fan-out is 1\n1 error(s), 0 warning(s) in 4 file(s)\n",
+        "output": "error max_package_fan_out src/api/Api.kt package api: package api depends on 3 other package(s); maximum fan-out is 1\n  fix: Move code to the package that it uses most, or split this package by task, until the number of packages it imports is at most 1.\n1 error(s), 0 warning(s) in 4 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,

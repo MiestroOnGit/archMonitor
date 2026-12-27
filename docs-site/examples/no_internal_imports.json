@@ -20,7 +20,7 @@
           "src/api/hidden/Secret.java": "package api.hidden;\n\npublic class Secret {}\n",
           "src/app/App.java": "package app;\n\nimport api.hidden.Secret;\n\npublic class App {\n    Secret secret;\n}\n"
         },
-        "output": "error no_internal_imports src/app/App.java:3 package app: package app imports internal unit of package api.hidden (api.hidden.Secret)\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error no_internal_imports src/app/App.java:3 package app: package app imports internal unit of package api.hidden (api.hidden.Secret)\n  fix: Import it from the public entry point of the other package, and export it there if it is missing. If it should stay internal, move the code that uses it into that package instead.\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -45,7 +45,7 @@
           "src/api/hidden/Secret.cs": "namespace api.hidden;\n\npublic class Secret {}\n",
           "src/app/App.cs": "using api.hidden;\nnamespace app;\n\npublic class App {\n    Secret secret;\n}\n"
         },
-        "output": "error no_internal_imports src/app/App.cs:1 package app: package app imports internal unit of package api.hidden (api.hidden)\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error no_internal_imports src/app/App.cs:1 package app: package app imports internal unit of package api.hidden (api.hidden)\n  fix: Import it from the public entry point of the other package, and export it there if it is missing. If it should stay internal, move the code that uses it into that package instead.\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -71,7 +71,7 @@
           "src/api/secret.ts": "export const secret = 1;\n",
           "src/app/app.ts": "import { secret } from \"../api/secret\";\nexport const app = secret;\n"
         },
-        "output": "error no_internal_imports src/app/app.ts:1 package src/app: package src/app imports internal unit of package src/api (../api/secret)\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error no_internal_imports src/app/app.ts:1 package src/app: package src/app imports internal unit of package src/api (../api/secret)\n  fix: Import it from the public entry point of the other package, and export it there if it is missing. If it should stay internal, move the code that uses it into that package instead.\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -97,7 +97,7 @@
           "src/api/secret.js": "export const secret = 1;\n",
           "src/app/app.js": "import { secret } from \"../api/secret.js\";\nexport const app = secret;\n"
         },
-        "output": "error no_internal_imports src/app/app.js:1 package src/app: package src/app imports internal unit of package src/api (../api/secret.js)\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error no_internal_imports src/app/app.js:1 package src/app: package src/app imports internal unit of package src/api (../api/secret.js)\n  fix: Import it from the public entry point of the other package, and export it there if it is missing. If it should stay internal, move the code that uses it into that package instead.\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -125,7 +125,7 @@
           "src/app/__init__.py": "",
           "src/app/app.py": "from api.secret import SECRET\n"
         },
-        "output": "error no_internal_imports src/app/app.py:1 package src/app: package src/app imports internal unit of package src/api (api.secret)\n1 error(s), 0 warning(s) in 4 file(s)\n",
+        "output": "error no_internal_imports src/app/app.py:1 package src/app: package src/app imports internal unit of package src/api (api.secret)\n  fix: Import it from the public entry point of the other package, and export it there if it is missing. If it should stay internal, move the code that uses it into that package instead.\n1 error(s), 0 warning(s) in 4 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -155,7 +155,7 @@
           "src/api/internal/secret.c": "#include \"secret.h\"\nint secret(void) { return 1; }\n",
           "src/app/app.c": "#include \"../api/internal/secret.h\"\nint app(void) { return secret(); }\n"
         },
-        "output": "error no_internal_imports src/app/app.c:1 package src/app: package src/app imports internal unit of package src/api/internal (../api/internal/secret.h)\n1 error(s), 0 warning(s) in 5 file(s)\n",
+        "output": "error no_internal_imports src/app/app.c:1 package src/app: package src/app imports internal unit of package src/api/internal (../api/internal/secret.h)\n  fix: Import it from the public entry point of the other package, and export it there if it is missing. If it should stay internal, move the code that uses it into that package instead.\n1 error(s), 0 warning(s) in 5 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -185,7 +185,7 @@
           "src/api/internal/secret.cpp": "#include \"secret.hpp\"\nint secret() { return 1; }\n",
           "src/app/app.cpp": "#include \"../api/internal/secret.hpp\"\nint app() { return secret(); }\n"
         },
-        "output": "error no_internal_imports src/app/app.cpp:1 package src/app: package src/app imports internal unit of package src/api/internal (../api/internal/secret.hpp)\n1 error(s), 0 warning(s) in 5 file(s)\n",
+        "output": "error no_internal_imports src/app/app.cpp:1 package src/app: package src/app imports internal unit of package src/api/internal (../api/internal/secret.hpp)\n  fix: Import it from the public entry point of the other package, and export it there if it is missing. If it should stay internal, move the code that uses it into that package instead.\n1 error(s), 0 warning(s) in 5 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -214,7 +214,7 @@
           "src/app.rs": "use crate::api::internal::secret;\npub fn app() { secret(); }\n",
           "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
         },
-        "output": "error no_internal_imports src/app.rs:1 package demo::app: package demo::app imports internal unit of package demo::api::internal (crate::api::internal::secret)\n1 error(s), 0 warning(s) in 4 file(s)\n",
+        "output": "error no_internal_imports src/app.rs:1 package demo::app: package demo::app imports internal unit of package demo::api::internal (crate::api::internal::secret)\n  fix: Import it from the public entry point of the other package, and export it there if it is missing. If it should stay internal, move the code that uses it into that package instead.\n1 error(s), 0 warning(s) in 4 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -241,7 +241,7 @@
           "src/api/hidden/hidden.go": "package hidden\n\nfunc Run() {}\n",
           "src/app/app.go": "package app\n\nimport \"example.com/demo/src/api/hidden\"\n\nfunc Run() {\n\thidden.Run()\n}\n"
         },
-        "output": "error no_internal_imports src/app/app.go:3 package src/app: package src/app imports internal unit of package src/api/hidden (example.com/demo/src/api/hidden)\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error no_internal_imports src/app/app.go:3 package src/app: package src/app imports internal unit of package src/api/hidden (example.com/demo/src/api/hidden)\n  fix: Import it from the public entry point of the other package, and export it there if it is missing. If it should stay internal, move the code that uses it into that package instead.\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -266,7 +266,7 @@
           "src/api/hidden/Hidden.kt": "package api.hidden\n\nclass Hidden\n",
           "src/app/App.kt": "package app\n\nimport api.hidden.Hidden\n\nclass App {\n    val hidden = Hidden()\n}\n"
         },
-        "output": "error no_internal_imports src/app/App.kt:3 package app: package app imports internal unit of package api.hidden (api.hidden.Hidden)\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error no_internal_imports src/app/App.kt:3 package app: package app imports internal unit of package api.hidden (api.hidden.Hidden)\n  fix: Import it from the public entry point of the other package, and export it there if it is missing. If it should stay internal, move the code that uses it into that package instead.\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,

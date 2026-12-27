@@ -57,6 +57,9 @@ fn push_finding(out: &mut String, label: &str, finding: &Finding) {
         let location = location_label(Some(related.file.as_path()), related.line);
         out.push_str(&format!("  at {location} {}\n", related.message));
     }
+    if let Some(remediation) = &finding.remediation {
+        out.push_str(&format!("  fix: {remediation}\n"));
+    }
 }
 
 fn push_unresolved(out: &mut String, report: &CheckReport) {

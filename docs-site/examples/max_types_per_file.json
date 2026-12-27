@@ -17,7 +17,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n",
           "src/api/Types.java": "package api;\n\nclass Types {}\n\nclass Extra {}\n"
         },
-        "output": "error max_types_per_file src/api/Types.java file src/api/Types.java contains 2 top-level type(s); maximum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_types_per_file src/api/Types.java file src/api/Types.java contains 2 top-level type(s); maximum is 1\n  fix: Move types into files of their own, until the number of top-level types here is at most 1.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -39,7 +39,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n",
           "src/api/Types.cs": "namespace api;\n\nclass Types {}\n\nclass Extra {}\n"
         },
-        "output": "error max_types_per_file src/api/Types.cs file src/api/Types.cs contains 2 top-level type(s); maximum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_types_per_file src/api/Types.cs file src/api/Types.cs contains 2 top-level type(s); maximum is 1\n  fix: Move types into files of their own, until the number of top-level types here is at most 1.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -61,7 +61,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n",
           "src/api/types.ts": "export interface One { value: number }\nexport interface Two { value: number }\n"
         },
-        "output": "error max_types_per_file src/api/types.ts file src/api/types.ts contains 2 top-level type(s); maximum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_types_per_file src/api/types.ts file src/api/types.ts contains 2 top-level type(s); maximum is 1\n  fix: Move types into files of their own, until the number of top-level types here is at most 1.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -83,7 +83,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n",
           "src/api/types.js": "export class One {}\nexport class Two {}\n"
         },
-        "output": "error max_types_per_file src/api/types.js file src/api/types.js contains 2 top-level type(s); maximum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_types_per_file src/api/types.js file src/api/types.js contains 2 top-level type(s); maximum is 1\n  fix: Move types into files of their own, until the number of top-level types here is at most 1.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -105,7 +105,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n",
           "src/api/types.py": "class One:\n    pass\n\nclass Two:\n    pass\n"
         },
-        "output": "error max_types_per_file src/api/types.py file src/api/types.py contains 2 top-level type(s); maximum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_types_per_file src/api/types.py file src/api/types.py contains 2 top-level type(s); maximum is 1\n  fix: Move types into files of their own, until the number of top-level types here is at most 1.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -127,7 +127,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n",
           "src/api/types.c": "struct One { int n; };\nstruct Two { int n; };\n"
         },
-        "output": "error max_types_per_file src/api/types.c file src/api/types.c contains 2 top-level type(s); maximum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_types_per_file src/api/types.c file src/api/types.c contains 2 top-level type(s); maximum is 1\n  fix: Move types into files of their own, until the number of top-level types here is at most 1.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -149,7 +149,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n",
           "src/api/types.hpp": "class One {};\nclass Two {};\n"
         },
-        "output": "error max_types_per_file src/api/types.hpp file src/api/types.hpp contains 2 top-level type(s); maximum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_types_per_file src/api/types.hpp file src/api/types.hpp contains 2 top-level type(s); maximum is 1\n  fix: Move types into files of their own, until the number of top-level types here is at most 1.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -173,7 +173,7 @@
           "src/lib.rs": "pub struct One;\npub struct Two;\n",
           "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
         },
-        "output": "error max_types_per_file src/lib.rs file src/lib.rs contains 2 top-level type(s); maximum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_types_per_file src/lib.rs file src/lib.rs contains 2 top-level type(s); maximum is 1\n  fix: Move types into files of their own, until the number of top-level types here is at most 1.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -197,7 +197,7 @@
           "go.mod": "module example.com/demo\n\ngo 1.21\n",
           "src/api/types.go": "package api\n\ntype One struct{}\n\ntype Two struct{}\n"
         },
-        "output": "error max_types_per_file src/api/types.go file src/api/types.go contains 2 top-level type(s); maximum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_types_per_file src/api/types.go file src/api/types.go contains 2 top-level type(s); maximum is 1\n  fix: Move types into files of their own, until the number of top-level types here is at most 1.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -219,7 +219,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_types_per_file: 1\n",
           "src/api/Types.kt": "package api\n\nclass One\n\nclass Two\n"
         },
-        "output": "error max_types_per_file src/api/Types.kt file src/api/Types.kt contains 2 top-level type(s); maximum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_types_per_file src/api/Types.kt file src/api/Types.kt contains 2 top-level type(s); maximum is 1\n  fix: Move types into files of their own, until the number of top-level types here is at most 1.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,

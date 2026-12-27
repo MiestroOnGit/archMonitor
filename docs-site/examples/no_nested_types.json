@@ -18,7 +18,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n",
           "src/api/Reader.java": "package api;\n\npublic class Reader {\n    class State {}\n}\n"
         },
-        "output": "error no_nested_types src/api/Reader.java:4 package api type api.Reader.State: type api.Reader.State is nested inside another type or function\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error no_nested_types src/api/Reader.java:4 package api type api.Reader.State: type api.Reader.State is nested inside another type or function\n  fix: Move the type to the top level of a file and pass in what it took from around it.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -41,7 +41,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n",
           "src/api/Reader.cs": "namespace api;\n\npublic class Reader {\n    class State {}\n}\n"
         },
-        "output": "error no_nested_types src/api/Reader.cs:4 package api type api.Reader.State: type api.Reader.State is nested inside another type or function\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error no_nested_types src/api/Reader.cs:4 package api type api.Reader.State: type api.Reader.State is nested inside another type or function\n  fix: Move the type to the top level of a file and pass in what it took from around it.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -63,7 +63,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n",
           "src/api/reader.ts": "export function reader() {\n  class State {}\n  return State;\n}\n"
         },
-        "output": "error no_nested_types src/api/reader.ts:2 package src/api type reader.State: type reader.State is nested inside another type or function\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error no_nested_types src/api/reader.ts:2 package src/api type reader.State: type reader.State is nested inside another type or function\n  fix: Move the type to the top level of a file and pass in what it took from around it.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -85,7 +85,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n",
           "src/api/reader.js": "export function reader() {\n  class State {}\n  return State;\n}\n"
         },
-        "output": "error no_nested_types src/api/reader.js:2 package src/api type reader.State: type reader.State is nested inside another type or function\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error no_nested_types src/api/reader.js:2 package src/api type reader.State: type reader.State is nested inside another type or function\n  fix: Move the type to the top level of a file and pass in what it took from around it.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -107,7 +107,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n",
           "src/api/reader.py": "class Reader:\n    class State:\n        pass\n"
         },
-        "output": "error no_nested_types src/api/reader.py:2 package src/api type Reader.State: type Reader.State is nested inside another type or function\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error no_nested_types src/api/reader.py:2 package src/api type Reader.State: type Reader.State is nested inside another type or function\n  fix: Move the type to the top level of a file and pass in what it took from around it.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -129,7 +129,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n",
           "src/api/reader.c": "struct Reader {\n    struct State { int n; } state;\n};\n"
         },
-        "output": "error no_nested_types src/api/reader.c:2 package src/api type Reader.State: type Reader.State is nested inside another type or function\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error no_nested_types src/api/reader.c:2 package src/api type Reader.State: type Reader.State is nested inside another type or function\n  fix: Move the type to the top level of a file and pass in what it took from around it.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -151,7 +151,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n",
           "src/api/reader.hpp": "class Reader {\n    class State {};\n};\n"
         },
-        "output": "error no_nested_types src/api/reader.hpp:2 package src/api type Reader::State: type Reader::State is nested inside another type or function\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error no_nested_types src/api/reader.hpp:2 package src/api type Reader::State: type Reader::State is nested inside another type or function\n  fix: Move the type to the top level of a file and pass in what it took from around it.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -175,7 +175,7 @@
           "src/lib.rs": "pub struct Reader;\n\nimpl Reader {\n    pub fn state() {\n        struct State;\n    }\n}\n",
           "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
         },
-        "output": "error no_nested_types src/lib.rs:5 package demo type demo::Reader::State: type demo::Reader::State is nested inside another type or function\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error no_nested_types src/lib.rs:5 package demo type demo::Reader::State: type demo::Reader::State is nested inside another type or function\n  fix: Move the type to the top level of a file and pass in what it took from around it.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -199,7 +199,7 @@
           "go.mod": "module example.com/demo\n\ngo 1.21\n",
           "src/api/reader.go": "package api\n\nfunc Read() int {\n\ttype state struct{ value int }\n\treturn state{1}.value\n}\n"
         },
-        "output": "error no_nested_types src/api/reader.go:4 package src/api type api.state: type api.state is nested inside another type or function\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error no_nested_types src/api/reader.go:4 package src/api type api.state: type api.state is nested inside another type or function\n  fix: Move the type to the top level of a file and pass in what it took from around it.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -221,7 +221,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_nested_types: true\n",
           "src/api/Reader.kt": "package api\n\nclass Reader {\n    class State\n}\n"
         },
-        "output": "error no_nested_types src/api/Reader.kt:4 package api type api.Reader.State: type api.Reader.State is nested inside another type or function\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error no_nested_types src/api/Reader.kt:4 package api type api.Reader.State: type api.Reader.State is nested inside another type or function\n  fix: Move the type to the top level of a file and pass in what it took from around it.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,

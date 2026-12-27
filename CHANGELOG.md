@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Behavior changes
+
+- In the `archmonitor-core` crate, `Finding` has a new field.
+
+### Added
+
+- Each finding says what to do about it: in a line that starts with `fix:` in the text report, in `remediation` in the JSON report, and in `properties.remediation` in the SARIF report.
+
 ## 0.7.0
 
 ### Behavior changes

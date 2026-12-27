@@ -18,7 +18,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  min_interface_implementations:\n    min: 1\n",
           "src/api/Store.java": "package api;\n\npublic interface Store {}\n"
         },
-        "output": "error min_interface_implementations src/api/Store.java:3 package api type api.Store: contract api.Store has 0 concrete implementation(s); minimum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error min_interface_implementations src/api/Store.java:3 package api type api.Store: contract api.Store has 0 concrete implementation(s); minimum is 1\n  fix: Use the concrete type directly and delete the contract. Keep the contract only if the project needs more implementations now, and write them until their number is at least 1.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -41,7 +41,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  min_interface_implementations:\n    min: 1\n",
           "src/api/Store.cs": "namespace api;\n\npublic interface Store {}\n"
         },
-        "output": "error min_interface_implementations src/api/Store.cs:3 package api type api.Store: contract api.Store has 0 concrete implementation(s); minimum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error min_interface_implementations src/api/Store.cs:3 package api type api.Store: contract api.Store has 0 concrete implementation(s); minimum is 1\n  fix: Use the concrete type directly and delete the contract. Keep the contract only if the project needs more implementations now, and write them until their number is at least 1.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -64,7 +64,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  min_interface_implementations:\n    min: 1\n",
           "src/api/store.ts": "export interface Store { get(): void }\n"
         },
-        "output": "error min_interface_implementations src/api/store.ts:1 package src/api type Store: contract Store has 0 concrete implementation(s); minimum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error min_interface_implementations src/api/store.ts:1 package src/api type Store: contract Store has 0 concrete implementation(s); minimum is 1\n  fix: Use the concrete type directly and delete the contract. Keep the contract only if the project needs more implementations now, and write them until their number is at least 1.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -109,7 +109,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  min_interface_implementations:\n    min: 1\n",
           "src/api/store.py": "from abc import ABC, abstractmethod\n\nclass Store(ABC):\n    @abstractmethod\n    def get(self):\n        raise NotImplementedError\n"
         },
-        "output": "error min_interface_implementations src/api/store.py:3 package src/api type Store: contract Store has 0 concrete implementation(s); minimum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error min_interface_implementations src/api/store.py:3 package src/api type Store: contract Store has 0 concrete implementation(s); minimum is 1\n  fix: Use the concrete type directly and delete the contract. Keep the contract only if the project needs more implementations now, and write them until their number is at least 1.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -154,7 +154,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  min_interface_implementations:\n    min: 1\n",
           "src/api/store.hpp": "class Store {\npublic:\n    virtual ~Store() = default;\n    virtual void get() = 0;\n};\n"
         },
-        "output": "error min_interface_implementations src/api/store.hpp:1 package src/api type Store: contract Store has 0 concrete implementation(s); minimum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error min_interface_implementations src/api/store.hpp:1 package src/api type Store: contract Store has 0 concrete implementation(s); minimum is 1\n  fix: Use the concrete type directly and delete the contract. Keep the contract only if the project needs more implementations now, and write them until their number is at least 1.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -178,7 +178,7 @@
           "src/lib.rs": "pub trait Store { fn get(&self); }\n",
           "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
         },
-        "output": "error min_interface_implementations src/lib.rs:1 package demo type demo::Store: contract demo::Store has 0 concrete implementation(s); minimum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error min_interface_implementations src/lib.rs:1 package demo type demo::Store: contract demo::Store has 0 concrete implementation(s); minimum is 1\n  fix: Use the concrete type directly and delete the contract. Keep the contract only if the project needs more implementations now, and write them until their number is at least 1.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -203,7 +203,7 @@
           "go.mod": "module example.com/demo\n\ngo 1.21\n",
           "src/api/store.go": "package api\n\ntype Store interface {\n\tGet(id string) (string, error)\n}\n"
         },
-        "output": "error min_interface_implementations src/api/store.go:3 package src/api type api.Store: contract api.Store has 0 concrete implementation(s); minimum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error min_interface_implementations src/api/store.go:3 package src/api type api.Store: contract api.Store has 0 concrete implementation(s); minimum is 1\n  fix: Use the concrete type directly and delete the contract. Keep the contract only if the project needs more implementations now, and write them until their number is at least 1.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -226,7 +226,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  min_interface_implementations:\n    min: 1\n",
           "src/api/Store.kt": "package api\n\ninterface Store {\n    fun get(id: String): String\n}\n"
         },
-        "output": "error min_interface_implementations src/api/Store.kt:3 package api type api.Store: contract api.Store has 0 concrete implementation(s); minimum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error min_interface_implementations src/api/Store.kt:3 package api type api.Store: contract api.Store has 0 concrete implementation(s); minimum is 1\n  fix: Use the concrete type directly and delete the contract. Keep the contract only if the project needs more implementations now, and write them until their number is at least 1.\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
