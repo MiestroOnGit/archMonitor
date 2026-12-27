@@ -165,6 +165,7 @@ body {
 .contents-button,
 .search-input,
 .theme-toggle,
+.github-link,
 .example-language,
 .pager a,
 .toc-disclosure summary {
@@ -173,6 +174,7 @@ body {
 
 .contents-button,
 .theme-toggle,
+.github-link,
 .example-language,
 .search-input {
 	border: 1px solid var(--grid);
@@ -223,7 +225,8 @@ body {
 	padding: 0 0.7rem;
 }
 
-.theme-toggle {
+.theme-toggle,
+.github-link {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -231,6 +234,12 @@ body {
 	width: 44px;
 	padding: 0;
 	cursor: pointer;
+}
+
+.github-icon {
+	width: 1.15rem;
+	height: 1.15rem;
+	fill: currentColor;
 }
 
 .theme-icon {
@@ -776,7 +785,9 @@ body {
 		margin-right: auto;
 	}
 
+	/* The GitHub link stays in the first row, beside the name. */
 	.header-tools {
+		order: 1;
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) 8.5rem 44px;
 		width: 100%;
