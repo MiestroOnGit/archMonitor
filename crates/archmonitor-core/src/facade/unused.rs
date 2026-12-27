@@ -1,0 +1,93 @@
+//! Look for functions without a use, with the help of SCIP indexes.
+
+use super::code::Code;
+use super::{CheckFacade, CheckOptions, FacadeError, Pipeline};
+use crate::graph::find_unused;
+use crate::scip::Scip;
+use archmonitor_plugin_api::{slash_path, SourceFile};
+use std::fs;
+use std::path::PathBuf;
+
+const RULE: &str = "no_unused_code";
+
+impl CheckFacade {
+    /// Add the functions that nothing uses to the graph, if the rule about them is on. The
+    /// graph must be of the whole project, because any file may have the only use.
+    pub(super) fn add_unused_functions(
+        &self,
+        pipeline: &mut Pipeline,
+        code: &Code,
+        options: &CheckOptions,
+    ) -> Result<(), FacadeError> {
+        let (indexes, missing) = indexes(pipeline, code, options);
+        if !pipeline.config.turns_on(RULE) {
+            if !indexes.is_empty() {
+                let note = format!("only {RULE} reads SCIP indexes, and it is off");
+                pipeline.notes.push(note);
+            }
+            return Ok(());
+        }
+        pipeline.notes.extend(missing.iter().map(|index| {
+            format!("the SCIP index {index} does not exist, so {RULE} goes without it")
+        }));
+        let scip = Scip::read(&indexes)?;
+        let is_same = |file: &SourceFile| is_same_in_other_version(code, file);
+        let usage = find_unused(
+            &pipeline.files,
+            &self.frontends,
+            &scip,
+            code.named_root,
+            is_same,
+        );
+        pipeline.graph.unused_functions = usage.unused;
+
+        let notes = &mut pipeline.notes;
+        notes.extend(usage.without.iter().map(|language| {
+            format!("{RULE} skips {language}, because its plugin reports no uses")
+        }));
+        if usage.indexed == 0 && !indexes.is_empty() && code.compared_with.is_none() {
+            notes.push("the SCIP indexes are about no file of this project".into());
+        }
+        if let Some(first) = usage.stale.first() {
+            notes.push(format!(
+                "the SCIP indexes do not fit {} of {} files, such as {}; write them again after a change",
+                usage.stale.len(),
+                usage.indexed,
+                slash_path(first)
+            ));
+        }
+        Ok(())
+    }
+}
+
+/// The indexes to read, and those that the config names and that are not there.
+fn indexes(
+    pipeline: &Pipeline,
+    code: &Code,
+    options: &CheckOptions,
+) -> (Vec<PathBuf>, Vec<String>) {
+    let config = pipeline.config.raw.scip.as_ref();
+    let named = config.map(|scip| scip.indexes.as_slice());
+    let mut found = Vec::new();
+    let mut missing = Vec::new();
+    for index in named.unwrap_or_default() {
+        // A build writes them beside the current code, also for a check of an older version.
+        let path = code.named_root.join(index);
+        if path.is_file() {
+            found.push(path);
+        } else {
+            missing.push(index.clone());
+        }
+    }
+    found.extend(options.scip_indexes.iter().cloned());
+    (found, missing)
+}
+
+/// An index knows one version of the code. In a file that the change edits, it would decide
+/// in one version and not in the other, and the difference would look like a new finding.
+fn is_same_in_other_version(code: &Code, file: &SourceFile) -> bool {
+    code.compared_with.is_none_or(|other| {
+        let other = fs::read(other.join(&file.relative_path));
+        other.is_ok_and(|contents| contents == file.contents.as_bytes())
+    })
+}

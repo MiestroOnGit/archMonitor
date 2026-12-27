@@ -41,6 +41,7 @@ pub fn config_schema() -> String {
             "encapsulation": { "$ref": "#/definitions/encapsulation" },
             "baseline": baseline_schema(),
             "change_check": change_check_schema(),
+            "scip": scip_schema(),
         },
         "definitions": {
             "rules": rules_schema(&severity, false),
@@ -80,6 +81,19 @@ fn change_check_schema() -> Value {
             "ignore_comments": described(
                 response,
                 "What check --base does with findings that new comments accept. fail when not set.",
+            ),
+        },
+    })
+}
+
+fn scip_schema() -> Value {
+    json!({
+        "type": ["object", "null"],
+        "additionalProperties": false,
+        "properties": {
+            "indexes": described(
+                strings(),
+                "SCIP indexes of the code, relative to the project root. no_unused_code reads them.",
             ),
         },
     })
@@ -141,7 +155,7 @@ fn field_schema(field: &str) -> Value {
         "test_paths" => {
             json!({ "type": ["array", "null"], "minItems": 1, "items": { "type": "string" } })
         }
-        "layers" => strings(),
+        "layers" | "entry_points" => strings(),
         "may_depend_on" => json!({ "type": ["object", "null"], "additionalProperties": strings() }),
         "forbidden" => json!({
             "type": ["array", "null"],

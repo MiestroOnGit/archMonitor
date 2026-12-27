@@ -22,14 +22,14 @@ const CONTAINERS: &[&str] = &[
 ];
 
 #[derive(Clone, Default)]
-pub(super) struct Scope {
+pub(crate) struct Scope {
     names: Vec<String>,
     pub(super) in_function: bool,
 }
 
 impl Scope {
     /// The scope of the children of `node`, if it is another one.
-    pub(super) fn inside(&self, node: Node<'_>, source: &str, is_function: bool) -> Option<Self> {
+    pub(crate) fn inside(&self, node: Node<'_>, source: &str, is_function: bool) -> Option<Self> {
         let name = if is_function {
             function_name(node, source)
         } else {
@@ -43,10 +43,10 @@ impl Scope {
     }
 
     /// The scope as one name, for the function at `node`.
-    pub(super) fn path_for(&self, node: Node<'_>, source: &str) -> Option<String> {
+    pub(crate) fn path_for(&self, node: Node<'_>, source: &str, separator: &str) -> Option<String> {
         let mut names = self.names.clone();
         names.extend(owners(node, source, true));
-        (!names.is_empty()).then(|| names.join("."))
+        (!names.is_empty()).then(|| names.join(separator))
     }
 }
 
@@ -78,7 +78,7 @@ fn container_name(node: Node<'_>, source: &str) -> Option<String> {
 /// What a function outside of its type names around itself, from the outside in: the
 /// receiver in Go and Kotlin, `Shop` of `Shop::add` in C++, the interface that a C#
 /// method implements, and the call that a JavaScript callback is for.
-fn owners(node: Node<'_>, source: &str, is_function: bool) -> Vec<String> {
+pub(crate) fn owners(node: Node<'_>, source: &str, is_function: bool) -> Vec<String> {
     if let Some(receiver) = node.child_by_field_name("receiver") {
         let parameter = receiver.named_child(0);
         let owner = parameter.map(|it| it.child_by_field_name("type").unwrap_or(it));

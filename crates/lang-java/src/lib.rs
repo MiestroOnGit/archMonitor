@@ -16,11 +16,12 @@ mod packages;
 mod references;
 mod resolve;
 mod syntax;
+mod usage;
 mod walker;
 
 use archmonitor_plugin_api::{
     ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
-    SourceComment, SourceFile, SourceToken,
+    SourceComment, SourceFile, SourceToken, UsageFacts,
 };
 use extract_common::{
     comments_in, metrics_for_parsed_file, run_frontend_pipeline, tokens_in, DataTypes,
@@ -61,6 +62,10 @@ impl LanguageFrontend for JavaFrontend {
 
     fn tokens(&self, file: &SourceFile) -> Option<Vec<SourceToken>> {
         Some(tokens_in(tree_sitter_java::LANGUAGE.into(), &file.contents))
+    }
+
+    fn usage(&self, files: &[SourceFile]) -> Option<UsageFacts> {
+        Some(usage::usage(files))
     }
 }
 

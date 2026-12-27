@@ -7,6 +7,7 @@ mod implementations;
 mod injections;
 mod packages;
 mod types;
+mod usage;
 
 pub use dependencies::{EdgeFact, UnresolvedDependency};
 pub use diagnostics::ParseDiagnostic;
@@ -15,6 +16,7 @@ pub use implementations::{ImplementationFact, SupertypeFact};
 pub use injections::{InjectionFact, InjectionSite};
 pub use packages::PackageFact;
 pub use types::{TypeFact, TypeKind};
+pub use usage::{FunctionDeclaration, NameUse, UsageFacts, UseTarget};
 
 use crate::ids::{LanguageId, PackageId};
 use serde::{Deserialize, Serialize};

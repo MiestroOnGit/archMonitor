@@ -32,6 +32,7 @@ fn findings(rules: &str, files: Files<'_>) -> Vec<String> {
         project_root: dir.path().to_path_buf(),
         config_path: None,
         format: OutputFormat::Text,
+        scip_indexes: Vec::new(),
     };
     let report = CheckFacade::new(frontends).check(&options).unwrap();
     assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);

@@ -23,7 +23,7 @@ use tree_sitter::Language;
 pub fn readable<'a>(files: &'a [SourceFile], language: &Language) -> Cow<'a, [SourceFile]> {
     let blanked = files
         .par_iter()
-        .map(|file| blanked(without_initializer_conditionals(&file.contents), language))
+        .map(|file| readable_text(&file.contents, language))
         .collect();
     with_contents(files, blanked)
 }
@@ -35,17 +35,29 @@ pub fn readable_cpp<'a>(
     files: &'a [SourceFile],
     language: &Language,
 ) -> (Cow<'a, [SourceFile]>, TestNames) {
-    let read = |file: &SourceFile| -> (Option<String>, Vec<TestName>) {
-        let text = without_initializer_conditionals(&file.contents);
-        let (without, tests) = without_macros(&text);
-        let text = without.map_or(text, Cow::Owned);
-        (blanked(text, language), tests)
-    };
-    let read: Vec<_> = files.par_iter().map(read).collect();
+    let read = files.par_iter();
+    let read = read.map(|file| readable_cpp_text(&file.contents, language));
+    let read: Vec<_> = read.collect();
     let (blanked, tests): (Vec<_>, Vec<_>) = read.into_iter().unzip();
     let paths = files.iter().map(|file| file.relative_path.clone());
     let tests = paths.zip(tests).filter(|(_, tests)| !tests.is_empty());
     (with_contents(files, blanked), TestNames(tests.collect()))
+}
+
+/// The text for tree-sitter, or `None` if it is the same.
+pub(super) fn readable_text(text: &str, language: &Language) -> Option<String> {
+    blanked(without_initializer_conditionals(text), language)
+}
+
+/// Like `readable_text`, for C++, with the tests that macros declare.
+pub(super) fn readable_cpp_text(
+    text: &str,
+    language: &Language,
+) -> (Option<String>, Vec<TestName>) {
+    let text = without_initializer_conditionals(text);
+    let (without, tests) = without_macros(&text);
+    let text = without.map_or(text, Cow::Owned);
+    (blanked(text, language), tests)
 }
 
 /// The files with these contents, where `None` keeps those of the file.
