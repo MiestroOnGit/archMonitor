@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Behavior changes
+
+- With `archmonitor check --base`, a value that has become better than its record in the baseline is the new limit. It could climb back to the recorded value and 10% beyond before. `baseline.growth: any` still sets no limit.
+
 ## 0.7.0
 
 ### Behavior changes
