@@ -18,6 +18,7 @@ fn extract(files: &[(&str, &str)]) -> LanguageFacts {
         project_root: PathBuf::from("/project"),
         roots: Vec::new(),
         files: sources.clone(),
+        with_tests: false,
     };
     TypeScriptFrontend.extract(&cx, &sources).unwrap()
 }

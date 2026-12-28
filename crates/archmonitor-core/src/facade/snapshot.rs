@@ -1,7 +1,11 @@
 //! The graph as the `graph` command prints it.
 
-use crate::graph::ArchGraph;
+use crate::graph::{ArchGraph, FileTokens, GraphFile, GraphFunction, Token};
+use crate::policy::PolicyIndex;
+use crate::rules::test_files;
+use archmonitor_plugin_api::{LanguageId, TokenKind};
 use serde::Serialize;
+use std::collections::BTreeMap;
 use std::path::Path;
 
 #[derive(Serialize)]
@@ -13,6 +17,45 @@ pub(super) struct GraphSnapshot {
     injections: Vec<archmonitor_plugin_api::InjectionFact>,
     unresolved: Vec<archmonitor_plugin_api::UnresolvedDependency>,
     diagnostics: Vec<archmonitor_plugin_api::ParseDiagnostic>,
+    files: Vec<FileSnapshot>,
+    functions: Vec<FunctionSnapshot>,
+    /// By language. One that is missing reports no tests, which does not mean that the
+    /// project has none.
+    tests: BTreeMap<LanguageId, Vec<archmonitor_plugin_api::TestFact>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    tokens: Option<Vec<TokensSnapshot>>,
+}
+
+#[derive(Serialize)]
+struct FileSnapshot {
+    path: String,
+    language: String,
+    line_count: u32,
+    code_line_count: u32,
+    /// Whether the rules take it for test code, by its path or because only a test
+    /// build compiles it.
+    in_test: bool,
+}
+
+#[derive(Serialize)]
+struct FunctionSnapshot {
+    name: String,
+    scope: Option<String>,
+    language: String,
+    file: String,
+    line: u32,
+    line_count: u32,
+    nesting_depth: u32,
+    cyclomatic_complexity: u32,
+}
+
+/// The tokens of one file, each as `[text, line, kind, in_test]`. The text is a hash
+/// and written as a string, because JSON readers round large numbers.
+#[derive(Serialize)]
+struct TokensSnapshot {
+    file: String,
+    language: String,
+    tokens: Vec<(String, u32, &'static str, bool)>,
 }
 
 #[derive(Serialize)]
@@ -40,6 +83,8 @@ struct TypeSnapshot {
     is_contract: bool,
     is_concrete: bool,
     is_nested: bool,
+    nested_in_function: bool,
+    is_static_nested: bool,
 }
 
 #[derive(Serialize)]
@@ -50,10 +95,18 @@ struct EdgeSnapshot {
     to_file: Option<String>,
     line: u32,
     raw_target: String,
+    in_test: bool,
+    type_only: bool,
 }
 
 impl GraphSnapshot {
-    pub(super) fn from_graph(graph: &ArchGraph) -> Self {
+    /// `with_tokens` says whether to list the tokens that the graph holds.
+    pub(super) fn new(graph: &ArchGraph, policies: &PolicyIndex, with_tokens: bool) -> Self {
+        let test_files = test_files(graph, policies);
+        let mut unresolved = graph.unresolved.clone();
+        for import in &mut unresolved {
+            import.in_test |= test_files.contains(import.from_file.as_path());
+        }
         Self {
             packages: graph
                 .packages
@@ -88,6 +141,8 @@ impl GraphSnapshot {
                     is_contract: ty.is_contract,
                     is_concrete: ty.is_concrete,
                     is_nested: ty.is_nested,
+                    nested_in_function: ty.nested_in_function,
+                    is_static_nested: ty.is_static_nested,
                 })
                 .collect(),
             edges: graph
@@ -100,12 +155,68 @@ impl GraphSnapshot {
                     to_file: edge.to_file.as_ref().map(|path| slash(path)),
                     line: edge.line,
                     raw_target: edge.raw_target.clone(),
+                    in_test: edge.in_test || test_files.contains(edge.from_file.as_path()),
+                    type_only: edge.type_only,
                 })
                 .collect(),
             implementations: graph.implementations.clone(),
             injections: graph.injections.clone(),
-            unresolved: graph.unresolved.clone(),
+            unresolved,
             diagnostics: graph.diagnostics.clone(),
+            files: graph
+                .files
+                .iter()
+                .map(|file| FileSnapshot::of(file, test_files.contains(file.path.as_path())))
+                .collect(),
+            functions: graph.functions.iter().map(FunctionSnapshot::of).collect(),
+            tests: graph.tests.clone(),
+            tokens: with_tokens.then(|| graph.tokens.iter().map(TokensSnapshot::of).collect()),
+        }
+    }
+}
+
+impl FileSnapshot {
+    fn of(file: &GraphFile, in_test: bool) -> Self {
+        Self {
+            path: slash(&file.path),
+            language: file.language.as_str().to_string(),
+            line_count: file.line_count,
+            code_line_count: file.code_line_count,
+            in_test,
+        }
+    }
+}
+
+impl FunctionSnapshot {
+    fn of(function: &GraphFunction) -> Self {
+        Self {
+            name: function.name.clone(),
+            scope: function.scope.clone(),
+            language: function.language.as_str().to_string(),
+            file: slash(&function.file),
+            line: function.line,
+            line_count: function.line_count,
+            nesting_depth: function.nesting_depth,
+            cyclomatic_complexity: function.cyclomatic_complexity,
+        }
+    }
+}
+
+impl TokensSnapshot {
+    fn of(file: &FileTokens) -> Self {
+        let token = |token: &Token| {
+            let kind = match token.kind {
+                TokenKind::Name => "name",
+                TokenKind::Literal => "literal",
+                TokenKind::Other => "other",
+            };
+            let text = format!("{:016x}", token.text);
+            (text, token.line, kind, token.in_test)
+        };
+        Self {
+            file: slash(&file.path),
+            language: file.language.as_str().to_string(),
+            tokens: file.tokens.iter().map(token).collect(),
         }
     }
 }

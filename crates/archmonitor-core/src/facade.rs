@@ -77,7 +77,7 @@ impl CheckFacade {
 
     /// Check `code` with the config that `options` names.
     fn run(&self, code: &Code, options: &CheckOptions) -> Result<Checked, FacadeError> {
-        let mut pipeline = self.run_pipeline_on(code, options)?;
+        let mut pipeline = self.run_pipeline_on(code, options, false)?;
         self.add_unused_functions(&mut pipeline, code, options)?;
         Ok(self.judge(pipeline))
     }
@@ -126,9 +126,18 @@ impl CheckFacade {
         }
     }
 
-    pub fn graph_json(&self, options: &CheckOptions) -> Result<String, FacadeError> {
-        let pipeline = self.run_pipeline(options)?;
-        let snapshot = GraphSnapshot::from_graph(&pipeline.graph);
+    /// The graph as JSON, with the tokens of each file if `with_tokens` asks for them.
+    pub fn graph_json(
+        &self,
+        options: &CheckOptions,
+        with_tokens: bool,
+    ) -> Result<String, FacadeError> {
+        let mut pipeline = self.run_pipeline_on(&Code::current(options), options, true)?;
+        if with_tokens {
+            attach_tokens(&mut pipeline.graph, &pipeline.files, &self.frontends);
+        }
+        let policies = PolicyIndex::new(pipeline.config);
+        let snapshot = GraphSnapshot::new(&pipeline.graph, &policies, with_tokens);
         serde_json::to_string_pretty(&snapshot)
             .map_err(|err| FacadeError::Message(format!("failed to serialize graph: {err}")))
     }
@@ -139,13 +148,15 @@ impl CheckFacade {
     }
 
     fn run_pipeline(&self, options: &CheckOptions) -> Result<Pipeline, FacadeError> {
-        self.run_pipeline_on(&Code::current(options), options)
+        self.run_pipeline_on(&Code::current(options), options, false)
     }
 
+    /// `with_tests` also collects the functions of test code.
     fn run_pipeline_on(
         &self,
         code: &Code,
         options: &CheckOptions,
+        with_tests: bool,
     ) -> Result<Pipeline, FacadeError> {
         let config_path = resolved_config_path(options);
         let mut config = load_config(&options.project_root, config_path.as_deref())?;
@@ -159,7 +170,7 @@ impl CheckFacade {
         let mut notes = ignored_config_notes(&config);
         notes.append(&mut discovery.unreadable);
         notes.extend(coverage_notes(&config, &frontend_refs, &discovery.files));
-        let mut pipeline = self.extract(code.root, config, discovery.files)?;
+        let mut pipeline = self.extract(code.root, config, discovery.files, with_tests)?;
         pipeline.excluded = discovery.excluded;
         if !pipeline.files.is_empty() {
             notes.extend(unmatched_setting_notes(&pipeline.config, &pipeline.graph));
@@ -174,11 +185,13 @@ impl CheckFacade {
         source_root: &Path,
         config: LoadedConfig,
         files: Vec<SourceFile>,
+        with_tests: bool,
     ) -> Result<Pipeline, FacadeError> {
         let extract_cx = ExtractContext {
             project_root: source_root.to_path_buf(),
             roots: extract_roots(source_root, &config),
             files: files.clone(),
+            with_tests,
         };
 
         let mut facts = Vec::new();

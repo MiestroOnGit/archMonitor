@@ -25,11 +25,14 @@ mod syntax;
 use crate::pending::Pending;
 use archmonitor_plugin_api::{
     ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
-    SourceComment, SourceFile, SourceToken, UsageFacts,
+    SourceComment, SourceFile, SourceToken, TestFact, UsageFacts,
 };
-use extract_common::c_family::{self, readable_cpp};
+use extract_common::c_family::{self, readable, readable_cpp};
 use extract_common::usage::usage_of;
-use extract_common::{run_frontend_pipeline, FrontendHooks, FunctionSyntax};
+use extract_common::{
+    extract_tests, for_each_read, mentions_tests, run_frontend_pipeline, FrontendHooks,
+    FunctionSyntax, TestStyle,
+};
 use std::cell::RefCell;
 use tree_sitter::{Language, Tree};
 
@@ -49,9 +52,10 @@ impl LanguageFrontend for CppFrontend {
         cx: &ExtractContext,
         files: &[SourceFile],
     ) -> Result<LanguageFacts, FrontendError> {
-        let (files, tests) = readable_cpp(files, &tree_sitter_cpp::LANGUAGE.into());
-        let mut facts = run_frontend_pipeline(&CppHooks::default(), cx, &files)?;
-        tests.apply(&mut facts.functions);
+        let (read, names) = readable_cpp(files, &tree_sitter_cpp::LANGUAGE.into());
+        let mut facts = run_frontend_pipeline(&CppHooks::default(), cx, &read)?;
+        names.apply(&mut facts.functions);
+        facts.tests = cx.with_tests.then(|| tests_in(files));
         Ok(facts)
     }
 
@@ -113,4 +117,21 @@ impl FrontendHooks for CppHooks {
     fn function_syntax(&self) -> Option<&'static FunctionSyntax> {
         Some(&functions::FUNCTION_SYNTAX)
     }
+}
+
+/// The tests in these files, from a text that still has its macros. Those are the names of
+/// the tests, what skips them, and many of their assertions.
+fn tests_in(files: &[SourceFile]) -> Vec<TestFact> {
+    let style = TestStyle::Macro;
+    let files = files.iter().filter(|file| mentions_tests(file, style));
+    let files: Vec<SourceFile> = files.cloned().collect();
+    let language = tree_sitter_cpp::LANGUAGE.into();
+    let mut tests = Vec::new();
+    for_each_read(
+        &readable(&files, &language),
+        &language,
+        |file, tree| extract_tests(file, tree, &functions::FUNCTION_SYNTAX, style),
+        |found| tests.extend(found),
+    );
+    tests
 }

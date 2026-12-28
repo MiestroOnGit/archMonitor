@@ -34,6 +34,7 @@ fn extract_below(root: &str, files: &[(&str, &str)]) -> LanguageFacts {
         project_root,
         roots: Vec::new(),
         files: sources.clone(),
+        with_tests: false,
     };
     GoFrontend.extract(&cx, &sources).unwrap()
 }

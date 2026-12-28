@@ -20,6 +20,7 @@ fn load_project(root: &Path) -> (ExtractContext, Vec<SourceFile>) {
         project_root: root.to_path_buf(),
         roots: vec![root.to_path_buf()],
         files: files.clone(),
+        with_tests: false,
     };
     (cx, files)
 }

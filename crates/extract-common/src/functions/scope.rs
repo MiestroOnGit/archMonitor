@@ -42,6 +42,20 @@ impl Scope {
         Some(inner)
     }
 
+    /// The scope inside of `describe("shop", …)`.
+    pub(super) fn with(&self, name: &str) -> Self {
+        let mut inner = self.clone();
+        inner.names.push(name.to_string());
+        inner
+    }
+
+    /// The scope as one name, without functions that have none.
+    pub(super) fn path(&self) -> Option<String> {
+        let names = self.names.iter().map(String::as_str);
+        let names: Vec<&str> = names.filter(|name| *name != "<anonymous>").collect();
+        (!names.is_empty()).then(|| names.join("."))
+    }
+
     /// The scope as one name, for the function at `node`.
     pub(crate) fn path_for(&self, node: Node<'_>, source: &str, separator: &str) -> Option<String> {
         let mut names = self.names.clone();

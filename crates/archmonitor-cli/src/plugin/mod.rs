@@ -157,6 +157,7 @@ fn load_plugin(
         project_root: PathBuf::from("."),
         roots: Vec::new(),
         files: Vec::new(),
+        with_tests: false,
     };
     let call = Call {
         path: &candidate.path,
