@@ -56,7 +56,7 @@ impl CheckFacade {
             ..Code::current(options)
         };
         self.add_unused_functions(&mut pipeline, &code, options)?;
-        Ok(self.judge(pipeline))
+        Ok(self.judge(pipeline, None))
     }
 }
 

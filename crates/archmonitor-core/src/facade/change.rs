@@ -6,9 +6,10 @@ mod packages;
 
 use super::code::Code;
 use super::moves::plain;
-use super::{CheckFacade, CheckOptions, Checked, FacadeError};
+use super::{CheckFacade, CheckOptions, Checked, FacadeError, Tests};
 use crate::baseline::Baseline;
 use crate::config::{Growth, LoadedConfig, Response, Severity};
+use crate::graph::Earlier;
 use crate::report::{Change, CheckReport, Finding};
 use crate::rules::add_remedies;
 use merge::{follow_rename, has_config, hidden_by_comments, is_same_finding};
@@ -82,7 +83,7 @@ impl CheckFacade {
             compared_with: Some(&base.project_root),
             ..Code::current(options)
         };
-        let after = self.run(&now, options)?;
+        let after = self.pipeline_for_rules(&now, options, Tests::ForRules)?;
         let recorded = Accepted::beside(&before.config)?;
         let accepted_now = Accepted::beside(&after.config)?;
         let response = before.config.raw.change_check.clone().unwrap_or_default();
@@ -90,16 +91,18 @@ impl CheckFacade {
         let is_same_config = before.config.asks_the_same_as(&after.config);
         let mut worse = Vec::new();
         let (old_rules, new_rules) = if is_same_config {
+            let after = self.judge(after, Some(before.as_earlier(base)));
             (None, Comparison::new(before, after, base))
         } else {
             let mut old_rules =
-                self.compare_by_old_rules(before, &after, options, base_options, base)?;
+                self.compare_by_old_rules(before, &after.config, options, base_options, base)?;
             worse = old_rules.worse(&recorded);
             self.add_old_code_at_new_places(&mut old_rules, options, base)?;
             let back = base.renames.iter();
             let back = back.map(|(old, new)| (new.as_path(), old.as_path()));
             let back = back.collect();
             let before = self.run_before(options, project, base, back)?;
+            let after = self.judge(after, Some(before.as_earlier(base)));
             let mut new_rules = Comparison::new(before, after, base);
             // What the old rules found in the old code is not new either. The new ones can
             // name its packages in a way that does not fit the old code.
@@ -151,13 +154,13 @@ impl CheckFacade {
     fn compare_by_old_rules(
         &self,
         before: Checked,
-        after: &Checked,
+        new_config: &LoadedConfig,
         options: &CheckOptions,
         base_options: &CheckOptions,
         base: &Base,
     ) -> Result<Comparison, FacadeError> {
         let root = &options.project_root;
-        let roots = after.config.raw.roots.iter();
+        let roots = new_config.raw.roots.iter();
         let renames = base.renames.iter();
         let now = Code {
             root,
@@ -168,7 +171,8 @@ impl CheckFacade {
             new_roots: roots.map(|root| plain(Path::new(root))).collect(),
             compared_with: Some(&base.project_root),
         };
-        let after = self.run(&now, base_options)?;
+        let after = self.pipeline_for_rules(&now, base_options, Tests::ForRules)?;
+        let after = self.judge(after, Some(before.as_earlier(base)));
         Ok(Comparison::new(before, after, base))
     }
 
@@ -208,6 +212,16 @@ impl CheckFacade {
             }
         }
         Ok(checked)
+    }
+}
+
+impl Checked {
+    /// This version, for the rules about what a change does to it.
+    fn as_earlier(&self, base: &Base) -> Earlier {
+        Earlier {
+            graph: self.graph.clone(),
+            renames: base.renames.clone(),
+        }
     }
 }
 

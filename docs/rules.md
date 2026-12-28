@@ -322,6 +322,41 @@ This rule takes more time and memory than most: see [Cost](#cost).
 
 `init` default: `true`. The rule starts commented out.
 
+### `weakened_tests`
+
+A change may not make a test check less than before. The rule compares two versions, so it only works in [`archmonitor check --base`](configuration.md#check-a-change). Without `--base`, it checks nothing and a note says so.
+
+```yaml
+weakened_tests: true
+```
+
+```text
+warn weakened_tests test_cart.py:10 test test_total_of_nothing ran before and is skipped now: @pytest.mark.skip(reason="flaky")
+  fix: Check whether the behavior was meant to change. If it was, leave the test as it is and say so to the reviewer. If not, let the test check what it checked before, and fix the code.
+warn weakened_tests test_cart.py:14 test test_count no longer compares a value; it had assert count([1,2])==2
+  fix: Check whether the behavior was meant to change. If it was, leave the test as it is and say so to the reviewer. If not, let the test check what it checked before, and fix the code.
+```
+
+The findings are always warnings. They never change the exit code, not even with `--fail-on warn`, because the rule is wrong too often to block a change: on 4,637 merged changes of coding agents, 67% of its findings were about tests that nobody repaired later. A top-level `severity: error` does not apply to this rule, and `severity: error` on the rule itself is a config error.
+
+A finding says that a test
+
+- is skipped, or stops early under a condition that it did not have before
+- is gone, while all functions of the project that it called are still there
+- has no assertion left, or fewer that compare a value than before
+- only checks whether there is a value, where it compared one before
+- has nothing but assertions that cannot fail, such as `assert True`
+
+A test keeps its identity when it moves to another file. When it gets another name, the rule recognizes it by its assertions or by what it calls. Assertions in helpers of the test code count for every test that calls them, and an assertion that moved to another test is not lost. Tests of files that the change leaves alone are not compared.
+
+The rule reads code and does not run it. It cannot tell a test that is weaker from one that had to change because the behavior did, so many findings are about changes that are right. It does not see a condition that was there before and is true more often now, an assertion in a loop that no longer runs, test settings or a `conftest.py` that leave tests out or replace the code under test, or an expected value that was changed to fit wrong code or that the code under test now computes itself.
+
+A baseline never accepts these findings. An ignore comment does, and `--base` reports a new comment. A comment that is already there keeps accepting what later changes do to the test, so remove it once the change is merged.
+
+An external plugin that does not report the functions of test code gets no findings.
+
+`init` default: `true`. The rule starts commented out.
+
 ### `max_types_per_package`
 
 A package may declare at most N types. Nested types count. Classes, interfaces, traits, enums, records, structs, unions, and Kotlin objects count as types. So do Go defined types such as `type Level int`. Type aliases and C# delegates do not count.
@@ -374,6 +409,7 @@ The rules then work on what was read. Most add no measurable time or memory. The
 
 - `no_duplicate_code` reads every file a second time and then compares all of the code. For each million lines it added about 2.4 seconds on four cores and 140 MB in the measurements, and about 4.0 seconds and 360 MB where every file had a copy.
 - `no_unused_code` reads every file a second time for its names. For each million lines it added 2.6 to 3.6 seconds on four cores in five of the measured projects, and 7.5 seconds in V8, which is C++. The memory it added was between 8 and 210 MB.
+- `weakened_tests` reads the tests of both versions in `check --base`. In nine open-source projects, that added 7% to 26% to the time of the check.
 - `forbidden_dependencies` with `indirect: true` follows the imports from every package that `from` covers. Its time grows with the packages of the pair and with the paths that it reports, and not with the lines of code.
 
 The [rule pages of the site](https://miestroongit.github.io/archMonitor/rules/) show the measurements for each rule, and the page of `no_duplicate_code` estimates the cost for a repository. `scripts/measure-check-cost.py` repeats the measurements.
@@ -388,6 +424,6 @@ Findings include rule id, message, file/line, and the offending package or type.
 
 The text report counts imports that did not resolve. `--verbose` lists them together with external imports. The JSON report always contains both. The SARIF report carries unresolved imports as run notifications, so code scanning does not open an alert for them, and leaves external imports out.
 
-In the JSON report, a finding of a rule with a limit also has the measured `value` and the `limit`. With `--base`, a finding that the change hides has `remediation`, which says how to undo that. The text report shows it after `fix:`. Other findings name no fix, because a rule cannot tell which one suits the code.
+In the JSON report, a finding of a rule with a limit also has the measured `value` and the `limit`. With `--base`, a finding that the change hides has `remediation`, which says how to undo that. The text report shows it after `fix:`. Findings of `weakened_tests` say what to do, too. Others name no fix, because a rule cannot tell which one suits the code.
 
 The JSON report has the number of directories that `exclude` kept the check out of as `directories_excluded`, and the number of source files that it kept out one by one as `files_excluded`. `--verbose` lists both in the text report. See [Legacy exclusions](configuration.md#legacy-exclusions).

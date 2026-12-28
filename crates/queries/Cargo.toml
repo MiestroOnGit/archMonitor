@@ -1,0 +1,15 @@
+[package]
+name = "archmonitor-queries"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Runs the rules of archMonitor that are written in SQL, with limits on time and memory"
+
+[lints]
+workspace = true
+
+[dependencies]
+rusqlite = { workspace = true }
+thiserror = { workspace = true }

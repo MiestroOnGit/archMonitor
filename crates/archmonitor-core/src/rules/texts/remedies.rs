@@ -5,18 +5,31 @@
 
 use crate::report::{Change, CheckReport, Finding};
 
-/// Write into each finding that the change hides how to undo that. A person has accepted
-/// the allowed ones.
+const REMEDIES: &[(&str, &str)] = &[(
+    "weakened_tests",
+    "Check whether the behavior was meant to change. If it was, leave the test as it is and say so to the reviewer. If not, let the test check what it checked before, and fix the code.",
+)];
+
+/// Write into the findings what to do about them. A person has accepted the allowed ones.
 pub(crate) fn add_remedies(report: &mut CheckReport) {
     for finding in &mut report.findings {
-        finding.remediation = remedy(finding).map(Into::into);
+        finding.remediation = remedy(finding);
     }
 }
 
-fn remedy(finding: &Finding) -> Option<&'static str> {
-    match finding.change? {
-        Change::Ignored => Some("Remove the new ignore comment."),
-        Change::Loosened => Some("Take back what this change does to the config or the baseline."),
-        Change::New | Change::Worse => None,
-    }
+/// How to undo what hides the finding, and what its rule says.
+fn remedy(finding: &Finding) -> Option<String> {
+    let undo = match finding.change {
+        Some(Change::Ignored) => Some("Remove the new ignore comment."),
+        Some(Change::Loosened) => {
+            Some("Take back what this change does to the config or the baseline.")
+        }
+        _ => None,
+    };
+    let known = REMEDIES.iter().find(|(id, _)| *id == finding.rule_id);
+    let parts: Vec<&str> = undo
+        .into_iter()
+        .chain(known.map(|(_, text)| *text))
+        .collect();
+    (!parts.is_empty()).then(|| parts.join(" "))
 }

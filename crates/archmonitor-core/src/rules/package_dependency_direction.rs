@@ -1,6 +1,6 @@
 use super::layers::{matching_layer, package_is_in_layer};
 use super::support::{edge_is_resolved, finding, import_rule};
-use super::test_paths::InTestCode;
+use super::test_code::InTestCode;
 use super::Rule;
 use crate::graph::{ArchGraph, GraphPackage};
 use crate::policy::{PolicyIndex, RuleParams};

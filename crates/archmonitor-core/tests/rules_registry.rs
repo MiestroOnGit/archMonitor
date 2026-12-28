@@ -28,6 +28,7 @@ fn builtin_rules_registers_every_plan_rule() {
             "no_internal_imports",
             "no_nested_types",
             "no_production_depends_on_test",
+            "weakened_tests",
             "forbidden_dependencies",
             "no_duplicate_code",
             "no_unused_code",

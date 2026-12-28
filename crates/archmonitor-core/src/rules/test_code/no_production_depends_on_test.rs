@@ -1,9 +1,9 @@
-use super::support::{edge_is_resolved, finding, import_rule};
-use super::test_paths::is_test_path;
-use super::Rule;
+use super::paths::is_test_path;
 use crate::graph::{ArchGraph, GraphPackage};
 use crate::policy::PolicyIndex;
 use crate::report::Finding;
+use crate::rules::support::{edge_is_resolved, finding, import_rule};
+use crate::rules::Rule;
 use std::path::Path;
 
 pub struct NoProductionDependsOnTest;

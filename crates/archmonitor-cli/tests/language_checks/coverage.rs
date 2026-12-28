@@ -7,7 +7,6 @@ use super::java;
 use super::python;
 use super::rust;
 use super::stub;
-use archmonitor_core::BUILTIN_RULE_IDS;
 use std::collections::BTreeSet;
 
 pub fn all_cases() -> Vec<Case> {
@@ -57,10 +56,10 @@ pub fn assert_matrix(cases: &[Case]) {
 }
 
 fn assert_language_matrix(language: &str, cases: &[Case]) {
-    for rule in BUILTIN_RULE_IDS {
+    for rule in examples::rules() {
         let matching: Vec<_> = cases
             .iter()
-            .filter(|case| case.language == language && case.rule == *rule)
+            .filter(|case| case.language == language && case.rule == rule)
             .collect();
         assert!(
             !matching.is_empty(),
@@ -89,7 +88,7 @@ fn assert_language_matrix(language: &str, cases: &[Case]) {
         .collect();
     assert_eq!(
         rules.len(),
-        BUILTIN_RULE_IDS.len(),
+        examples::rules().count(),
         "{language} covered {rules:?}"
     );
 }

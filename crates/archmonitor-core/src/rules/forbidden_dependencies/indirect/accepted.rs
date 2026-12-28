@@ -5,7 +5,7 @@ use super::paths::{End, Known, Paths};
 use crate::config::Severity;
 use crate::report::Finding;
 use crate::rules::support::{finding, package_name};
-use crate::rules::test_paths::InTestCode;
+use crate::rules::test_code::InTestCode;
 use archmonitor_plugin_api::{PackageId, UnresolvedDependency};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;

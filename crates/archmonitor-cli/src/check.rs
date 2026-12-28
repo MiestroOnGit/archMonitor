@@ -22,7 +22,8 @@ enum ReportFormat {
 enum FailOn {
     /// Exit 1 only for error-severity findings
     Error,
-    /// Exit 1 for any finding or parse diagnostic, and when no source file matched
+    /// Exit 1 for any finding or parse diagnostic, and when no source file matched.
+    /// Findings of `weakened_tests` never count
     Warn,
     /// Exit 0 whenever the check itself completes
     Never,
@@ -107,9 +108,7 @@ impl CheckArgs {
         let failed = match self.fail_on {
             FailOn::Error => report.error_count() > 0,
             // A check that read no source file is no proof that the code is fine.
-            FailOn::Warn => {
-                report.error_count() + report.warn_count() > 0 || report.files_checked == 0
-            }
+            FailOn::Warn => report.has_problems() || report.files_checked == 0,
             FailOn::Never => false,
         };
         u8::from(failed)

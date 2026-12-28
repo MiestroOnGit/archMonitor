@@ -1,5 +1,6 @@
 use crate::config::{
     ForbiddenDependency, LoadedConfig, RuleTable, RuleValue, Severity, BUILTIN_RULE_IDS,
+    WARN_ONLY_RULE_IDS,
 };
 use crate::encapsulation::{
     default_internal_names, default_public_entries, known_encapsulation_languages,
@@ -136,7 +137,7 @@ fn resolve_with_overrides(
     }
 
     fill_numeric_defaults(&mut policy);
-    disable_off_severity(&mut policy);
+    settle_severities(&mut policy);
     policy
 }
 
@@ -357,8 +358,11 @@ fn fill_numeric_defaults(policy: &mut ResolvedPolicy) {
     }
 }
 
-fn disable_off_severity(policy: &mut ResolvedPolicy) {
+fn settle_severities(policy: &mut ResolvedPolicy) {
     for rule in policy.rules.values_mut() {
+        if rule.severity == Severity::Error && WARN_ONLY_RULE_IDS.contains(&rule.id.as_str()) {
+            rule.severity = Severity::Warn;
+        }
         if rule.severity == Severity::Off {
             rule.enabled = false;
         }

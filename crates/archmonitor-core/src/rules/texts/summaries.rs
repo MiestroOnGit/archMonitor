@@ -40,6 +40,10 @@ const RULE_SUMMARIES: &[(&str, &str)] = &[
         "production packages may not depend on test packages",
     ),
     (
+        "weakened_tests",
+        "a change may not make a test check less than before",
+    ),
+    (
         "forbidden_dependencies",
         "configured packages may not depend on other packages or libraries",
     ),
