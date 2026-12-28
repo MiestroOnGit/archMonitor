@@ -1,5 +1,6 @@
 //! The walk of one source root.
 
+use super::gitignore::Gitignores;
 use super::{path_excluded, relative_to};
 use archmonitor_plugin_api::slash_path;
 use globset::GlobSet;
@@ -36,31 +37,37 @@ pub(super) fn walk_root(
     gitignore: bool,
     pruned: &Pruned,
 ) -> WalkBuilder {
-    let in_repository = is_in_repository(root);
-    let mut walker = WalkBuilder::new(walk_start(project_root, root));
+    let start = walk_start(project_root, root).to_path_buf();
+    let mut walker = WalkBuilder::new(&start);
+    // The `.gitignore` files above a link are those above the place it points to.
+    let real_start = fs::canonicalize(&start).unwrap_or_else(|_| start.clone());
+    let gitignores = gitignore.then(|| Gitignores::around(&real_start));
     let (project_root, root) = (project_root.to_path_buf(), root.to_path_buf());
     let (globs, pruned) = (globs.clone(), pruned.clone());
-    walker
-        .standard_filters(false)
-        .git_ignore(gitignore)
-        .parents(gitignore && in_repository)
-        .require_git(in_repository)
-        .filter_entry(move |entry| {
-            let path = entry.path();
-            if root.starts_with(path) {
-                return true;
-            }
-            if !path.starts_with(&root) || is_git_dir(path) {
-                return false;
-            }
-            let relative = relative_to(&project_root, path);
-            let is_dir = entry.file_type().is_some_and(|kind| kind.is_dir());
-            if is_dir && path_excluded(&relative, &globs) {
-                pruned.lock().insert(relative);
-                return false;
-            }
-            true
-        });
+    // The library can skip what `.gitignore` names, but reads patterns in its own way.
+    walker.standard_filters(false).filter_entry(move |entry| {
+        let path = entry.path();
+        let is_dir = entry.file_type().is_some_and(|kind| kind.is_dir());
+        let is_ignored = |files: &Gitignores| {
+            let below_start = path.strip_prefix(&start);
+            below_start.is_ok_and(|path| files.is_ignored(&real_start.join(path), is_dir))
+        };
+        if entry.depth() > 0 && gitignores.as_ref().is_some_and(is_ignored) {
+            return false;
+        }
+        if root.starts_with(path) {
+            return true;
+        }
+        if !path.starts_with(&root) || is_git_dir(path) {
+            return false;
+        }
+        let relative = relative_to(&project_root, path);
+        if is_dir && path_excluded(&relative, &globs) {
+            pruned.lock().insert(relative);
+            return false;
+        }
+        true
+    });
     walker
 }
 
