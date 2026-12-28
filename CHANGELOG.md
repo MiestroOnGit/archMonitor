@@ -13,6 +13,10 @@
 - The rule `weakened_tests` reports tests that check less after a change than before it, such as a test that is skipped now, one that is gone while the code that it called is still there, or one that lost its assertions. It only works in `check --base`, and is off until a config turns it on.
 - Frontends report the functions of test code: what skips a test, the conditions under which it stops early, its assertions and what they compare, and the functions that it calls. All built-in languages do. A plugin may leave them out, and one that does keeps working.
 
+### Changed
+
+- The nightly release has the tag `nightly-build` instead of `nightly`, so direct links to its files change. `ARCHMONITOR_VERSION=nightly` still installs it with the current install script. In the GitHub Action, use `version: nightly-build` with 0.7.0 and older.
+
 ## 0.7.0
 
 ### Behavior changes
