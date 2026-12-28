@@ -19,14 +19,11 @@
 ### Fixed
 
 - The first member after `Q_OBJECT` is read. The macro used to turn it into a bit field without a word, so a pure virtual method, a constructor, or a nested type there was missed, and `min_interface_implementations` could report a class that is no interface. Other macros in the place of a declaration, such as `Q_PROPERTY(…)`, `signals:`, `emit`, or `MYLIB_EXPORT int add(int a);`, are no syntax errors anymore. In two open source projects, a Qt application and Catch2, `parse_diagnostic` warnings fell from 1,087 to 384 and from 1,457 to 23.
+- Checks of large C and C++ projects without a `compile_commands.json` take less time. Each `#include` that is not found beside its file used to be compared with the path of every file in the project.
 
 ### Changed
 
 - The nightly release has the tag `nightly-build` instead of `nightly`, so direct links to its files change. `ARCHMONITOR_VERSION=nightly` still installs it with the current install script. In the GitHub Action, use `version: nightly-build` with 0.7.0 and older.
-
-### Fixed
-
-- Checks of large C and C++ projects without a `compile_commands.json` take less time. Each `#include` that is not found beside its file used to be compared with the path of every file in the project.
 
 ## 0.7.0
 
