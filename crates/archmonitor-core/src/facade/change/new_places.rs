@@ -50,13 +50,13 @@ impl CheckFacade {
                 contents: String::from_utf8_lossy(&contents).into_owned(),
             })
         });
-        let mut pipeline = self.extract(root, after.config.clone(), files.collect())?;
+        let mut pipeline = self.extract(root, after.config.clone(), files.collect(), false)?;
         let code = Code {
             compared_with: Some(root),
             ..Code::current(options)
         };
         self.add_unused_functions(&mut pipeline, &code, options)?;
-        Ok(self.judge(pipeline))
+        Ok(self.judge(pipeline, None))
     }
 }
 

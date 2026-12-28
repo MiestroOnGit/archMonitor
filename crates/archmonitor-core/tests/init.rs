@@ -89,6 +89,29 @@ fn detects_polyglot_build_files_and_languages() {
     assert!(languages.contains(&"rust".into()));
 }
 
+const RULES: &[&str] = &[
+    "min_interface_implementations",
+    "max_package_width",
+    "max_package_depth",
+    "max_injected_dependencies",
+    "package_dependency_direction",
+    "no_package_cycles",
+    "max_package_fan_out",
+    "no_internal_imports",
+    "no_nested_types",
+    "no_production_depends_on_test",
+    "weakened_tests",
+    "forbidden_dependencies",
+    "no_duplicate_code",
+    "no_unused_code",
+    "max_types_per_package",
+    "max_types_per_file",
+    "max_lines_per_file",
+    "max_function_lines",
+    "max_nesting_depth",
+    "max_cyclomatic_complexity",
+];
+
 #[test]
 fn init_writes_commented_config_with_warn_defaults() {
     let dir = TempDir::new().unwrap();
@@ -114,27 +137,7 @@ fn init_writes_commented_config_with_warn_defaults() {
     assert!(yaml.contains("min: 1"));
     assert!(yaml.contains("no_package_cycles: true"));
 
-    for rule in [
-        "min_interface_implementations",
-        "max_package_width",
-        "max_package_depth",
-        "max_injected_dependencies",
-        "package_dependency_direction",
-        "no_package_cycles",
-        "max_package_fan_out",
-        "no_internal_imports",
-        "no_nested_types",
-        "no_production_depends_on_test",
-        "forbidden_dependencies",
-        "no_duplicate_code",
-        "no_unused_code",
-        "max_types_per_package",
-        "max_types_per_file",
-        "max_lines_per_file",
-        "max_function_lines",
-        "max_nesting_depth",
-        "max_cyclomatic_complexity",
-    ] {
+    for rule in RULES {
         assert!(yaml.contains(rule), "missing rule {rule} in\n{yaml}");
     }
 
@@ -144,6 +147,7 @@ fn init_writes_commented_config_with_warn_defaults() {
     assert!(yaml.contains("  # no_nested_types:"));
     assert!(yaml.contains("  # max_package_fan_out: 12"));
     assert!(yaml.contains("  # no_production_depends_on_test: true"));
+    assert!(yaml.contains("  # weakened_tests: true"));
     assert!(yaml.contains("  # forbidden_dependencies:"));
     assert!(yaml.contains("  # no_duplicate_code:"));
     assert!(yaml.contains("  # no_unused_code: true"));

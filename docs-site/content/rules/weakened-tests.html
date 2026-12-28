@@ -1,0 +1,57 @@
+<p>A change may not make a test check less than before.</p>
+
+<h2>What it reads</h2>
+<p>The rule compares the tests of two versions, so it only works in <a href="../check-change.html"><code>archmonitor check --base</code></a>. Without <code>--base</code>, it checks nothing and a note says so.</p>
+<p>It reads the functions of test code: what skips a test, the conditions under which it stops early, its assertions, and the functions that it calls. Tests of files that the change leaves alone are not compared.</p>
+
+<h2>What counts as weaker</h2>
+<ul>
+	<li>The test is skipped, or stops early under a condition that it did not have before.</li>
+	<li>The test is gone, while all functions of the project that it called are still there.</li>
+	<li>It has no assertion left, or fewer that compare a value than before.</li>
+	<li>It only checks whether there is a value, where it compared one before.</li>
+	<li>It has nothing but assertions that cannot fail, such as <code>assert True</code>.</li>
+</ul>
+<p>A test keeps its identity when it moves to another file. When it gets another name, the rule recognizes it by its assertions or by what it calls. Assertions in helpers of the test code count for every test that calls them, and an assertion that moved to another test is not lost.</p>
+
+<h2>Configuration</h2>
+<pre><code>rules:
+  weakened_tests: true</code></pre>
+<p><code>init</code> leaves this rule commented. It has no fields of its own, and its findings are <a href="#only-warns">always warnings</a>. <a href="no-production-depends-on-test.html"><code>test_paths</code></a> says which files are test code.</p>
+
+<h2>Finding</h2>
+<p>These are the tests before a change:</p>
+<pre><code>def test_total_of_nothing():
+    assert total([]) == 0
+
+
+def test_count():
+    assert count([1, 2]) == 2</code></pre>
+<p>The change edits both of them:</p>
+<pre><code>@pytest.mark.skip(reason="flaky")
+def test_total_of_nothing():
+    assert total([]) == 0
+
+
+def test_count():
+    assert count([1, 2]) is not None</code></pre>
+<p><code>archmonitor check --base main</code> prints:</p>
+<pre><code>warn weakened_tests test_cart.py:10 test test_total_of_nothing ran before and is skipped now: @pytest.mark.skip(reason="flaky")
+  fix: Check whether the behavior was meant to change. If it was, leave the test as it is and say so to the reviewer. If not, let the test check what it checked before, and fix the code.
+warn weakened_tests test_cart.py:14 test test_count no longer compares a value; it had assert count([1,2])==2
+  fix: Check whether the behavior was meant to change. If it was, leave the test as it is and say so to the reviewer. If not, let the test check what it checked before, and fix the code.</code></pre>
+<p>A <a href="../accept.html">baseline</a> never accepts these findings. An ignore comment does, and <code>--base</code> reports a new comment. A comment that is already there keeps accepting what later changes do to the test, so remove it once the change is merged.</p>
+
+<h2 id="only-warns">Only a warning</h2>
+<p>These findings never change the exit code, not even with <code>--fail-on warn</code>, because the rule is wrong too often to block a change. On 4,637 merged changes of coding agents, 67% of its findings were about tests that nobody repaired later.</p>
+<p>A top-level <code>severity: error</code> does not apply to this rule, and <code>severity: error</code> on the rule itself is a config error.</p>
+
+<h2>Limits</h2>
+<ul>
+	<li>The rule reads code and does not run it. It cannot tell a test that is weaker from one that had to change because the behavior did, so many findings are about changes that are right.</li>
+	<li>It does not see a condition that was there before and is true more often now, an assertion in a loop that no longer runs, test settings or a <code>conftest.py</code> that leave tests out or replace the code under test, or an expected value that was changed to fit wrong code or that the code under test now computes itself.</li>
+	<li>An external plugin that does not report the functions of test code gets no findings. See the <a href="../plugin.html">plugin guide</a>.</li>
+</ul>
+
+<h2 id="cost">Cost</h2>
+<p>A check without <code>--base</code> costs the same with this rule on. With <code>--base</code>, the rule added 7% to 26% to the time of the check in nine open-source projects of 613 to 16,568 files. That was 3.4 seconds in the largest one, and at most 1 second in the others.</p>

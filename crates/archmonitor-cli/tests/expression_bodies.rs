@@ -14,6 +14,7 @@ fn scores(frontend: &dyn LanguageFrontend, source: &str) -> Vec<(String, u32, u3
         project_root: "/project".into(),
         roots: Vec::new(),
         files: vec![file.clone()],
+        with_tests: false,
     };
     let functions = frontend.extract(&cx, &[file]).unwrap().functions;
     let score = |it: archmonitor_plugin_api::FunctionFact| {

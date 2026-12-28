@@ -10,9 +10,14 @@
 - In C++, `foreach (…)`, `Q_FOREACH (…)`, and `forever` count as loops for nesting depth and complexity.
 - A C++ method with a macro between its type and its name, such as `void WINAPI Shop::run()`, has its own name in findings and in the baseline. It used to have the name of its class, `Shop`. Findings about such methods that a baseline accepts are reported again once.
 - In the `archmonitor-core` crate, `CheckOptions` and `RawConfig` have new fields for SCIP indexes, `RuleTable` and `RuleParams` one for `entry_points`, and `RuleValue::Table` holds its table in a `Box`.
+- In the `archmonitor-core` crate, `Finding` has a new field, and `CheckFacade::graph_json` has a new argument that says whether to add the tokens. `LanguageFacts` in `archmonitor-plugin-api` has a new field.
 
 ### Added
 
+- With `--base`, a finding that the change hides says how to undo that, in a line that starts with `fix:`. It is `remediation` in the JSON report and `properties.remediation` in the SARIF report.
+- `archmonitor graph --format json` lists files, functions, and tests, and marks what belongs to test code with `in_test` and imports that only serve type checks with `type_only`. `--tokens` adds the tokens of each file.
+- The rule `weakened_tests` reports tests that check less after a change than before it, such as a test that is skipped now, one that is gone while the code that it called is still there, or one that lost its assertions. It only works in `check --base`, and is off until a config turns it on. Its findings are warnings that never fail the check, not even with `--fail-on warn`.
+- Frontends report the functions of test code: what skips a test, the conditions under which it stops early, its assertions and what they compare, and the functions that it calls. All built-in languages do. A plugin may leave them out, and one that does keeps working.
 - The rule `no_unused_code` reports functions and methods that nothing in the project uses. It compares full declarations, so a call of `total()` on an order is no use of the `total()` of a cart, and `order.size()` is no use of `size()` in the module `cart`. Where the code does not say which one is meant, the name counts for all of them. `entry_points` names what code outside the project calls. It is off until a config turns it on.
 - `scip.indexes` in the config, and `--scip <file>` of `check` and `baseline`, name SCIP indexes that a build writes. With one, `no_unused_code` also knows what only the compiler can tell, such as which overload a call means.
 - `LanguageFrontend` in the `archmonitor-plugin-api` crate has the method `usage`, which returns the functions of a language and the names that may stand for one.

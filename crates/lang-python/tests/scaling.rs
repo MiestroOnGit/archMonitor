@@ -111,6 +111,7 @@ fn context(files: &[SourceFile]) -> ExtractContext {
         project_root: PathBuf::from("/project"),
         roots: vec![PathBuf::from("/project/src")],
         files: files.to_vec(),
+        with_tests: false,
     }
 }
 

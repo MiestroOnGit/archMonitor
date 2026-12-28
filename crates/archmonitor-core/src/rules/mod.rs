@@ -16,18 +16,18 @@ mod no_duplicate_code;
 mod no_internal_imports;
 mod no_nested_types;
 mod no_package_cycles;
-mod no_production_depends_on_test;
 mod no_unused_code;
 mod package_dependency_direction;
-mod summaries;
 mod support;
-mod test_paths;
+mod test_code;
+mod texts;
 
 pub(crate) use forbidden_dependencies::open_paths;
 pub(crate) use layers::package_is_in_layer;
-pub use summaries::rule_summary;
 pub(crate) use support::{path_excluded, subject_matches_glob as package_matches_glob};
-pub(crate) use test_paths::is_test_file_of;
+pub(crate) use test_code::{is_test_file_of, test_files};
+pub(crate) use texts::add_remedies;
+pub use texts::rule_summary;
 
 /// Rule strategy. Core iterates rules and never switches on rule id in the pipeline.
 /// Rules may read the merged graph, resolved policy, and source locations.
@@ -70,7 +70,8 @@ pub fn builtin_rules() -> Vec<Box<dyn Rule>> {
         Box::new(max_package_fan_out::MaxPackageFanOut),
         Box::new(no_internal_imports::NoInternalImports),
         Box::new(no_nested_types::NoNestedTypes),
-        Box::new(no_production_depends_on_test::NoProductionDependsOnTest),
+        Box::new(test_code::NoProductionDependsOnTest),
+        Box::new(test_code::WeakenedTests),
         Box::new(forbidden_dependencies::ForbiddenDependencies),
         Box::new(no_duplicate_code::NoDuplicateCode),
         Box::new(no_unused_code::NoUnusedCode),

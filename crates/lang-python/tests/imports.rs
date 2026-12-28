@@ -27,6 +27,7 @@ fn extract(roots: &[&str], files: Vec<SourceFile>) -> LanguageFacts {
         project_root,
         roots,
         files: files.clone(),
+        with_tests: false,
     };
     PythonFrontend.extract(&cx, &files).expect("extract")
 }

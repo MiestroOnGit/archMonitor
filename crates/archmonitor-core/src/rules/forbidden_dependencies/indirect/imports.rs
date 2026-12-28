@@ -4,7 +4,7 @@ use super::hidden::HiddenFiles;
 use crate::graph::{ArchGraph, ResolvedEdge};
 use crate::policy::PolicyIndex;
 use crate::rules::support::{edge_is_resolved, path_excluded};
-use crate::rules::test_paths::InTestCode;
+use crate::rules::test_code::InTestCode;
 use archmonitor_plugin_api::PackageId;
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};

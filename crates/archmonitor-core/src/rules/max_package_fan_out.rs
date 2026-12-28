@@ -1,7 +1,7 @@
 use super::support::{
     edge_is_resolved, package_finding, path_excluded, resolved_max, shared_package_rule,
 };
-use super::test_paths::InTestCode;
+use super::test_code::InTestCode;
 use super::Rule;
 use crate::graph::{ArchGraph, GraphPackage, ResolvedEdge};
 use crate::policy::{PolicyIndex, ResolvedRule};

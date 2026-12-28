@@ -6,7 +6,7 @@ use crate::graph::GraphPackage;
 use crate::policy::ResolvedRule;
 use crate::rules::forbidden_dependencies::{library_target, names_library, LibraryGlobs};
 use crate::rules::support::{package_rule, subject_matches_glob};
-use crate::rules::test_paths::InTestCode;
+use crate::rules::test_code::InTestCode;
 use crate::scope::{PackageNames, Scoped};
 use archmonitor_plugin_api::{PackageId, UnresolvedDependency};
 use std::collections::{BTreeMap, HashMap, HashSet};

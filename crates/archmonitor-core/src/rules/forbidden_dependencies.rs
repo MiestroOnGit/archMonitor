@@ -1,7 +1,7 @@
 mod indirect;
 
 use super::support::{edge_is_resolved, finding, import_rule, subject_matches_glob};
-use super::test_paths::InTestCode;
+use super::test_code::InTestCode;
 use super::Rule;
 use crate::config::Severity;
 use crate::graph::{ArchGraph, GraphPackage};

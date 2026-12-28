@@ -32,6 +32,7 @@ fn extract(files: &[(&str, &str)]) -> LanguageFacts {
         project_root: PathBuf::from("/project"),
         roots: Vec::new(),
         files: all,
+        with_tests: false,
     };
     KotlinFrontend.extract(&cx, &kotlin).unwrap()
 }

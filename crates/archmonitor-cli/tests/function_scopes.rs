@@ -14,6 +14,7 @@ fn scopes(frontend: &dyn LanguageFrontend, name: &str, source: &str) -> Vec<Stri
         project_root: "/project".into(),
         roots: vec!["src".into()],
         files: vec![file.clone()],
+        with_tests: false,
     };
     let facts = frontend.extract(&cx, &[file]).unwrap();
     let functions = facts.functions.into_iter();

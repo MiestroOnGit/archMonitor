@@ -72,6 +72,7 @@ fn extract_fixture(kind: &str) -> archmonitor_plugin_api::LanguageFacts {
         project_root: root.clone(),
         roots: vec![PathBuf::from("src")],
         files: files.clone(),
+        with_tests: false,
     };
     JavaFrontend.extract(&cx, &files).expect("fixture extract")
 }

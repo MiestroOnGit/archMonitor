@@ -2,7 +2,7 @@ mod json;
 mod sarif;
 mod text;
 
-use crate::config::{Growth, Severity};
+use crate::config::{Growth, Severity, WARN_ONLY_RULE_IDS};
 use crate::discovery::Excluded;
 use crate::graph::FunctionNames;
 use archmonitor_plugin_api::{ParseDiagnostic, UnresolvedDependency};
@@ -38,6 +38,10 @@ pub struct Finding {
     /// How the finding relates to the change, for a check against a base.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub change: Option<Change>,
+    /// What to do about it. Most findings have none, because a rule cannot tell which fix
+    /// suits the code.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub remediation: Option<String>,
     /// Other places that explain the finding, such as each import of a cycle.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub related: Vec<RelatedLocation>,
@@ -162,6 +166,12 @@ impl CheckReport {
             .filter(|finding| finding.severity == Severity::Warn)
             .count()
             + self.diagnostics.len()
+    }
+
+    /// Whether there is anything but findings of rules that only warn.
+    pub fn has_problems(&self) -> bool {
+        let only_warns = |it: &Finding| WARN_ONLY_RULE_IDS.contains(&it.rule_id.as_str());
+        !self.diagnostics.is_empty() || !self.findings.iter().all(only_warns)
     }
 }
 

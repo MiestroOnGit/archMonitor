@@ -2,7 +2,7 @@ mod copies;
 mod fingerprints;
 
 use super::support::{finding, language_path_rule};
-use super::test_paths::is_test_file_at;
+use super::test_code::is_test_file_at;
 use super::Rule;
 use crate::config::Severity;
 use crate::graph::{ArchGraph, FileTokens, Token};

@@ -22,7 +22,7 @@ use extract_common::c_family::{
     self, build_directory_packages, readable, resolve_includes, PendingInclude,
 };
 use extract_common::usage::usage_of;
-use extract_common::{run_frontend_pipeline, FrontendHooks, FunctionSyntax};
+use extract_common::{run_frontend_pipeline, FrontendHooks, FunctionSyntax, TestStyle};
 use std::cell::RefCell;
 use tree_sitter::{Language, Tree};
 
@@ -104,5 +104,9 @@ impl FrontendHooks for CHooks {
 
     fn function_syntax(&self) -> Option<&'static FunctionSyntax> {
         Some(&functions::FUNCTION_SYNTAX)
+    }
+
+    fn test_style(&self) -> Option<TestStyle> {
+        Some(TestStyle::Macro)
     }
 }

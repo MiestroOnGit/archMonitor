@@ -9,12 +9,13 @@ pub(crate) use self::tokens::{attach_tokens, FileTokens, Token};
 pub(crate) use self::usage::{find_unused, UnusedFunction};
 use archmonitor_plugin_api::{
     EdgeFact, FileMetrics, FunctionFact, ImplementationFact, InjectionFact, LanguageFacts,
-    LanguageFrontend, LanguageId, PackageFact, PackageId, ParseDiagnostic, SourceFile, TypeFact,
-    TypeId, TypeKind, UnresolvedDependency,
+    LanguageFrontend, LanguageId, PackageFact, PackageId, ParseDiagnostic, SourceFile, TestFact,
+    TypeFact, TypeId, TypeKind, UnresolvedDependency,
 };
 use rayon::prelude::*;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 
 #[derive(Clone, Debug, Default)]
 pub struct ArchGraph {
@@ -27,6 +28,8 @@ pub struct ArchGraph {
     pub diagnostics: Vec<ParseDiagnostic>,
     pub files: Vec<GraphFile>,
     pub functions: Vec<GraphFunction>,
+    /// The functions of test code, by the language that reports them.
+    pub(crate) tests: BTreeMap<LanguageId, Vec<TestFact>>,
     /// The path that code imports a package by, if its language has rules about it.
     pub(crate) import_paths: BTreeMap<PackageId, String>,
     /// Files that only a test build compiles, because another file says so,
@@ -42,6 +45,16 @@ pub struct ArchGraph {
     pub(crate) accepted_cycle_imports: BTreeSet<(PathBuf, u32)>,
     /// Imports that a comment accepts as a part of a forbidden path.
     pub(crate) accepted_paths: BTreeSet<(PathBuf, u32)>,
+    /// The version from before a change, for the rules about what a change does.
+    pub(crate) earlier: Option<Earlier>,
+}
+
+/// The code from before a change.
+#[derive(Clone, Debug)]
+pub(crate) struct Earlier {
+    pub(crate) graph: Rc<ArchGraph>,
+    /// Files that the change renamed, from the old path to the new one.
+    pub(crate) renames: HashMap<PathBuf, PathBuf>,
 }
 
 #[derive(Clone, Debug)]
@@ -209,6 +222,9 @@ fn absorb_language_facts(graph: &mut ArchGraph, item: &LanguageFacts) {
             .iter()
             .map(|function| graph_function(item, function)),
     );
+    if let Some(tests) = &item.tests {
+        graph.tests.insert(item.language.clone(), tests.clone());
+    }
     for package in &item.packages {
         merge_package(graph, package);
     }

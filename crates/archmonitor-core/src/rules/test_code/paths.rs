@@ -1,11 +1,12 @@
 //! Recognize test code by its mark, and test files and directories by the globs
 //! of the config, or else by the naming habits of each language.
 
-use super::support::path_excluded;
-use crate::graph::{ArchGraph, ResolvedEdge};
+use crate::graph::{ArchGraph, GraphFile, ResolvedEdge};
 use crate::policy::{PolicyIndex, ResolvedPolicy};
+use crate::rules::support::path_excluded;
 use crate::scope::Scoped;
 use archmonitor_plugin_api::{slash_path, LanguageId, PackageId, UnresolvedDependency};
+use std::collections::HashSet;
 use std::path::Path;
 
 /// The rule whose `test_paths` setting says what a test file is.
@@ -55,6 +56,16 @@ pub(crate) fn is_test_file_of(policy: &ResolvedPolicy, file: &Path) -> bool {
 /// Like `is_test_file`, for a file that no import leads to.
 pub(crate) fn is_test_file_at(policies: &PolicyIndex, language: &LanguageId, file: &Path) -> bool {
     is_test_file_of(&policies.for_language_path(language, file), file)
+}
+
+/// The files that hold tests, by their path or because only a test build compiles them.
+pub(crate) fn test_files<'a>(graph: &'a ArchGraph, policies: &PolicyIndex) -> HashSet<&'a Path> {
+    let is_test = |file: &&GraphFile| {
+        let marked = (file.language.clone(), file.path.clone());
+        graph.test_files.contains(&marked) || is_test_file_at(policies, &file.language, &file.path)
+    };
+    let files = graph.files.iter().filter(is_test);
+    files.map(|file| file.path.as_path()).collect()
 }
 
 /// Configured globs replace the naming habits.

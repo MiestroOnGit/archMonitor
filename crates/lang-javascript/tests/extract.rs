@@ -41,6 +41,7 @@ impl TempProject {
             project_root: self.root.clone(),
             roots: vec![PathBuf::from("src")],
             files: sources.clone(),
+            with_tests: false,
         };
         JavaScriptFrontend.extract(&cx, &sources).unwrap()
     }
@@ -259,6 +260,7 @@ fn fixture_pass_project_extracts() {
         project_root: root.clone(),
         roots: vec![PathBuf::from("src")],
         files: files.clone(),
+        with_tests: false,
     };
     let facts = JavaScriptFrontend.extract(&cx, &files).unwrap();
     assert!(!facts.packages.is_empty());

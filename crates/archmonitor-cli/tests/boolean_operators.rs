@@ -13,6 +13,7 @@ fn complexity(frontend: &dyn LanguageFrontend, source: &str) -> u32 {
         project_root: "/project".into(),
         roots: Vec::new(),
         files: vec![file.clone()],
+        with_tests: false,
     };
     let facts = frontend.extract(&cx, &[file]).unwrap();
     facts.functions[0].cyclomatic_complexity

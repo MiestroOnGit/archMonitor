@@ -142,6 +142,7 @@ fn imports_of_kotlin_files_become_edges() {
         project_root: PathBuf::from("/project"),
         roots: Vec::new(),
         files,
+        with_tests: false,
     };
     let facts = JavaFrontend.extract(&cx, &java).unwrap();
     let edges: Vec<_> = facts
@@ -182,6 +183,7 @@ fn an_import_below_a_kotlin_package_is_not_an_edge_to_it() {
         project_root: PathBuf::from("/project"),
         roots: Vec::new(),
         files,
+        with_tests: false,
     };
     let facts = JavaFrontend.extract(&cx, &java).unwrap();
     let edges: Vec<_> = facts

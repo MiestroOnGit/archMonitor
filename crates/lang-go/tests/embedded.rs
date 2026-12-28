@@ -19,6 +19,7 @@ fn implementations(code: &str) -> Vec<(String, String)> {
         project_root: PathBuf::from("/project"),
         roots: Vec::new(),
         files: vec![file.clone()],
+        with_tests: false,
     };
     let facts: LanguageFacts = GoFrontend.extract(&cx, &[file]).unwrap();
     let name = |id| {
