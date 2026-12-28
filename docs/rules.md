@@ -237,7 +237,6 @@ The report lists the import behind each step:
 warn forbidden_dependencies src/domain/order.py:3 package src/domain: package src/domain is forbidden from reaching package src/infrastructure through other packages (domain -> infrastructure)
   at src/domain/order.py:3 src/domain depends on src/shared (shared.store)
   at src/shared/store.py:1 src/shared depends on src/infrastructure (infrastructure.sql)
-  fix: Remove the import, or for an indirect dependency one import on the path. Move the code that needs it to a package that may depend on it, and call it from there.
 ```
 
 Each pair of packages gets one finding, with the shortest path. It stands at the first import. An ignore comment on any import of the path accepts the paths through that import, and another way is still reported. It does so for every pair and every package whose path goes through it, and for paths that come later. That includes a comment that was written for a direct dependency. So put it on the first import to accept the path of one package only. A path ends at the next package that `from` covers, because that one gets its own finding. It does not go through a file or directory that `exclude` names. A direct dependency is a finding of its own beside it. What a library itself depends on is not read.
@@ -267,7 +266,6 @@ no_duplicate_code:
 ```text
 warn no_duplicate_code src/orders/export.py:12 24 line(s) with 131 tokens are also in src/refunds/export.py
   at src/refunds/export.py:40 to line 66
-  fix: Move the shared code into one function, with parameters for what differs, and call it from every place that the finding lists.
 ```
 
 Comments, blank lines, and line breaks do not count, and neither do imports. Only files of the same language are compared. A finding names a block and lists all copies of it, also those that hold only a part of it. The largest blocks come first. Code that shares nothing with a block is in another finding. Copies that differ by a small edit in the middle are one finding too, and the tokens of the edit do not count. The finding stands at the largest copy that is in no larger finding. An ignore comment at any of the copies accepts the whole finding, also when there are more copies later, and also the code of it that the file with the comment does not hold. With more than two copies, the message adds up the tokens of the others. It names ten files at most, and the lines below it list every copy.
@@ -297,7 +295,6 @@ no_unused_code:
 
 ```text
 warn no_unused_code src/shop/Refunds.java:4 package shop: function shop.Refunds.total() is never used
-  fix: Use the function where it belongs, or delete it. If code outside the project calls it, name it in `entry_points` instead.
 ```
 
 The rule compares full declarations, such as `shop.Cart.total(int)`, and not only names. For each name in the code, it works out what the code around it says about its type or its module. With `Order order`, the call `order.total()` is no use of `Cart.total()`. With an import of the module `order`, the call `order.size()` is no use of the function `size` in the module `cart`. A call through an interface or a base class is a use of every method that implements or overrides that one.
@@ -387,10 +384,10 @@ If a frontend cannot resolve an import, include, or `use` to a project unit, it 
 
 ## Reports
 
-Findings include rule id, message, file/line, and the offending package or type. Each one also says what to do about it, after `fix:` in the text report and in `remediation` in the JSON report. Use `--format text`, `--format json`, or `--format sarif`.
+Findings include rule id, message, file/line, and the offending package or type. Use `--format text`, `--format json`, or `--format sarif`.
 
 The text report counts imports that did not resolve. `--verbose` lists them together with external imports. The JSON report always contains both. The SARIF report carries unresolved imports as run notifications, so code scanning does not open an alert for them, and leaves external imports out.
 
-In the JSON report, a finding of a rule with a limit also has the measured `value` and the `limit`.
+In the JSON report, a finding of a rule with a limit also has the measured `value` and the `limit`. With `--base`, a finding that the change hides has `remediation`, which says how to undo that. The text report shows it after `fix:`. Other findings name no fix, because a rule cannot tell which one suits the code.
 
 The JSON report has the number of directories that `exclude` kept the check out of as `directories_excluded`, and the number of source files that it kept out one by one as `files_excluded`. `--verbose` lists both in the text report. See [Legacy exclusions](configuration.md#legacy-exclusions).

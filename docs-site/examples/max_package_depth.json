@@ -17,7 +17,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n",
           "src/a/b/c/d/Leaf.java": "package a.b.c.d;\n\npublic class Leaf {}\n"
         },
-        "output": "error max_package_depth src/a/b/c/d/Leaf.java package a.b.c.d: package a.b.c.d has nesting depth 3; maximum is 2\n  fix: Move the package up or merge it with its parent, until its depth is at most 2.\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_package_depth src/a/b/c/d/Leaf.java package a.b.c.d: package a.b.c.d has nesting depth 3; maximum is 2\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -39,7 +39,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n",
           "src/a/b/c/d/Leaf.cs": "namespace a.b.c.d;\n\npublic class Leaf {}\n"
         },
-        "output": "error max_package_depth src/a/b/c/d/Leaf.cs package a.b.c.d: package a.b.c.d has nesting depth 3; maximum is 2\n  fix: Move the package up or merge it with its parent, until its depth is at most 2.\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_package_depth src/a/b/c/d/Leaf.cs package a.b.c.d: package a.b.c.d has nesting depth 3; maximum is 2\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -61,7 +61,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n",
           "src/a/b/leaf.ts": "export const leaf = 1;\n"
         },
-        "output": "error max_package_depth src/a/b/leaf.ts package src/a/b: package src/a/b has nesting depth 3; maximum is 2\n  fix: Move the package up or merge it with its parent, until its depth is at most 2.\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_package_depth src/a/b/leaf.ts package src/a/b: package src/a/b has nesting depth 3; maximum is 2\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -83,7 +83,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n",
           "src/a/b/leaf.js": "export const leaf = 1;\n"
         },
-        "output": "error max_package_depth src/a/b/leaf.js package src/a/b: package src/a/b has nesting depth 3; maximum is 2\n  fix: Move the package up or merge it with its parent, until its depth is at most 2.\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_package_depth src/a/b/leaf.js package src/a/b: package src/a/b has nesting depth 3; maximum is 2\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -105,7 +105,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n",
           "src/a/b/leaf.py": "VALUE = 1\n"
         },
-        "output": "error max_package_depth src/a/b/leaf.py package src/a/b: package src/a/b has nesting depth 3; maximum is 2\n  fix: Move the package up or merge it with its parent, until its depth is at most 2.\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_package_depth src/a/b/leaf.py package src/a/b: package src/a/b has nesting depth 3; maximum is 2\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -127,7 +127,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n",
           "src/a/b/leaf.c": "int leaf(void) { return 1; }\n"
         },
-        "output": "error max_package_depth src/a/b/leaf.c package src/a/b: package src/a/b has nesting depth 3; maximum is 2\n  fix: Move the package up or merge it with its parent, until its depth is at most 2.\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_package_depth src/a/b/leaf.c package src/a/b: package src/a/b has nesting depth 3; maximum is 2\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -149,7 +149,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n",
           "src/a/b/leaf.cpp": "int leaf() { return 1; }\n"
         },
-        "output": "error max_package_depth src/a/b/leaf.cpp package src/a/b: package src/a/b has nesting depth 3; maximum is 2\n  fix: Move the package up or merge it with its parent, until its depth is at most 2.\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_package_depth src/a/b/leaf.cpp package src/a/b: package src/a/b has nesting depth 3; maximum is 2\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -178,7 +178,7 @@
           "src/a/b/c.rs": "pub fn leaf() {}\n",
           "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
         },
-        "output": "error max_package_depth src/a/b/c.rs package demo::a::b::c: package demo::a::b::c has nesting depth 3; maximum is 2\n  fix: Move the package up or merge it with its parent, until its depth is at most 2.\n1 error(s), 0 warning(s) in 4 file(s)\n",
+        "output": "error max_package_depth src/a/b/c.rs package demo::a::b::c: package demo::a::b::c has nesting depth 3; maximum is 2\n1 error(s), 0 warning(s) in 4 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -202,7 +202,7 @@
           "go.mod": "module example.com/demo\n\ngo 1.21\n",
           "src/a/b/b.go": "package b\n\nfunc Run() {}\n"
         },
-        "output": "error max_package_depth src/a/b/b.go package src/a/b: package src/a/b has nesting depth 3; maximum is 2\n  fix: Move the package up or merge it with its parent, until its depth is at most 2.\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_package_depth src/a/b/b.go package src/a/b: package src/a/b has nesting depth 3; maximum is 2\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -224,7 +224,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n",
           "src/a/b/c/d/D.kt": "package a.b.c.d\n\nclass D\n"
         },
-        "output": "error max_package_depth src/a/b/c/d/D.kt package a.b.c.d: package a.b.c.d has nesting depth 3; maximum is 2\n  fix: Move the package up or merge it with its parent, until its depth is at most 2.\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_package_depth src/a/b/c/d/D.kt package a.b.c.d: package a.b.c.d has nesting depth 3; maximum is 2\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -246,7 +246,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_depth: 2\n",
           "src/a/b/one.stub": "one\n"
         },
-        "output": "error max_package_depth src/a/b/one.stub package src/a/b: package src/a/b has nesting depth 3; maximum is 2\n  fix: Move the package up or merge it with its parent, until its depth is at most 2.\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_package_depth src/a/b/one.stub package src/a/b: package src/a/b has nesting depth 3; maximum is 2\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,

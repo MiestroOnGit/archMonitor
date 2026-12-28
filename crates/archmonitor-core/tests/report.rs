@@ -124,25 +124,25 @@ fn sarif_report_includes_rule_location_and_subject() {
 }
 
 #[test]
-fn every_format_says_what_to_do_about_a_finding() {
+fn every_format_shows_the_fix_of_a_finding() {
     let mut report = sample_report();
-    report.findings[0].remediation = Some("Move modules into a subpackage.".into());
+    report.findings[0].remediation = Some("Remove the new ignore comment.".into());
     let render = |format| render_report(&report, format, TextDetail::Findings);
     let json = |format| serde_json::from_str::<serde_json::Value>(&render(format)).expect("json");
 
     let text = render(OutputFormat::Text);
     assert!(
-        text.contains("\n  fix: Move modules into a subpackage.\n"),
+        text.contains("\n  fix: Remove the new ignore comment.\n"),
         "{text}"
     );
     assert_eq!(
         json(OutputFormat::Json)["findings"][0]["remediation"],
-        "Move modules into a subpackage."
+        "Remove the new ignore comment."
     );
     let sarif = json(OutputFormat::Sarif);
     assert_eq!(
         sarif["runs"][0]["results"][0]["properties"]["remediation"],
-        "Move modules into a subpackage."
+        "Remove the new ignore comment."
     );
 }
 

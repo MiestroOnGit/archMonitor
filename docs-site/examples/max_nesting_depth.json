@@ -17,7 +17,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_nesting_depth: 1\n",
           "src/api/Handler.java": "package api;\n\npublic class Handler {\n  int handle(int n) {\n    if (n > 0) {\n      if (n > 1) {\n        return n;\n      }\n    }\n    return 0;\n  }\n}\n"
         },
-        "output": "error max_nesting_depth src/api/Handler.java:4 function handle nests 2 level(s); maximum is 1\n  fix: Return early where a condition fails, or move inner blocks into functions, until the nesting is at most 1 deep.\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_nesting_depth src/api/Handler.java:4 function handle nests 2 level(s); maximum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -39,7 +39,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_nesting_depth: 1\n",
           "src/api/Handler.cs": "namespace api;\n\npublic class Handler {\n  int Handle(int n) {\n    if (n > 0) {\n      if (n > 1) {\n        return n;\n      }\n    }\n    return 0;\n  }\n}\n"
         },
-        "output": "error max_nesting_depth src/api/Handler.cs:4 function Handle nests 2 level(s); maximum is 1\n  fix: Return early where a condition fails, or move inner blocks into functions, until the nesting is at most 1 deep.\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_nesting_depth src/api/Handler.cs:4 function Handle nests 2 level(s); maximum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -61,7 +61,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_nesting_depth: 1\n",
           "src/api/handler.ts": "export function handle(n: number): number {\n  if (n > 0) {\n    if (n > 1) {\n      return n;\n    }\n  }\n  return 0;\n}\n"
         },
-        "output": "error max_nesting_depth src/api/handler.ts:1 function handle nests 2 level(s); maximum is 1\n  fix: Return early where a condition fails, or move inner blocks into functions, until the nesting is at most 1 deep.\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_nesting_depth src/api/handler.ts:1 function handle nests 2 level(s); maximum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -83,7 +83,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_nesting_depth: 1\n",
           "src/api/handler.js": "export function handle(n) {\n  if (n > 0) {\n    if (n > 1) {\n      return n;\n    }\n  }\n  return 0;\n}\n"
         },
-        "output": "error max_nesting_depth src/api/handler.js:1 function handle nests 2 level(s); maximum is 1\n  fix: Return early where a condition fails, or move inner blocks into functions, until the nesting is at most 1 deep.\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_nesting_depth src/api/handler.js:1 function handle nests 2 level(s); maximum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -105,7 +105,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_nesting_depth: 1\n",
           "src/api/handler.py": "def handle(n):\n    if n > 0:\n        if n > 1:\n            return n\n    return 0\n"
         },
-        "output": "error max_nesting_depth src/api/handler.py:1 function handle nests 2 level(s); maximum is 1\n  fix: Return early where a condition fails, or move inner blocks into functions, until the nesting is at most 1 deep.\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_nesting_depth src/api/handler.py:1 function handle nests 2 level(s); maximum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -127,7 +127,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_nesting_depth: 1\n",
           "src/api/handler.c": "int handle(int n) {\n    if (n > 0) {\n        if (n > 1) {\n            return n;\n        }\n    }\n    return 0;\n}\n"
         },
-        "output": "error max_nesting_depth src/api/handler.c:1 function handle nests 2 level(s); maximum is 1\n  fix: Return early where a condition fails, or move inner blocks into functions, until the nesting is at most 1 deep.\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_nesting_depth src/api/handler.c:1 function handle nests 2 level(s); maximum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -149,7 +149,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_nesting_depth: 1\n",
           "src/api/handler.cpp": "int handle(int n) {\n    if (n > 0) {\n        if (n > 1) {\n            return n;\n        }\n    }\n    return 0;\n}\n"
         },
-        "output": "error max_nesting_depth src/api/handler.cpp:1 function handle nests 2 level(s); maximum is 1\n  fix: Return early where a condition fails, or move inner blocks into functions, until the nesting is at most 1 deep.\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_nesting_depth src/api/handler.cpp:1 function handle nests 2 level(s); maximum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -173,7 +173,7 @@
           "src/lib.rs": "pub fn handle(n: i32) -> i32 {\n    if n > 0 {\n        if n > 1 {\n            return n;\n        }\n    }\n    0\n}\n",
           "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
         },
-        "output": "error max_nesting_depth src/lib.rs:1 function handle nests 2 level(s); maximum is 1\n  fix: Return early where a condition fails, or move inner blocks into functions, until the nesting is at most 1 deep.\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_nesting_depth src/lib.rs:1 function handle nests 2 level(s); maximum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -197,7 +197,7 @@
           "go.mod": "module example.com/demo\n\ngo 1.21\n",
           "src/api/handler.go": "package api\n\nfunc Handle(n int) int {\n\tif n > 0 {\n\t\tif n > 1 {\n\t\t\treturn n\n\t\t}\n\t}\n\treturn 0\n}\n"
         },
-        "output": "error max_nesting_depth src/api/handler.go:3 function Handle nests 2 level(s); maximum is 1\n  fix: Return early where a condition fails, or move inner blocks into functions, until the nesting is at most 1 deep.\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_nesting_depth src/api/handler.go:3 function Handle nests 2 level(s); maximum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -219,7 +219,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_nesting_depth: 1\n",
           "src/api/Handler.kt": "package api\n\nfun handle(n: Int): Int {\n    if (n > 0) {\n        if (n > 1) {\n            return n\n        }\n    }\n    return 0\n}\n"
         },
-        "output": "error max_nesting_depth src/api/Handler.kt:3 function handle nests 2 level(s); maximum is 1\n  fix: Return early where a condition fails, or move inner blocks into functions, until the nesting is at most 1 deep.\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_nesting_depth src/api/Handler.kt:3 function handle nests 2 level(s); maximum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,

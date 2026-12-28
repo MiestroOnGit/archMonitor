@@ -21,7 +21,7 @@
           "src/shop/Refunds.java": "package shop;\n\nclass Refunds {\n    int total() {\n        return 2;\n    }\n}\n",
           "src/shop/Main.java": "package shop;\n\nclass Main {\n    public static void main(String[] args) {\n        System.out.println(new Orders().total());\n    }\n}\n"
         },
-        "output": "error no_unused_code src/shop/Refunds.java:4 package shop: function shop.Refunds.total() is never used\n  fix: Use the function where it belongs, or delete it. If code outside the project calls it, name it in `entry_points` instead.\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error no_unused_code src/shop/Refunds.java:4 package shop: function shop.Refunds.total() is never used\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -47,7 +47,7 @@
           "src/shop/Refunds.cs": "namespace shop;\n\nclass Refunds {\n    public int Total() {\n        return 2;\n    }\n}\n",
           "src/shop/Program.cs": "namespace shop;\n\nstatic class Program {\n    static void Main() {\n        System.Console.WriteLine(new Orders().Total());\n    }\n}\n"
         },
-        "output": "error no_unused_code src/shop/Refunds.cs:4 package shop: function shop.Refunds.Total() is never used\n  fix: Use the function where it belongs, or delete it. If code outside the project calls it, name it in `entry_points` instead.\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error no_unused_code src/shop/Refunds.cs:4 package shop: function shop.Refunds.Total() is never used\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -73,7 +73,7 @@
           "src/shop/refunds.ts": "export class Refunds {\n    total(): number {\n        return 2;\n    }\n}\n",
           "src/shop/main.ts": "import { Orders } from \"./orders\";\n\nconsole.log(new Orders().total());\n"
         },
-        "output": "error no_unused_code src/shop/refunds.ts:2 package src/shop: function Refunds.total is never used\n  fix: Use the function where it belongs, or delete it. If code outside the project calls it, name it in `entry_points` instead.\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error no_unused_code src/shop/refunds.ts:2 package src/shop: function Refunds.total is never used\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -99,7 +99,7 @@
           "src/shop/refunds.js": "export class Refunds {\n    total() {\n        return 2;\n    }\n}\n",
           "src/shop/main.js": "import { Orders } from \"./orders.js\";\n\nconsole.log(new Orders().total());\n"
         },
-        "output": "error no_unused_code src/shop/refunds.js:2 package src/shop: function Refunds.total is never used\n  fix: Use the function where it belongs, or delete it. If code outside the project calls it, name it in `entry_points` instead.\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error no_unused_code src/shop/refunds.js:2 package src/shop: function Refunds.total is never used\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -125,7 +125,7 @@
           "src/shop/refunds.py": "class Refunds:\n    def total(self):\n        return 2\n",
           "src/shop/main.py": "from shop.orders import Orders\n\nprint(Orders().total())\n"
         },
-        "output": "error no_unused_code src/shop/refunds.py:2 package src/shop: function src/shop.Refunds.total is never used\n  fix: Use the function where it belongs, or delete it. If code outside the project calls it, name it in `entry_points` instead.\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error no_unused_code src/shop/refunds.py:2 package src/shop: function src/shop.Refunds.total is never used\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -153,7 +153,7 @@
           "src/shop/shop.h": "int orders_total(void);\nint refunds_total(void);\n",
           "src/shop/main.c": "#include \"shop.h\"\n\nint main(void) {\n    return orders_total();\n}\n"
         },
-        "output": "error no_unused_code src/shop/refunds.c:3 package src/shop: function refunds_total() is never used\n  fix: Use the function where it belongs, or delete it. If code outside the project calls it, name it in `entry_points` instead.\n1 error(s), 0 warning(s) in 4 file(s)\n",
+        "output": "error no_unused_code src/shop/refunds.c:3 package src/shop: function refunds_total() is never used\n1 error(s), 0 warning(s) in 4 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -179,7 +179,7 @@
           "src/shop/refunds.hpp": "#pragma once\n\nclass Refunds {\npublic:\n    int total() const { return 2; }\n};\n",
           "src/shop/main.cpp": "#include \"orders.hpp\"\n\nint main() {\n    return Orders().total();\n}\n"
         },
-        "output": "error no_unused_code src/shop/refunds.hpp:5 package src/shop: function Refunds::total() is never used\n  fix: Use the function where it belongs, or delete it. If code outside the project calls it, name it in `entry_points` instead.\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error no_unused_code src/shop/refunds.hpp:5 package src/shop: function Refunds::total() is never used\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -207,7 +207,7 @@
           "src/main.rs": "mod orders;\nmod refunds;\n\nfn main() {\n    println!(\"{}\", orders::Orders.total());\n}\n",
           "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
         },
-        "output": "error no_unused_code src/refunds.rs:4 package demo::refunds: function demo::refunds::Refunds::total is never used\n  fix: Use the function where it belongs, or delete it. If code outside the project calls it, name it in `entry_points` instead.\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error no_unused_code src/refunds.rs:4 package demo::refunds: function demo::refunds::Refunds::total is never used\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -231,7 +231,7 @@
           "go.mod": "module example.com/demo\n\ngo 1.21\n",
           "src/shop/main.go": "package main\n\nimport \"fmt\"\n\ntype orders struct{}\n\nfunc (o orders) total() int { return 1 }\n\ntype refunds struct{}\n\nfunc (r refunds) total() int { return 2 }\n\nfunc main() {\n\tfmt.Println(orders{}.total())\n}\n"
         },
-        "output": "error no_unused_code src/shop/main.go:11 package src/shop: function src/shop.refunds.total is never used\n  fix: Use the function where it belongs, or delete it. If code outside the project calls it, name it in `entry_points` instead.\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error no_unused_code src/shop/main.go:11 package src/shop: function src/shop.refunds.total is never used\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -257,7 +257,7 @@
           "src/shop/Refunds.kt": "package shop\n\nclass Refunds {\n    fun total() = 2\n}\n",
           "src/shop/Main.kt": "package shop\n\nfun main() {\n    println(Orders().total())\n}\n"
         },
-        "output": "error no_unused_code src/shop/Refunds.kt:4 package shop: function shop.Refunds.total() is never used\n  fix: Use the function where it belongs, or delete it. If code outside the project calls it, name it in `entry_points` instead.\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error no_unused_code src/shop/Refunds.kt:4 package shop: function shop.Refunds.total() is never used\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,

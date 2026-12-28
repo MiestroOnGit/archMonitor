@@ -10,7 +10,7 @@ use crate::config::Growth;
 use crate::graph::{ArchGraph, ResolvedEdge};
 use crate::policy::PolicyIndex;
 use crate::report::{CheckReport, Finding};
-use crate::rules::{add_remedies, builtin_rules, is_test_file_of, RuleEngine};
+use crate::rules::{builtin_rules, is_test_file_of, RuleEngine};
 use crate::suppressions::Suppressions;
 use archmonitor_plugin_api::UnresolvedDependency;
 use lookup::{Lookup, Unit};
@@ -152,7 +152,6 @@ impl CheckFacade {
             ..CheckReport::default()
         };
         suppressions.apply(&mut report, policies.config(), graph);
-        add_remedies(&mut report);
         report.findings
     }
 }
