@@ -49,6 +49,10 @@ const REMEDIES: &[(&str, &str)] = &[
         "Let the test check what it checked before, and change the code until it passes. If the behavior was meant to change, leave the test as it is and say so to the reviewer.",
     ),
     (
+        "missed_edits",
+        "Read this file and decide whether this change needs an edit there. If it does not, leave the file as it is.",
+    ),
+    (
         "forbidden_dependencies",
         "Remove the import, or for an indirect dependency one import on the path. Move the code that needs it to a package that may depend on it, and call it from there.",
     ),
@@ -82,10 +86,12 @@ const REMEDIES: &[(&str, &str)] = &[
     ),
 ];
 
-/// Write into each finding what to do about it.
+/// Write into each finding what to do about it, unless its rule did.
 pub(crate) fn add_remedies(report: &mut CheckReport) {
     for finding in report.findings.iter_mut().chain(&mut report.allowed) {
-        finding.remediation = remedy(finding);
+        if finding.remediation.is_none() {
+            finding.remediation = remedy(finding);
+        }
     }
 }
 

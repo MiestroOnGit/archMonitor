@@ -44,6 +44,10 @@ const RULE_SUMMARIES: &[(&str, &str)] = &[
         "a change may not make a test check less than before",
     ),
     (
+        "missed_edits",
+        "a change should not leave out a file that nearly always changes with another one",
+    ),
+    (
         "forbidden_dependencies",
         "configured packages may not depend on other packages or libraries",
     ),

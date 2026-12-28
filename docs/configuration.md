@@ -340,7 +340,7 @@ The base is the commit in which the current branch left `origin/main`. Any branc
 - A finding that the base does not have.
 - A finding that got worse. It may grow by [`baseline.growth`](#accept-existing-findings), 10% unless the base sets something else. The allowance counts from the value in the baseline of the base, or from the value in the base when no baseline has it.
 
-With [`weakened_tests`](rules.md#weakened_tests) on, the check also warns about tests that check less than in the base. These warnings never fail it.
+With [`weakened_tests`](rules.md#weakened_tests) on, the check also warns about tests that check less than in the base. With [`missed_edits`](rules.md#missed_edits) on, it warns about files that nearly always change with a file of the change and are not in it. These warnings never fail it.
 
 The summary line counts the findings from before the change. The baseline accepts nothing else here, so a finding that was fixed and comes back is new.
 

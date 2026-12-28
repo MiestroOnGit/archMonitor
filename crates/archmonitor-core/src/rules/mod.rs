@@ -13,6 +13,7 @@ mod max_package_width;
 mod max_types_per_file;
 mod max_types_per_package;
 mod min_interface_implementations;
+mod missed_edits;
 mod no_duplicate_code;
 mod no_internal_imports;
 mod no_nested_types;
@@ -72,6 +73,7 @@ pub fn builtin_rules() -> Vec<Box<dyn Rule>> {
         Box::new(no_nested_types::NoNestedTypes),
         Box::new(test_code::NoProductionDependsOnTest),
         Box::new(test_code::WeakenedTests),
+        Box::new(missed_edits::MissedEdits),
         Box::new(forbidden_dependencies::ForbiddenDependencies),
         Box::new(no_duplicate_code::NoDuplicateCode),
         Box::new(max_types_per_package::MaxTypesPerPackage),

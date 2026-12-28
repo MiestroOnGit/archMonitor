@@ -101,6 +101,7 @@ const RULES: &[&str] = &[
     "no_nested_types",
     "no_production_depends_on_test",
     "weakened_tests",
+    "missed_edits",
     "forbidden_dependencies",
     "no_duplicate_code",
     "max_types_per_package",
@@ -149,6 +150,7 @@ fn init_writes_commented_config_with_warn_defaults() {
     assert!(yaml.contains("  # max_package_fan_out: 12"));
     assert!(yaml.contains("  # no_production_depends_on_test: true"));
     assert!(yaml.contains("  # weakened_tests: true"));
+    assert!(yaml.contains("  # missed_edits: true"));
     assert!(yaml.contains("  # forbidden_dependencies:"));
     assert!(yaml.contains("  # no_duplicate_code:"));
     assert!(yaml.contains("  # max_types_per_package: 12"));

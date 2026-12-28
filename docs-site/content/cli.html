@@ -31,7 +31,7 @@
 		<tr><td><code>--format</code></td><td><code>text</code>, <code>json</code>, or <code>sarif</code>. Default is <code>text</code>.</td></tr>
 		<tr><td><code>--config</code></td><td>Explicit config path. The current directory stays the project root. Without this flag, discovery looks in the current directory and its parents.</td></tr>
 		<tr><td><code>--output</code></td><td>Write the report to a file and print the text report as well.</td></tr>
-		<tr><td><code>--fail-on</code></td><td><code>error</code>, <code>warn</code>, or <code>never</code>. Default is <code>error</code>. <code>warn</code> also fails a check in which no source file matched. Findings of <a href="rules/weakened-tests.html"><code>weakened_tests</code></a> never fail it.</td></tr>
+		<tr><td><code>--fail-on</code></td><td><code>error</code>, <code>warn</code>, or <code>never</code>. Default is <code>error</code>. <code>warn</code> also fails a check in which no source file matched. Findings of <a href="rules/weakened-tests.html"><code>weakened_tests</code></a> and <a href="rules/missed-edits.html"><code>missed_edits</code></a> never fail it.</td></tr>
 		<tr><td><code>--no-baseline</code></td><td>Report findings that the baseline accepts.</td></tr>
 		<tr><td><code>--base</code></td><td>A branch, tag, or commit. Report only what <a href="check-change.html">got worse since the branch left it</a>, by its rules and by the current ones.</td></tr>
 		<tr><td><code>--allow-loosened</code></td><td>With <code>--base</code>, accept findings that changed rules or new comments hide.</td></tr>
@@ -65,7 +65,7 @@
 	</thead>
 	<tbody>
 		<tr><td><code>0</code></td><td>The check completed with no error-severity findings, or <code>--fail-on</code> allowed them.</td></tr>
-		<tr><td><code>1</code></td><td>One or more findings have <code>severity: error</code>, or <code>--fail-on warn</code> is set and there is a parse diagnostic or any finding but those of <code>weakened_tests</code>, or no source file matched.</td></tr>
+		<tr><td><code>1</code></td><td>One or more findings have <code>severity: error</code>, or <code>--fail-on warn</code> is set and there is a parse diagnostic or any finding but those of <code>weakened_tests</code> and <code>missed_edits</code>, or no source file matched.</td></tr>
 		<tr><td><code>2</code></td><td>A config or tool error occurred, including a base that Git cannot find and a missing binary in adapters.</td></tr>
 	</tbody>
 </table>

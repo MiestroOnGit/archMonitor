@@ -27,7 +27,7 @@ HREF_RE = re.compile(r'''(?:href|src)=["']([^"']+)["']''', re.IGNORECASE)
 TAG_RE = re.compile(r"<[^>]+>")
 # These rules compare two versions, so no single tree can pass or fail them, and a check
 # without `--base` spends no time on them.
-COMPARING = {"weakened_tests"}
+COMPARING = {"weakened_tests", "missed_edits"}
 RESULT_RE = re.compile(r"\{\{RESULT ([a-z_]+) ([a-z]+) (pass|fail)\}\}")
 FINDING_RE = re.compile(r"\{\{FINDING ([a-z_]+)\}\}")
 COST_RE = re.compile(r"\{\{COST ([a-z_]+)\}\}")

@@ -321,6 +321,41 @@ An external plugin that does not report the functions of test code gets no findi
 
 `init` default: `true`. The rule starts commented out.
 
+### `missed_edits`
+
+A change should not leave out a file that nearly always changes with another one. The rule compares the files of a change with the Git history, so it only works in [`archmonitor check --base`](configuration.md#check-a-change). Without `--base`, it checks nothing and a note says so.
+
+```yaml
+missed_edits: true
+```
+
+```text
+warn missed_edits i18n/de.json file is not part of the change, but 24 of the 25 recent commits that edited i18n/en.json also edited it
+  fix: Read this file and decide whether this change needs an edit there. If it does not, leave the file as it is.
+```
+
+The findings are always warnings. They never change the exit code, not even with `--fail-on warn`. In a replay of 3,879 merged pull requests of coding agents from 38 repositories, the rule warned about 69 files in 41 of them. For 14 of these files (20%), no related edit followed within two weeks. Files that change often get such an edit anyway, so more of the warnings can be wrong. A top-level `severity: error` does not apply to this rule, and `severity: error` on the rule itself is a config error.
+
+A file gets a finding when the change edits another file, and
+
+- at least 7 commits edited both files
+- at least 90% of the commits that edited the file of the change edited this one too
+- the change does not touch it in any way
+
+The rule reads the newest 2,000 commits before the change. A merge counts as one commit. All files of the project count, also those that archMonitor has no language for, such as docs and translations. A file keeps its history when it moves, as long as Git detects the rename.
+
+These do not count, because they say little about which files belong together:
+
+- commits that edit more than 20 files, and a change of that size gets no finding either
+- lock files, changelogs, snapshots, and generated or vendored files
+- a change to a test, because tests are often added or repaired alone; a test can still be missed when the code changes
+
+A file in the `exclude` of the rule gets no finding and causes none. A baseline never accepts these findings. An `archmonitor:ignore-file` comment in the file does.
+
+The rule knows which files changed together, and not why. Any edit to the file ends the warning, also one that does not help. A project with a short history gets no findings. In CI, fetch the full history, because a shallow clone has only the newest commits.
+
+`init` default: `true`. The rule starts commented out.
+
 ### `max_types_per_package`
 
 A package may declare at most N types. Nested types count. Classes, interfaces, traits, enums, records, structs, unions, and Kotlin objects count as types. So do Go defined types such as `type Level int`. Type aliases and C# delegates do not count.
@@ -373,6 +408,7 @@ The rules then work on what was read. Most add no measurable time or memory. The
 
 - `no_duplicate_code` reads every file a second time and then compares all of the code. For each million lines it added about 2.4 seconds on four cores and 140 MB in the measurements, and about 4.0 seconds and 360 MB where every file had a copy.
 - `weakened_tests` reads the tests of both versions in `check --base`. In nine open-source projects, that added 7% to 26% to the time of the check.
+- `missed_edits` reads the Git history in `check --base`. In twelve open-source projects of 3,495 to 65,544 commits, that added 0.1 to 1.1 seconds.
 - `forbidden_dependencies` with `indirect: true` follows the imports from every package that `from` covers. Its time grows with the packages of the pair and with the paths that it reports, and not with the lines of code.
 
 The [rule pages of the site](https://miestroongit.github.io/archMonitor/rules/) show the measurements for each rule, and the page of `no_duplicate_code` estimates the cost for a repository. `scripts/measure-check-cost.py` repeats the measurements.

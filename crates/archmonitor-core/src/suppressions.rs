@@ -10,7 +10,7 @@
 
 mod item;
 
-use crate::config::{LoadedConfig, BUILTIN_RULE_IDS};
+use crate::config::{LoadedConfig, BUILTIN_RULE_IDS, CHANGE_RULE_IDS};
 use crate::graph::ArchGraph;
 use crate::report::{CheckReport, Finding};
 use archmonitor_plugin_api::{
@@ -170,7 +170,8 @@ fn unused_notes(
     config: &LoadedConfig,
 ) -> BTreeSet<String> {
     let is_configured = |id: &String| {
-        id != "weakened_tests" && config.rule_maps().any(|rules| rules.contains_key(id))
+        !CHANGE_RULE_IDS.contains(&id.as_str())
+            && config.rule_maps().any(|rules| rules.contains_key(id))
     };
     let all = by_file
         .iter()

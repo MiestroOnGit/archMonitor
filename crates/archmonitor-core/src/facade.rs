@@ -7,7 +7,7 @@ mod question;
 mod snapshot;
 mod spelling;
 
-use crate::config::{load_config, LoadedConfig, RawConfig};
+use crate::config::{load_config, LoadedConfig, RawConfig, CHANGE_RULE_IDS};
 use crate::coverage::unmatched_setting_notes;
 use crate::discovery::Excluded;
 use crate::encapsulation::classify_visibility;
@@ -71,9 +71,11 @@ impl CheckFacade {
     pub fn check(&self, options: &CheckOptions) -> Result<CheckReport, FacadeError> {
         let checked = self.judge(self.run_pipeline(options)?, None);
         let mut report = checked.report;
-        if checked.config.turns_on("weakened_tests") {
-            let note = "weakened_tests compares two versions, so it checks nothing without --base";
-            report.notes.push(note.into());
+        for rule in CHANGE_RULE_IDS {
+            if checked.config.turns_on(rule) {
+                let note = "compares two versions, so it checks nothing without --base";
+                report.notes.push(format!("{rule} {note}"));
+            }
         }
         add_remedies(&mut report);
         Ok(report)

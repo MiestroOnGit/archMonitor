@@ -23,7 +23,7 @@ enum FailOn {
     /// Exit 1 only for error-severity findings
     Error,
     /// Exit 1 for any finding or parse diagnostic, and when no source file matched.
-    /// Findings of `weakened_tests` never count
+    /// Findings of `weakened_tests` and `missed_edits` never count
     Warn,
     /// Exit 0 whenever the check itself completes
     Never,
@@ -145,6 +145,7 @@ fn compare_project(
         project_root: old.project_root()?,
         config_path: old.config_path(),
         renames: old.renames()?,
+        history: old.history()?,
         allow_loosened,
     };
     Ok(facade.check_change(options, &base)?)

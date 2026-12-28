@@ -2,6 +2,7 @@
 
 mod around;
 mod copy;
+mod history;
 mod ignored;
 mod places;
 mod renamed_project;

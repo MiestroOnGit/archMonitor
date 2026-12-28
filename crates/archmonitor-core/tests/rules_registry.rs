@@ -29,6 +29,7 @@ fn builtin_rules_registers_every_plan_rule() {
             "no_nested_types",
             "no_production_depends_on_test",
             "weakened_tests",
+            "missed_edits",
             "forbidden_dependencies",
             "no_duplicate_code",
             "max_types_per_package",
