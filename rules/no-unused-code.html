@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>no_unused_code · archMonitor</title>
+	<meta name="description" content="no_unused_code">
+	<link rel="stylesheet" href="../assets/site.css">
+	<script>
+		(function () {
+			var stored = null;
+			try { stored = localStorage.getItem("archmonitor-theme"); } catch (err) {}
+			var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+			var theme = stored === "light" || stored === "dark" ? stored : (dark ? "dark" : "light");
+			document.documentElement.setAttribute("data-theme", theme);
+			document.documentElement.setAttribute("data-theme-choice", stored === "light" || stored === "dark" ? stored : "system");
+		})();
+	</script>
+</head>
+<body data-root="../">
+	<a class="skip-link" href="#content">Skip to content</a>
+	<header class="site-header">
+		<button class="contents-button" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Contents">
+			<span class="hamburger" aria-hidden="true"></span>
+		</button>
+		<a class="site-name" href="../index.html">archMonitor</a>
+		<div class="header-tools">
+			<label class="search-label">
+				<span class="visually-hidden">Search</span>
+				<input id="search" class="search-input" type="search" placeholder="Search" autocomplete="off" aria-controls="search-results">
+			</label>
+			<label class="language-label">
+				<span class="visually-hidden">Language</span>
+				<select id="example-language" class="example-language">
+					<option value="java">Java</option>
+					<option value="csharp">C#</option>
+					<option value="typescript">TypeScript</option>
+					<option value="javascript">JavaScript</option>
+					<option value="python">Python</option>
+					<option value="c">C</option>
+					<option value="cpp">C++</option>
+					<option value="rust">Rust</option>
+					<option value="go">Go</option>
+					<option value="kotlin">Kotlin</option>
+					<option value="stub">Stub</option>
+				</select>
+			</label>
+			<button id="theme" class="theme-toggle" type="button" aria-label="Switch to dark theme">
+				<svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+					<circle cx="12" cy="12" r="4"></circle>
+					<path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"></path>
+				</svg>
+				<svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+					<path d="M15 4.5A7.5 7.5 0 1 0 19.5 15 6 6 0 0 1 15 4.5z"></path>
+				</svg>
+			</button>
+		</div>
+		<a class="github-link" href="https://github.com/MiestroOnGit/archMonitor" aria-label="archMonitor on GitHub" title="archMonitor on GitHub">
+			<svg class="github-icon" viewBox="0 0 16 16" aria-hidden="true">
+				<path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.012 8.012 0 0 0 16 8c0-4.42-3.58-8-8-8z"></path>
+			</svg>
+		</a>
+		<div id="search-results" class="search-results" hidden></div>
+	</header>
+	<div class="site-shell">
+		<nav id="site-nav" class="site-nav" aria-label="Documentation">
+			<div class="nav-group"><h2>Start</h2><ul><li><a href="../index.html">Introduction</a></li><li><a href="../first-check.html">First check</a></li></ul></div>
+<div class="nav-group"><h2>Configure</h2><ul><li><a href="../configure.html">Configure a repository</a></li><li><a href="../overrides.html">Set language and path overrides</a></li><li><a href="../nested.html">Give a module its own rules</a></li><li><a href="../exclude.html">Exclude legacy paths</a></li><li><a href="../accept.html">Accept existing findings</a></li><li><a href="../check-change.html">Check a change</a></li></ul></div>
+<div class="nav-group"><h2><a href="../languages/index.html">Languages</a></h2><ul><li><a href="../languages/java.html">Java</a></li><li><a href="../languages/csharp.html">C#</a></li><li><a href="../languages/typescript.html">TypeScript</a></li><li><a href="../languages/javascript.html">JavaScript</a></li><li><a href="../languages/python.html">Python</a></li><li><a href="../languages/c.html">C</a></li><li><a href="../languages/cpp.html">C++</a></li><li><a href="../languages/rust.html">Rust</a></li><li><a href="../languages/go.html">Go</a></li><li><a href="../languages/kotlin.html">Kotlin</a></li><li><a href="../languages/stub.html">Stub</a></li></ul></div>
+<div class="nav-group"><h2><a href="../rules/index.html">Checks</a></h2><ul><li><a href="../rules/min-interface-implementations.html"><span class="rule-id">min_interface_implementations</span></a></li><li><a href="../rules/max-package-width.html"><span class="rule-id">max_package_width</span></a></li><li><a href="../rules/max-package-depth.html"><span class="rule-id">max_package_depth</span></a></li><li><a href="../rules/max-injected-dependencies.html"><span class="rule-id">max_injected_dependencies</span></a></li><li><a href="../rules/package-dependency-direction.html"><span class="rule-id">package_dependency_direction</span></a></li><li><a href="../rules/no-package-cycles.html"><span class="rule-id">no_package_cycles</span></a></li><li><a href="../rules/max-package-fan-out.html"><span class="rule-id">max_package_fan_out</span></a></li><li><a href="../rules/no-internal-imports.html"><span class="rule-id">no_internal_imports</span></a></li><li><a href="../rules/no-nested-types.html"><span class="rule-id">no_nested_types</span></a></li><li><a href="../rules/no-production-depends-on-test.html"><span class="rule-id">no_production_depends_on_test</span></a></li><li><a href="../rules/forbidden-dependencies.html"><span class="rule-id">forbidden_dependencies</span></a></li><li><a href="../rules/no-duplicate-code.html"><span class="rule-id">no_duplicate_code</span></a></li><li><a href="../rules/no-unused-code.html" aria-current="page"><span class="rule-id">no_unused_code</span></a></li><li><a href="../rules/weakened-tests.html"><span class="rule-id">weakened_tests</span></a></li><li><a href="../rules/missed-edits.html"><span class="rule-id">missed_edits</span></a></li><li><a href="../rules/max-types-per-package.html"><span class="rule-id">max_types_per_package</span></a></li><li><a href="../rules/max-types-per-file.html"><span class="rule-id">max_types_per_file</span></a></li><li><a href="../rules/max-lines-per-file.html"><span class="rule-id">max_lines_per_file</span></a></li><li><a href="../rules/max-function-lines.html"><span class="rule-id">max_function_lines</span></a></li><li><a href="../rules/max-nesting-depth.html"><span class="rule-id">max_nesting_depth</span></a></li><li><a href="../rules/max-cyclomatic-complexity.html"><span class="rule-id">max_cyclomatic_complexity</span></a></li></ul></div>
+<div class="nav-group"><h2><a href="../integrations/index.html">Build tools</a></h2><ul><li><a href="../integrations/cargo.html">Cargo</a></li><li><a href="../integrations/dotnet.html">.NET</a></li><li><a href="../integrations/gradle.html">Gradle</a></li><li><a href="../integrations/maven.html">Maven</a></li><li><a href="../integrations/npm.html">npm and bun</a></li><li><a href="../integrations/cmake.html">CMake</a></li><li><a href="../integrations/bazel.html">Bazel</a></li><li><a href="../integrations/shell.html">Shell and Make</a></li><li><a href="../integrations/github-actions.html">GitHub Actions</a></li><li><a href="../integrations/coding-agents.html">Coding agents</a></li></ul></div>
+<div class="nav-group"><h2>Internals</h2><ul><li><a href="../cli.html">CLI</a></li><li><a href="../config.html">Configuration reference</a></li><li><a href="../reports.html">Reports</a></li><li><a href="../graph.html">Architecture graph</a></li><li><a href="../metrics.html">How metrics are calculated</a></li><li><a href="../policy.html">Policy resolution</a></li><li><a href="../limits.html">Source-level limits</a></li><li><a href="../plugin.html">Add a language plugin</a></li><li><a href="../ci.html">Run in CI</a></li></ul></div>
+		</nav>
+		<script>
+			(function () {
+				var nav = document.getElementById("site-nav");
+				var key = "archmonitor-nav-scroll";
+				try { nav.scrollTop = Number(sessionStorage.getItem(key)) || 0; } catch (err) {}
+				var current = nav.querySelector('[aria-current="page"]');
+				if (current) {
+					var box = nav.getBoundingClientRect();
+					var link = current.getBoundingClientRect();
+					if (link.top < box.top || link.bottom > box.bottom) {
+						nav.scrollTop += link.top - box.top - (nav.clientHeight - link.height) / 2;
+					}
+				}
+				window.addEventListener("pagehide", function () {
+					try { sessionStorage.setItem(key, String(nav.scrollTop)); } catch (err) {}
+				});
+			})();
+		</script>
+		<div class="nav-backdrop" hidden></div>
+		<main id="content" class="site-main">
+			<article class="sheet">
+				<h1>no_<wbr>unused_<wbr>code</h1>
+				<details class="toc-disclosure">
+					<summary>On this page</summary>
+					<ul><li><a href="#what-it-reads">What it reads</a></li><li><a href="#what-counts-as-a-use">What counts as a use</a></li><li><a href="#what-is-never-reported">What is never reported</a></li><li><a href="#configuration">Configuration</a></li><li><a href="#scip">Use an index from your build</a></li><li><a href="#finding">Finding</a></li><li><a href="#cost">Cost</a></li><li><a href="#examples">Examples</a></li><li class="toc-sub"><a href="#passing-example">Passing example</a></li><li class="toc-sub"><a href="#failing-example">Failing example</a></li></ul>
+				</details>
+				<p>A function or method may not be without a use in the project.</p>
+
+<h2 id="what-it-reads">What it reads</h2>
+<p>The rule reads the functions of the project, and every name in the code that may stand for one. Test files count as code that uses a function.</p>
+
+<h2 id="what-counts-as-a-use">What counts as a use</h2>
+<p>The rule compares full declarations, such as <code>shop.Cart.total(int)</code>, and not only names. For each name, it works out what the code around it says about its type or its module: the types of variables, fields, parameters, and results, and the imports.</p>
+<ul>
+	<li>With <code>Order order</code>, the call <code>order.total()</code> is no use of <code>Cart.total()</code>.</li>
+	<li>With an import of the module <code>order</code>, the call <code>order.size()</code> is no use of the function <code>size</code> in the module <code>cart</code>.</li>
+	<li>A call with one argument is no use of an overload that takes two.</li>
+	<li>A call through an interface or a base class is a use of every method that implements or overrides that one.</li>
+</ul>
+<p>Often the code does not say what type a value has, as with a parameter without a type in JavaScript or Python. Then the name counts as a use of every function with that name. So the rule misses some functions that nothing uses, but seldom reports one that is used. A <a href="#scip">SCIP index</a> from a build fills these gaps.</p>
+<p>These also count as a use, because code can find a function by its name: a string that holds only the name, and the name in a macro. In C and C++, so does a <a href="../limits.html#c-macros">name that a macro puts together</a>.</p>
+<p>These are no uses: an import, a comment, and a call from inside the function itself. A function that only an unused function calls is used. It is reported once the other one is gone.</p>
+
+<h2 id="what-is-never-reported">What is never reported</h2>
+<ul>
+	<li>what the system or the language calls: <code>main</code>, constructors, operators, and methods such as <code>__len__</code> in Python or <code>Dispose</code> in C#</li>
+	<li>tests, and with <code>skip_tests: true</code> all other functions in <a href="no-production-depends-on-test.html">test code</a></li>
+	<li>functions with an annotation, an attribute, or a decorator that may belong to a framework, such as <code>@GetMapping</code> or <code>@app.route</code></li>
+	<li>methods that override or implement one of a library, or that may do so</li>
+	<li>functions for other languages, such as <code>#[no_mangle]</code> in Rust or <code>//export</code> in Go</li>
+</ul>
+<p>Types, fields, variables, and properties of C# and Kotlin are not checked.</p>
+
+<h2 id="configuration">Configuration</h2>
+<pre><code>rules:
+  no_unused_code:
+    entry_points: ["shop.api.**", "shop.Plugin.start"]
+    skip_tests: true
+    exclude: ["src/generated/**"]</code></pre>
+<p><code>init</code> leaves this rule commented.</p>
+<p><code>entry_points</code> names what code outside the project calls, such as the public functions of a library. Each entry is a glob for full names as the finding shows them, without the parameters. A glob that covers a method also covers the methods that it overrides or implements.</p>
+<p><code>skip_tests: false</code> also reports helpers in test code that nothing uses.</p>
+
+<h2 id="scip">Use an index from your build</h2>
+<p><a href="https://github.com/scip-code/scip">SCIP</a> is a file format for what a compiler knows about each name in the code. With an index, the rule tells overloads with the same number of arguments apart, and knows the types that the source does not show. Write the index in the build, and name it in the config:</p>
+<pre><code>scip:
+  indexes: ["build/index.scip"]</code></pre>
+<p>Or name it on the command line, as often as you have indexes:</p>
+<pre><code>archmonitor check --scip build/java.scip --scip web/index.scip</code></pre>
+<table>
+	<thead>
+		<tr><th>Language</th><th>Tool</th><th>Command</th></tr>
+	</thead>
+	<tbody>
+		<tr><td>Java, Kotlin</td><td><a href="https://github.com/scip-code/scip-java">scip-java</a></td><td><code>scip-java index</code></td></tr>
+		<tr><td>TypeScript, JavaScript</td><td><a href="https://github.com/sourcegraph/scip-typescript">scip-typescript</a></td><td><code>scip-typescript index</code></td></tr>
+		<tr><td>Python</td><td><a href="https://github.com/sourcegraph/scip-python">scip-python</a></td><td><code>scip-python index . --project-name=shop</code></td></tr>
+		<tr><td>Go</td><td><a href="https://github.com/scip-code/scip-go">scip-go</a></td><td><code>scip-go</code></td></tr>
+		<tr><td>Rust</td><td><a href="https://rust-analyzer.github.io/">rust-analyzer</a></td><td><code>rust-analyzer scip .</code></td></tr>
+		<tr><td>C#</td><td><a href="https://github.com/sourcegraph/scip-dotnet">scip-dotnet</a></td><td><code>scip-dotnet index</code></td></tr>
+		<tr><td>C, C++</td><td><a href="https://github.com/sourcegraph/scip-clang">scip-clang</a></td><td><code>scip-clang --compdb-path=build/compile_commands.json</code></td></tr>
+	</tbody>
+</table>
+<p>archMonitor does not run these tools. It reads the index that is there, and checks the project from its source without one.</p>
+<ul>
+	<li>An index is about one version of the code. Where a file changed since then, the rule goes by its source, and a note asks for a new index when the index does not fit the file anymore.</li>
+	<li>An index that the config names and that does not exist gives a note, so a check before the build still works. For <code>--scip</code>, it is an error with exit code <code>2</code>.</li>
+	<li>An index covers what the build covered, such as one platform. The rule adds what the source says, so code for another platform still counts as a use.</li>
+	<li>With <code>check --base</code>, the index decides only in files that the change leaves alone.</li>
+	<li>More precise uses can also mean more findings than without an index. Use the same indexes for a baseline and for the checks after it: <code>archmonitor baseline --scip build/index.scip</code>.</li>
+</ul>
+
+<h2 id="finding">Finding</h2>
+<div class="rule-finding"><p>The failing Java example on this page prints:</p><figure class="check-result check-result-fail"><figcaption><code>archmonitor check</code><span class="check-result-status">Failed, exit code 1</span></figcaption><pre><code>error no_unused_code src/shop/Refunds.java:4 package shop: function shop.Refunds.total() is never used
+1 error(s), 0 warning(s) in 3 file(s)</code></pre></figure></div>
+<p>The finding stands at the name of the function and shows its full declaration, with the types of its parameters in languages that have overloads.</p>
+<p>Before you delete the function, look for uses that no source file shows: a template, a config file, or another repository.</p>
+
+<h2 id="cost">Cost</h2>
+<p>This rule reads every file a second time for its names, so its time and its memory grow with the lines of code.</p>
+<p>With only this rule on, the checks of 6 open-source projects took this much longer than with no rule, on 4 cores.</p>
+<table>
+<tr><th>Project</th><th>Lines of code</th><th>Findings of the rule</th><th>Check with no rule</th><th>This rule adds</th></tr>
+<tr><td>V8 (in Node.js 22.11.0) (C++)</td><td class="cost-number">1,542,225</td><td class="cost-number">1,314</td><td class="cost-number">22 s, 370 MB</td><td class="cost-number">12 s (54%), 34 s of CPU time, 330 MB</td></tr>
+<tr><td>OpenSSL (in Node.js 22.11.0) (C)</td><td class="cost-number">466,353</td><td class="cost-number">1,701</td><td class="cost-number">3.5 s, 160 MB</td><td class="cost-number">1.6 s (47%), 5.9 s of CPU time</td></tr>
+<tr><td>Effect 4.2.2 (TypeScript)</td><td class="cost-number">725,658</td><td class="cost-number">671</td><td class="cost-number">4.3 s, 240 MB</td><td class="cost-number">1.9 s (43%), 7.0 s of CPU time, 43 MB</td></tr>
+<tr><td>SymPy 1.14.0 (Python)</td><td class="cost-number">756,337</td><td class="cost-number">2,213</td><td class="cost-number">7.5 s, 280 MB</td><td class="cost-number">2.7 s (37%), 10 s of CPU time, 72 MB</td></tr>
+<tr><td>Django 6.1.4 (Python)</td><td class="cost-number">522,829</td><td class="cost-number">48</td><td class="cost-number">5.1 s, 180 MB</td><td class="cost-number">1.8 s (34%), 6.3 s of CPU time, 93 MB</td></tr>
+<tr><td>Hibernate ORM 6.5.2 (Java)</td><td class="cost-number">804,344</td><td class="cost-number">1,956</td><td class="cost-number">6.6 s, 200 MB</td><td class="cost-number">2.2 s (33%), 7.0 s of CPU time, 22 MB</td></tr>
+</table>
+<p>"Nothing measurable" is a difference that the measurement cannot tell from none: less than 3 to 20% of the time of the check, by project. <a href="index.html#cost-measured">How the cost was measured</a>.</p>
+
+<h2 id="examples">Examples</h2>
+<p>Use the language menu in the header. The page then shows a passing tree and a failing tree for that language.</p>
+<section class="rule-examples" data-rule="no_unused_code">
+	<h3 id="passing-example">Passing example</h3>
+	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>
+	<h3 id="failing-example">Failing example</h3>
+	<div class="example-body" data-outcome="fail"><p class="example-status">Loading examples.</p></div>
+</section>
+
+				<nav class="pager" aria-label="Nearby pages">
+					<a href="../rules/no-duplicate-code.html">Previous: no_duplicate_code</a>
+					<a href="../rules/weakened-tests.html">Next: weakened_tests</a>
+				</nav>
+			</article>
+		</main>
+		<aside class="site-toc" aria-label="On this page">
+			<p class="toc-heading">On this page</p>
+			<ul><li><a href="#what-it-reads">What it reads</a></li><li><a href="#what-counts-as-a-use">What counts as a use</a></li><li><a href="#what-is-never-reported">What is never reported</a></li><li><a href="#configuration">Configuration</a></li><li><a href="#scip">Use an index from your build</a></li><li><a href="#finding">Finding</a></li><li><a href="#cost">Cost</a></li><li><a href="#examples">Examples</a></li><li class="toc-sub"><a href="#passing-example">Passing example</a></li><li class="toc-sub"><a href="#failing-example">Failing example</a></li></ul>
+		</aside>
+	</div>
+	<script src="../assets/search-index.js"></script>
+	<script src="../assets/site.js"></script>
+</body>
+</html>

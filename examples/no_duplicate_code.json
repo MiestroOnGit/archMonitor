@@ -1,0 +1,273 @@
+{
+  "rule": "no_duplicate_code",
+  "languages": {
+    "java": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/shop/Orders.java\nsrc/shop/Refunds.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n```\n\n`src/shop/Orders.java`\n\n```java\npackage shop;\n\nclass Orders {\n    static int total(int[] all) {\n        int sum = 0;\n        for (int n : all) {\n            if (n > 0) {\n                sum += n;\n            }\n        }\n        return sum;\n    }\n}\n```\n\n`src/shop/Refunds.java`\n\n```java\npackage shop;\n\nclass Refunds {\n}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n",
+          "src/shop/Orders.java": "package shop;\n\nclass Orders {\n    static int total(int[] all) {\n        int sum = 0;\n        for (int n : all) {\n            if (n > 0) {\n                sum += n;\n            }\n        }\n        return sum;\n    }\n}\n",
+          "src/shop/Refunds.java": "package shop;\n\nclass Refunds {\n}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/shop/Orders.java\nsrc/shop/Refunds.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n```\n\n`src/shop/Orders.java`\n\n```java\npackage shop;\n\nclass Orders {\n    static int total(int[] all) {\n        int sum = 0;\n        for (int n : all) {\n            if (n > 0) {\n                sum += n;\n            }\n        }\n        return sum;\n    }\n}\n```\n\n`src/shop/Refunds.java`\n\n```java\npackage shop;\n\nclass Refunds {\n    static int total(int[] all) {\n        int sum = 0;\n        for (int n : all) {\n            if (n > 0) {\n                sum += n;\n            }\n        }\n        return sum;\n    }\n}\n```\n\n**Result:** the check reports the block once, with all of its places.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n",
+          "src/shop/Orders.java": "package shop;\n\nclass Orders {\n    static int total(int[] all) {\n        int sum = 0;\n        for (int n : all) {\n            if (n > 0) {\n                sum += n;\n            }\n        }\n        return sum;\n    }\n}\n",
+          "src/shop/Refunds.java": "package shop;\n\nclass Refunds {\n    static int total(int[] all) {\n        int sum = 0;\n        for (int n : all) {\n            if (n > 0) {\n                sum += n;\n            }\n        }\n        return sum;\n    }\n}\n"
+        },
+        "output": "error no_duplicate_code src/shop/Orders.java:3 11 line(s) with 42 tokens are also in src/shop/Refunds.java\n  at src/shop/Refunds.java:3 to line 13\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "csharp": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/shop/Orders.cs\nsrc/shop/Refunds.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n```\n\n`src/shop/Orders.cs`\n\n```csharp\nnamespace shop;\n\nclass Orders {\n    static int Total(int[] all) {\n        int sum = 0;\n        foreach (int n in all) {\n            if (n > 0) {\n                sum += n;\n            }\n        }\n        return sum;\n    }\n}\n```\n\n`src/shop/Refunds.cs`\n\n```csharp\nnamespace shop;\n\nclass Refunds {\n}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n",
+          "src/shop/Orders.cs": "namespace shop;\n\nclass Orders {\n    static int Total(int[] all) {\n        int sum = 0;\n        foreach (int n in all) {\n            if (n > 0) {\n                sum += n;\n            }\n        }\n        return sum;\n    }\n}\n",
+          "src/shop/Refunds.cs": "namespace shop;\n\nclass Refunds {\n}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/shop/Orders.cs\nsrc/shop/Refunds.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n```\n\n`src/shop/Orders.cs`\n\n```csharp\nnamespace shop;\n\nclass Orders {\n    static int Total(int[] all) {\n        int sum = 0;\n        foreach (int n in all) {\n            if (n > 0) {\n                sum += n;\n            }\n        }\n        return sum;\n    }\n}\n```\n\n`src/shop/Refunds.cs`\n\n```csharp\nnamespace shop;\n\nclass Refunds {\n    static int Total(int[] all) {\n        int sum = 0;\n        foreach (int n in all) {\n            if (n > 0) {\n                sum += n;\n            }\n        }\n        return sum;\n    }\n}\n```\n\n**Result:** the check reports the block once, with all of its places.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n",
+          "src/shop/Orders.cs": "namespace shop;\n\nclass Orders {\n    static int Total(int[] all) {\n        int sum = 0;\n        foreach (int n in all) {\n            if (n > 0) {\n                sum += n;\n            }\n        }\n        return sum;\n    }\n}\n",
+          "src/shop/Refunds.cs": "namespace shop;\n\nclass Refunds {\n    static int Total(int[] all) {\n        int sum = 0;\n        foreach (int n in all) {\n            if (n > 0) {\n                sum += n;\n            }\n        }\n        return sum;\n    }\n}\n"
+        },
+        "output": "error no_duplicate_code src/shop/Orders.cs:3 11 line(s) with 42 tokens are also in src/shop/Refunds.cs\n  at src/shop/Refunds.cs:3 to line 13\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "typescript": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/shop/orders.ts\nsrc/shop/refunds.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n```\n\n`src/shop/orders.ts`\n\n```ts\nexport function total(all: number[]): number {\n    let sum = 0;\n    for (const n of all) {\n        if (n > 0) {\n            sum += n;\n        }\n    }\n    return sum;\n}\n```\n\n`src/shop/refunds.ts`\n\n```ts\nexport const refunds = [];\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n",
+          "src/shop/orders.ts": "export function total(all: number[]): number {\n    let sum = 0;\n    for (const n of all) {\n        if (n > 0) {\n            sum += n;\n        }\n    }\n    return sum;\n}\n",
+          "src/shop/refunds.ts": "export const refunds = [];\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/shop/orders.ts\nsrc/shop/refunds.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n```\n\n`src/shop/orders.ts`\n\n```ts\nexport function total(all: number[]): number {\n    let sum = 0;\n    for (const n of all) {\n        if (n > 0) {\n            sum += n;\n        }\n    }\n    return sum;\n}\n```\n\n`src/shop/refunds.ts`\n\n```ts\nexport function total(all: number[]): number {\n    let sum = 0;\n    for (const n of all) {\n        if (n > 0) {\n            sum += n;\n        }\n    }\n    return sum;\n}\n```\n\n**Result:** the check reports the block once, with all of its places.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n",
+          "src/shop/orders.ts": "export function total(all: number[]): number {\n    let sum = 0;\n    for (const n of all) {\n        if (n > 0) {\n            sum += n;\n        }\n    }\n    return sum;\n}\n",
+          "src/shop/refunds.ts": "export function total(all: number[]): number {\n    let sum = 0;\n    for (const n of all) {\n        if (n > 0) {\n            sum += n;\n        }\n    }\n    return sum;\n}\n"
+        },
+        "output": "error no_duplicate_code src/shop/orders.ts:1 9 line(s) with 43 tokens are also in src/shop/refunds.ts\n  at src/shop/refunds.ts:1 to line 9\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "javascript": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/shop/orders.js\nsrc/shop/refunds.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n```\n\n`src/shop/orders.js`\n\n```js\nexport function total(all) {\n    let sum = 0;\n    for (const n of all) {\n        if (n > 0) {\n            sum += n;\n        }\n    }\n    return sum;\n}\n```\n\n`src/shop/refunds.js`\n\n```js\nexport const refunds = [];\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n",
+          "src/shop/orders.js": "export function total(all) {\n    let sum = 0;\n    for (const n of all) {\n        if (n > 0) {\n            sum += n;\n        }\n    }\n    return sum;\n}\n",
+          "src/shop/refunds.js": "export const refunds = [];\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/shop/orders.js\nsrc/shop/refunds.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n```\n\n`src/shop/orders.js`\n\n```js\nexport function total(all) {\n    let sum = 0;\n    for (const n of all) {\n        if (n > 0) {\n            sum += n;\n        }\n    }\n    return sum;\n}\n```\n\n`src/shop/refunds.js`\n\n```js\nexport function total(all) {\n    let sum = 0;\n    for (const n of all) {\n        if (n > 0) {\n            sum += n;\n        }\n    }\n    return sum;\n}\n```\n\n**Result:** the check reports the block once, with all of its places.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n",
+          "src/shop/orders.js": "export function total(all) {\n    let sum = 0;\n    for (const n of all) {\n        if (n > 0) {\n            sum += n;\n        }\n    }\n    return sum;\n}\n",
+          "src/shop/refunds.js": "export function total(all) {\n    let sum = 0;\n    for (const n of all) {\n        if (n > 0) {\n            sum += n;\n        }\n    }\n    return sum;\n}\n"
+        },
+        "output": "error no_duplicate_code src/shop/orders.js:1 9 line(s) with 37 tokens are also in src/shop/refunds.js\n  at src/shop/refunds.js:1 to line 9\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "python": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/shop/orders.py\nsrc/shop/refunds.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n```\n\n`src/shop/orders.py`\n\n```python\ndef total(numbers):\n    result = 0\n    for n in numbers:\n        if n > 0:\n            result = result + n\n    return round(result, 2)\n```\n\n`src/shop/refunds.py`\n\n```python\nrefunds = []\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n",
+          "src/shop/orders.py": "def total(numbers):\n    result = 0\n    for n in numbers:\n        if n > 0:\n            result = result + n\n    return round(result, 2)\n",
+          "src/shop/refunds.py": "refunds = []\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/shop/orders.py\nsrc/shop/refunds.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n```\n\n`src/shop/orders.py`\n\n```python\ndef total(numbers):\n    result = 0\n    for n in numbers:\n        if n > 0:\n            result = result + n\n    return round(result, 2)\n```\n\n`src/shop/refunds.py`\n\n```python\ndef total(numbers):\n    result = 0\n    for n in numbers:\n        if n > 0:\n            result = result + n\n    return round(result, 2)\n```\n\n**Result:** the check reports the block once, with all of its places.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n",
+          "src/shop/orders.py": "def total(numbers):\n    result = 0\n    for n in numbers:\n        if n > 0:\n            result = result + n\n    return round(result, 2)\n",
+          "src/shop/refunds.py": "def total(numbers):\n    result = 0\n    for n in numbers:\n        if n > 0:\n            result = result + n\n    return round(result, 2)\n"
+        },
+        "output": "error no_duplicate_code src/shop/orders.py:1 6 line(s) with 31 tokens are also in src/shop/refunds.py\n  at src/shop/refunds.py:1 to line 6\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "c": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/shop/orders.c\nsrc/shop/refunds.c\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n```\n\n`src/shop/orders.c`\n\n```c\nstatic int total(const int *all, int count) {\n    int sum = 0;\n    for (int i = 0; i < count; i++) {\n        if (all[i] > 0) {\n            sum += all[i];\n        }\n    }\n    return sum;\n}\n```\n\n`src/shop/refunds.c`\n\n```c\nint refunds = 0;\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n",
+          "src/shop/orders.c": "static int total(const int *all, int count) {\n    int sum = 0;\n    for (int i = 0; i < count; i++) {\n        if (all[i] > 0) {\n            sum += all[i];\n        }\n    }\n    return sum;\n}\n",
+          "src/shop/refunds.c": "int refunds = 0;\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/shop/orders.c\nsrc/shop/refunds.c\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n```\n\n`src/shop/orders.c`\n\n```c\nstatic int total(const int *all, int count) {\n    int sum = 0;\n    for (int i = 0; i < count; i++) {\n        if (all[i] > 0) {\n            sum += all[i];\n        }\n    }\n    return sum;\n}\n```\n\n`src/shop/refunds.c`\n\n```c\nstatic int total(const int *all, int count) {\n    int sum = 0;\n    for (int i = 0; i < count; i++) {\n        if (all[i] > 0) {\n            sum += all[i];\n        }\n    }\n    return sum;\n}\n```\n\n**Result:** the check reports the block once, with all of its places.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n",
+          "src/shop/orders.c": "static int total(const int *all, int count) {\n    int sum = 0;\n    for (int i = 0; i < count; i++) {\n        if (all[i] > 0) {\n            sum += all[i];\n        }\n    }\n    return sum;\n}\n",
+          "src/shop/refunds.c": "static int total(const int *all, int count) {\n    int sum = 0;\n    for (int i = 0; i < count; i++) {\n        if (all[i] > 0) {\n            sum += all[i];\n        }\n    }\n    return sum;\n}\n"
+        },
+        "output": "error no_duplicate_code src/shop/orders.c:1 9 line(s) with 56 tokens are also in src/shop/refunds.c\n  at src/shop/refunds.c:1 to line 9\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "cpp": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/shop/orders.cpp\nsrc/shop/refunds.cpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n```\n\n`src/shop/orders.cpp`\n\n```cpp\nstatic int total(const int *all, int count) {\n    int sum = 0;\n    for (int i = 0; i < count; i++) {\n        if (all[i] > 0) {\n            sum += all[i];\n        }\n    }\n    return sum;\n}\n```\n\n`src/shop/refunds.cpp`\n\n```cpp\nint refunds = 0;\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n",
+          "src/shop/orders.cpp": "static int total(const int *all, int count) {\n    int sum = 0;\n    for (int i = 0; i < count; i++) {\n        if (all[i] > 0) {\n            sum += all[i];\n        }\n    }\n    return sum;\n}\n",
+          "src/shop/refunds.cpp": "int refunds = 0;\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/shop/orders.cpp\nsrc/shop/refunds.cpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n```\n\n`src/shop/orders.cpp`\n\n```cpp\nstatic int total(const int *all, int count) {\n    int sum = 0;\n    for (int i = 0; i < count; i++) {\n        if (all[i] > 0) {\n            sum += all[i];\n        }\n    }\n    return sum;\n}\n```\n\n`src/shop/refunds.cpp`\n\n```cpp\nstatic int total(const int *all, int count) {\n    int sum = 0;\n    for (int i = 0; i < count; i++) {\n        if (all[i] > 0) {\n            sum += all[i];\n        }\n    }\n    return sum;\n}\n```\n\n**Result:** the check reports the block once, with all of its places.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n",
+          "src/shop/orders.cpp": "static int total(const int *all, int count) {\n    int sum = 0;\n    for (int i = 0; i < count; i++) {\n        if (all[i] > 0) {\n            sum += all[i];\n        }\n    }\n    return sum;\n}\n",
+          "src/shop/refunds.cpp": "static int total(const int *all, int count) {\n    int sum = 0;\n    for (int i = 0; i < count; i++) {\n        if (all[i] > 0) {\n            sum += all[i];\n        }\n    }\n    return sum;\n}\n"
+        },
+        "output": "error no_duplicate_code src/shop/orders.cpp:1 9 line(s) with 56 tokens are also in src/shop/refunds.cpp\n  at src/shop/refunds.cpp:1 to line 9\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "rust": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/lib.rs\nsrc/orders.rs\nsrc/refunds.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\npub mod orders;\npub mod refunds;\n```\n\n`src/orders.rs`\n\n```rust\npub fn total(all: &[i32]) -> i32 {\n    let mut sum = 0;\n    for n in all {\n        if *n > 0 {\n            sum += n;\n        }\n    }\n    sum\n}\n```\n\n`src/refunds.rs`\n\n```rust\npub const REFUNDS: i32 = 0;\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n",
+          "src/lib.rs": "pub mod orders;\npub mod refunds;\n",
+          "src/orders.rs": "pub fn total(all: &[i32]) -> i32 {\n    let mut sum = 0;\n    for n in all {\n        if *n > 0 {\n            sum += n;\n        }\n    }\n    sum\n}\n",
+          "src/refunds.rs": "pub const REFUNDS: i32 = 0;\n",
+          "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/lib.rs\nsrc/orders.rs\nsrc/refunds.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\npub mod orders;\npub mod refunds;\n```\n\n`src/orders.rs`\n\n```rust\npub fn total(all: &[i32]) -> i32 {\n    let mut sum = 0;\n    for n in all {\n        if *n > 0 {\n            sum += n;\n        }\n    }\n    sum\n}\n```\n\n`src/refunds.rs`\n\n```rust\npub fn total(all: &[i32]) -> i32 {\n    let mut sum = 0;\n    for n in all {\n        if *n > 0 {\n            sum += n;\n        }\n    }\n    sum\n}\n```\n\n**Result:** the check reports the block once, with all of its places.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n",
+          "src/lib.rs": "pub mod orders;\npub mod refunds;\n",
+          "src/orders.rs": "pub fn total(all: &[i32]) -> i32 {\n    let mut sum = 0;\n    for n in all {\n        if *n > 0 {\n            sum += n;\n        }\n    }\n    sum\n}\n",
+          "src/refunds.rs": "pub fn total(all: &[i32]) -> i32 {\n    let mut sum = 0;\n    for n in all {\n        if *n > 0 {\n            sum += n;\n        }\n    }\n    sum\n}\n",
+          "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+        },
+        "output": "error no_duplicate_code src/orders.rs:1 9 line(s) with 39 tokens are also in src/refunds.rs\n  at src/refunds.rs:1 to line 9\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "go": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/orders/orders.go\nsrc/refunds/refunds.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/orders/orders.go`\n\n```go\npackage orders\n\nfunc total(all []int) int {\n\tsum := 0\n\tfor _, n := range all {\n\t\tif n > 0 {\n\t\t\tsum += n\n\t\t}\n\t}\n\treturn sum\n}\n```\n\n`src/refunds/refunds.go`\n\n```go\npackage refunds\n\ntype Refund struct{}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n",
+          "go.mod": "module example.com/demo\n\ngo 1.21\n",
+          "src/orders/orders.go": "package orders\n\nfunc total(all []int) int {\n\tsum := 0\n\tfor _, n := range all {\n\t\tif n > 0 {\n\t\t\tsum += n\n\t\t}\n\t}\n\treturn sum\n}\n",
+          "src/refunds/refunds.go": "package refunds\n\ntype Refund struct{}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/orders/orders.go\nsrc/refunds/refunds.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/orders/orders.go`\n\n```go\npackage orders\n\nfunc total(all []int) int {\n\tsum := 0\n\tfor _, n := range all {\n\t\tif n > 0 {\n\t\t\tsum += n\n\t\t}\n\t}\n\treturn sum\n}\n```\n\n`src/refunds/refunds.go`\n\n```go\npackage refunds\n\nfunc total(all []int) int {\n\tsum := 0\n\tfor _, n := range all {\n\t\tif n > 0 {\n\t\t\tsum += n\n\t\t}\n\t}\n\treturn sum\n}\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n",
+          "go.mod": "module example.com/demo\n\ngo 1.21\n",
+          "src/orders/orders.go": "package orders\n\nfunc total(all []int) int {\n\tsum := 0\n\tfor _, n := range all {\n\t\tif n > 0 {\n\t\t\tsum += n\n\t\t}\n\t}\n\treturn sum\n}\n",
+          "src/refunds/refunds.go": "package refunds\n\nfunc total(all []int) int {\n\tsum := 0\n\tfor _, n := range all {\n\t\tif n > 0 {\n\t\t\tsum += n\n\t\t}\n\t}\n\treturn sum\n}\n"
+        },
+        "output": "error no_duplicate_code src/orders/orders.go:3 9 line(s) with 34 tokens are also in src/refunds/refunds.go\n  at src/refunds/refunds.go:3 to line 11\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "kotlin": {
+      "pass": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/orders/Orders.kt\nsrc/refunds/Refunds.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n```\n\n`src/orders/Orders.kt`\n\n```kotlin\npackage orders\n\nfun total(all: List<Int>): Int {\n    var sum = 0\n    for (n in all) {\n        if (n > 0) {\n            sum += n\n        }\n    }\n    return sum\n}\n```\n\n`src/refunds/Refunds.kt`\n\n```kotlin\npackage refunds\n\nclass Refund\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n",
+          "src/orders/Orders.kt": "package orders\n\nfun total(all: List<Int>): Int {\n    var sum = 0\n    for (n in all) {\n        if (n > 0) {\n            sum += n\n        }\n    }\n    return sum\n}\n",
+          "src/refunds/Refunds.kt": "package refunds\n\nclass Refund\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This example lowers the limit so the files stay short.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/orders/Orders.kt\nsrc/refunds/Refunds.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n```\n\n`src/orders/Orders.kt`\n\n```kotlin\npackage orders\n\nfun total(all: List<Int>): Int {\n    var sum = 0\n    for (n in all) {\n        if (n > 0) {\n            sum += n\n        }\n    }\n    return sum\n}\n```\n\n`src/refunds/Refunds.kt`\n\n```kotlin\npackage refunds\n\nfun total(all: List<Int>): Int {\n    var sum = 0\n    for (n in all) {\n        if (n > 0) {\n            sum += n\n        }\n    }\n    return sum\n}\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n",
+          "src/orders/Orders.kt": "package orders\n\nfun total(all: List<Int>): Int {\n    var sum = 0\n    for (n in all) {\n        if (n > 0) {\n            sum += n\n        }\n    }\n    return sum\n}\n",
+          "src/refunds/Refunds.kt": "package refunds\n\nfun total(all: List<Int>): Int {\n    var sum = 0\n    for (n in all) {\n        if (n > 0) {\n            sum += n\n        }\n    }\n    return sum\n}\n"
+        },
+        "output": "error no_duplicate_code src/orders/Orders.kt:3 9 line(s) with 39 tokens are also in src/refunds/Refunds.kt\n  at src/refunds/Refunds.kt:3 to line 11\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "stub": {
+      "pass": {
+        "markdown": "Stub reports no tokens, so its files are not compared.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n",
+          "src/api/one.stub": "one\n"
+        },
+        "output": "note no_duplicate_code skips stub, because its plugin reports no tokens\n0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "Stub reports no tokens, so its files are not compared.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_duplicate_code:\n    min_tokens: 25\n",
+          "src/api/one.stub": "one\n"
+        },
+        "output": "note no_duplicate_code skips stub, because its plugin reports no tokens\n0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "expect_pass": false,
+      "expect_fail": false
+    }
+  }
+}

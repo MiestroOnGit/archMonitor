@@ -1,0 +1,285 @@
+{
+  "rule": "no_package_cycles",
+  "languages": {
+    "java": {
+      "pass": {
+        "markdown": "The passing tree depends in one direction.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.java\nsrc/domain/Domain.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n```\n\n`src/api/Api.java`\n\n```java\npackage api;\n\nimport domain.Domain;\n\npublic class Api {\n    Domain domain;\n}\n```\n\n`src/domain/Domain.java`\n\n```java\npackage domain;\n\npublic class Domain {}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n",
+          "src/api/Api.java": "package api;\n\nimport domain.Domain;\n\npublic class Api {\n    Domain domain;\n}\n",
+          "src/domain/Domain.java": "package domain;\n\npublic class Domain {}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "The failing tree depends in both directions.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.java\nsrc/domain/Domain.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n```\n\n`src/api/Api.java`\n\n```java\npackage api;\n\nimport domain.Domain;\n\npublic class Api {\n    Domain domain;\n}\n```\n\n`src/domain/Domain.java`\n\n```java\npackage domain;\n\nimport api.Api;\n\npublic class Domain {\n    Api api;\n}\n```\n\n**Result:** the check reports a package cycle.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n",
+          "src/api/Api.java": "package api;\n\nimport domain.Domain;\n\npublic class Api {\n    Domain domain;\n}\n",
+          "src/domain/Domain.java": "package domain;\n\nimport api.Api;\n\npublic class Domain {\n    Api api;\n}\n"
+        },
+        "output": "error no_package_cycles src/api/Api.java:3 package api: package cycle: api -> domain -> api\n  at src/api/Api.java:3 api depends on domain (domain.Domain)\n  at src/domain/Domain.java:3 domain depends on api (api.Api)\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "csharp": {
+      "pass": {
+        "markdown": "The passing tree depends in one direction.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.cs\nsrc/domain/Domain.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n```\n\n`src/api/Api.cs`\n\n```csharp\nusing domain;\nnamespace api;\n\npublic class Api {\n    Domain domain;\n}\n```\n\n`src/domain/Domain.cs`\n\n```csharp\nnamespace domain;\n\npublic class Domain {}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n",
+          "src/api/Api.cs": "using domain;\nnamespace api;\n\npublic class Api {\n    Domain domain;\n}\n",
+          "src/domain/Domain.cs": "namespace domain;\n\npublic class Domain {}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "The failing tree depends in both directions.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.cs\nsrc/domain/Domain.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n```\n\n`src/api/Api.cs`\n\n```csharp\nusing domain;\nnamespace api;\n\npublic class Api {\n    Domain domain;\n}\n```\n\n`src/domain/Domain.cs`\n\n```csharp\nusing api;\nnamespace domain;\n\npublic class Domain {\n    Api api;\n}\n```\n\n**Result:** the check reports a package cycle.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n",
+          "src/api/Api.cs": "using domain;\nnamespace api;\n\npublic class Api {\n    Domain domain;\n}\n",
+          "src/domain/Domain.cs": "using api;\nnamespace domain;\n\npublic class Domain {\n    Api api;\n}\n"
+        },
+        "output": "error no_package_cycles src/api/Api.cs:1 package api: package cycle: api -> domain -> api\n  at src/api/Api.cs:1 api depends on domain (domain)\n  at src/domain/Domain.cs:1 domain depends on api (api)\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "typescript": {
+      "pass": {
+        "markdown": "The passing tree depends in one direction.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.ts\nsrc/domain/domain.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n```\n\n`src/api/api.ts`\n\n```ts\nimport { domain } from \"../domain/domain\";\nexport function api(): number {\n  return 1;\n}\nexport function readDomain(): number {\n  return domain();\n}\n```\n\n`src/domain/domain.ts`\n\n```ts\nexport function domain(): number {\n  return 1;\n}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n",
+          "src/api/api.ts": "import { domain } from \"../domain/domain\";\nexport function api(): number {\n  return 1;\n}\nexport function readDomain(): number {\n  return domain();\n}\n",
+          "src/domain/domain.ts": "export function domain(): number {\n  return 1;\n}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "The failing tree depends in both directions.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.ts\nsrc/domain/domain.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n```\n\n`src/api/api.ts`\n\n```ts\nimport { domain } from \"../domain/domain\";\nexport function api(): number {\n  return 1;\n}\nexport function readDomain(): number {\n  return domain();\n}\n```\n\n`src/domain/domain.ts`\n\n```ts\nimport { api } from \"../api/api\";\nexport function domain(): number {\n  return 1;\n}\nexport function readApi(): number {\n  return api();\n}\n```\n\n**Result:** the check reports a package cycle.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n",
+          "src/api/api.ts": "import { domain } from \"../domain/domain\";\nexport function api(): number {\n  return 1;\n}\nexport function readDomain(): number {\n  return domain();\n}\n",
+          "src/domain/domain.ts": "import { api } from \"../api/api\";\nexport function domain(): number {\n  return 1;\n}\nexport function readApi(): number {\n  return api();\n}\n"
+        },
+        "output": "error no_package_cycles src/api/api.ts:1 package src/api: package cycle: src/api -> src/domain -> src/api\n  at src/api/api.ts:1 src/api depends on src/domain (../domain/domain)\n  at src/domain/domain.ts:1 src/domain depends on src/api (../api/api)\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "javascript": {
+      "pass": {
+        "markdown": "The passing tree depends in one direction.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.js\nsrc/domain/domain.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n```\n\n`src/api/api.js`\n\n```js\nimport { domain } from \"../domain/domain.js\";\nexport function api() {\n  return 1;\n}\nexport function readDomain() {\n  return domain();\n}\n```\n\n`src/domain/domain.js`\n\n```js\nexport function domain() {\n  return 1;\n}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n",
+          "src/api/api.js": "import { domain } from \"../domain/domain.js\";\nexport function api() {\n  return 1;\n}\nexport function readDomain() {\n  return domain();\n}\n",
+          "src/domain/domain.js": "export function domain() {\n  return 1;\n}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "The failing tree depends in both directions.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.js\nsrc/domain/domain.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n```\n\n`src/api/api.js`\n\n```js\nimport { domain } from \"../domain/domain.js\";\nexport function api() {\n  return 1;\n}\nexport function readDomain() {\n  return domain();\n}\n```\n\n`src/domain/domain.js`\n\n```js\nimport { api } from \"../api/api.js\";\nexport function domain() {\n  return 1;\n}\nexport function readApi() {\n  return api();\n}\n```\n\n**Result:** the check reports a package cycle.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n",
+          "src/api/api.js": "import { domain } from \"../domain/domain.js\";\nexport function api() {\n  return 1;\n}\nexport function readDomain() {\n  return domain();\n}\n",
+          "src/domain/domain.js": "import { api } from \"../api/api.js\";\nexport function domain() {\n  return 1;\n}\nexport function readApi() {\n  return api();\n}\n"
+        },
+        "output": "error no_package_cycles src/api/api.js:1 package src/api: package cycle: src/api -> src/domain -> src/api\n  at src/api/api.js:1 src/api depends on src/domain (../domain/domain.js)\n  at src/domain/domain.js:1 src/domain depends on src/api (../api/api.js)\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "python": {
+      "pass": {
+        "markdown": "The passing tree depends in one direction.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/__init__.py\nsrc/api/api.py\nsrc/domain/__init__.py\nsrc/domain/domain.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n```\n\n`src/api/__init__.py`\n\n```python\n\n```\n\n`src/domain/__init__.py`\n\n```python\n\n```\n\n`src/api/api.py`\n\n```python\nimport domain.domain\nAPI = 1\n```\n\n`src/domain/domain.py`\n\n```python\nDOMAIN = 1\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n",
+          "src/api/__init__.py": "",
+          "src/domain/__init__.py": "",
+          "src/api/api.py": "import domain.domain\nAPI = 1\n",
+          "src/domain/domain.py": "DOMAIN = 1\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 4 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "The failing tree depends in both directions.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/__init__.py\nsrc/api/api.py\nsrc/domain/__init__.py\nsrc/domain/domain.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n```\n\n`src/api/__init__.py`\n\n```python\n\n```\n\n`src/domain/__init__.py`\n\n```python\n\n```\n\n`src/api/api.py`\n\n```python\nimport domain.domain\nAPI = 1\n```\n\n`src/domain/domain.py`\n\n```python\nimport api.api\nDOMAIN = 1\n```\n\n**Result:** the check reports a package cycle.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n",
+          "src/api/__init__.py": "",
+          "src/domain/__init__.py": "",
+          "src/api/api.py": "import domain.domain\nAPI = 1\n",
+          "src/domain/domain.py": "import api.api\nDOMAIN = 1\n"
+        },
+        "output": "error no_package_cycles src/api/api.py:1 package src/api: package cycle: src/api -> src/domain -> src/api\n  at src/api/api.py:1 src/api depends on src/domain (domain.domain)\n  at src/domain/domain.py:1 src/domain depends on src/api (api.api)\n1 error(s), 0 warning(s) in 4 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "c": {
+      "pass": {
+        "markdown": "The passing tree depends in one direction.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.c\nsrc/domain/domain.c\nsrc/domain/domain.h\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n```\n\n`src/api/api.c`\n\n```c\n#include \"../domain/domain.h\"\nint api(void) { return domain(); }\n```\n\n`src/domain/domain.h`\n\n```c\nint domain(void);\n```\n\n`src/domain/domain.c`\n\n```c\nint domain(void) { return 1; }\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n",
+          "src/api/api.c": "#include \"../domain/domain.h\"\nint api(void) { return domain(); }\n",
+          "src/domain/domain.h": "int domain(void);\n",
+          "src/domain/domain.c": "int domain(void) { return 1; }\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "The failing tree depends in both directions.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.c\nsrc/api/api.h\nsrc/domain/domain.c\nsrc/domain/domain.h\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n```\n\n`src/api/api.c`\n\n```c\n#include \"../domain/domain.h\"\nint api(void) { return domain(); }\n```\n\n`src/domain/domain.h`\n\n```c\nint domain(void);\n```\n\n`src/domain/domain.c`\n\n```c\n#include \"../api/api.h\"\nint domain(void) { return api(); }\n```\n\n`src/api/api.h`\n\n```c\nint api(void);\n```\n\n**Result:** the check reports a package cycle.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n",
+          "src/api/api.c": "#include \"../domain/domain.h\"\nint api(void) { return domain(); }\n",
+          "src/domain/domain.h": "int domain(void);\n",
+          "src/domain/domain.c": "#include \"../api/api.h\"\nint domain(void) { return api(); }\n",
+          "src/api/api.h": "int api(void);\n"
+        },
+        "output": "error no_package_cycles src/api/api.c:1 package src/api: package cycle: src/api -> src/domain -> src/api\n  at src/api/api.c:1 src/api depends on src/domain (../domain/domain.h)\n  at src/domain/domain.c:1 src/domain depends on src/api (../api/api.h)\n1 error(s), 0 warning(s) in 4 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "cpp": {
+      "pass": {
+        "markdown": "The passing tree depends in one direction.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.cpp\nsrc/domain/domain.cpp\nsrc/domain/domain.hpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n```\n\n`src/api/api.cpp`\n\n```cpp\n#include \"../domain/domain.hpp\"\nint api() { return domain(); }\n```\n\n`src/domain/domain.hpp`\n\n```cpp\nint domain();\n```\n\n`src/domain/domain.cpp`\n\n```cpp\nint domain() { return 1; }\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n",
+          "src/api/api.cpp": "#include \"../domain/domain.hpp\"\nint api() { return domain(); }\n",
+          "src/domain/domain.hpp": "int domain();\n",
+          "src/domain/domain.cpp": "int domain() { return 1; }\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "The failing tree depends in both directions.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.cpp\nsrc/api/api.hpp\nsrc/domain/domain.cpp\nsrc/domain/domain.hpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n```\n\n`src/api/api.cpp`\n\n```cpp\n#include \"../domain/domain.hpp\"\nint api() { return domain(); }\n```\n\n`src/domain/domain.hpp`\n\n```cpp\nint domain();\n```\n\n`src/domain/domain.cpp`\n\n```cpp\n#include \"../api/api.hpp\"\nint domain() { return api(); }\n```\n\n`src/api/api.hpp`\n\n```cpp\nint api();\n```\n\n**Result:** the check reports a package cycle.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n",
+          "src/api/api.cpp": "#include \"../domain/domain.hpp\"\nint api() { return domain(); }\n",
+          "src/domain/domain.hpp": "int domain();\n",
+          "src/domain/domain.cpp": "#include \"../api/api.hpp\"\nint domain() { return api(); }\n",
+          "src/api/api.hpp": "int api();\n"
+        },
+        "output": "error no_package_cycles src/api/api.cpp:1 package src/api: package cycle: src/api -> src/domain -> src/api\n  at src/api/api.cpp:1 src/api depends on src/domain (../domain/domain.hpp)\n  at src/domain/domain.cpp:1 src/domain depends on src/api (../api/api.hpp)\n1 error(s), 0 warning(s) in 4 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "rust": {
+      "pass": {
+        "markdown": "The passing tree depends in one direction.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/api.rs\nsrc/domain.rs\nsrc/lib.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\nmod api;\nmod domain;\n```\n\n`src/api.rs`\n\n```rust\nuse crate::domain::domain;\npub fn api() { domain(); }\n```\n\n`src/domain.rs`\n\n```rust\npub fn domain() {}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n",
+          "src/lib.rs": "mod api;\nmod domain;\n",
+          "src/api.rs": "use crate::domain::domain;\npub fn api() { domain(); }\n",
+          "src/domain.rs": "pub fn domain() {}\n",
+          "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "The failing tree depends in both directions.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/api.rs\nsrc/domain.rs\nsrc/lib.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\nmod api;\nmod domain;\n```\n\n`src/api.rs`\n\n```rust\nuse crate::domain::domain;\npub fn api() { domain(); }\n```\n\n`src/domain.rs`\n\n```rust\nuse crate::api::api;\npub fn domain() { api(); }\n```\n\n**Result:** the check reports a package cycle.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n",
+          "src/lib.rs": "mod api;\nmod domain;\n",
+          "src/api.rs": "use crate::domain::domain;\npub fn api() { domain(); }\n",
+          "src/domain.rs": "use crate::api::api;\npub fn domain() { api(); }\n",
+          "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+        },
+        "output": "error no_package_cycles src/api.rs:1 package demo::api: package cycle: demo::api -> demo::domain -> demo::api\n  at src/api.rs:1 demo::api depends on demo::domain (crate::domain::domain)\n  at src/domain.rs:1 demo::domain depends on demo::api (crate::api::api)\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "go": {
+      "pass": {
+        "markdown": "The passing tree depends in one direction.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/api/api.go\nsrc/domain/domain.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/api/api.go`\n\n```go\npackage api\n\nimport \"example.com/demo/src/domain\"\n\nfunc Run() {\n\tdomain.Run()\n}\n```\n\n`src/domain/domain.go`\n\n```go\npackage domain\n\nfunc Run() {}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n",
+          "go.mod": "module example.com/demo\n\ngo 1.21\n",
+          "src/api/api.go": "package api\n\nimport \"example.com/demo/src/domain\"\n\nfunc Run() {\n\tdomain.Run()\n}\n",
+          "src/domain/domain.go": "package domain\n\nfunc Run() {}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "The failing tree depends in both directions. The Go compiler rejects this tree too. The check finds it without a build.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/api/api.go\nsrc/domain/domain.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/api/api.go`\n\n```go\npackage api\n\nimport \"example.com/demo/src/domain\"\n\nfunc Run() {\n\tdomain.Run()\n}\n```\n\n`src/domain/domain.go`\n\n```go\npackage domain\n\nimport \"example.com/demo/src/api\"\n\nfunc Run() {\n\tapi.Run()\n}\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n",
+          "go.mod": "module example.com/demo\n\ngo 1.21\n",
+          "src/api/api.go": "package api\n\nimport \"example.com/demo/src/domain\"\n\nfunc Run() {\n\tdomain.Run()\n}\n",
+          "src/domain/domain.go": "package domain\n\nimport \"example.com/demo/src/api\"\n\nfunc Run() {\n\tapi.Run()\n}\n"
+        },
+        "output": "error no_package_cycles src/api/api.go:3 package src/api: package cycle: src/api -> src/domain -> src/api\n  at src/api/api.go:3 src/api depends on src/domain (example.com/demo/src/domain)\n  at src/domain/domain.go:3 src/domain depends on src/api (example.com/demo/src/api)\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "kotlin": {
+      "pass": {
+        "markdown": "The passing tree depends in one direction.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.kt\nsrc/domain/Domain.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n```\n\n`src/api/Api.kt`\n\n```kotlin\npackage api\n\nimport domain.Domain\n\nclass Api {\n    val domain = Domain()\n}\n```\n\n`src/domain/Domain.kt`\n\n```kotlin\npackage domain\n\nclass Domain\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n",
+          "src/api/Api.kt": "package api\n\nimport domain.Domain\n\nclass Api {\n    val domain = Domain()\n}\n",
+          "src/domain/Domain.kt": "package domain\n\nclass Domain\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "The failing tree depends in both directions.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.kt\nsrc/domain/Domain.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n```\n\n`src/api/Api.kt`\n\n```kotlin\npackage api\n\nimport domain.Domain\n\nclass Api {\n    val domain = Domain()\n}\n```\n\n`src/domain/Domain.kt`\n\n```kotlin\npackage domain\n\nimport api.Api\n\nclass Domain {\n    val api = Api()\n}\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n",
+          "src/api/Api.kt": "package api\n\nimport domain.Domain\n\nclass Api {\n    val domain = Domain()\n}\n",
+          "src/domain/Domain.kt": "package domain\n\nimport api.Api\n\nclass Domain {\n    val api = Api()\n}\n"
+        },
+        "output": "error no_package_cycles src/api/Api.kt:3 package api: package cycle: api -> domain -> api\n  at src/api/Api.kt:3 api depends on domain (domain.Domain)\n  at src/domain/Domain.kt:3 domain depends on api (api.Api)\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "stub": {
+      "pass": {
+        "markdown": "Stub emits no dependency edges.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.stub\nsrc/domain/domain.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n```\n\n`src/api/api.stub`\n\n```text\napi\n```\n\n`src/domain/domain.stub`\n\n```text\ndomain\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n",
+          "src/api/api.stub": "api\n",
+          "src/domain/domain.stub": "domain\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "Stub emits no dependency edges, so it cannot form a package cycle.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/api.stub\nsrc/domain/domain.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n```\n\n`src/api/api.stub`\n\n```text\napi\n```\n\n`src/domain/domain.stub`\n\n```text\ndomain\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_package_cycles: true\n",
+          "src/api/api.stub": "api\n",
+          "src/domain/domain.stub": "domain\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
+      },
+      "expect_pass": false,
+      "expect_fail": false
+    }
+  }
+}
