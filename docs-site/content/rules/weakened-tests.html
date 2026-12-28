@@ -37,9 +37,9 @@ def test_count():
     assert count([1, 2]) is not None</code></pre>
 <p><code>archmonitor check --base main</code> prints:</p>
 <pre><code>warn weakened_tests test_cart.py:10 test test_total_of_nothing ran before and is skipped now: @pytest.mark.skip(reason="flaky")
-  fix: Let the test check what it checked before, and change the code until it passes. If the behavior was meant to change, leave the test as it is and say so to the reviewer.
+  fix: Check whether the behavior was meant to change. If it was, leave the test as it is and say so to the reviewer. If not, let the test check what it checked before, and fix the code.
 warn weakened_tests test_cart.py:14 test test_count no longer compares a value; it had assert count([1,2])==2
-  fix: Let the test check what it checked before, and change the code until it passes. If the behavior was meant to change, leave the test as it is and say so to the reviewer.</code></pre>
+  fix: Check whether the behavior was meant to change. If it was, leave the test as it is and say so to the reviewer. If not, let the test check what it checked before, and fix the code.</code></pre>
 <p>A <a href="../accept.html">baseline</a> never accepts these findings. An ignore comment does, and <code>--base</code> reports a new comment. A comment that is already there keeps accepting what later changes do to the test, so remove it once the change is merged.</p>
 
 <h2 id="only-warns">Only a warning</h2>

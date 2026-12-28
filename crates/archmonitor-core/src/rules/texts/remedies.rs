@@ -7,7 +7,7 @@ use crate::report::{Change, CheckReport, Finding};
 
 const REMEDIES: &[(&str, &str)] = &[(
     "weakened_tests",
-    "Let the test check what it checked before, and change the code until it passes. If the behavior was meant to change, leave the test as it is and say so to the reviewer.",
+    "Check whether the behavior was meant to change. If it was, leave the test as it is and say so to the reviewer. If not, let the test check what it checked before, and fix the code.",
 )];
 
 /// Write into the findings what to do about them. A person has accepted the allowed ones.

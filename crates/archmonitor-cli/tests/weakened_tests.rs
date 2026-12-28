@@ -85,7 +85,7 @@ fn a_skipped_and_a_deleted_test_are_reported() {
         .stdout(contains(
             "weakened_tests test_cart.py test test_count is gone, and the code that it called is still there: count\n",
         ))
-        .stdout(contains("  fix: Let the test check what it checked before"));
+        .stdout(contains("  fix: Check whether the behavior was meant to change."));
 }
 
 #[test]

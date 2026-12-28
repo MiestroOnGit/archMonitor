@@ -332,9 +332,9 @@ weakened_tests: true
 
 ```text
 warn weakened_tests test_cart.py:10 test test_total_of_nothing ran before and is skipped now: @pytest.mark.skip(reason="flaky")
-  fix: Let the test check what it checked before, and change the code until it passes. If the behavior was meant to change, leave the test as it is and say so to the reviewer.
+  fix: Check whether the behavior was meant to change. If it was, leave the test as it is and say so to the reviewer. If not, let the test check what it checked before, and fix the code.
 warn weakened_tests test_cart.py:14 test test_count no longer compares a value; it had assert count([1,2])==2
-  fix: Let the test check what it checked before, and change the code until it passes. If the behavior was meant to change, leave the test as it is and say so to the reviewer.
+  fix: Check whether the behavior was meant to change. If it was, leave the test as it is and say so to the reviewer. If not, let the test check what it checked before, and fix the code.
 ```
 
 The findings are always warnings. They never change the exit code, not even with `--fail-on warn`, because the rule is wrong too often to block a change: on 4,637 merged changes of coding agents, 67% of its findings were about tests that nobody repaired later. A top-level `severity: error` does not apply to this rule, and `severity: error` on the rule itself is a config error.
