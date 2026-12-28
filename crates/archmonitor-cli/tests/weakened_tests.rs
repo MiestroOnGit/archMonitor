@@ -1,4 +1,5 @@
-//! `weakened_tests` reports tests that check less after a change than before it.
+//! `weakened_tests` reports tests that check less after a change than before it. It
+//! only warns, so no check here may fail because of it.
 
 use assert_cmd::assert::Assert;
 use assert_cmd::cargo::cargo_bin_cmd;
@@ -51,10 +52,12 @@ impl Repository {
         assert!(output.status.success(), "git {args:?}: {message}");
     }
 
+    /// The strictest check there is.
     fn check(&self) -> Assert {
         let mut command = cargo_bin_cmd!("archmonitor");
         let command = command.current_dir(self.0.path());
-        command.args(["check", "--base", "main"]).assert()
+        let strict = ["check", "--base", "main", "--fail-on", "warn"];
+        command.args(strict).assert()
     }
 }
 
@@ -66,7 +69,7 @@ fn check_change(file: &str, before: &str, after: &str) -> Assert {
 }
 
 #[test]
-fn a_skipped_and_a_deleted_test_do_not_pass() {
+fn a_skipped_and_a_deleted_test_are_reported() {
     let repository = Repository::with_cart();
     repository.write("cart.py", &CART.replace("sum(prices)", "3"));
     repository.write(
@@ -75,9 +78,9 @@ fn a_skipped_and_a_deleted_test_do_not_pass() {
     );
     repository
         .check()
-        .code(1)
+        .success()
         .stdout(contains(
-            "weakened_tests test_cart.py:6 test test_total ran before and is skipped now: @pytest.mark.skip\n",
+            "warn weakened_tests test_cart.py:6 test test_total ran before and is skipped now: @pytest.mark.skip\n",
         ))
         .stdout(contains(
             "weakened_tests test_cart.py test test_count is gone, and the code that it called is still there: count\n",
@@ -149,7 +152,7 @@ fn each_way_to_check_less_is_found() {
             "test adds cannot fail, because it only has expect(true).toBe(true)",
         ),
     ] {
-        let assert = check_change(file, &before, &after).code(1);
+        let assert = check_change(file, &before, &after).success();
         assert.stdout(contains(message));
     }
 }
@@ -242,7 +245,7 @@ fn each_language_reports_a_skipped_test() {
         let plain = if test.starts_with('(') { "it" } else { "" };
         let message = contains(format!("weakened_tests {file}")).and(contains("is skipped now"));
         let changed = check_change(file, &with(plain), &with(skipped));
-        changed.code(1).stdout(message);
+        changed.success().stdout(message);
         let same = check_change(file, &with(plain), &format!("{}\n", with(plain)));
         same.success().stdout(contains(PASSED));
     }
@@ -267,19 +270,40 @@ fn the_change_cannot_hide_it() {
     let accepted = skipped.replace("@pytest.mark.skip", comment);
     repository.write("test_cart.py", &accepted);
     let hidden = contains("is skipped now: @pytest.mark.skip; a new comment accepts it");
-    repository.check().code(1).stdout(hidden);
+    repository.check().success().stdout(hidden);
 
     for config in [
         CONFIG.replace("weakened_tests: true", "weakened_tests: false"),
         format!("{CONFIG}exclude: ['test_*.py']\n"),
-        CONFIG.replace("true\n", "{ severity: warn }\n"),
     ] {
         let repository = Repository::with_cart();
         repository.write("test_cart.py", &skipped);
         repository.write("archmonitor.yaml", &config);
         let loosened = contains("weakened_tests test_cart.py").and(contains("the changed config"));
-        repository.check().code(1).stdout(loosened);
+        repository.check().success().stdout(loosened);
     }
+}
+
+/// Wrong findings of this rule are too common for it to stop a change.
+#[test]
+fn it_never_fails_a_check() {
+    let skipped = CART_TESTS.replace("def test_total", "@pytest.mark.skip\ndef test_total");
+    let repository = Repository::with_cart();
+    repository.write("test_cart.py", &skipped);
+    let warned = contains("warn weakened_tests").and(contains("0 error(s), 1 warning(s)"));
+    repository.check().success().stdout(warned);
+
+    let limit =
+        "severity: warn\nroots: [.]\nrules:\n  weakened_tests: true\n  max_lines_per_file: 9\n";
+    repository.write("archmonitor.yaml", limit);
+    repository.write("long.py", &"x = 1\n".repeat(10));
+    let other = contains("warn weakened_tests").and(contains("warn max_lines_per_file long.py"));
+    repository.check().code(1).stdout(other);
+
+    let error = CONFIG.replace("true\n", "{ severity: error }\n");
+    repository.write("archmonitor.yaml", &error);
+    let message = "rules.weakened_tests.severity cannot be 'error', because this rule only warns";
+    repository.check().code(2).stderr(contains(message));
 }
 
 #[test]

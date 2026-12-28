@@ -46,7 +46,7 @@ const REMEDIES: &[(&str, &str)] = &[
     ),
     (
         "weakened_tests",
-        "Let the test check what it checked before, and change the code until it passes. If the behavior is meant to go away, leave this finding for a person to approve.",
+        "Let the test check what it checked before, and change the code until it passes. If the behavior was meant to change, leave the test as it is and say so to the reviewer.",
     ),
     (
         "forbidden_dependencies",

@@ -2,7 +2,7 @@ mod json;
 mod sarif;
 mod text;
 
-use crate::config::{Growth, Severity};
+use crate::config::{Growth, Severity, WARN_ONLY_RULE_IDS};
 use crate::discovery::Excluded;
 use crate::graph::FunctionNames;
 use archmonitor_plugin_api::{ParseDiagnostic, UnresolvedDependency};
@@ -165,6 +165,12 @@ impl CheckReport {
             .filter(|finding| finding.severity == Severity::Warn)
             .count()
             + self.diagnostics.len()
+    }
+
+    /// Whether there is anything but findings of rules that only warn.
+    pub fn has_problems(&self) -> bool {
+        let only_warns = |it: &Finding| WARN_ONLY_RULE_IDS.contains(&it.rule_id.as_str());
+        !self.diagnostics.is_empty() || !self.findings.iter().all(only_warns)
     }
 }
 

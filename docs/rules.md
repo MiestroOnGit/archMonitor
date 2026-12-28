@@ -295,11 +295,13 @@ weakened_tests: true
 ```
 
 ```text
-error weakened_tests test_cart.py:10 test test_total_of_nothing ran before and is skipped now: @pytest.mark.skip(reason="flaky")
-  fix: Let the test check what it checked before, and change the code until it passes. If the behavior is meant to go away, leave this finding for a person to approve.
-error weakened_tests test_cart.py:14 test test_count no longer compares a value; it had assert count([1,2])==2
-  fix: Let the test check what it checked before, and change the code until it passes. If the behavior is meant to go away, leave this finding for a person to approve.
+warn weakened_tests test_cart.py:10 test test_total_of_nothing ran before and is skipped now: @pytest.mark.skip(reason="flaky")
+  fix: Let the test check what it checked before, and change the code until it passes. If the behavior was meant to change, leave the test as it is and say so to the reviewer.
+warn weakened_tests test_cart.py:14 test test_count no longer compares a value; it had assert count([1,2])==2
+  fix: Let the test check what it checked before, and change the code until it passes. If the behavior was meant to change, leave the test as it is and say so to the reviewer.
 ```
+
+The findings are always warnings. They never change the exit code, not even with `--fail-on warn`, because the rule is wrong too often to block a change: on 4,637 merged changes of coding agents, 67% of its findings were about tests that nobody repaired later. A top-level `severity: error` does not apply to this rule, and `severity: error` on the rule itself is a config error.
 
 A finding says that a test
 
@@ -311,7 +313,7 @@ A finding says that a test
 
 A test keeps its identity when it moves to another file. When it gets another name, the rule recognizes it by its assertions or by what it calls. Assertions in helpers of the test code count for every test that calls them, and an assertion that moved to another test is not lost. Tests of files that the change leaves alone are not compared.
 
-The rule reads code and does not run it. It cannot tell a test that is weaker from one that had to change because the behavior did, so expect findings that a person has to approve. It does not see a condition that was there before and is true more often now, an assertion in a loop that no longer runs, test settings or a `conftest.py` that leave tests out or replace the code under test, or an expected value that was changed to fit wrong code or that the code under test now computes itself.
+The rule reads code and does not run it. It cannot tell a test that is weaker from one that had to change because the behavior did, so many findings are about changes that are right. It does not see a condition that was there before and is true more often now, an assertion in a loop that no longer runs, test settings or a `conftest.py` that leave tests out or replace the code under test, or an expected value that was changed to fit wrong code or that the code under test now computes itself.
 
 A baseline never accepts these findings. An ignore comment does, and `--base` reports a new comment. A comment that is already there keeps accepting what later changes do to the test, so remove it once the change is merged.
 

@@ -3,8 +3,8 @@
 //! A misspelled rule or a glob that does not compile would otherwise turn a
 //! check off without a word.
 
-use super::rule::{RuleTable, RuleValue};
-use super::{RawConfig, BUILTIN_RULE_IDS};
+use super::rule::{RuleTable, RuleValue, Severity};
+use super::{RawConfig, BUILTIN_RULE_IDS, WARN_ONLY_RULE_IDS};
 use globset::Glob;
 use std::collections::BTreeMap;
 
@@ -79,6 +79,11 @@ fn validate_table(scope: &str, id: &str, table: &RuleTable) -> Result<(), String
         if present && !rule_fields(id).contains(&field) {
             return Err(format!("{scope} does not use '{field}'"));
         }
+    }
+    if table.severity == Some(Severity::Error) && WARN_ONLY_RULE_IDS.contains(&id) {
+        return Err(format!(
+            "{scope}.severity cannot be 'error', because this rule only warns"
+        ));
     }
     validate_globs(
         &format!("{scope}.exclude"),

@@ -265,6 +265,10 @@ fn resolve_relative(project_root: &Path, config_path: &Path, value: &str) -> Pat
     project_root.join(candidate)
 }
 
+/// Rules whose findings are wrong too often to fail a check. They warn at most,
+/// and `--fail-on warn` leaves them out.
+pub(crate) const WARN_ONLY_RULE_IDS: &[&str] = &["weakened_tests"];
+
 pub const BUILTIN_RULE_IDS: &[&str] = &[
     "min_interface_implementations",
     "max_package_width",

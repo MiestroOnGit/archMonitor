@@ -7,7 +7,7 @@
 	<li>A finding that the base does not have.</li>
 	<li>A finding that got worse. It may grow by <a href="accept.html#what-counts-as-the-same-finding"><code>baseline.growth</code></a>, 10% unless the base sets something else. The allowance counts from the value in the baseline of the base, or from the value in the base when no baseline has it.</li>
 </ul>
-<p>With <a href="rules/weakened-tests.html"><code>weakened_tests</code></a> on, the check also reports tests that check less than in the base.</p>
+<p>With <a href="rules/weakened-tests.html"><code>weakened_tests</code></a> on, the check also warns about tests that check less than in the base. These warnings never fail it.</p>
 <p>The summary line counts the findings from before the change. The baseline accepts nothing else here, so a finding that was fixed and comes back is new.</p>
 
 <h2>Loosened rules</h2>

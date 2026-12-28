@@ -57,16 +57,20 @@ impl Rule for WeakenedTests {
                 })
                 .collect()
             }
-            // Not knowing is no reason to let the change pass.
+            // Without a finding, it would look as if the tests were fine.
             Err(error) => {
                 let mut severities = touched.files().filter_map(|(id, file)| severity(id, file));
-                let worst = severities.try_fold(Severity::Off, |worst, next| match next {
-                    Severity::Error => Err(next),
-                    _ => Ok(if next == Severity::Off { worst } else { next }),
-                });
-                let worst = worst.unwrap_or_else(|error| error);
+                let severity = severities.next().unwrap_or(Severity::Off);
                 let message = format!("could not compare the tests with the base: {error}");
-                vec![finding(self.id(), worst, message, None, None, None, None)]
+                vec![finding(
+                    self.id(),
+                    severity,
+                    message,
+                    None,
+                    None,
+                    None,
+                    None,
+                )]
             }
         }
     }
