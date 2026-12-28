@@ -16,6 +16,7 @@ trait LanguageFrontend: Send + Sync {
     fn file_metrics(&self, file: &SourceFile) -> FileMetrics;
     fn comments(&self, file: &SourceFile) -> Option<Vec<SourceComment>>;
     fn tokens(&self, file: &SourceFile) -> Option<Vec<SourceToken>>;
+    fn usage(&self, files: &[SourceFile]) -> Option<UsageFacts>;
 }
 ```
 
@@ -24,6 +25,7 @@ trait LanguageFrontend: Send + Sync {
 - `file_metrics` reports physical lines and comment-aware lines for `max_lines_per_file`. The default implementation counts every physical line. Built-in frontends omit comment-only lines from `code_line_count`.
 - `comments` returns the comments of a file. The core looks in them for [`archmonitor:ignore`](configuration.md#suppress-one-finding). The default implementation returns `None`, which says that the frontend cannot tell comments from strings. The core then looks for common comment markers in the text.
 - `tokens` returns the code of a file without comments and imports, for `no_duplicate_code`. The default implementation returns `None`, and `no_duplicate_code` then skips the files with a note.
+- `usage` returns the functions of a language, and every name that may stand for one, for `no_unused_code`. It gets the files of all languages, because code in one language can use a function of another. The default implementation returns `None`. The rule then checks no function of the language, with a note, and takes each word in its files for a use.
 - Unresolved imports stay in `unresolved`. External libraries stay marked external. Frontends do not guess edges.
 
 `LanguageFrontend` is defined in `crates/archmonitor-plugin-api`.
@@ -117,11 +119,12 @@ External plugins read a `PluginRequest` on stdin and write a `PluginResponse` on
 - `supertypes`: supertypes that a related language may declare. Of the built-in languages, only Java and Kotlin report them, in a project that holds both.
 - `test_files`: files that only a test build compiles, where another file says so, as `#[cfg(test)] mod tests;` does in Rust. `no_duplicate_code` skips them. It has no effect on files of other languages.
 
-The protocol has no request for `file_metrics`, `comments`, or `tokens`, so an external plugin gets their defaults:
+The protocol has no request for `file_metrics`, `comments`, `tokens`, or `usage`, so an external plugin gets their defaults:
 
 - `max_lines_per_file` counts every physical line of its files, and `skip_comments` has no effect on them.
 - `archmonitor:ignore` counts wherever `//`, `/*`, `*`, `#`, or `<!--` stands right before it, also inside a string.
 - `no_duplicate_code` skips its files.
+- `no_unused_code` reports no function of its files, and takes each word in them for a use.
 
 ### Discovery and startup
 
