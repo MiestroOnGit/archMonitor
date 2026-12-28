@@ -17,6 +17,7 @@
 	<li><code>file_metrics</code> reports physical lines and comment-aware lines for <code>max_lines_per_file</code>. The default implementation counts every physical line. Built-in frontends omit comment-only lines from <code>code_line_count</code>.</li>
 	<li><code>comments</code> returns the comments of a file. The core looks in them for <a href="accept.html"><code>archmonitor:ignore</code></a>. The default implementation returns <code>None</code>, which says that the frontend cannot tell comments from strings. The core then looks for common comment markers in the text.</li>
 	<li><code>tokens</code> returns the code of a file without comments and imports, for <a href="rules/no-duplicate-code.html"><code>no_duplicate_code</code></a>. The default implementation returns <code>None</code>, and the rule then skips the files with a note.</li>
+	<li><code>usage</code> returns the functions of a language, and every name that may stand for one, for <a href="rules/no-unused-code.html"><code>no_unused_code</code></a>. It gets the files of all languages, because code in one language can use a function of another. The default implementation returns <code>None</code>. The rule then checks no function of the language, with a note, and takes each word in its files for a use.</li>
 	<li>Unresolved imports stay in <code>unresolved</code>. External libraries stay marked external. Frontends do not guess edges.</li>
 </ul>
 <p><code>LanguageFrontend</code> is defined in <code>crates/archmonitor-plugin-api</code>.</p>
@@ -97,6 +98,7 @@
 	<li><code>max_lines_per_file</code> counts every physical line of its files, and <code>skip_comments</code> has no effect on them.</li>
 	<li><code>archmonitor:ignore</code> counts wherever <code>//</code>, <code>/*</code>, <code>*</code>, <code>#</code>, or <code>&lt;!--</code> stands right before it, also inside a string.</li>
 	<li><code>no_duplicate_code</code> skips its files.</li>
+	<li><code>no_unused_code</code> reports no function of its files, and takes each word in them for a use.</li>
 </ul>
 <h3>Discovery and startup</h3>
 <p><code>check</code>, <code>graph</code>, <code>baseline</code>, and <code>languages</code> look for plugins. They go through the directories on <code>PATH</code> in order, and through the files named <code>archmonitor-plugin-&lt;lang&gt;</code> in each directory by name. On Windows the name ends in <code>.exe</code>.</p>

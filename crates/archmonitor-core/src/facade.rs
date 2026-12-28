@@ -6,6 +6,7 @@ mod path_comments;
 mod question;
 mod snapshot;
 mod spelling;
+mod unused;
 
 use crate::config::{load_config, LoadedConfig, RawConfig};
 use crate::coverage::unmatched_setting_notes;
@@ -41,6 +42,8 @@ pub enum FacadeError {
     },
     #[error(transparent)]
     Baseline(#[from] crate::baseline::BaselineError),
+    #[error(transparent)]
+    Scip(#[from] crate::scip::ScipError),
     #[error("{0}")]
     Message(String),
 }
@@ -50,6 +53,8 @@ pub struct CheckOptions {
     pub project_root: PathBuf,
     pub config_path: Option<PathBuf>,
     pub format: OutputFormat,
+    /// SCIP indexes besides those that the config names.
+    pub scip_indexes: Vec<PathBuf>,
 }
 
 /// Only entry used by CLI, tests, and adapters.
@@ -74,7 +79,9 @@ impl CheckFacade {
 
     /// Check `code` with the config that `options` names.
     fn run(&self, code: &Code, options: &CheckOptions) -> Result<Checked, FacadeError> {
-        Ok(self.judge(self.run_pipeline_on(code, options, false)?))
+        let mut pipeline = self.run_pipeline_on(code, options, false)?;
+        self.add_unused_functions(&mut pipeline, code, options)?;
+        Ok(self.judge(pipeline))
     }
 
     /// Look for what breaks the rules.
@@ -273,6 +280,7 @@ fn ignored_config_notes(config: &LoadedConfig) -> Vec<String> {
             ("respect_gitignore", !raw.respect_gitignore),
             ("baseline", raw.baseline.is_some()),
             ("change_check", raw.change_check.is_some()),
+            ("scip", raw.scip.is_some()),
         ];
         for (setting, _) in settings.iter().filter(|(_, is_set)| *is_set) {
             notes.push(format!(

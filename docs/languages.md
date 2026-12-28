@@ -64,6 +64,8 @@ archMonitor runs on source so a check can happen before or without a full compil
 
 Reflective lookups in Java, C#, and Kotlin, and similar runtime wiring, are not resolved. A class loaded by name, a service locator, `Class.forName`, or C# `Type.GetType` does not become a graph edge.
 
+`no_unused_code` takes a string that holds only a name for a use of each function with that name. It does not see a name that the code puts together, or one in a file that is no source file, such as an HTML template or a config file. In C and C++, it does see [what macros do with names](#cc-macros).
+
 ### Dynamic `import()`
 
 TypeScript and JavaScript `import()` expressions are dynamic. An `import()` with a quoted string counts as an import, also with a comment before the string, as in `import(/* webpackChunkName: "about" */ './About')`. A computed specifier or a template string is ignored and not reported.
@@ -77,6 +79,19 @@ TypeScript and JavaScript `import()` expressions are dynamic. An `import()` with
 `#include` directives are read from source. Macros are not expanded, so include paths, declarations, bases, and constructors that a macro produces are not seen.
 
 A macro between `class`, `struct`, or `union` and the name of a type, such as the export macro in `class MYLIB_EXPORT Sink : public Base {`, is skipped, so the type, its bases, and its members are read. An empty type with such a macro, `struct MYLIB_EXPORT Tag {};`, reads like a variable and is not seen.
+
+In C++, macros that stand in place of a declaration or a statement are read by their form:
+
+- A macro in capitals before a declaration or alone on its line, such as `Q_OBJECT`, `Q_PROPERTY(…)`, or `MYLIB_EXPORT int add(int a);`, is skipped, and so is one between the type and the name, as in `void WINAPI Shop::run()`. `signals:` and `public slots:` are access specifiers, and `emit` is skipped.
+- A macro with a body at file, namespace, or class level is a function, such as `TEST_CASE("adds a price") { … }` of Catch2 and doctest or `TEST(Cart, Adds) { … }` of GoogleTest. Its name holds the arguments up to the first string, as in `TEST_CASE(adds a price)`.
+- A macro with a body inside a function, such as `SECTION("empty") { … }`, is a plain block of that function.
+- `foreach (…)`, `Q_FOREACH (…)`, and `forever` are loops.
+
+For `no_unused_code`, these count as a use in C and C++, although no code spells out the call:
+
+- a name that a macro can put together with `##`, such as `visit_add` from `visit_##name`
+- a name that a macro calls on an object, as in `LOG(flush)` with `#define LOG(call) logger->call()`
+- a name in an included file that is no source file, such as a `.inc` table
 
 An `#if`, `#else`, or `#endif` line between the elements of an initializer, as in a table whose rows depend on a macro, is skipped, so the table is read with the rows of every branch.
 

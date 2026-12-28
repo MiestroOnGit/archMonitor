@@ -83,7 +83,9 @@ fn is_cycle(from_file: &str, in_test: bool, test_paths: Option<&str>) -> bool {
         ("no_package_cycles", RuleValue::Bool(true)),
         (
             "no_production_depends_on_test",
-            globs.map_or(RuleValue::Bool(false), RuleValue::Table),
+            globs.map_or(RuleValue::Bool(false), |table| {
+                RuleValue::Table(Box::new(table))
+            }),
         ),
     ]);
     !findings_for(evaluate(&graph, &policies), "no_package_cycles").is_empty()

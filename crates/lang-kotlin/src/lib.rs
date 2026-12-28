@@ -16,14 +16,16 @@ mod syntax;
 mod tokens;
 mod type_bodies;
 mod types;
+mod usage;
 mod when_guards;
 
 use crate::collect::{collect_file, PendingFile};
 use crate::newer_syntax::{readable, readable_text};
 use archmonitor_plugin_api::{
     ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
-    SourceComment, SourceFile, SourceToken,
+    SourceComment, SourceFile, SourceToken, UsageFacts,
 };
+use extract_common::usage::usage_of;
 use extract_common::{
     comments_in, metrics_for_parsed_file, run_frontend_pipeline, tokens_in, FrontendHooks,
     FunctionSyntax, TestStyle,
@@ -65,6 +67,10 @@ impl LanguageFrontend for KotlinFrontend {
     fn tokens(&self, file: &SourceFile) -> Option<Vec<SourceToken>> {
         let source = readable_text(&file.contents);
         Some(tokens_in(tree_sitter_kotlin_ng::LANGUAGE.into(), &source))
+    }
+
+    fn usage(&self, files: &[SourceFile]) -> Option<UsageFacts> {
+        Some(usage_of(&usage::KotlinUsage, files))
     }
 }
 

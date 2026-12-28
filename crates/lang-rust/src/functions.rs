@@ -1,3 +1,7 @@
+mod macros;
+mod modules;
+pub(crate) mod usage;
+
 use extract_common::FunctionSyntax;
 
 pub const FUNCTION_SYNTAX: FunctionSyntax = FunctionSyntax {

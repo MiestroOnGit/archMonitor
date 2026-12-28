@@ -53,6 +53,10 @@ const REMEDIES: &[(&str, &str)] = &[
         "Move the shared code into one function, with parameters for what differs, and call it from every place that the finding lists.",
     ),
     (
+        "no_unused_code",
+        "Use the function where it belongs, or delete it. If code outside the project calls it, name it in `entry_points` instead.",
+    ),
+    (
         "max_types_per_package",
         "Move types that belong together into a package of their own, until the number of types here is at most {limit}.",
     ),

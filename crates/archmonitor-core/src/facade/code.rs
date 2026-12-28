@@ -16,6 +16,8 @@ pub(super) struct Code<'a> {
     pub(super) is_changed: bool,
     /// The source roots by the config of the change, if this is for the one before it.
     pub(super) new_roots: Vec<PathBuf>,
+    /// The root of the version that this one is compared with.
+    pub(super) compared_with: Option<&'a Path>,
 }
 
 impl<'a> Code<'a> {
@@ -28,6 +30,7 @@ impl<'a> Code<'a> {
             moved: Vec::new(),
             is_changed: false,
             new_roots: Vec::new(),
+            compared_with: None,
         }
     }
 }
