@@ -10,13 +10,13 @@ mod max_injected_dependencies;
 mod max_package_depth;
 mod max_package_fan_out;
 mod max_package_width;
-mod max_types_per_file;
 mod max_types_per_package;
 mod min_interface_implementations;
 mod no_duplicate_code;
 mod no_internal_imports;
 mod no_nested_types;
 mod no_package_cycles;
+mod no_unused_code;
 mod package_dependency_direction;
 mod support;
 mod test_code;
@@ -74,8 +74,9 @@ pub fn builtin_rules() -> Vec<Box<dyn Rule>> {
         Box::new(test_code::WeakenedTests),
         Box::new(forbidden_dependencies::ForbiddenDependencies),
         Box::new(no_duplicate_code::NoDuplicateCode),
+        Box::new(no_unused_code::NoUnusedCode),
         Box::new(max_types_per_package::MaxTypesPerPackage),
-        Box::new(max_types_per_file::MaxTypesPerFile),
+        Box::new(limits::MaxTypesPerFile),
         Box::new(limits::MaxLinesPerFile),
         Box::new(limits::MaxFunctionLines),
         Box::new(limits::MaxNestingDepth),

@@ -205,6 +205,12 @@
 					"mono": true
 				},
 				{
+					"title": "no_unused_code",
+					"path": "rules/no-unused-code.html",
+					"content": "rules/no-unused-code.html",
+					"mono": true
+				},
+				{
 					"title": "weakened_tests",
 					"path": "rules/weakened-tests.html",
 					"content": "rules/weakened-tests.html",

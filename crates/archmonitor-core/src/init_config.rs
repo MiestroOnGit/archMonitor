@@ -41,6 +41,7 @@ const RULES: &[Entry] = &[
     Off("weakened_tests", Value("true")),
     Off("forbidden_dependencies", Field("forbidden", "[]")),
     Off("no_duplicate_code", Field("min_tokens", "100")),
+    Off("no_unused_code", Value("true")),
     Off("max_types_per_package", Value("12")),
     Off("max_types_per_file", Value("8")),
     Off("max_lines_per_file", Value("400")),

@@ -238,10 +238,16 @@ def check_cost(cost: dict) -> str:
 	return table(head, rows, words=(0, 4))
 
 
+def measured_with(rule: str, cost: dict) -> dict:
+	"""The measurement that has this rule: the one of all rules, or a later one of the rule alone."""
+	each = cost["each_rule"]
+	return each.get("later", {}).get(rule, each)
+
+
 def rule_runs(rule: str, cost: dict) -> list[dict]:
 	"""For each measured project: what this rule alone added to a check with no rule."""
 	runs = []
-	for project in cost["each_rule"]["projects"]:
+	for project in measured_with(rule, cost)["projects"]:
 		none, limit, added = project["none"], project["limit"], project["rules"][rule]
 		runs.append({
 			"project": project,
@@ -262,16 +268,16 @@ def rule_costs_something(runs: list[dict]) -> bool:
 	return any(costs_something(run) for run in runs)
 
 
-def limit_range(cost: dict, key: str) -> str:
+def limit_range(each: dict, key: str) -> str:
 	"""The smallest difference that the measurement can tell from none, from project to project."""
-	shares = [project["limit"][key] / project["none"][key] for project in cost["each_rule"]["projects"]]
+	shares = [project["limit"][key] / project["none"][key] for project in each["projects"]]
 	low, high = percent(min(shares), 0), percent(max(shares), 0)
 	return low if low == high else f"{low.rstrip('%')} to {high}"
 
 
 def rule_cost(rule: str, cost: dict) -> str:
 	"""The measured cost of a rule that reads only what the check has read already."""
-	each = cost["each_rule"]
+	each = measured_with(rule, cost)
 	runs = rule_runs(rule, cost)
 	sizes = [run["project"]["lines"] for run in runs]
 	setup = f" {COST_SETUP[rule]}" if rule in COST_SETUP else ""
@@ -313,9 +319,9 @@ def rule_cost(rule: str, cost: dict) -> str:
 	head = ["Project", "Lines of code", "Findings of the rule", "Check with no rule", "This rule adds"]
 	return (
 		f"<p>With only this rule on, the checks of {len(runs)} open-source projects took this much longer "
-		f"than with no rule, on {cost['threads']} cores.{setup}</p>\n{table(head, rows)}\n"
+		f"than with no rule, on {each.get('threads', cost['threads'])} cores.{setup}</p>\n{table(head, rows)}\n"
 		f"<p>\"Nothing measurable\" is a difference that the measurement cannot tell from none: "
-		f"less than {limit_range(cost, 'elapsed')} of the time of the check, by project. {measured}</p>"
+		f"less than {limit_range(each, 'elapsed')} of the time of the check, by project. {measured}</p>"
 	)
 
 
@@ -371,9 +377,9 @@ def duplicate_cost(cost: dict) -> str:
 def all_rule_costs(rules: list[str], cost: dict) -> str:
 	"""One line for each rule: what it adds."""
 	threads = cost["threads"]
-	each = cost["each_rule"]
 	rows = []
 	for rule in rules:
+		each = measured_with(rule, cost)
 		link = f'<a href="{rule.replace("_", "-")}.html#cost"><code>{rule}</code></a>'
 		runs = rule_runs(rule, cost)
 		slow = [run for run in runs if run["has_time"]]
@@ -414,6 +420,21 @@ def pace(cost: dict) -> str:
 	)
 
 
+def measured_later(cost: dict) -> str:
+	"""The rules that were measured alone, after the others."""
+	lines = []
+	for rule, later in cost["each_rule"].get("later", {}).items():
+		commit = f" at commit <code>{html.escape(later['commit'])}</code>" if later.get("commit") else ""
+		titles = [html.escape(project["title"]) for project in later["projects"]]
+		projects = ", ".join(titles[:-1]) + " and " + titles[-1] if len(titles) > 1 else titles[0]
+		lines.append(
+			f"<p><code>{rule}</code> is newer than the other rules and was measured alone in the same way, "
+			f"with <code>{html.escape(later['tool'])}</code>{commit} on {later['threads']} cores ({html.escape(later['machine'])}): "
+			f"{later['projects'][0]['rounds']} times on {projects}.</p>\n"
+		)
+	return "".join(lines)
+
+
 def how_measured(cost: dict) -> str:
 	each = cost["each_rule"]
 	rounds = each["projects"][0]["rounds"]
@@ -431,8 +452,9 @@ def how_measured(cost: dict) -> str:
 		"<p>For the cost of a check and of <code>no_duplicate_code</code>, each check ran three times, and the fastest run counts.</p>\n"
 		f"<p>For the other rules, each rule ran alone on {projects}. Two runs of one check can differ by more than most rules add, "
 		f"so each rule ran {rounds} times, in turns with a check that has no rule. What a rule adds is the middle of the {rounds} differences. "
-		f"A difference of less than {limit_range(cost, 'elapsed')} of the time of a check, by project, "
+		f"A difference of less than {limit_range(each, 'elapsed')} of the time of a check, by project, "
 		f"cannot be told from none that way, or less than {percent(each['limit']['elapsed'])} for all projects together.</p>\n"
+		f"{measured_later(cost)}"
 		"<p><code>scripts/measure-check-cost.py</code> in the repository repeats the measurements.</p>"
 	)
 

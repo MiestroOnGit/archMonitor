@@ -166,6 +166,7 @@ fn check_notes_when_nothing_was_checked() {
             project_root: dir.path().to_path_buf(),
             config_path: None,
             format: OutputFormat::Text,
+            scip_indexes: Vec::new(),
         })
         .unwrap();
     let notes = report.notes.join("\n");

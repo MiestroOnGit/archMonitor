@@ -17,7 +17,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_function_lines: 4\n",
           "src/api/Handler.java": "package api;\n\npublic class Handler {\n  int handle(int n) {\n    int a = 1;\n    int b = 2;\n    int c = 3;\n    return a + b + c + n;\n  }\n}\n"
         },
-        "output": "error max_function_lines src/api/Handler.java:4 function handle has 6 line(s); maximum is 4\n  fix: Move steps of the function into functions of their own, until its number of lines is at most 4. Do not join lines to get there.\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_function_lines src/api/Handler.java:4 function handle has 6 line(s); maximum is 4\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -39,7 +39,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_function_lines: 4\n",
           "src/api/Handler.cs": "namespace api;\n\npublic class Handler {\n  int Handle(int n) {\n    int a = 1;\n    int b = 2;\n    int c = 3;\n    return a + b + c + n;\n  }\n}\n"
         },
-        "output": "error max_function_lines src/api/Handler.cs:4 function Handle has 6 line(s); maximum is 4\n  fix: Move steps of the function into functions of their own, until its number of lines is at most 4. Do not join lines to get there.\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_function_lines src/api/Handler.cs:4 function Handle has 6 line(s); maximum is 4\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -61,7 +61,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_function_lines: 4\n",
           "src/api/handler.ts": "export function handle(n: number): number {\n  const a = 1;\n  const b = 2;\n  const c = 3;\n  return a + b + c + n;\n}\n"
         },
-        "output": "error max_function_lines src/api/handler.ts:1 function handle has 6 line(s); maximum is 4\n  fix: Move steps of the function into functions of their own, until its number of lines is at most 4. Do not join lines to get there.\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_function_lines src/api/handler.ts:1 function handle has 6 line(s); maximum is 4\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -83,7 +83,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_function_lines: 4\n",
           "src/api/handler.js": "export function handle(n) {\n  const a = 1;\n  const b = 2;\n  const c = 3;\n  return a + b + c + n;\n}\n"
         },
-        "output": "error max_function_lines src/api/handler.js:1 function handle has 6 line(s); maximum is 4\n  fix: Move steps of the function into functions of their own, until its number of lines is at most 4. Do not join lines to get there.\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_function_lines src/api/handler.js:1 function handle has 6 line(s); maximum is 4\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -105,7 +105,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_function_lines: 4\n",
           "src/api/handler.py": "def handle(n):\n    a = 1\n    b = 2\n    c = 3\n    return a + b + c + n\n"
         },
-        "output": "error max_function_lines src/api/handler.py:1 function handle has 5 line(s); maximum is 4\n  fix: Move steps of the function into functions of their own, until its number of lines is at most 4. Do not join lines to get there.\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_function_lines src/api/handler.py:1 function handle has 5 line(s); maximum is 4\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -127,7 +127,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_function_lines: 4\n",
           "src/api/handler.c": "int handle(int n) {\n    int a = 1;\n    int b = 2;\n    int c = 3;\n    return a + b + c + n;\n}\n"
         },
-        "output": "error max_function_lines src/api/handler.c:1 function handle has 6 line(s); maximum is 4\n  fix: Move steps of the function into functions of their own, until its number of lines is at most 4. Do not join lines to get there.\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_function_lines src/api/handler.c:1 function handle has 6 line(s); maximum is 4\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -149,7 +149,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_function_lines: 4\n",
           "src/api/handler.cpp": "int handle(int n) {\n    int a = 1;\n    int b = 2;\n    int c = 3;\n    return a + b + c + n;\n}\n"
         },
-        "output": "error max_function_lines src/api/handler.cpp:1 function handle has 6 line(s); maximum is 4\n  fix: Move steps of the function into functions of their own, until its number of lines is at most 4. Do not join lines to get there.\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_function_lines src/api/handler.cpp:1 function handle has 6 line(s); maximum is 4\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -173,7 +173,7 @@
           "src/lib.rs": "pub fn handle(n: i32) -> i32 {\n    let a = 1;\n    let b = 2;\n    let c = 3;\n    a + b + c + n\n}\n",
           "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
         },
-        "output": "error max_function_lines src/lib.rs:1 function handle has 6 line(s); maximum is 4\n  fix: Move steps of the function into functions of their own, until its number of lines is at most 4. Do not join lines to get there.\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_function_lines src/lib.rs:1 function handle has 6 line(s); maximum is 4\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -197,7 +197,7 @@
           "go.mod": "module example.com/demo\n\ngo 1.21\n",
           "src/api/handler.go": "package api\n\nfunc Handle(n int) int {\n\ta := 1\n\tb := 2\n\tc := 3\n\treturn a + b + c + n\n}\n"
         },
-        "output": "error max_function_lines src/api/handler.go:3 function Handle has 6 line(s); maximum is 4\n  fix: Move steps of the function into functions of their own, until its number of lines is at most 4. Do not join lines to get there.\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_function_lines src/api/handler.go:3 function Handle has 6 line(s); maximum is 4\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -219,7 +219,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_function_lines: 4\n",
           "src/api/Handler.kt": "package api\n\nfun handle(n: Int): Int {\n    val a = 1\n    val b = 2\n    val c = 3\n    return a + b + c + n\n}\n"
         },
-        "output": "error max_function_lines src/api/Handler.kt:3 function handle has 6 line(s); maximum is 4\n  fix: Move steps of the function into functions of their own, until its number of lines is at most 4. Do not join lines to get there.\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_function_lines src/api/Handler.kt:3 function handle has 6 line(s); maximum is 4\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,

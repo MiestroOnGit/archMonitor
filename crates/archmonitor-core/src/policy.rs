@@ -37,6 +37,8 @@ pub struct RuleParams {
     pub min_tokens: u64,
     /// Treat all names as the same one, and all literals too.
     pub ignore_names: bool,
+    /// Globs of functions that something outside the code calls.
+    pub entry_points: Vec<String>,
     pub exclude: Scoped<Vec<String>>,
 }
 
@@ -57,6 +59,7 @@ impl Default for RuleParams {
             forbidden: Scoped::default(),
             min_tokens: 100,
             ignore_names: false,
+            entry_points: Vec::new(),
             exclude: Scoped::default(),
         }
     }
@@ -295,6 +298,7 @@ fn apply_table(params: &mut RuleParams, directory: &Path, table: &RuleTable) {
     }
     overwrite_if_configured(&mut params.min_tokens, &table.min_tokens);
     overwrite_if_configured(&mut params.ignore_names, &table.ignore_names);
+    overwrite_if_configured(&mut params.entry_points, &table.entry_points);
     overwrite_if_configured(&mut params.allow_static_nested, &table.allow_static_nested);
     overwrite_if_configured(&mut params.allow_parent, &table.allow_parent);
     overwrite_if_configured(&mut params.allow_within, &table.allow_within);

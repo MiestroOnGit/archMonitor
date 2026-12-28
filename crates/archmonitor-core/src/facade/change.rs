@@ -56,6 +56,7 @@ impl CheckFacade {
             project_root: base.project_root.clone(),
             config_path: base.config_path.clone(),
             format: options.format,
+            scip_indexes: options.scip_indexes.clone(),
         };
         let has_config = has_config(&base_options)?;
         if !has_config {
@@ -78,7 +79,11 @@ impl CheckFacade {
     ) -> Result<CheckReport, FacadeError> {
         let project = &options.project_root;
         let before = self.run_before(base_options, project, base, Vec::new())?;
-        let after = self.run_pipeline_on(&Code::current(options), options, Tests::ForRules)?;
+        let now = Code {
+            compared_with: Some(&base.project_root),
+            ..Code::current(options)
+        };
+        let after = self.pipeline_for_rules(&now, options, Tests::ForRules)?;
         let recorded = Accepted::beside(&before.config)?;
         let accepted_now = Accepted::beside(&after.config)?;
         let response = before.config.raw.change_check.clone().unwrap_or_default();
@@ -92,7 +97,7 @@ impl CheckFacade {
             let mut old_rules =
                 self.compare_by_old_rules(before, &after.config, options, base_options, base)?;
             worse = old_rules.worse(&recorded);
-            self.add_old_code_at_new_places(&mut old_rules, project, base)?;
+            self.add_old_code_at_new_places(&mut old_rules, options, base)?;
             let back = base.renames.iter();
             let back = back.map(|(old, new)| (new.as_path(), old.as_path()));
             let back = back.collect();
@@ -164,8 +169,9 @@ impl CheckFacade {
             moved: renames.map(|(old, new)| (&**old, &**new)).collect(),
             is_changed: true,
             new_roots: roots.map(|root| plain(Path::new(root))).collect(),
+            compared_with: Some(&base.project_root),
         };
-        let after = self.run_pipeline_on(&now, base_options, Tests::ForRules)?;
+        let after = self.pipeline_for_rules(&now, base_options, Tests::ForRules)?;
         let after = self.judge(after, Some(before.as_earlier(base)));
         Ok(Comparison::new(before, after, base))
     }
@@ -186,6 +192,7 @@ impl CheckFacade {
             moved,
             is_changed: false,
             new_roots: Vec::new(),
+            compared_with: Some(project),
         };
         let mut checked = self.run(&code, options)?;
         let findings = checked.report.findings.iter_mut();

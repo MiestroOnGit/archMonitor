@@ -3,7 +3,8 @@
 
 use super::{Base, Comparison};
 use crate::baseline::Baseline;
-use crate::facade::{CheckFacade, Checked, FacadeError};
+use crate::facade::code::Code;
+use crate::facade::{CheckFacade, CheckOptions, Checked, FacadeError};
 use crate::report::Finding;
 use archmonitor_plugin_api::SourceFile;
 use std::collections::{BTreeSet, HashMap};
@@ -15,11 +16,11 @@ impl CheckFacade {
     pub(super) fn add_old_code_at_new_places(
         &self,
         rules: &mut Comparison,
-        root: &Path,
+        options: &CheckOptions,
         base: &Base,
     ) -> Result<(), FacadeError> {
         if !base.renames.is_empty() {
-            let moved = self.old_code_at_new_places(&rules.after, root, base)?;
+            let moved = self.old_code_at_new_places(&rules.after, options, base)?;
             rules.before.add_missing(moved);
         }
         Ok(())
@@ -29,9 +30,10 @@ impl CheckFacade {
     fn old_code_at_new_places(
         &self,
         after: &Checked,
-        root: &Path,
+        options: &CheckOptions,
         base: &Base,
     ) -> Result<Checked, FacadeError> {
+        let root = &options.project_root;
         let renames = base.renames.iter();
         let origins: HashMap<&Path, &Path> = renames
             .map(|(old, new)| (new.as_path(), old.as_path()))
@@ -48,7 +50,12 @@ impl CheckFacade {
                 contents: String::from_utf8_lossy(&contents).into_owned(),
             })
         });
-        let pipeline = self.extract(root, after.config.clone(), files.collect(), false)?;
+        let mut pipeline = self.extract(root, after.config.clone(), files.collect(), false)?;
+        let code = Code {
+            compared_with: Some(root),
+            ..Code::current(options)
+        };
+        self.add_unused_functions(&mut pipeline, &code, options)?;
         Ok(self.judge(pipeline, None))
     }
 }

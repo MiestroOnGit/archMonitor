@@ -3,7 +3,7 @@ mod test_code;
 
 use crate::ts::node_text;
 use archmonitor_plugin_api::{FunctionFact, SourceFile};
-use scope::Scope;
+pub(crate) use scope::{owners, paired, Scope};
 pub use test_code::{extract_tests, TestStyle};
 use tree_sitter::{Node, Tree};
 
@@ -47,7 +47,7 @@ fn collect_functions(
     let is_function = is_outermost || is_scored_function(node, syntax);
     if is_function {
         let mut function = score_function(node, file, syntax);
-        function.scope = scope.path_for(node, &file.contents);
+        function.scope = scope.path_for(node, &file.contents, ".");
         out.push(function);
     }
     let inner = scope.inside(node, &file.contents, is_function);
