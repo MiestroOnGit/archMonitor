@@ -18,7 +18,8 @@ fn a_root_with_a_full_path_belongs_to_both_versions() {
     repository.write("src/b.py", &function("new", 40));
     let message = "function new has 40 line(s); maximum is 10";
     repository.check().code(1).stdout(contains(message));
-    repository.write(CONFIG, &rules.replace("10", "100"));
+    // The path of the root is in the rules too, and its random name can contain a 10.
+    repository.write(CONFIG, &rules.replace("lines: 10", "lines: 100"));
     let message = "the changed config accepts it";
     repository.check().code(1).stdout(contains(message));
 }

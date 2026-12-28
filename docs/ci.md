@@ -72,9 +72,10 @@ The jobs pass the archives to each other as workflow artifacts, which GitHub del
 
 ## Full releases
 
-1. Set the version in `Cargo.toml` and in the files that `.github/scripts/check-version.sh` lists, run `cargo update --workspace`, and add a section to `CHANGELOG.md`.
-2. Merge that change.
-3. In GitHub, open **Actions → Release → Run workflow**, leave the branch on the default branch, and enter the version, such as `0.3.0`.
+1. Run `python3 scripts/prepare-release.py 0.3.0` with the new version. It makes the branch `dev/release-0.3.0` from `origin/main`, sets the version, names the top section of `CHANGELOG.md`, and runs the checks.
+2. Look at the changes and at what the script lists: merged changes without a changelog entry, other places that name the old version, and crates that are new on crates.io.
+3. Run it again with `--pr`. It commits, pushes, and opens the pull request. This needs the [GitHub CLI](https://cli.github.com). Merge the pull request.
+4. In GitHub, open **Actions → Release → Run workflow**, leave the branch on the default branch, and enter the version, such as `0.3.0`.
 
 The workflow stops before building if it was started from another branch, or if the version is malformed, differs from `Cargo.toml`, or already has a tag. It then tests and builds again, checks that every crate packages, and publishes `v0.3.0` with GitHub's generated release notes and the same archives. Full releases are marked latest. A version with a suffix, such as `0.4.0-rc.1`, becomes a prerelease instead, so the install script and the action do not pick it up. npm gets it under the tag `next`, and the Homebrew tap does not get it.
 
@@ -86,7 +87,7 @@ A full release also publishes to each registry whose secret exists in the reposi
 
 | Registry | Secret | Before the first release |
 | --- | --- | --- |
-| crates.io | `CARGO_REGISTRY_TOKEN` | crates.io limits how many new crates one account can publish at once. The workspace has 15, so ask crates.io for a higher limit, or repeat the job until all are out. |
+| crates.io | `CARGO_REGISTRY_TOKEN` | crates.io limits how many new crates one account can publish at once. Ask crates.io for a higher limit, or repeat the job until all are out. |
 | Homebrew | `HOMEBREW_TAP_TOKEN` | Create the repository `homebrew-tap` under the same owner. The token needs write access to its contents. |
 
 ### npm
