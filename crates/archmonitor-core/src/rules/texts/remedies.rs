@@ -5,14 +5,22 @@
 
 use crate::report::{Change, CheckReport, Finding};
 
-const REMEDIES: &[(&str, &str)] = &[(
-    "weakened_tests",
-    "Check whether the behavior was meant to change. If it was, leave the test as it is and say so to the reviewer. If not, let the test check what it checked before, and fix the code.",
-)];
+const REMEDIES: &[(&str, &str)] = &[
+    (
+        "weakened_tests",
+        "Check whether the behavior was meant to change. If it was, leave the test as it is and say so to the reviewer. If not, let the test check what it checked before, and fix the code.",
+    ),
+    (
+        "missed_edits",
+        "Read this file and decide whether this change needs an edit there. If it does not, leave the file as it is.",
+    ),
+];
 
-/// Write into the findings what to do about them. A person has accepted the allowed ones.
+/// Write into the findings what to do about them, unless their rule did. A person has
+/// accepted the allowed ones.
 pub(crate) fn add_remedies(report: &mut CheckReport) {
-    for finding in &mut report.findings {
+    let findings = report.findings.iter_mut();
+    for finding in findings.filter(|it| it.remediation.is_none()) {
         finding.remediation = remedy(finding);
     }
 }

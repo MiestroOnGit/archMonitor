@@ -10,12 +10,14 @@ use super::{CheckFacade, CheckOptions, Checked, FacadeError, Tests};
 use crate::baseline::Baseline;
 use crate::config::{Growth, LoadedConfig, Response, Severity};
 use crate::graph::Earlier;
+use crate::history::History;
 use crate::report::{Change, CheckReport, Finding};
 use crate::rules::add_remedies;
 use merge::{follow_rename, has_config, hidden_by_comments, is_same_finding};
 pub(super) use packages::PackageNames;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 
 /// The code from before a change.
 #[derive(Clone, Debug)]
@@ -27,6 +29,8 @@ pub struct Base {
     /// Files that the change renamed, from the old path to the new one. Both are
     /// relative to the project root.
     pub renames: HashMap<PathBuf, PathBuf>,
+    /// The commits before the change. It is only read if a rule needs it.
+    pub history: Rc<dyn History>,
     /// Accept what the change hides with its config, its baseline, or new comments.
     pub allow_loosened: bool,
 }
@@ -221,6 +225,7 @@ impl Checked {
         Earlier {
             graph: self.graph.clone(),
             renames: base.renames.clone(),
+            history: base.history.clone(),
         }
     }
 }

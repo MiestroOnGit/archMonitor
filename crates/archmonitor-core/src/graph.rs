@@ -7,6 +7,7 @@ pub use self::function_names::FunctionNames;
 use self::supertypes::link_supertypes;
 pub(crate) use self::tokens::{attach_tokens, FileTokens, Token};
 pub(crate) use self::usage::{find_unused, UnusedFunction};
+use crate::history::History;
 use archmonitor_plugin_api::{
     EdgeFact, FileMetrics, FunctionFact, ImplementationFact, InjectionFact, LanguageFacts,
     LanguageFrontend, LanguageId, PackageFact, PackageId, ParseDiagnostic, SourceFile, TestFact,
@@ -55,6 +56,7 @@ pub(crate) struct Earlier {
     pub(crate) graph: Rc<ArchGraph>,
     /// Files that the change renamed, from the old path to the new one.
     pub(crate) renames: HashMap<PathBuf, PathBuf>,
+    pub(crate) history: Rc<dyn History>,
 }
 
 #[derive(Clone, Debug)]

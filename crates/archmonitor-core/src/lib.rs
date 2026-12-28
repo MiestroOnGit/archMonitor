@@ -10,6 +10,7 @@ mod discovery;
 mod encapsulation;
 mod facade;
 mod graph;
+mod history;
 mod init;
 mod init_config;
 mod init_hooks;
@@ -37,6 +38,7 @@ pub use graph::{
     attach_file_metrics, merge_graph, ArchGraph, FunctionNames, GraphFile, GraphFunction,
     GraphPackage, GraphType, ResolvedEdge,
 };
+pub use history::{FileEdit, History, Past};
 pub use init::{detect_languages, init_project, InitError, InitOptions, InitResult};
 pub use policy::{resolve_policy, PolicyIndex, ResolvedPolicy, ResolvedRule, RuleParams};
 pub use report::{

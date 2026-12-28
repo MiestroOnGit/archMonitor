@@ -217,6 +217,12 @@
 					"mono": true
 				},
 				{
+					"title": "missed_edits",
+					"path": "rules/missed-edits.html",
+					"content": "rules/missed-edits.html",
+					"mono": true
+				},
+				{
 					"title": "max_types_per_package",
 					"path": "rules/max-types-per-package.html",
 					"content": "rules/max-types-per-package.html",

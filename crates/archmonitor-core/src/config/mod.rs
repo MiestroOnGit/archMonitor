@@ -269,7 +269,10 @@ fn resolve_relative(project_root: &Path, config_path: &Path, value: &str) -> Pat
 
 /// Rules whose findings are wrong too often to fail a check. They warn at most,
 /// and `--fail-on warn` leaves them out.
-pub(crate) const WARN_ONLY_RULE_IDS: &[&str] = &["weakened_tests"];
+pub(crate) const WARN_ONLY_RULE_IDS: &[&str] = &["weakened_tests", "missed_edits"];
+
+/// Rules about what a change does. They need `check --base`.
+pub(crate) const CHANGE_RULE_IDS: &[&str] = &["weakened_tests", "missed_edits"];
 
 pub const BUILTIN_RULE_IDS: &[&str] = &[
     "min_interface_implementations",
@@ -283,6 +286,7 @@ pub const BUILTIN_RULE_IDS: &[&str] = &[
     "no_nested_types",
     "no_production_depends_on_test",
     "weakened_tests",
+    "missed_edits",
     "forbidden_dependencies",
     "no_duplicate_code",
     "no_unused_code",

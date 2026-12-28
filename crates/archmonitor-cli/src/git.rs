@@ -66,6 +66,8 @@ pub fn git_with_filters(
 fn command(directory: &Path, args: &[&str]) -> Command {
     let mut command = Command::new("git");
     command.current_dir(directory).args(args);
+    // Git would write to the index of the person when it compares files.
+    command.env("GIT_OPTIONAL_LOCKS", "0");
     for name in OF_A_HOOK {
         command.env_remove(name);
     }
