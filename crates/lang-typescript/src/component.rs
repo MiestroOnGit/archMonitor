@@ -37,6 +37,25 @@ pub(crate) fn script_source(file: &SourceFile) -> Option<String> {
     Some(out)
 }
 
+/// The script code of a component, with each byte in its place. `None` for a plain module.
+pub(crate) fn script_in_place(file: &SourceFile) -> Option<String> {
+    let kind = component_kind(file)?;
+    let mut out = String::with_capacity(file.contents.len());
+    let mut done = 0;
+    let blank = |markup: &str| {
+        let bytes = markup.bytes();
+        let blank = bytes.map(|byte| if byte == b'\n' { '\n' } else { ' ' });
+        blank.collect::<String>()
+    };
+    for script in scripts(&file.contents, kind) {
+        out.push_str(&blank(&file.contents[done..script.start]));
+        out.push_str(&file.contents[script.start..script.end]);
+        done = script.end;
+    }
+    out.push_str(&blank(&file.contents[done..]));
+    Some(out)
+}
+
 /// The `<!-- -->` comments of a component.
 pub(crate) fn markup_comments(file: &SourceFile) -> Vec<SourceComment> {
     let Some(kind) = component_kind(file) else {

@@ -34,6 +34,7 @@
 		<tr><td><code>rules</code></td><td>Default policy for every language and path.</td></tr>
 		<tr><td><code>overrides</code></td><td>Language and path replacements for selected rules and encapsulation.</td></tr>
 		<tr><td><code>encapsulation</code></td><td>Public entry points and internal names used by <code>no_internal_imports</code>.</td></tr>
+		<tr><td><code>scip</code></td><td><a href="#scip-indexes">Index files of a build</a> that <code>no_unused_code</code> reads.</td></tr>
 	</tbody>
 </table>
 
@@ -85,7 +86,7 @@
 		<tr><td><code>allow_parent</code></td><td>Used by <code>no_internal_imports</code>. Default <code>true</code> lets a package import the internal packages right below it.</td></tr>
 		<tr><td><code>allow_within</code></td><td>Used by <code>no_internal_imports</code>. Default <code>true</code> lets packages inside one internal package import each other.</td></tr>
 		<tr><td><code>skip_comments</code></td><td>Used by <code>max_lines_per_file</code>. Default <code>true</code> omits comment-only lines.</td></tr>
-		<tr><td><code>skip_tests</code></td><td>Used by <code>package_dependency_direction</code>, <code>forbidden_dependencies</code>, and <code>no_duplicate_code</code>. Default <code>true</code> skips test code.</td></tr>
+		<tr><td><code>skip_tests</code></td><td>Used by <code>package_dependency_direction</code>, <code>forbidden_dependencies</code>, <code>no_duplicate_code</code>, and <code>no_unused_code</code>. Default <code>true</code> skips test code.</td></tr>
 		<tr><td><code>skip_type_imports</code></td><td>Used by <code>no_package_cycles</code>. <code>true</code> skips imports that only serve type checks. Default <code>false</code>.</td></tr>
 		<tr><td><code>test_paths</code></td><td>Globs of test files, set on <code>no_production_depends_on_test</code> for every rule that tells test code apart. They replace the built-in names.</td></tr>
 		<tr><td><code>layers</code></td><td>Ordered layers for <code>package_dependency_direction</code>.</td></tr>
@@ -93,6 +94,7 @@
 		<tr><td><code>forbidden</code></td><td><code>from</code> with <code>to</code> or <code>external</code>, for <code>forbidden_dependencies</code>.</td></tr>
 		<tr><td><code>min_tokens</code></td><td>Used by <code>no_duplicate_code</code>. The shortest block that counts as a copy. Default <code>100</code>, at least <code>20</code>.</td></tr>
 		<tr><td><code>ignore_names</code></td><td>Used by <code>no_duplicate_code</code>. <code>true</code> also finds copies with other names and values. Default <code>false</code>.</td></tr>
+		<tr><td><code>entry_points</code></td><td>Used by <code>no_unused_code</code>. Globs for the full names of functions that code outside the project calls, such as <code>shop.api.**</code>.</td></tr>
 	</tbody>
 </table>
 <p>A rule starts disabled unless the config enables it. <code>severity: off</code> in its table disables it. Numeric defaults fill in only for enabled rules that omit <code>min</code> or <code>max</code>.</p>
@@ -110,6 +112,12 @@
 
 <h2>Overrides</h2>
 <p>See <a href="overrides.html">set language and path overrides</a>, <a href="nested.html">nested configs</a>, and <a href="policy.html">policy resolution</a>.</p>
+
+<h2>SCIP indexes</h2>
+<p><code>scip.indexes</code> lists index files that your build writes, relative to the project root. <a href="rules/no-unused-code.html#scip"><code>no_unused_code</code></a> reads them to know what each name in the code stands for. A file that does not exist gives a note and no error, because only a build has it.</p>
+<pre><code>scip:
+  indexes: ["build/index.scip"]</code></pre>
+<p>A <a href="nested.html">nested config</a> that sets <code>scip</code> gets a note, because the indexes are for the whole project.</p>
 
 <h2>Encapsulation</h2>
 <p>Frontends emit paths and module names. Core classifies a unit as public or internal from <code>encapsulation</code>.</p>

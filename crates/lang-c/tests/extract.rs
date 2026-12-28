@@ -164,6 +164,39 @@ fn angle_include_of_a_project_header_resolves_by_suffix() {
 }
 
 #[test]
+fn a_header_name_in_two_directories_needs_its_directory() {
+    let facts = extract(vec![
+        source(
+            "src/app/app.c",
+            "#include \"util.h\"\n#include \"net/util.h\"\n#include <disk\\util.h>\n",
+        ),
+        source("src/net/util.h", "void net(void);\n"),
+        source("src/disk/util.h", "void disk(void);\n"),
+    ]);
+    assert_eq!(
+        targets_of(&facts, "src/app/app.c"),
+        ["src/net/util.h", "src/disk/util.h"]
+    );
+    let unresolved: Vec<_> = facts.unresolved.iter().map(|u| u.target.as_str()).collect();
+    assert_eq!(unresolved, ["util.h"]);
+}
+
+#[test]
+fn suffix_match_starts_at_a_path_separator() {
+    let facts = extract(vec![
+        source(
+            "src/app/app.c",
+            "#include \"util.h\"\n#include \"net/tcp.h\"\n#include <../net/tcp.h>\n#include \"../ethernet/tcp.h\"\n",
+        ),
+        source("src/lib/my_util.h", "void util(void);\n"),
+        source("src/ethernet/tcp.h", "void tcp(void);\n"),
+    ]);
+    assert_eq!(targets_of(&facts, "src/app/app.c"), ["src/ethernet/tcp.h"]);
+    let unresolved: Vec<_> = facts.unresolved.iter().map(|u| u.target.as_str()).collect();
+    assert_eq!(unresolved, ["util.h", "net/tcp.h", "../net/tcp.h"]);
+}
+
+#[test]
 fn nested_structs_and_unions() {
     let facts = extract(vec![source(
         "src/app/shape.c",

@@ -6,6 +6,8 @@ generated JSON, so each tree here is also a test case.
 
 from __future__ import annotations
 
+import unused_code_examples
+
 LANGUAGES = {"go", "kotlin"}
 
 MODULE = "example.com/demo"
@@ -247,6 +249,12 @@ CASES = {
 		"config": "  no_duplicate_code:\n    min_tokens: 25",
 		"pass": lambda lang: duplicate(lang, False),
 		"fail": lambda lang: duplicate(lang, True),
+	},
+	"no_unused_code": {
+		"config": "  no_unused_code: true",
+		"notes": (unused_code_examples.PASS_NOTE, unused_code_examples.FAIL_NOTE),
+		"pass": lambda lang: unused_code_examples.files(lang, False),
+		"fail": lambda lang: unused_code_examples.files(lang, True),
 	},
 	"max_types_per_package": {
 		"config": "  max_types_per_package: 1",
