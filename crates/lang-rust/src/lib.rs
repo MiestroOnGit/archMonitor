@@ -35,8 +35,9 @@ use crate::resolve::resolve_facts;
 use crate::uses::inline::collect_inline_paths;
 use archmonitor_plugin_api::{
     ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
-    SourceComment, SourceFile, SourceToken,
+    SourceComment, SourceFile, SourceToken, UsageFacts,
 };
+use extract_common::usage::usage_of;
 use extract_common::{
     comments_in, metrics_for_parsed_file, run_frontend_pipeline, tokens_with, FrontendHooks,
     FunctionSyntax, TestStyle,
@@ -103,6 +104,10 @@ impl LanguageFrontend for RustFrontend {
             &file.contents,
             |node| gated_children(node, &file.contents),
         ))
+    }
+
+    fn usage(&self, files: &[SourceFile]) -> Option<UsageFacts> {
+        Some(usage_of(&functions::usage::RustUsage, files))
     }
 }
 

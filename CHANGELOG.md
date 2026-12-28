@@ -4,15 +4,28 @@
 
 ### Behavior changes
 
+- C++ tests that a macro declares have a name of their own in findings and in the baseline, such as `TEST(CartTest, AddsItems)`. All GoogleTest tests of a file used to be called `TEST`, so the baseline and `check --base` could not tell them apart, and one that grew could pass for another. Findings about them that a baseline accepts are reported again once. Write the baseline again to accept them.
+- Catch2 and doctest tests such as `TEST_CASE("adds a price") { … }` are functions, so the limits on functions apply to them. They were syntax errors and were passed over. An existing project can get new findings. Use a baseline to accept them.
+- In C++, `foreach (…)`, `Q_FOREACH (…)`, and `forever` count as loops for nesting depth and complexity.
+- A C++ method with a macro between its type and its name, such as `void WINAPI Shop::run()`, has its own name in findings and in the baseline. It used to have the name of its class, `Shop`. Findings about such methods that a baseline accepts are reported again once.
+- In the `archmonitor-core` crate, `CheckOptions` and `RawConfig` have new fields for SCIP indexes, `RuleTable` and `RuleParams` one for `entry_points`, and `RuleValue::Table` holds its table in a `Box`.
 - In the `archmonitor-core` crate, `Finding` has a new field, and `CheckFacade::graph_json` has a new argument that says whether to add the tokens. `Base` has a new field for the Git history. `LanguageFacts` in `archmonitor-plugin-api` has a new field.
 
 ### Added
 
-- Each finding says what to do about it: in a line that starts with `fix:` in the text report, in `remediation` in the JSON report, and in `properties.remediation` in the SARIF report.
+- With `--base`, a finding that the change hides says how to undo that, in a line that starts with `fix:`. It is `remediation` in the JSON report and `properties.remediation` in the SARIF report.
 - `archmonitor graph --format json` lists files, functions, and tests, and marks what belongs to test code with `in_test` and imports that only serve type checks with `type_only`. `--tokens` adds the tokens of each file.
 - The rule `weakened_tests` reports tests that check less after a change than before it, such as a test that is skipped now, one that is gone while the code that it called is still there, or one that lost its assertions. It only works in `check --base`, and is off until a config turns it on. Its findings are warnings that never fail the check, not even with `--fail-on warn`.
 - The rule `missed_edits` names files that a change leaves alone, although nearly every commit that edited one of its files edited them too. It reads the Git history, only works in `check --base`, and is off until a config turns it on. Its findings are warnings that never fail the check, either.
 - Frontends report the functions of test code: what skips a test, the conditions under which it stops early, its assertions and what they compare, and the functions that it calls. All built-in languages do. A plugin may leave them out, and one that does keeps working.
+- The rule `no_unused_code` reports functions and methods that nothing in the project uses. It compares full declarations, so a call of `total()` on an order is no use of the `total()` of a cart, and `order.size()` is no use of `size()` in the module `cart`. Where the code does not say which one is meant, the name counts for all of them. `entry_points` names what code outside the project calls. It is off until a config turns it on.
+- `scip.indexes` in the config, and `--scip <file>` of `check` and `baseline`, name SCIP indexes that a build writes. With one, `no_unused_code` also knows what only the compiler can tell, such as which overload a call means.
+- `LanguageFrontend` in the `archmonitor-plugin-api` crate has the method `usage`, which returns the functions of a language and the names that may stand for one.
+
+### Fixed
+
+- The first member after `Q_OBJECT` is read. The macro used to turn it into a bit field without a word, so a pure virtual method, a constructor, or a nested type there was missed, and `min_interface_implementations` could report a class that is no interface. Other macros in the place of a declaration, such as `Q_PROPERTY(…)`, `signals:`, `emit`, or `MYLIB_EXPORT int add(int a);`, are no syntax errors anymore. In two open source projects, a Qt application and Catch2, `parse_diagnostic` warnings fell from 1,087 to 384 and from 1,457 to 23.
+- Checks of large C and C++ projects without a `compile_commands.json` take less time. Each `#include` that is not found beside its file used to be compared with the path of every file in the project.
 
 ### Changed
 

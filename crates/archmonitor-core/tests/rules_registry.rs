@@ -32,6 +32,7 @@ fn builtin_rules_registers_every_plan_rule() {
             "missed_edits",
             "forbidden_dependencies",
             "no_duplicate_code",
+            "no_unused_code",
             "max_types_per_package",
             "max_types_per_file",
             "max_lines_per_file",

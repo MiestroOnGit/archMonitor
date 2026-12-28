@@ -2,6 +2,7 @@ use super::baseline::{BaselineConfig, Growth};
 use super::change_check::ChangeCheckConfig;
 use super::overrides::OverrideConfig;
 use super::rule::{EncapsulationConfig, RuleValue, Severity};
+use super::scip::ScipConfig;
 use super::{unique_keys, ConfigFormat};
 use archmonitor_plugin_api::slash_path;
 use serde::{Deserialize, Serialize};
@@ -21,6 +22,8 @@ const NO_NAMES: &[&str] = &[
     "exclude_from",
     "baseline",
     "change_check",
+    "scip",
+    "entry_points",
 ];
 
 /// Settings that are a table with a package as each key.
@@ -53,6 +56,8 @@ pub struct RawConfig {
     pub baseline: Option<BaselineConfig>,
     #[serde(default)]
     pub change_check: Option<ChangeCheckConfig>,
+    #[serde(default)]
+    pub scip: Option<ScipConfig>,
 }
 
 impl RawConfig {
@@ -167,6 +172,7 @@ impl Default for RawConfig {
             encapsulation: EncapsulationConfig::default(),
             baseline: None,
             change_check: None,
+            scip: None,
         }
     }
 }

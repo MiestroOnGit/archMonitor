@@ -65,6 +65,7 @@ fn rules_lists_every_builtin_rule() {
         "missed_edits",
         "forbidden_dependencies",
         "no_duplicate_code",
+        "no_unused_code",
         "max_types_per_package",
         "max_types_per_file",
         "max_lines_per_file",

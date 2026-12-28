@@ -52,6 +52,7 @@ rules:
 | `rules` | Default policy for every language and path. |
 | `overrides` | Language and/or path replacements for selected rules and encapsulation. |
 | `encapsulation` | Public entry points and internal names used by `no_internal_imports`. |
+| `scip` | [Index files of a build](#scip-indexes) that `no_unused_code` reads. |
 
 The config is checked before anything runs. An unknown field, an unknown rule id, a setting that a rule does not read, a glob that does not compile, or a root that does not exist is a config error with exit code `2`. A run that finds no source files, or an override for a language that no frontend provides, still completes and prints a note. So does a run that cannot read a directory: the note names the directory, and its files are not checked. With `--fail-on warn`, a run that finds no source files exits with code `1`.
 
@@ -93,7 +94,7 @@ Table fields:
 | `allow_parent` | Used by `no_internal_imports`. Default `true` lets a package import the internal packages right below it. |
 | `allow_within` | Used by `no_internal_imports`. Default `true` lets packages inside one internal package import each other. |
 | `skip_comments` | Used by `max_lines_per_file`. Default `true` omits comment-only lines. |
-| `skip_tests` | Used by `package_dependency_direction`, `forbidden_dependencies`, and `no_duplicate_code`. Default `true` skips test code. |
+| `skip_tests` | Used by `package_dependency_direction`, `forbidden_dependencies`, `no_duplicate_code`, and `no_unused_code`. Default `true` skips test code. |
 | `skip_type_imports` | Used by `no_package_cycles`. `true` skips imports that only serve type checks. Default `false`. |
 | `test_paths` | Globs of test files, set on `no_production_depends_on_test` for every rule that tells test code apart. They replace the built-in names. |
 | `layers` | Ordered layers for `package_dependency_direction`. |
@@ -101,6 +102,7 @@ Table fields:
 | `forbidden` | `{from, to}` or `{from, external}` pairs for `forbidden_dependencies`. |
 | `min_tokens` | Used by `no_duplicate_code`. The shortest block that counts as a copy. Default `100`, at least `20`. |
 | `ignore_names` | Used by `no_duplicate_code`. `true` also finds copies with other names and values. Default `false`. |
+| `entry_points` | Used by `no_unused_code`. Globs for the full names of functions that code outside the project calls, such as `shop.api.**`. |
 
 Every rule starts disabled. `true`, a number, or a table enables it, unless the table sets `enabled: false`. `severity: off` disables it.
 
@@ -194,7 +196,7 @@ rules:
       - {from: "**", to: "../legacy/**"}
 ```
 
-`exclude` and `exclude_from` add to the excluded files of the root config. `roots` and `respect_gitignore` apply to the whole project, so a nested config that sets them gets a note. The baseline stays beside the root config.
+`exclude` and `exclude_from` add to the excluded files of the root config. `roots`, `respect_gitignore`, and `scip` apply to the whole project, so a nested config that sets them gets a note. The baseline stays beside the root config.
 
 A nested config that `exclude` or `.gitignore` names does not apply. To turn all of them off, add `**/archmonitor.yaml`, `**/archmonitor.yml`, and `**/archmonitor.toml` to `exclude` in the root config. With `--config`, nested configs still apply.
 
@@ -233,6 +235,17 @@ overrides:
 A name matches a path segment or a file stem. `internal_names: [detail]` matches `detail/` and `detail.rs`. It does not match `OrderDetail` as a type-name substring. `internal_names: []` means that no name is internal.
 
 A package with no declared or default entry point is treated as fully public.
+
+## SCIP indexes
+
+`scip.indexes` lists index files that your build writes, relative to the project root. [`no_unused_code`](rules.md#no_unused_code) reads them to know what each name in the code stands for. A file that does not exist gives a note and no error, because only a build has it.
+
+```yaml
+scip:
+  indexes: ["build/index.scip"]
+```
+
+`archmonitor check --scip <file>` and `archmonitor baseline --scip <file>` read an index that the config does not name.
 
 ## Legacy exclusions
 
@@ -300,7 +313,6 @@ For a rule with a limit, the baseline records the measured value. An accepted fi
 
 ```text
 error max_function_lines src/load.py:1 function load has 131 line(s); maximum is 80, and the baseline accepted 100
-  fix: Move steps of the function into functions of their own, until its number of lines is at most 80. Do not join lines to get there.
 ```
 
 The allowance is rounded down, so a function that was accepted at a nesting depth of 5 may not reach 6. It always counts from the recorded value, so small steps do not add up. Writing the baseline again keeps the recorded value of a finding that got worse within the allowance. To accept its current value, delete the file first. A finding beyond the allowance is recorded at its current value. `growth` sets another percentage, `0` allows none, and `any` lets accepted findings grow without a limit:
@@ -350,11 +362,11 @@ When the change edits a config, the check applies the old and the new one. A fin
 
 ```text
 error max_function_lines src/load.py:1 function load has 31 line(s); maximum is 10; the changed config accepts it
-  fix: Take back what this change does to the config or the baseline. Move steps of the function into functions of their own, until its number of lines is at most 10. Do not join lines to get there.
+  fix: Take back what this change does to the config or the baseline.
 error max_function_lines src/save.py:1 function save has 40 line(s); maximum is 10; the changed baseline accepts it
-  fix: Take back what this change does to the config or the baseline. Move steps of the function into functions of their own, until its number of lines is at most 10. Do not join lines to get there.
+  fix: Take back what this change does to the config or the baseline.
 error max_function_lines src/send.py:2 function send has 25 line(s); maximum is 10; a new comment accepts it
-  fix: Remove the new ignore comment. Move steps of the function into functions of their own, until its number of lines is at most 10. Do not join lines to get there.
+  fix: Remove the new ignore comment.
 ```
 
 A config change that hides no new finding is a note. A comment on a finding that the base has is fine. When a source root or the directory of the project moves, the old rules move with it. A file that moves by itself is judged by the settings of its new place.

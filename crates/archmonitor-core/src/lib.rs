@@ -18,6 +18,7 @@ mod policy;
 mod policy_paths;
 mod report;
 mod rules;
+mod scip;
 mod scope;
 mod suppressions;
 
@@ -26,7 +27,7 @@ pub use baseline::{Baseline, BaselineError};
 pub use config::{
     config_schema, find_project_root, load_config, BaselineConfig, ChangeCheckConfig, ConfigError,
     ConfigFormat, EncapsulationConfig, Growth, LoadedConfig, NestedConfig, OverrideConfig,
-    RawConfig, Response, RuleTable, RuleValue, Severity, CONFIG_FILES, SCHEMA_URL,
+    RawConfig, Response, RuleTable, RuleValue, ScipConfig, Severity, CONFIG_FILES, SCHEMA_URL,
 };
 pub use discovery::{discover_files, DiscoveryResult, Excluded};
 pub use encapsulation::{classify_visibility, ResolvedEncapsulation, Visibility};
@@ -44,6 +45,7 @@ pub use report::{
     render_report, Change, CheckReport, Finding, OutputFormat, RelatedLocation, TextDetail,
 };
 pub use rules::{builtin_rules, rule_summary, Rule, RuleEngine};
+pub use scip::ScipError;
 pub use scope::Scoped;
 
 pub use archmonitor_plugin_api::{LanguageFrontend, LanguageId};

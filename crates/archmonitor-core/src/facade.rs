@@ -6,6 +6,7 @@ mod path_comments;
 mod question;
 mod snapshot;
 mod spelling;
+mod unused;
 
 use crate::config::{load_config, LoadedConfig, RawConfig, CHANGE_RULE_IDS};
 use crate::coverage::unmatched_setting_notes;
@@ -16,7 +17,7 @@ use crate::graph::{
 };
 use crate::policy::PolicyIndex;
 use crate::report::{CheckReport, Finding, OutputFormat};
-use crate::rules::{add_remedies, builtin_rules, RuleEngine};
+use crate::rules::{builtin_rules, RuleEngine};
 use crate::suppressions::{Comment, Suppressions};
 use archmonitor_plugin_api::{
     ExtractContext, FrontendError, LanguageFacts, LanguageFrontend, SourceFile,
@@ -43,6 +44,8 @@ pub enum FacadeError {
     },
     #[error(transparent)]
     Baseline(#[from] crate::baseline::BaselineError),
+    #[error(transparent)]
+    Scip(#[from] crate::scip::ScipError),
     #[error("{0}")]
     Message(String),
 }
@@ -52,6 +55,8 @@ pub struct CheckOptions {
     pub project_root: PathBuf,
     pub config_path: Option<PathBuf>,
     pub format: OutputFormat,
+    /// SCIP indexes besides those that the config names.
+    pub scip_indexes: Vec<PathBuf>,
 }
 
 /// Only entry used by CLI, tests, and adapters.
@@ -69,7 +74,8 @@ impl CheckFacade {
     }
 
     pub fn check(&self, options: &CheckOptions) -> Result<CheckReport, FacadeError> {
-        let checked = self.judge(self.run_pipeline(options)?, None);
+        let pipeline = self.pipeline_for_rules(&Code::current(options), options, Tests::None)?;
+        let checked = self.judge(pipeline, None);
         let mut report = checked.report;
         for rule in CHANGE_RULE_IDS {
             if checked.config.turns_on(rule) {
@@ -77,13 +83,25 @@ impl CheckFacade {
                 report.notes.push(format!("{rule} {note}"));
             }
         }
-        add_remedies(&mut report);
         Ok(report)
     }
 
     /// Check `code` with the config that `options` names, for a comparison.
     fn run(&self, code: &Code, options: &CheckOptions) -> Result<Checked, FacadeError> {
-        Ok(self.judge(self.run_pipeline_on(code, options, Tests::ForRules)?, None))
+        let pipeline = self.pipeline_for_rules(code, options, Tests::ForRules)?;
+        Ok(self.judge(pipeline, None))
+    }
+
+    /// The graph with all that a rule of the config needs.
+    fn pipeline_for_rules(
+        &self,
+        code: &Code,
+        options: &CheckOptions,
+        tests: Tests,
+    ) -> Result<Pipeline, FacadeError> {
+        let mut pipeline = self.run_pipeline_on(code, options, tests)?;
+        self.add_unused_functions(&mut pipeline, code, options)?;
+        Ok(pipeline)
     }
 
     /// Look for what breaks the rules. Those about what a change does need the `earlier`
@@ -297,6 +315,7 @@ fn ignored_config_notes(config: &LoadedConfig) -> Vec<String> {
             ("respect_gitignore", !raw.respect_gitignore),
             ("baseline", raw.baseline.is_some()),
             ("change_check", raw.change_check.is_some()),
+            ("scip", raw.scip.is_some()),
         ];
         for (setting, _) in settings.iter().filter(|(_, is_set)| *is_set) {
             notes.push(format!(

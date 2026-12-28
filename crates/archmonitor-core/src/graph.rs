@@ -1,10 +1,12 @@
 mod function_names;
 mod supertypes;
 mod tokens;
+mod usage;
 
 pub use self::function_names::FunctionNames;
 use self::supertypes::link_supertypes;
 pub(crate) use self::tokens::{attach_tokens, FileTokens, Token};
+pub(crate) use self::usage::{find_unused, UnusedFunction};
 use crate::history::History;
 use archmonitor_plugin_api::{
     EdgeFact, FileMetrics, FunctionFact, ImplementationFact, InjectionFact, LanguageFacts,
@@ -36,6 +38,8 @@ pub struct ArchGraph {
     pub(crate) test_files: BTreeSet<(LanguageId, PathBuf)>,
     /// The tokens of each file, if a rule needs them.
     pub(crate) tokens: Vec<FileTokens>,
+    /// The functions without a use, if a rule needs them.
+    pub(crate) unused_functions: Vec<UnusedFunction>,
     /// The languages whose files use the others of their package without an import.
     pub(crate) whole_package_languages: BTreeSet<LanguageId>,
     /// Imports that a comment accepts as part of a cycle, as file and line.

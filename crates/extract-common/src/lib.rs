@@ -12,6 +12,7 @@ mod pipeline;
 mod plain;
 mod tokens;
 mod ts;
+pub mod usage;
 
 pub use comments::comments_in;
 pub use data_types::DataTypes;

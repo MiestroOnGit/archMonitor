@@ -56,6 +56,9 @@ enum Commands {
         /// Explicit config path
         #[arg(long)]
         config: Option<PathBuf>,
+        /// SCIP index of the code for no_unused_code, besides those that the config names
+        #[arg(long, value_name = "FILE")]
+        scip: Vec<PathBuf>,
     },
     /// Print the JSON Schema of the config file
     Schema,
@@ -168,7 +171,7 @@ fn run_command(command: Commands) -> Result<u8> {
     match command {
         Commands::Init { no_hooks, format } => run_init(!no_hooks, format.into()),
         Commands::Check(args) => args.run(),
-        Commands::Baseline { config } => run_baseline(config),
+        Commands::Baseline { config, scip } => run_baseline(config, &scip),
         Commands::Graph {
             format,
             config,

@@ -1,5 +1,5 @@
 use crate::context::{ExtractContext, FileMetrics, SourceFile};
-use crate::facts::LanguageFacts;
+use crate::facts::{LanguageFacts, UsageFacts};
 use crate::ids::LanguageId;
 use thiserror::Error;
 
@@ -34,6 +34,16 @@ pub trait LanguageFrontend: Send + Sync {
     ///
     /// `None` means that the frontend has no tokens. The rule then skips the file.
     fn tokens(&self, _file: &SourceFile) -> Option<Vec<SourceToken>> {
+        None
+    }
+
+    /// The functions of this language, and every name that may stand for one.
+    /// `no_unused_code` compares them. `files` holds the files of all languages, and the
+    /// result names files by their index in it.
+    ///
+    /// `None` means that the frontend cannot tell. The rule then checks no function of the
+    /// language, and takes each word of its files for a use.
+    fn usage(&self, _files: &[SourceFile]) -> Option<UsageFacts> {
         None
     }
 }

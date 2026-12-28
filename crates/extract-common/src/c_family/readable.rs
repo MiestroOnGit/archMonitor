@@ -6,6 +6,8 @@
 //! for the file.
 
 use super::initializer_conditionals::without_initializer_conditionals;
+use super::macros::without_macros;
+use super::test_names::{TestName, TestNames};
 use super::type_macros::blank_type_macros;
 use crate::comments::comments_from_tree;
 use crate::metrics::metrics_from_tree;
@@ -19,14 +21,51 @@ use tree_sitter::Language;
 /// The files for `extract`, without the conditional lines in their initializers
 /// and without the macros in the heads of their types.
 pub fn readable<'a>(files: &'a [SourceFile], language: &Language) -> Cow<'a, [SourceFile]> {
-    let blanked: Vec<Option<String>> = files
+    let blanked = files
         .par_iter()
-        .map(|file| blanked(&file.contents, language))
+        .map(|file| readable_text(&file.contents, language))
         .collect();
-    if blanked.iter().all(Option::is_none) {
+    with_contents(files, blanked)
+}
+
+/// Like `readable`, for C++: also without the macros that stand in place of a
+/// declaration or a statement, such as `Q_OBJECT`. Returns the names of the tests that
+/// macros declare, too.
+pub fn readable_cpp<'a>(
+    files: &'a [SourceFile],
+    language: &Language,
+) -> (Cow<'a, [SourceFile]>, TestNames) {
+    let read = files.par_iter();
+    let read = read.map(|file| readable_cpp_text(&file.contents, language));
+    let read: Vec<_> = read.collect();
+    let (blanked, tests): (Vec<_>, Vec<_>) = read.into_iter().unzip();
+    let paths = files.iter().map(|file| file.relative_path.clone());
+    let tests = paths.zip(tests).filter(|(_, tests)| !tests.is_empty());
+    (with_contents(files, blanked), TestNames(tests.collect()))
+}
+
+/// The text for tree-sitter, or `None` if it is the same.
+pub(super) fn readable_text(text: &str, language: &Language) -> Option<String> {
+    blanked(without_initializer_conditionals(text), language)
+}
+
+/// Like `readable_text`, for C++, with the tests that macros declare.
+pub(super) fn readable_cpp_text(
+    text: &str,
+    language: &Language,
+) -> (Option<String>, Vec<TestName>) {
+    let text = without_initializer_conditionals(text);
+    let (without, tests) = without_macros(&text);
+    let text = without.map_or(text, Cow::Owned);
+    (blanked(text, language), tests)
+}
+
+/// The files with these contents, where `None` keeps those of the file.
+fn with_contents(files: &[SourceFile], contents: Vec<Option<String>>) -> Cow<'_, [SourceFile]> {
+    if contents.iter().all(Option::is_none) {
         return Cow::Borrowed(files);
     }
-    let files = files.iter().zip(blanked).map(|(file, contents)| {
+    let files = files.iter().zip(contents).map(|(file, contents)| {
         let mut file = file.clone();
         if let Some(contents) = contents {
             file.contents = contents;
@@ -36,10 +75,9 @@ pub fn readable<'a>(files: &'a [SourceFile], language: &Language) -> Cow<'a, [So
     Cow::Owned(files.collect())
 }
 
-/// `None` if nothing in the text is blanked out. The search for type macros
-/// parses the text, so the conditional lines go first.
-fn blanked(text: &str, language: &Language) -> Option<String> {
-    let text = without_initializer_conditionals(text);
+/// Blank the macros in the heads of types. `None` if the text is the one of the file.
+/// The search for them parses the text, so it comes last.
+fn blanked(text: Cow<'_, str>, language: &Language) -> Option<String> {
     let without_macros = blank_type_macros(&text, language);
     without_macros.or(match text {
         Cow::Owned(text) => Some(text),

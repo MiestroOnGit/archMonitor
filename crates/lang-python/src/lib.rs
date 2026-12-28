@@ -22,12 +22,14 @@ mod packages;
 mod pending;
 mod resolve;
 mod syntax;
+mod usage;
 
 use crate::pending::Pending;
 use archmonitor_plugin_api::{
     ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
-    SourceComment, SourceFile, SourceToken,
+    SourceComment, SourceFile, SourceToken, UsageFacts,
 };
+use extract_common::usage::usage_of;
 use extract_common::{
     comments_in, metrics_for_parsed_file, run_frontend_pipeline, tokens_in, FrontendHooks,
     FunctionSyntax, TestStyle,
@@ -70,6 +72,10 @@ impl LanguageFrontend for PythonFrontend {
             tree_sitter_python::LANGUAGE.into(),
             &file.contents,
         ))
+    }
+
+    fn usage(&self, files: &[SourceFile]) -> Option<UsageFacts> {
+        Some(usage_of(&usage::PythonUsage, files))
     }
 }
 

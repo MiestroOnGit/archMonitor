@@ -237,7 +237,6 @@ The report lists the import behind each step:
 warn forbidden_dependencies src/domain/order.py:3 package src/domain: package src/domain is forbidden from reaching package src/infrastructure through other packages (domain -> infrastructure)
   at src/domain/order.py:3 src/domain depends on src/shared (shared.store)
   at src/shared/store.py:1 src/shared depends on src/infrastructure (infrastructure.sql)
-  fix: Remove the import, or for an indirect dependency one import on the path. Move the code that needs it to a package that may depend on it, and call it from there.
 ```
 
 Each pair of packages gets one finding, with the shortest path. It stands at the first import. An ignore comment on any import of the path accepts the paths through that import, and another way is still reported. It does so for every pair and every package whose path goes through it, and for paths that come later. That includes a comment that was written for a direct dependency. So put it on the first import to accept the path of one package only. A path ends at the next package that `from` covers, because that one gets its own finding. It does not go through a file or directory that `exclude` names. A direct dependency is a finding of its own beside it. What a library itself depends on is not read.
@@ -267,7 +266,6 @@ no_duplicate_code:
 ```text
 warn no_duplicate_code src/orders/export.py:12 24 line(s) with 131 tokens are also in src/refunds/export.py
   at src/refunds/export.py:40 to line 66
-  fix: Move the shared code into one function, with parameters for what differs, and call it from every place that the finding lists.
 ```
 
 Comments, blank lines, and line breaks do not count, and neither do imports. Only files of the same language are compared. A finding names a block and lists all copies of it, also those that hold only a part of it. The largest blocks come first. Code that shares nothing with a block is in another finding. Copies that differ by a small edit in the middle are one finding too, and the tokens of the edit do not count. The finding stands at the largest copy that is in no larger finding. An ignore comment at any of the copies accepts the whole finding, also when there are more copies later, and also the code of it that the file with the comment does not hold. With more than two copies, the message adds up the tokens of the others. It names ten files at most, and the lines below it list every copy.
@@ -285,6 +283,44 @@ In a baseline, a block goes by the files of its copies and by fingerprints of it
 This rule takes more time and memory than the others: see [Cost](#cost).
 
 `init` default: `min_tokens: 100`. The rule starts commented out.
+
+### `no_unused_code`
+
+A function or method may not be without a use in the project.
+
+```yaml
+no_unused_code:
+  entry_points: ["shop.api.**", "shop.Plugin.start"]
+```
+
+```text
+warn no_unused_code src/shop/Refunds.java:4 package shop: function shop.Refunds.total() is never used
+```
+
+The rule compares full declarations, such as `shop.Cart.total(int)`, and not only names. For each name in the code, it works out what the code around it says about its type or its module. With `Order order`, the call `order.total()` is no use of `Cart.total()`. With an import of the module `order`, the call `order.size()` is no use of the function `size` in the module `cart`. A call through an interface or a base class is a use of every method that implements or overrides that one.
+
+Often the code does not say what type a value has, as with a parameter without a type in JavaScript or Python. Then the name counts as a use of every function with that name. So the rule misses some functions that nothing uses, but seldom reports one that is used. A string that holds only the name counts as a use, too, and so does a use in a test. These are no uses: an import, a comment, and a call from inside the function itself. A function that only an unused function calls is reported once the other one is gone.
+
+The rule never reports what the system, the language, or a framework calls: `main`, constructors, operators, tests, methods with an annotation such as `@GetMapping`, and methods that override or implement one of a library. Types, fields, variables, and properties of C# and Kotlin are not checked.
+
+`entry_points` names what code outside the project calls, such as the public functions of a library. Each entry is a glob for full names as the finding shows them, without the parameters. A glob that covers a method also covers the methods that it overrides or implements.
+
+[Test code](#no_production_depends_on_test) is skipped. Set `skip_tests: false` to report helpers there that nothing uses, too. An external plugin reports no uses, so the check reports no function of its files and says so in a note.
+
+#### Use an index from your build
+
+[SCIP](https://github.com/scip-code/scip) is a file format for what a compiler knows about each name in the code. With an index, the rule tells overloads with the same number of arguments apart, and knows the types that the source does not show. Tools such as `scip-java`, `scip-typescript`, `scip-python`, `scip-go`, `scip-dotnet`, `scip-clang`, and `rust-analyzer scip` write one. archMonitor does not run them. Name the index in the config, or with `archmonitor check --scip <file>`:
+
+```yaml
+scip:
+  indexes: ["build/index.scip"]
+```
+
+An index is about one version of the code. Where a file changed since then, the rule goes by its source, and a note asks for a new index when the index does not fit the file anymore. An index covers what the build covered, such as one platform, so the rule adds the uses that only the source shows. The [page of the rule](https://miestroongit.github.io/archMonitor/rules/no-unused-code.html#scip) has the command for each language.
+
+This rule takes more time and memory than most: see [Cost](#cost).
+
+`init` default: `true`. The rule starts commented out.
 
 ### `weakened_tests`
 
@@ -407,6 +443,7 @@ A check reads every source file once. That is where its time and its memory go, 
 The rules then work on what was read. Most add no measurable time or memory. These can:
 
 - `no_duplicate_code` reads every file a second time and then compares all of the code. For each million lines it added about 2.4 seconds on four cores and 140 MB in the measurements, and about 4.0 seconds and 360 MB where every file had a copy.
+- `no_unused_code` reads every file a second time for its names. For each million lines it added 2.6 to 3.6 seconds on four cores in five of the measured projects, and 7.5 seconds in V8, which is C++. The memory it added was between 8 and 210 MB.
 - `weakened_tests` reads the tests of both versions in `check --base`. In nine open-source projects, that added 7% to 26% to the time of the check.
 - `missed_edits` reads the Git history in `check --base`. In twelve open-source projects of 3,495 to 65,544 commits, that added 0.1 to 1.1 seconds.
 - `forbidden_dependencies` with `indirect: true` follows the imports from every package that `from` covers. Its time grows with the packages of the pair and with the paths that it reports, and not with the lines of code.
@@ -419,10 +456,10 @@ If a frontend cannot resolve an import, include, or `use` to a project unit, it 
 
 ## Reports
 
-Findings include rule id, message, file/line, and the offending package or type. Each one also says what to do about it, after `fix:` in the text report and in `remediation` in the JSON report. Use `--format text`, `--format json`, or `--format sarif`.
+Findings include rule id, message, file/line, and the offending package or type. Use `--format text`, `--format json`, or `--format sarif`.
 
 The text report counts imports that did not resolve. `--verbose` lists them together with external imports. The JSON report always contains both. The SARIF report carries unresolved imports as run notifications, so code scanning does not open an alert for them, and leaves external imports out.
 
-In the JSON report, a finding of a rule with a limit also has the measured `value` and the `limit`.
+In the JSON report, a finding of a rule with a limit also has the measured `value` and the `limit`. With `--base`, a finding that the change hides has `remediation`, which says how to undo that. The text report shows it after `fix:`. Findings of `weakened_tests` and `missed_edits` say what to do, too. Others name no fix, because a rule cannot tell which one suits the code.
 
 The JSON report has the number of directories that `exclude` kept the check out of as `directories_excluded`, and the number of source files that it kept out one by one as `files_excluded`. `--verbose` lists both in the text report. See [Legacy exclusions](configuration.md#legacy-exclusions).

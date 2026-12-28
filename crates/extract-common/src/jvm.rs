@@ -97,7 +97,8 @@ impl JvmPeers {
         facts.implementations.extend(implemented);
     }
 
-    fn may_declare(&self, name: &str) -> bool {
+    /// Whether the other language may declare a type with this full name.
+    pub fn may_declare(&self, name: &str) -> bool {
         // Types without a package have an undotted name, unless they are nested.
         self.packages.contains_key("") || self.split(name).is_some()
     }

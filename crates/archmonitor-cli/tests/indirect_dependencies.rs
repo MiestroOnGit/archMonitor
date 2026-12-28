@@ -36,6 +36,7 @@ fn report(frontend: Box<dyn LanguageFrontend>, rule: &str, files: &[(&str, &str)
         project_root: dir.path().to_path_buf(),
         config_path: None,
         format: OutputFormat::Text,
+        scip_indexes: Vec::new(),
     };
     CheckFacade::new(vec![frontend]).check(&options).unwrap()
 }

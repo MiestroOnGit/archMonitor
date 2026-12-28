@@ -2,6 +2,7 @@
 
 <h2>Reflection</h2>
 <p>Reflective lookups in Java, C#, and Kotlin, and similar runtime wiring, are not resolved. A class loaded by name, a service locator, <code>Class.forName</code>, or C# <code>Type.GetType</code> does not become a graph edge.</p>
+<p><a href="rules/no-unused-code.html"><code>no_unused_code</code></a> takes a string that holds only a name for a use of each function with that name. It does not see a name that the code puts together, or one in a file that is no source file, such as an HTML template or a config file. In C and C++, it does see <a href="#c-macros">what macros do with names</a>.</p>
 
 <h2>Dynamic import</h2>
 <p>TypeScript and JavaScript <code>import()</code> expressions are dynamic. An <code>import()</code> with a quoted string counts as an import, also with a comment before the string, as in <code>import(/* webpackChunkName: &quot;about&quot; */ './About')</code>. A computed specifier or a template string is ignored and not reported.</p>
@@ -9,8 +10,21 @@
 <h2>Python importlib</h2>
 <p><code>importlib.import_module</code>, <code>__import__</code>, and other runtime imports do not become graph edges, even when the module name is a literal.</p>
 
-<h2>C and C++ macros</h2>
+<h2 id="c-macros">C and C++ macros</h2>
 <p><code>#include</code> directives are read from source. Macros are not expanded, so include paths, declarations, bases, and constructors that a macro produces are not seen.</p>
+<p>In C++, macros that stand in place of a declaration or a statement are read by their form:</p>
+<ul>
+<li>A macro in capitals before a declaration or alone on its line, such as <code>Q_OBJECT</code>, <code>Q_PROPERTY(…)</code>, or <code>MYLIB_EXPORT int add(int a);</code>, is skipped, and so is one between the type and the name, as in <code>void WINAPI Shop::run()</code>. <code>signals:</code> and <code>public slots:</code> are access specifiers, and <code>emit</code> is skipped.</li>
+<li>A macro with a body at file, namespace, or class level is a function, such as <code>TEST_CASE("adds a price") { … }</code> of Catch2 and doctest or <code>TEST(Cart, Adds) { … }</code> of GoogleTest. Its name holds the arguments up to the first string, as in <code>TEST_CASE(adds a price)</code>.</li>
+<li>A macro with a body inside a function, such as <code>SECTION("empty") { … }</code>, is a plain block of that function.</li>
+<li><code>foreach (…)</code>, <code>Q_FOREACH (…)</code>, and <code>forever</code> are loops.</li>
+</ul>
+<p>For <code>no_unused_code</code>, these count as a use in C and C++, although no code spells out the call:</p>
+<ul>
+<li>a name that a macro can put together with <code>##</code>, such as <code>visit_add</code> from <code>visit_##name</code></li>
+<li>a name that a macro calls on an object, as in <code>LOG(flush)</code> with <code>#define LOG(call) logger-&gt;call()</code></li>
+<li>a name in an included file that is no source file, such as a <code>.inc</code> table</li>
+</ul>
 
 <h2>Other source-level gaps</h2>
 <ul>

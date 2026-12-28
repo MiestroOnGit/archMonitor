@@ -150,6 +150,7 @@ pub fn run_case(case: &Case) -> CheckReport {
             project_root: dir.path().to_path_buf(),
             config_path: None,
             format: OutputFormat::Text,
+            scip_indexes: Vec::new(),
         })
         .unwrap_or_else(|err| panic!("{} {} {}: {err}", case.language, case.rule, case.name))
 }

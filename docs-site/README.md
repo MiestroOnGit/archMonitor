@@ -12,7 +12,7 @@ python3 scripts/verify-example-code.py
 python3 scripts/build-docs-site.py
 ```
 
-`generate-rule-examples.py` writes the pass and fail trees under `docs-site/examples/` for Java, C#, TypeScript, JavaScript, Python, C, C++, Rust, Go, Kotlin, and Stub. The Go and Kotlin trees live in `go_kotlin_examples.py`, and the test matrix runs them as well. It runs `archmonitor check` on each tree and stores the output and exit code, which the rule pages, the language pages, and the introduction show. `verify-rule-examples.py` runs the check again and compares. `verify-example-code.py` compiles those trees with each language toolchain, including `dotnet` for C#, `go` for Go, and `kotlinc` for Kotlin. On macOS, `brew install typescript kotlin` installs the two that are most often missing.
+`generate-rule-examples.py` writes the pass and fail trees under `docs-site/examples/` for Java, C#, TypeScript, JavaScript, Python, C, C++, Rust, Go, Kotlin, and Stub. The Go and Kotlin trees live in `go_kotlin_examples.py`, and the test matrix runs them as well. The trees of `no_unused_code` for the other languages live in `unused_code_examples.py`. It runs `archmonitor check` on each tree and stores the output and exit code, which the rule pages, the language pages, and the introduction show. `verify-rule-examples.py` runs the check again and compares. `verify-example-code.py` compiles those trees with each language toolchain, including `dotnet` for C#, `go` for Go, and `kotlinc` for Kotlin. On macOS, `brew install typescript kotlin` installs the two that are most often missing.
 
 Preview it:
 
@@ -33,6 +33,8 @@ python3 scripts/measure-check-cost.py --work /tmp/check-cost \
   --sample java "Hibernate ORM 6.5.2" ~/code/hibernate-orm/hibernate-core/src/main/java \
   --sample python "Django 6.1.4" ~/code/django/django
 ```
+
+For a new rule, `--add <rule>` measures that rule alone on the same source trees and adds it to the file. The numbers of the other rules stay, and the page of the new rule names the version that it was measured with. The script takes only every second file of a tree with more than a million lines. A rule that looks for uses in other files needs all of them: set `--max-lines` higher.
 
 `--work` keeps the projects and the runs, so a run that stopped goes on where it was. Give each language at least one tree of 400,000 lines or more where you can: the rules are measured one by one on those. The script needs a release build, and names the commit of the build in the file when the build is `target/release/archmonitor` of an unchanged checkout.
 
