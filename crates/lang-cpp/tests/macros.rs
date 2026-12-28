@@ -246,6 +246,89 @@ fn a_loop_macro_is_a_loop() {
     assert_eq!(facts.diagnostics, []);
 }
 
+/// The complexity of a function that holds only this statement.
+fn complexity_with(statement: &str) -> u32 {
+    let facts = extract(&format!("void run() {{\n    {statement}\n}}\n"));
+    assert_eq!(facts.diagnostics, [], "{statement}");
+    function(&facts, "run").cyclomatic_complexity
+}
+
+#[test]
+fn a_condition_in_a_macro_is_no_declaration() {
+    let conditions = [
+        "CHECK_ALL(ready && isDone(x));",
+        "CHECK_ALL(!ready && isDone(x));",
+        "EXPECT_TRUE(a && b);",
+        "EXPECT_TRUE(a && b == c);",
+        "EXPECT_TRUE(a && *b);",
+        "EXPECT_TRUE(shop::a && shop::b(1));",
+        "EXPECT_TRUE(a and b);",
+        "EXPECT_TRUE(not a or b);",
+        "PJ_ASSERT_RETURN(name && count, PJ_EINVAL);",
+        "EXPECT_EQ(x, a && b);",
+        "CHECK(a * b || c);",
+        "CHECK(a & b || c);",
+        "CHECK(a * b(c || d));",
+        "CHECK(a & b(c || d));",
+        "CHECK(a < b && c > d);",
+        "CHECK(a < b and c > d);",
+        "CHECK(a < b->c || d);",
+        "CHECK((a < b) && (c < d->e));",
+    ];
+    for condition in conditions {
+        assert_eq!(complexity_with(condition), 2, "{condition}");
+    }
+    // These look the same as `Q_D(Shop *shop)` and `Q_D(Shop &shop)`.
+    for product in ["CHECK(a * b);", "CHECK(a & b);", "CHECK(a * b, c);"] {
+        assert_eq!(complexity_with(product), 1, "{product}");
+    }
+    // Without the macro, nothing would stand behind the `(short)`.
+    assert_eq!(complexity_with("a = (short)DESCALE(b * c[0], d);"), 1);
+}
+
+#[test]
+fn a_type_inside_a_condition_is_no_declaration() {
+    let conditions = [
+        "CHECK((int)a == 1 && b);",
+        "CHECK((const char *)a && b);",
+        "CHECK(int(a) == 1 && b);",
+        "CHECK(unsigned{a} == 1 && b);",
+        "CHECK(sizeof(int) == 4 && b);",
+        "CHECK(alignof(int) == 4 && b);",
+        "CHECK(sizeof a == 4 && b);",
+        "CHECK(is_same<Shop, int>::value && b);",
+        "CHECK((is_same<Shop, const int &>::value && b));",
+        "CHECK(any_of(all, [](const Shop &shop) { return shop.a; }) && b);",
+    ];
+    for condition in conditions {
+        assert_eq!(complexity_with(condition), 2, "{condition}");
+    }
+}
+
+#[test]
+fn a_declaration_in_a_macro_is_left_out() {
+    let declarations = [
+        "Q_D(const Shop);",
+        "Q_D(const Shop *shop, a && b);",
+        "Q_D(Shop *shop);",
+        "Q_D(Shop &shop);",
+        "Q_D(Shop const &shop);",
+        "Q_D(Shop *const shop);",
+        "Q_D(uint8_t *bytes);",
+        "Q_D(Shop shop);",
+        "Q_D(Shop shop = a && b);",
+        "Q_D(std::vector<int> all);",
+        "Q_D(std::map<int, Shop *> all);",
+        "QFETCH(int, count);",
+        "QFETCH(const QString &, name);",
+        "EXPECT_THROW(run(), int);",
+        "EXPECT_FATAL_FAILURE(EXPECT_THROW(run(), int), text);",
+    ];
+    for declaration in declarations {
+        assert_eq!(complexity_with(declaration), 1, "{declaration}");
+    }
+}
+
 #[test]
 fn branches_of_the_preprocessor_keep_the_braces_paired() {
     let facts = extract(

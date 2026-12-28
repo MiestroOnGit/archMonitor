@@ -9,47 +9,12 @@
 //! Most of them are known by their form, so a macro needs no entry in a list: a name in
 //! capitals where a declaration starts, with something behind it that a type cannot have.
 
+use super::arguments::{Arguments, DECLARATION_STARTS};
 use super::context::{is_macro_name, Context, Contexts};
 use super::lexemes::{lexemes, Kind, Lexeme};
 use super::test_names::{test_label, TestName};
 use super::text::blank;
 use std::ops::Range;
-
-/// Words that can follow a macro, but not the name of a type.
-const DECLARATION_STARTS: &[&str] = &[
-    "auto",
-    "bool",
-    "char",
-    "class",
-    "consteval",
-    "constexpr",
-    "double",
-    "enum",
-    "explicit",
-    "extern",
-    "float",
-    "friend",
-    "inline",
-    "int",
-    "long",
-    "mutable",
-    "namespace",
-    "private",
-    "protected",
-    "public",
-    "short",
-    "signed",
-    "static",
-    "struct",
-    "template",
-    "typedef",
-    "typename",
-    "union",
-    "unsigned",
-    "using",
-    "virtual",
-    "void",
-];
 
 /// Words that can stand in front of a type, and are none.
 const NO_TYPES: &[&str] = &[
@@ -247,9 +212,9 @@ impl Reader<'_> {
         if !self.is_sign(after, b';') {
             return self.is_sign(after, b'{') || self.word(after).is_some();
         }
-        let is_first = |it: &usize| self.is_sign(it - 1, b'(') || self.is_sign(it - 1, b',');
-        let is_type = |it| self.word(it) == Some("const") || self.declares(it);
-        (at + 2..after).filter(is_first).any(is_type)
+        let pieces = &self.all[at + 2..after - 1];
+        let text = self.text;
+        Arguments { text, pieces }.have_declaration()
     }
 
     /// Whether nothing at `at` can go on with the declaration before it.

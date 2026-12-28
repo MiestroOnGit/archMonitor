@@ -1,6 +1,7 @@
 //! What the C and C++ frontends share: directory packages, `#include`
 //! resolution, and the text that tree-sitter reads in place of a file.
 
+mod arguments;
 mod commands;
 mod context;
 mod includes;
