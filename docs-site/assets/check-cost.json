@@ -3629,6 +3629,232 @@
 			"elapsed": 0.0512,
 			"cpu": 0.0385,
 			"memory": 0.016
+		},
+		"later": {
+			"no_unused_code": {
+				"tool": "archmonitor 0.7.0",
+				"commit": "19b6feb",
+				"machine": "Intel(R) Xeon(R) Processor @ 2.10GHz, Linux",
+				"threads": 4,
+				"projects": [
+					{
+						"title": "SymPy 1.14.0",
+						"language": "Python",
+						"lines": 756337,
+						"files": 1543,
+						"layers": [
+							"tests",
+							"physics",
+							"polys",
+							"matrices",
+							"core",
+							"printing"
+						],
+						"rounds": 5,
+						"none": {
+							"elapsed": 7.486,
+							"cpu": 18.624,
+							"memory": 275.5,
+							"reported": 0
+						},
+						"limit": {
+							"elapsed": 0.507,
+							"cpu": 0.695,
+							"memory": 19.944
+						},
+						"rules": {
+							"no_unused_code": {
+								"elapsed": 2.735,
+								"cpu": 10.014,
+								"memory": 71.5,
+								"reported": 2213
+							}
+						}
+					},
+					{
+						"title": "Django 6.1.4",
+						"language": "Python",
+						"lines": 522829,
+						"files": 2912,
+						"layers": [
+							"django",
+							"contrib",
+							"migrations",
+							"locale",
+							"conf",
+							"backends"
+						],
+						"rounds": 5,
+						"none": {
+							"elapsed": 5.113,
+							"cpu": 11.62,
+							"memory": 178.0,
+							"reported": 1
+						},
+						"limit": {
+							"elapsed": 0.166,
+							"cpu": 0.232,
+							"memory": 4.986
+						},
+						"rules": {
+							"no_unused_code": {
+								"elapsed": 1.752,
+								"cpu": 6.312,
+								"memory": 93.0,
+								"reported": 49
+							}
+						}
+					},
+					{
+						"title": "Hibernate ORM 6.5.2",
+						"language": "Java",
+						"lines": 804344,
+						"files": 5384,
+						"layers": [
+							"internal",
+							"spi",
+							"boot",
+							"query",
+							"jaxb",
+							"sql"
+						],
+						"rounds": 5,
+						"none": {
+							"elapsed": 6.595,
+							"cpu": 14.424,
+							"memory": 200.0,
+							"reported": 0
+						},
+						"limit": {
+							"elapsed": 0.914,
+							"cpu": 1.9,
+							"memory": 6.648
+						},
+						"rules": {
+							"no_unused_code": {
+								"elapsed": 2.2,
+								"cpu": 6.97,
+								"memory": 21.5,
+								"reported": 1956
+							}
+						}
+					},
+					{
+						"title": "Effect 4.2.2",
+						"language": "TypeScript",
+						"lines": 725658,
+						"files": 916,
+						"layers": [
+							"internal",
+							"ui",
+							"kit",
+							"html",
+							"http",
+							"cluster"
+						],
+						"rounds": 5,
+						"none": {
+							"elapsed": 4.341,
+							"cpu": 11.422,
+							"memory": 237.0,
+							"reported": 8821
+						},
+						"limit": {
+							"elapsed": 0.158,
+							"cpu": 0.269,
+							"memory": 6.648
+						},
+						"rules": {
+							"no_unused_code": {
+								"elapsed": 1.886,
+								"cpu": 7.037,
+								"memory": 43.0,
+								"reported": 9492
+							}
+						}
+					},
+					{
+						"title": "OpenSSL (in Node.js 22.11.0)",
+						"language": "C",
+						"lines": 466353,
+						"files": 1239,
+						"layers": [
+							"providers",
+							"implementations",
+							"ciphers",
+							"apps",
+							"evp",
+							"x509"
+						],
+						"rounds": 5,
+						"none": {
+							"elapsed": 3.494,
+							"cpu": 8.874,
+							"memory": 163.0,
+							"reported": 2881
+						},
+						"limit": {
+							"elapsed": 0.194,
+							"cpu": 0.63,
+							"memory": 13.296
+						},
+						"rules": {
+							"no_unused_code": {
+								"elapsed": 1.646,
+								"cpu": 5.899,
+								"memory": 3.5,
+								"reported": 4582
+							}
+						}
+					},
+					{
+						"title": "V8 (in Node.js 22.11.0)",
+						"language": "C++",
+						"lines": 1542225,
+						"files": 2775,
+						"layers": [
+							"compiler",
+							"objects",
+							"heap",
+							"codegen",
+							"base",
+							"wasm"
+						],
+						"rounds": 5,
+						"none": {
+							"elapsed": 21.539,
+							"cpu": 45.805,
+							"memory": 370.5,
+							"reported": 17822
+						},
+						"limit": {
+							"elapsed": 4.298,
+							"cpu": 1.057,
+							"memory": 9.972
+						},
+						"rules": {
+							"no_unused_code": {
+								"elapsed": 11.574,
+								"cpu": 34.008,
+								"memory": 325.5,
+								"reported": 19136
+							}
+						}
+					}
+				],
+				"rules": {
+					"no_unused_code": {
+						"elapsed": 0.4487,
+						"cpu": 0.6341,
+						"memory": 0.3919
+					}
+				},
+				"limit": {
+					"elapsed": 0.0913,
+					"cpu": 0.0216,
+					"memory": 0.0197
+				}
+			}
 		}
 	},
 	"pace": {

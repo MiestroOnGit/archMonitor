@@ -40,7 +40,7 @@ pub(crate) fn file_imports(root: Node<'_>, source: &str) -> Vec<String> {
         .collect()
 }
 
-fn import_target(node: Node<'_>, source: &str) -> Option<String> {
+pub(crate) fn import_target(node: Node<'_>, source: &str) -> Option<String> {
     let mut parts = Vec::new();
     let mut wildcard = false;
     for child in named_children(node) {

@@ -9,10 +9,15 @@ use archmonitor_plugin_api::SourceFile;
 /// The files in a form that the grammar can read.
 pub(crate) fn readable(files: &[SourceFile]) -> Vec<SourceFile> {
     let rewrite = |file: &SourceFile| SourceFile {
-        contents: call_new_like_a_function(blank_method_type_parameters(&file.contents)),
+        contents: readable_text(&file.contents),
         ..file.clone()
     };
     files.iter().map(rewrite).collect()
+}
+
+/// The source in that form. Each byte keeps its place.
+pub(crate) fn readable_text(source: &str) -> String {
+    call_new_like_a_function(blank_method_type_parameters(source))
 }
 
 /// `func (r R) Map[T any](…)` becomes `func (r R) Map       (…)`.

@@ -1,0 +1,289 @@
+{
+  "rule": "no_unused_code",
+  "languages": {
+    "java": {
+      "pass": {
+        "markdown": "The program calls both functions.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/shop/Main.java\nsrc/shop/Orders.java\nsrc/shop/Refunds.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n```\n\n`src/shop/Orders.java`\n\n```java\npackage shop;\n\nclass Orders {\n    int total() {\n        return 1;\n    }\n}\n```\n\n`src/shop/Refunds.java`\n\n```java\npackage shop;\n\nclass Refunds {\n    int total() {\n        return 2;\n    }\n}\n```\n\n`src/shop/Main.java`\n\n```java\npackage shop;\n\nclass Main {\n    public static void main(String[] args) {\n        System.out.println(new Orders().total() + new Refunds().total());\n    }\n}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n",
+          "src/shop/Orders.java": "package shop;\n\nclass Orders {\n    int total() {\n        return 1;\n    }\n}\n",
+          "src/shop/Refunds.java": "package shop;\n\nclass Refunds {\n    int total() {\n        return 2;\n    }\n}\n",
+          "src/shop/Main.java": "package shop;\n\nclass Main {\n    public static void main(String[] args) {\n        System.out.println(new Orders().total() + new Refunds().total());\n    }\n}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "The program calls `total` of the orders only. That is no use of the function with the same name in the refunds.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/shop/Main.java\nsrc/shop/Orders.java\nsrc/shop/Refunds.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n```\n\n`src/shop/Orders.java`\n\n```java\npackage shop;\n\nclass Orders {\n    int total() {\n        return 1;\n    }\n}\n```\n\n`src/shop/Refunds.java`\n\n```java\npackage shop;\n\nclass Refunds {\n    int total() {\n        return 2;\n    }\n}\n```\n\n`src/shop/Main.java`\n\n```java\npackage shop;\n\nclass Main {\n    public static void main(String[] args) {\n        System.out.println(new Orders().total());\n    }\n}\n```\n\n**Result:** the check reports the function that nothing calls, with its full declaration.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n",
+          "src/shop/Orders.java": "package shop;\n\nclass Orders {\n    int total() {\n        return 1;\n    }\n}\n",
+          "src/shop/Refunds.java": "package shop;\n\nclass Refunds {\n    int total() {\n        return 2;\n    }\n}\n",
+          "src/shop/Main.java": "package shop;\n\nclass Main {\n    public static void main(String[] args) {\n        System.out.println(new Orders().total());\n    }\n}\n"
+        },
+        "output": "error no_unused_code src/shop/Refunds.java:4 package shop: function shop.Refunds.total() is never used\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "csharp": {
+      "pass": {
+        "markdown": "The program calls both functions.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/shop/Orders.cs\nsrc/shop/Program.cs\nsrc/shop/Refunds.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n```\n\n`src/shop/Orders.cs`\n\n```csharp\nnamespace shop;\n\nclass Orders {\n    public int Total() {\n        return 1;\n    }\n}\n```\n\n`src/shop/Refunds.cs`\n\n```csharp\nnamespace shop;\n\nclass Refunds {\n    public int Total() {\n        return 2;\n    }\n}\n```\n\n`src/shop/Program.cs`\n\n```csharp\nnamespace shop;\n\nstatic class Program {\n    static void Main() {\n        System.Console.WriteLine(new Orders().Total() + new Refunds().Total());\n    }\n}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n",
+          "src/shop/Orders.cs": "namespace shop;\n\nclass Orders {\n    public int Total() {\n        return 1;\n    }\n}\n",
+          "src/shop/Refunds.cs": "namespace shop;\n\nclass Refunds {\n    public int Total() {\n        return 2;\n    }\n}\n",
+          "src/shop/Program.cs": "namespace shop;\n\nstatic class Program {\n    static void Main() {\n        System.Console.WriteLine(new Orders().Total() + new Refunds().Total());\n    }\n}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "The program calls `total` of the orders only. That is no use of the function with the same name in the refunds.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/shop/Orders.cs\nsrc/shop/Program.cs\nsrc/shop/Refunds.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n```\n\n`src/shop/Orders.cs`\n\n```csharp\nnamespace shop;\n\nclass Orders {\n    public int Total() {\n        return 1;\n    }\n}\n```\n\n`src/shop/Refunds.cs`\n\n```csharp\nnamespace shop;\n\nclass Refunds {\n    public int Total() {\n        return 2;\n    }\n}\n```\n\n`src/shop/Program.cs`\n\n```csharp\nnamespace shop;\n\nstatic class Program {\n    static void Main() {\n        System.Console.WriteLine(new Orders().Total());\n    }\n}\n```\n\n**Result:** the check reports the function that nothing calls, with its full declaration.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n",
+          "src/shop/Orders.cs": "namespace shop;\n\nclass Orders {\n    public int Total() {\n        return 1;\n    }\n}\n",
+          "src/shop/Refunds.cs": "namespace shop;\n\nclass Refunds {\n    public int Total() {\n        return 2;\n    }\n}\n",
+          "src/shop/Program.cs": "namespace shop;\n\nstatic class Program {\n    static void Main() {\n        System.Console.WriteLine(new Orders().Total());\n    }\n}\n"
+        },
+        "output": "error no_unused_code src/shop/Refunds.cs:4 package shop: function shop.Refunds.Total() is never used\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "typescript": {
+      "pass": {
+        "markdown": "The program calls both functions.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/shop/main.ts\nsrc/shop/orders.ts\nsrc/shop/refunds.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n```\n\n`src/shop/orders.ts`\n\n```ts\nexport class Orders {\n    total(): number {\n        return 1;\n    }\n}\n```\n\n`src/shop/refunds.ts`\n\n```ts\nexport class Refunds {\n    total(): number {\n        return 2;\n    }\n}\n```\n\n`src/shop/main.ts`\n\n```ts\nimport { Orders } from \"./orders\";\nimport { Refunds } from \"./refunds\";\n\nconsole.log(new Orders().total() + new Refunds().total());\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n",
+          "src/shop/orders.ts": "export class Orders {\n    total(): number {\n        return 1;\n    }\n}\n",
+          "src/shop/refunds.ts": "export class Refunds {\n    total(): number {\n        return 2;\n    }\n}\n",
+          "src/shop/main.ts": "import { Orders } from \"./orders\";\nimport { Refunds } from \"./refunds\";\n\nconsole.log(new Orders().total() + new Refunds().total());\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "The program calls `total` of the orders only. That is no use of the function with the same name in the refunds.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/shop/main.ts\nsrc/shop/orders.ts\nsrc/shop/refunds.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n```\n\n`src/shop/orders.ts`\n\n```ts\nexport class Orders {\n    total(): number {\n        return 1;\n    }\n}\n```\n\n`src/shop/refunds.ts`\n\n```ts\nexport class Refunds {\n    total(): number {\n        return 2;\n    }\n}\n```\n\n`src/shop/main.ts`\n\n```ts\nimport { Orders } from \"./orders\";\n\nconsole.log(new Orders().total());\n```\n\n**Result:** the check reports the function that nothing calls, with its full declaration.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n",
+          "src/shop/orders.ts": "export class Orders {\n    total(): number {\n        return 1;\n    }\n}\n",
+          "src/shop/refunds.ts": "export class Refunds {\n    total(): number {\n        return 2;\n    }\n}\n",
+          "src/shop/main.ts": "import { Orders } from \"./orders\";\n\nconsole.log(new Orders().total());\n"
+        },
+        "output": "error no_unused_code src/shop/refunds.ts:2 package src/shop: function Refunds.total is never used\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "javascript": {
+      "pass": {
+        "markdown": "The program calls both functions.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/shop/main.js\nsrc/shop/orders.js\nsrc/shop/refunds.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n```\n\n`src/shop/orders.js`\n\n```js\nexport class Orders {\n    total() {\n        return 1;\n    }\n}\n```\n\n`src/shop/refunds.js`\n\n```js\nexport class Refunds {\n    total() {\n        return 2;\n    }\n}\n```\n\n`src/shop/main.js`\n\n```js\nimport { Orders } from \"./orders.js\";\nimport { Refunds } from \"./refunds.js\";\n\nconsole.log(new Orders().total() + new Refunds().total());\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n",
+          "src/shop/orders.js": "export class Orders {\n    total() {\n        return 1;\n    }\n}\n",
+          "src/shop/refunds.js": "export class Refunds {\n    total() {\n        return 2;\n    }\n}\n",
+          "src/shop/main.js": "import { Orders } from \"./orders.js\";\nimport { Refunds } from \"./refunds.js\";\n\nconsole.log(new Orders().total() + new Refunds().total());\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "The program calls `total` of the orders only. That is no use of the function with the same name in the refunds.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/shop/main.js\nsrc/shop/orders.js\nsrc/shop/refunds.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n```\n\n`src/shop/orders.js`\n\n```js\nexport class Orders {\n    total() {\n        return 1;\n    }\n}\n```\n\n`src/shop/refunds.js`\n\n```js\nexport class Refunds {\n    total() {\n        return 2;\n    }\n}\n```\n\n`src/shop/main.js`\n\n```js\nimport { Orders } from \"./orders.js\";\n\nconsole.log(new Orders().total());\n```\n\n**Result:** the check reports the function that nothing calls, with its full declaration.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n",
+          "src/shop/orders.js": "export class Orders {\n    total() {\n        return 1;\n    }\n}\n",
+          "src/shop/refunds.js": "export class Refunds {\n    total() {\n        return 2;\n    }\n}\n",
+          "src/shop/main.js": "import { Orders } from \"./orders.js\";\n\nconsole.log(new Orders().total());\n"
+        },
+        "output": "error no_unused_code src/shop/refunds.js:2 package src/shop: function Refunds.total is never used\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "python": {
+      "pass": {
+        "markdown": "The program calls both functions.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/shop/main.py\nsrc/shop/orders.py\nsrc/shop/refunds.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n```\n\n`src/shop/orders.py`\n\n```python\nclass Orders:\n    def total(self):\n        return 1\n```\n\n`src/shop/refunds.py`\n\n```python\nclass Refunds:\n    def total(self):\n        return 2\n```\n\n`src/shop/main.py`\n\n```python\nfrom shop.orders import Orders\nfrom shop.refunds import Refunds\n\nprint(Orders().total() + Refunds().total())\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n",
+          "src/shop/orders.py": "class Orders:\n    def total(self):\n        return 1\n",
+          "src/shop/refunds.py": "class Refunds:\n    def total(self):\n        return 2\n",
+          "src/shop/main.py": "from shop.orders import Orders\nfrom shop.refunds import Refunds\n\nprint(Orders().total() + Refunds().total())\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "The program calls `total` of the orders only. That is no use of the function with the same name in the refunds.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/shop/main.py\nsrc/shop/orders.py\nsrc/shop/refunds.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n```\n\n`src/shop/orders.py`\n\n```python\nclass Orders:\n    def total(self):\n        return 1\n```\n\n`src/shop/refunds.py`\n\n```python\nclass Refunds:\n    def total(self):\n        return 2\n```\n\n`src/shop/main.py`\n\n```python\nfrom shop.orders import Orders\n\nprint(Orders().total())\n```\n\n**Result:** the check reports the function that nothing calls, with its full declaration.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n",
+          "src/shop/orders.py": "class Orders:\n    def total(self):\n        return 1\n",
+          "src/shop/refunds.py": "class Refunds:\n    def total(self):\n        return 2\n",
+          "src/shop/main.py": "from shop.orders import Orders\n\nprint(Orders().total())\n"
+        },
+        "output": "error no_unused_code src/shop/refunds.py:2 package src/shop: function src/shop.Refunds.total is never used\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "c": {
+      "pass": {
+        "markdown": "The program calls both functions.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/shop/main.c\nsrc/shop/orders.c\nsrc/shop/refunds.c\nsrc/shop/shop.h\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n```\n\n`src/shop/orders.c`\n\n```c\n#include \"shop.h\"\n\nint orders_total(void) {\n    return 1;\n}\n```\n\n`src/shop/refunds.c`\n\n```c\n#include \"shop.h\"\n\nint refunds_total(void) {\n    return 2;\n}\n```\n\n`src/shop/shop.h`\n\n```c\nint orders_total(void);\nint refunds_total(void);\n```\n\n`src/shop/main.c`\n\n```c\n#include \"shop.h\"\n\nint main(void) {\n    return orders_total() + refunds_total();\n}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n",
+          "src/shop/orders.c": "#include \"shop.h\"\n\nint orders_total(void) {\n    return 1;\n}\n",
+          "src/shop/refunds.c": "#include \"shop.h\"\n\nint refunds_total(void) {\n    return 2;\n}\n",
+          "src/shop/shop.h": "int orders_total(void);\nint refunds_total(void);\n",
+          "src/shop/main.c": "#include \"shop.h\"\n\nint main(void) {\n    return orders_total() + refunds_total();\n}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 4 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "The program calls `orders_total` only.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/shop/main.c\nsrc/shop/orders.c\nsrc/shop/refunds.c\nsrc/shop/shop.h\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n```\n\n`src/shop/orders.c`\n\n```c\n#include \"shop.h\"\n\nint orders_total(void) {\n    return 1;\n}\n```\n\n`src/shop/refunds.c`\n\n```c\n#include \"shop.h\"\n\nint refunds_total(void) {\n    return 2;\n}\n```\n\n`src/shop/shop.h`\n\n```c\nint orders_total(void);\nint refunds_total(void);\n```\n\n`src/shop/main.c`\n\n```c\n#include \"shop.h\"\n\nint main(void) {\n    return orders_total();\n}\n```\n\n**Result:** the check reports the function that nothing calls, with its full declaration.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n",
+          "src/shop/orders.c": "#include \"shop.h\"\n\nint orders_total(void) {\n    return 1;\n}\n",
+          "src/shop/refunds.c": "#include \"shop.h\"\n\nint refunds_total(void) {\n    return 2;\n}\n",
+          "src/shop/shop.h": "int orders_total(void);\nint refunds_total(void);\n",
+          "src/shop/main.c": "#include \"shop.h\"\n\nint main(void) {\n    return orders_total();\n}\n"
+        },
+        "output": "error no_unused_code src/shop/refunds.c:3 package src/shop: function refunds_total() is never used\n1 error(s), 0 warning(s) in 4 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "cpp": {
+      "pass": {
+        "markdown": "The program calls both functions.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/shop/main.cpp\nsrc/shop/orders.hpp\nsrc/shop/refunds.hpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n```\n\n`src/shop/orders.hpp`\n\n```cpp\n#pragma once\n\nclass Orders {\npublic:\n    int total() const { return 1; }\n};\n```\n\n`src/shop/refunds.hpp`\n\n```cpp\n#pragma once\n\nclass Refunds {\npublic:\n    int total() const { return 2; }\n};\n```\n\n`src/shop/main.cpp`\n\n```cpp\n#include \"orders.hpp\"\n#include \"refunds.hpp\"\n\nint main() {\n    return Orders().total() + Refunds().total();\n}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n",
+          "src/shop/orders.hpp": "#pragma once\n\nclass Orders {\npublic:\n    int total() const { return 1; }\n};\n",
+          "src/shop/refunds.hpp": "#pragma once\n\nclass Refunds {\npublic:\n    int total() const { return 2; }\n};\n",
+          "src/shop/main.cpp": "#include \"orders.hpp\"\n#include \"refunds.hpp\"\n\nint main() {\n    return Orders().total() + Refunds().total();\n}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "The program calls `total` of the orders only. That is no use of the function with the same name in the refunds.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/shop/main.cpp\nsrc/shop/orders.hpp\nsrc/shop/refunds.hpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n```\n\n`src/shop/orders.hpp`\n\n```cpp\n#pragma once\n\nclass Orders {\npublic:\n    int total() const { return 1; }\n};\n```\n\n`src/shop/refunds.hpp`\n\n```cpp\n#pragma once\n\nclass Refunds {\npublic:\n    int total() const { return 2; }\n};\n```\n\n`src/shop/main.cpp`\n\n```cpp\n#include \"orders.hpp\"\n\nint main() {\n    return Orders().total();\n}\n```\n\n**Result:** the check reports the function that nothing calls, with its full declaration.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n",
+          "src/shop/orders.hpp": "#pragma once\n\nclass Orders {\npublic:\n    int total() const { return 1; }\n};\n",
+          "src/shop/refunds.hpp": "#pragma once\n\nclass Refunds {\npublic:\n    int total() const { return 2; }\n};\n",
+          "src/shop/main.cpp": "#include \"orders.hpp\"\n\nint main() {\n    return Orders().total();\n}\n"
+        },
+        "output": "error no_unused_code src/shop/refunds.hpp:5 package src/shop: function Refunds::total() is never used\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "rust": {
+      "pass": {
+        "markdown": "The program calls both functions.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/main.rs\nsrc/orders.rs\nsrc/refunds.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/orders.rs`\n\n```rust\npub struct Orders;\n\nimpl Orders {\n    pub fn total(&self) -> i32 {\n        1\n    }\n}\n```\n\n`src/refunds.rs`\n\n```rust\npub struct Refunds;\n\nimpl Refunds {\n    pub fn total(&self) -> i32 {\n        2\n    }\n}\n```\n\n`src/main.rs`\n\n```rust\nmod orders;\nmod refunds;\n\nfn main() {\n    println!(\"{}\", orders::Orders.total() + refunds::Refunds.total());\n}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n",
+          "src/orders.rs": "pub struct Orders;\n\nimpl Orders {\n    pub fn total(&self) -> i32 {\n        1\n    }\n}\n",
+          "src/refunds.rs": "pub struct Refunds;\n\nimpl Refunds {\n    pub fn total(&self) -> i32 {\n        2\n    }\n}\n",
+          "src/main.rs": "mod orders;\nmod refunds;\n\nfn main() {\n    println!(\"{}\", orders::Orders.total() + refunds::Refunds.total());\n}\n",
+          "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "The program calls `total` of the orders only. That is no use of the function with the same name in the refunds.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/main.rs\nsrc/orders.rs\nsrc/refunds.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/orders.rs`\n\n```rust\npub struct Orders;\n\nimpl Orders {\n    pub fn total(&self) -> i32 {\n        1\n    }\n}\n```\n\n`src/refunds.rs`\n\n```rust\npub struct Refunds;\n\nimpl Refunds {\n    pub fn total(&self) -> i32 {\n        2\n    }\n}\n```\n\n`src/main.rs`\n\n```rust\nmod orders;\nmod refunds;\n\nfn main() {\n    println!(\"{}\", orders::Orders.total());\n}\n```\n\n**Result:** the check reports the function that nothing calls, with its full declaration.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n",
+          "src/orders.rs": "pub struct Orders;\n\nimpl Orders {\n    pub fn total(&self) -> i32 {\n        1\n    }\n}\n",
+          "src/refunds.rs": "pub struct Refunds;\n\nimpl Refunds {\n    pub fn total(&self) -> i32 {\n        2\n    }\n}\n",
+          "src/main.rs": "mod orders;\nmod refunds;\n\nfn main() {\n    println!(\"{}\", orders::Orders.total());\n}\n",
+          "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+        },
+        "output": "error no_unused_code src/refunds.rs:4 package demo::refunds: function demo::refunds::Refunds::total is never used\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "go": {
+      "pass": {
+        "markdown": "The program calls both functions.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/shop/main.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/shop/main.go`\n\n```go\npackage main\n\nimport \"fmt\"\n\ntype orders struct{}\n\nfunc (o orders) total() int { return 1 }\n\ntype refunds struct{}\n\nfunc (r refunds) total() int { return 2 }\n\nfunc main() {\n\tfmt.Println(orders{}.total() + refunds{}.total())\n}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n",
+          "go.mod": "module example.com/demo\n\ngo 1.21\n",
+          "src/shop/main.go": "package main\n\nimport \"fmt\"\n\ntype orders struct{}\n\nfunc (o orders) total() int { return 1 }\n\ntype refunds struct{}\n\nfunc (r refunds) total() int { return 2 }\n\nfunc main() {\n\tfmt.Println(orders{}.total() + refunds{}.total())\n}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "The program calls `total` of the orders only. That is no use of the function with the same name in the refunds.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/shop/main.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/shop/main.go`\n\n```go\npackage main\n\nimport \"fmt\"\n\ntype orders struct{}\n\nfunc (o orders) total() int { return 1 }\n\ntype refunds struct{}\n\nfunc (r refunds) total() int { return 2 }\n\nfunc main() {\n\tfmt.Println(orders{}.total())\n}\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n",
+          "go.mod": "module example.com/demo\n\ngo 1.21\n",
+          "src/shop/main.go": "package main\n\nimport \"fmt\"\n\ntype orders struct{}\n\nfunc (o orders) total() int { return 1 }\n\ntype refunds struct{}\n\nfunc (r refunds) total() int { return 2 }\n\nfunc main() {\n\tfmt.Println(orders{}.total())\n}\n"
+        },
+        "output": "error no_unused_code src/shop/main.go:11 package src/shop: function src/shop.refunds.total is never used\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "kotlin": {
+      "pass": {
+        "markdown": "The program calls both functions.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/shop/Main.kt\nsrc/shop/Orders.kt\nsrc/shop/Refunds.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n```\n\n`src/shop/Orders.kt`\n\n```kotlin\npackage shop\n\nclass Orders {\n    fun total() = 1\n}\n```\n\n`src/shop/Refunds.kt`\n\n```kotlin\npackage shop\n\nclass Refunds {\n    fun total() = 2\n}\n```\n\n`src/shop/Main.kt`\n\n```kotlin\npackage shop\n\nfun main() {\n    println(Orders().total() + Refunds().total())\n}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n",
+          "src/shop/Orders.kt": "package shop\n\nclass Orders {\n    fun total() = 1\n}\n",
+          "src/shop/Refunds.kt": "package shop\n\nclass Refunds {\n    fun total() = 2\n}\n",
+          "src/shop/Main.kt": "package shop\n\nfun main() {\n    println(Orders().total() + Refunds().total())\n}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "The program calls `total` of the orders only. That is no use of the function with the same name in the refunds.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/shop/Main.kt\nsrc/shop/Orders.kt\nsrc/shop/Refunds.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n```\n\n`src/shop/Orders.kt`\n\n```kotlin\npackage shop\n\nclass Orders {\n    fun total() = 1\n}\n```\n\n`src/shop/Refunds.kt`\n\n```kotlin\npackage shop\n\nclass Refunds {\n    fun total() = 2\n}\n```\n\n`src/shop/Main.kt`\n\n```kotlin\npackage shop\n\nfun main() {\n    println(Orders().total())\n}\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n",
+          "src/shop/Orders.kt": "package shop\n\nclass Orders {\n    fun total() = 1\n}\n",
+          "src/shop/Refunds.kt": "package shop\n\nclass Refunds {\n    fun total() = 2\n}\n",
+          "src/shop/Main.kt": "package shop\n\nfun main() {\n    println(Orders().total())\n}\n"
+        },
+        "output": "error no_unused_code src/shop/Refunds.kt:4 package shop: function shop.Refunds.total() is never used\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "stub": {
+      "pass": {
+        "markdown": "Stub reports no uses, so the rule skips its files.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n",
+          "src/api/one.stub": "one\n"
+        },
+        "output": "note no_unused_code skips stub, because its plugin reports no uses\n0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "Stub reports no uses, so the rule skips its files.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n",
+          "src/api/one.stub": "one\n"
+        },
+        "output": "note no_unused_code skips stub, because its plugin reports no uses\n0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "expect_pass": false,
+      "expect_fail": false
+    }
+  }
+}

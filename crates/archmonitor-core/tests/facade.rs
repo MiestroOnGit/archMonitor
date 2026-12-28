@@ -7,6 +7,7 @@ fn options(root: &TempDir) -> CheckOptions {
         project_root: root.path().to_path_buf(),
         config_path: None,
         format: OutputFormat::Text,
+        scip_indexes: Vec::new(),
     }
 }
 

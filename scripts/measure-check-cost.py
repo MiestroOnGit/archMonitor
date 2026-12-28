@@ -5,7 +5,8 @@ Runs `archmonitor check` on the source trees that `--sample` names and on genera
 Python projects, and writes docs-site/assets/check-cost.json. The rule pages of the
 site take their "Cost" section from that file.
 
-A full run takes several hours and needs a machine that does nothing else.
+A full run takes several hours and needs a machine that does nothing else. For a new rule,
+`--add RULE` measures that rule alone and leaves the other numbers as they are.
 """
 
 from __future__ import annotations
@@ -71,6 +72,7 @@ RULES = {
 	"no_production_depends_on_test": "  no_production_depends_on_test: true\n",
 	"forbidden_dependencies": "",
 	"no_duplicate_code": f"  no_duplicate_code:\n    min_tokens: {MIN_TOKENS}\n",
+	"no_unused_code": "  no_unused_code: true\n",
 	"max_types_per_package": "  max_types_per_package: 12\n",
 	"max_types_per_file": "  max_types_per_file: 8\n",
 	"max_lines_per_file": "  max_lines_per_file: 400\n",
@@ -210,7 +212,8 @@ class Projects:
 		"""Every run of each config. A round runs each config once, and each round starts at another one."""
 		names = list(configs)
 		key = f"{project.name}|rounds|{self.threads}"
-		done: list[dict[str, dict]] = self.cache.get(key, [])
+		# With `--add`, the runs of an earlier rule may be there.
+		done: list[dict[str, dict]] = [one for one in self.cache.get(key, []) if set(names) <= set(one)]
 		while len(done) < rounds:
 			start = len(done) * 7 % len(names)
 			order = names[start:] + names[:start]
@@ -318,7 +321,9 @@ def spread(values: list[float]) -> float:
 	return 1.4826 * statistics.median(abs(value - middle) for value in values)
 
 
-def measure_rules(projects: Projects, samples: list[list[str]], limit: int, least: int, rounds: int) -> list[dict]:
+def measure_rules(
+	projects: Projects, samples: list[list[str]], limit: int, least: int, rounds: int, rules: list[str]
+) -> list[dict]:
 	"""What each rule alone adds to a check with no rule, on the samples of at least `least` lines.
 
 	A round runs the check with no rule twice and with each rule once. What a rule adds is the
@@ -334,7 +339,6 @@ def measure_rules(projects: Projects, samples: list[list[str]], limit: int, leas
 			continue
 		projects.pace(f"rules {language} {title}")
 		layers = layer_names(project)
-		rules = list(RULES)
 		half = len(rules) // 2
 		configs = {"none": NO_RULE}
 		configs.update({f"only-{rule}": only(rule, layers) for rule in rules[:half]})
@@ -430,12 +434,12 @@ def rule_cost(languages: list[dict], threads: int) -> dict:
 	return {group: {**work(found, threads), "memory": round(found["memory"])} for group, found in groups.items()}
 
 
-def rule_shares(measured: list[dict]) -> dict:
+def rule_shares(measured: list[dict], rules: list[str]) -> dict:
 	"""For each rule, what it adds to the checks of all projects together, as a share of them with no rule."""
 	total = {key: sum(project["none"][key] for project in measured) for key in KEYS}
 	shares = {
 		rule: {key: round(sum(project["rules"][rule][key] for project in measured) / total[key], 4) for key in KEYS}
-		for rule in RULES
+		for rule in rules
 	}
 	limit = {key: round(sum(project["limit"][key] ** 2 for project in measured) ** 0.5 / total[key], 4) for key in KEYS}
 	return {"rules": shares, "limit": limit}
@@ -462,6 +466,28 @@ def machine() -> str:
 	return ", ".join(part for part in (model or platform.processor(), platform.system()) if part)
 
 
+def add_rule(projects: Projects, rule: str, tool: str, args: argparse.Namespace) -> None:
+	"""Measure one rule, and write it beside what an earlier run found for the others.
+
+	`later` holds it with the tool, the machine, and the checks with no rule that it was
+	compared to.
+	"""
+	measured = measure_rules(projects, args.sample, args.max_lines, args.rule_lines, args.rule_rounds, [rule])
+	if not measured:
+		raise SystemExit("no sample is large enough to measure the rule on: see --rule-lines")
+	cost = json.loads(args.out.read_text(encoding="utf-8"))
+	cost["each_rule"].setdefault("later", {})[rule] = {
+		"tool": tool,
+		"commit": source_commit(),
+		"machine": machine(),
+		"threads": projects.threads,
+		"projects": measured,
+		**rule_shares(measured, [rule]),
+	}
+	args.out.write_text(json.dumps(cost, indent="\t") + "\n", encoding="utf-8")
+	print(f"wrote {args.out}")
+
+
 def main() -> int:
 	parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
 	parser.add_argument(
@@ -476,6 +502,7 @@ def main() -> int:
 	)
 	parser.add_argument("--rule-rounds", type=int, default=RULE_ROUNDS, help="how often to run each rule alone")
 	parser.add_argument("--scale", type=float, default=1.0, help="shrink the generated projects, for a trial run")
+	parser.add_argument("--add", metavar="RULE", choices=list(RULES), help="measure only this rule, and add it to --out")
 	parser.add_argument("--out", type=Path, default=OUT)
 	args = parser.parse_args()
 	for language, _, source in args.sample or []:
@@ -494,12 +521,18 @@ def main() -> int:
 	if sorted(known) != sorted(RULES):
 		parser.error(f"RULES of this script and `archmonitor rules` differ: {sorted(set(known) ^ set(RULES))}")
 
+	if args.add:
+		add_rule(projects, args.add, version, args)
+		if not args.work:
+			shutil.rmtree(work)
+		return 0
+
 	empty = projects.generated(40, 1)
 	fixed = projects.measure(empty, ("rule",))["rule"]["memory"]
 	projects.pace("generated")
 	generated = measure_generated(projects, args.scale)
 	languages = measure_samples(projects, args.sample, args.max_lines)
-	rules = measure_rules(projects, args.sample, args.max_lines, args.rule_lines, args.rule_rounds)
+	rules = measure_rules(projects, args.sample, args.max_lines, args.rule_lines, args.rule_rounds, list(RULES))
 	if not rules:
 		parser.error("no sample is large enough to measure each rule on: see --rule-lines")
 	for language in languages:
@@ -515,7 +548,7 @@ def main() -> int:
 		"languages": languages,
 		"no_duplicate_code": rule_cost(languages, threads),
 		"generated": generated,
-		"each_rule": {"projects": rules, **rule_shares(rules)},
+		"each_rule": {"projects": rules, **rule_shares(rules, list(RULES))},
 		"pace": {"lines": projects.pace_lines, "elapsed": projects.paces},
 	}
 	args.out.write_text(json.dumps(result, indent="\t") + "\n", encoding="utf-8")

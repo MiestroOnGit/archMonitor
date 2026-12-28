@@ -6,6 +6,7 @@ mod overrides;
 mod raw;
 mod rule;
 mod schema;
+mod scip;
 mod unique_keys;
 mod validate;
 
@@ -20,6 +21,7 @@ pub use overrides::OverrideConfig;
 pub use raw::{FilesIn, LoadedConfig, NestedConfig, RawConfig};
 pub use rule::{EncapsulationConfig, ForbiddenDependency, RuleTable, RuleValue, Severity};
 pub use schema::{config_schema, SCHEMA_URL};
+pub use scip::ScipConfig;
 
 /// The excludes of a config without `exclude`. `bin` is not among them: Cargo
 /// and Node keep sources there.
@@ -278,6 +280,7 @@ pub const BUILTIN_RULE_IDS: &[&str] = &[
     "no_production_depends_on_test",
     "forbidden_dependencies",
     "no_duplicate_code",
+    "no_unused_code",
     "max_types_per_package",
     "max_types_per_file",
     "max_lines_per_file",

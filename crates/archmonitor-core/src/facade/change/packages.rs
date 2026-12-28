@@ -115,11 +115,23 @@ impl PackageNames {
     /// Returns whether the finding can also be about a part that did not move.
     fn rename(&self, finding: &mut Finding) -> bool {
         let imports = finding.file.as_ref().and_then(|it| self.imports.get(it));
+        let own = finding.package.clone();
+        let own = own.filter(|_| finding.rule_id == "no_unused_code");
         let mut has_part_left = false;
         let mut name = |word: &str| -> Option<String> {
             if let Some(new) = self.names.get(word) {
                 has_part_left |= self.kept.contains(word);
                 return Some(new.clone());
+            }
+            // `shop.Cart.total()` in the package `shop`.
+            let member = own
+                .as_deref()
+                .and_then(|own| Some((own, word.strip_prefix(own)?)));
+            let member = member.filter(|(_, rest)| rest.starts_with(['.', ':']));
+            if let Some((new, rest)) = member.and_then(|(own, it)| Some((self.names.get(own)?, it)))
+            {
+                has_part_left |= own.as_ref().is_some_and(|own| self.kept.contains(own));
+                return Some(format!("{new}{rest}"));
             }
             let import = imports.and_then(|imports| imports.get(word));
             import.cloned().or_else(|| self.name_of_pattern(word))

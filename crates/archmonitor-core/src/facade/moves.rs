@@ -336,6 +336,7 @@ mod tests {
                 .collect(),
             is_changed,
             new_roots: Vec::new(),
+            compared_with: None,
         }
     }
 

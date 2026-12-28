@@ -25,9 +25,10 @@ use crate::pending::PendingFacts;
 use crate::resolve::resolve_pending;
 use archmonitor_plugin_api::{
     ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
-    SourceComment, SourceFile, SourceToken,
+    SourceComment, SourceFile, SourceToken, UsageFacts,
 };
-use extract_common::ecma::FUNCTION_SYNTAX;
+use extract_common::ecma::{EcmaUsage, FUNCTION_SYNTAX};
+use extract_common::usage::usage_of;
 use extract_common::{
     comments_in, metrics_for_parsed_file, run_frontend_pipeline, tokens_in, FrontendHooks,
     FunctionSyntax,
@@ -79,6 +80,17 @@ impl LanguageFrontend for TypeScriptFrontend {
         let script = component::script_source(file);
         let source = script.as_deref().unwrap_or(&file.contents);
         Some(tokens_in(typescript_language(file), source))
+    }
+
+    fn usage(&self, files: &[SourceFile]) -> Option<UsageFacts> {
+        let syntax = EcmaUsage {
+            language: LanguageId::typescript(),
+            peers: &["javascript"],
+            is_typed: true,
+            grammar: typescript_language,
+            script: component::script_in_place,
+        };
+        Some(usage_of(&syntax, files))
     }
 }
 
