@@ -3,6 +3,8 @@
 
 #[path = "check_base_cases/fixes.rs"]
 mod fixes;
+#[path = "check_base_cases/improved.rs"]
+mod improved;
 #[path = "check_base_cases/left_places.rs"]
 mod left_places;
 #[path = "check_base_cases/moved_files.rs"]

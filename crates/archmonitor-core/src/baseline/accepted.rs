@@ -48,7 +48,8 @@ impl<'a> AcceptedFindings<'a> {
     }
 
     /// Accept what the code had `before` a change. A finding may grow from there, but
-    /// where a baseline has `recorded` its value, only as far as from that one.
+    /// where a baseline has `recorded` its value, only as far as from that one, and not at
+    /// all once it is better than recorded.
     /// Small changes do not add up then, and none has to repair what was already
     /// beyond the allowance.
     pub(super) fn before_change(

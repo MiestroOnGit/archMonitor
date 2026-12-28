@@ -315,7 +315,7 @@ For a rule with a limit, the baseline records the measured value. An accepted fi
 error max_function_lines src/load.py:1 function load has 131 line(s); maximum is 80, and the baseline accepted 100
 ```
 
-The allowance is rounded down, so a function that was accepted at a nesting depth of 5 may not reach 6. It always counts from the recorded value, so small steps do not add up. Writing the baseline again keeps the recorded value of a finding that got worse within the allowance. To accept its current value, delete the file first. A finding beyond the allowance is recorded at its current value. `growth` sets another percentage, `0` allows none, and `any` lets accepted findings grow without a limit:
+The allowance is rounded down, so a function that was accepted at a nesting depth of 5 may not reach 6. It always counts from the recorded value, so small steps do not add up. With `check --base`, a value that has become better than the recorded one is the new limit, so it cannot climb back. Writing the baseline again keeps the recorded value of a finding that got worse within the allowance. To accept its current value, delete the file first. A finding beyond the allowance is recorded at its current value. `growth` sets another percentage, `0` allows none, and `any` lets accepted findings grow without a limit:
 
 ```yaml
 baseline:

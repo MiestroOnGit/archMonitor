@@ -4,6 +4,7 @@
 
 ### Behavior changes
 
+- With `archmonitor check --base`, a value that has become better than its record in the baseline is the new limit. It could climb back to the recorded value and 10% beyond before. `baseline.growth: any` still sets no limit.
 - C++ tests that a macro declares have a name of their own in findings and in the baseline, such as `TEST(CartTest, AddsItems)`. All GoogleTest tests of a file used to be called `TEST`, so the baseline and `check --base` could not tell them apart, and one that grew could pass for another. Findings about them that a baseline accepts are reported again once. Write the baseline again to accept them.
 - Catch2 and doctest tests such as `TEST_CASE("adds a price") { … }` are functions, so the limits on functions apply to them. They were syntax errors and were passed over. An existing project can get new findings. Use a baseline to accept them.
 - In C++, `foreach (…)`, `Q_FOREACH (…)`, and `forever` count as loops for nesting depth and complexity.

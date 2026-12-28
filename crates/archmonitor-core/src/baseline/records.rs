@@ -39,11 +39,16 @@ impl Records {
     }
 
     /// Measure the allowance from the values in `entry`, paired from the worst on.
-    /// The value that a finding has already is always allowed.
+    /// The value that a finding has already is always allowed. One that is better than its
+    /// record is the new limit, or the finding could climb back to where it was.
     pub(super) fn hold_to(&mut self, entry: &BaselineEntry, growth: Growth) {
         let anchors = Self::new(entry, growth).values;
         for (now, anchor) in self.values.iter_mut().rev().zip(anchors.iter().rev()) {
-            now.allowed = if self.lower_is_worse {
+            let has_improved = badness(now.value, self.lower_is_worse)
+                < badness(anchor.value, self.lower_is_worse);
+            now.allowed = if has_improved && growth != Growth::Any {
+                now.value
+            } else if self.lower_is_worse {
                 anchor.allowed.min(now.value)
             } else {
                 anchor.allowed.max(now.value)
