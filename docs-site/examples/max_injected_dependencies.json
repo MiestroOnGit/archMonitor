@@ -20,7 +20,7 @@
           "src/api/Clock.java": "package api;\n\npublic class Clock {}\n",
           "src/api/Service.java": "package api;\n\npublic class Service {\n    Repo repo;\n    Clock clock;\n    public Service(Repo repo, Clock clock) {}\n}\n"
         },
-        "output": "error max_injected_dependencies src/api/Service.java:6 package api type api.Service: type api.Service injects 2 collaborator(s) at one budget; maximum is 1\n  fix: Split the type by task, so that each part takes at most 1. A new type that only bundles the collaborators has the same limit.\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error max_injected_dependencies src/api/Service.java:6 package api type api.Service: type api.Service injects 2 collaborator(s) at one budget; maximum is 1\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -45,7 +45,7 @@
           "src/api/Clock.cs": "namespace api;\n\npublic class Clock {}\n",
           "src/api/Service.cs": "namespace api;\n\npublic class Service {\n    Repo repo;\n    Clock clock;\n    public Service(Repo repo, Clock clock) {}\n}\n"
         },
-        "output": "error max_injected_dependencies src/api/Service.cs:6 package api type api.Service: type api.Service injects 2 collaborator(s) at one budget; maximum is 1\n  fix: Split the type by task, so that each part takes at most 1. A new type that only bundles the collaborators has the same limit.\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error max_injected_dependencies src/api/Service.cs:6 package api type api.Service: type api.Service injects 2 collaborator(s) at one budget; maximum is 1\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -67,7 +67,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n",
           "src/api/service.ts": "class Repo {}\nclass Clock {}\n\nexport class Service {\n  constructor(private repo: Repo, private clock: Clock) {}\n}\n"
         },
-        "output": "error max_injected_dependencies src/api/service.ts:5 package src/api type Service: type Service injects 2 collaborator(s) at one budget; maximum is 1\n  fix: Split the type by task, so that each part takes at most 1. A new type that only bundles the collaborators has the same limit.\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_injected_dependencies src/api/service.ts:5 package src/api type Service: type Service injects 2 collaborator(s) at one budget; maximum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -89,7 +89,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n",
           "src/api/service.js": "class Repo {}\nclass Clock {}\n\nexport class Service {\n  constructor(repo, clock) {}\n}\n"
         },
-        "output": "error max_injected_dependencies src/api/service.js:5 package src/api type Service: type Service injects 2 collaborator(s) at one budget; maximum is 1\n  fix: Split the type by task, so that each part takes at most 1. A new type that only bundles the collaborators has the same limit.\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_injected_dependencies src/api/service.js:5 package src/api type Service: type Service injects 2 collaborator(s) at one budget; maximum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -111,7 +111,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n",
           "src/api/service.py": "class Service:\n    def __init__(self, repo, clock):\n        pass\n"
         },
-        "output": "error max_injected_dependencies src/api/service.py:2 package src/api type Service: type Service injects 2 collaborator(s) at one budget; maximum is 1\n  fix: Split the type by task, so that each part takes at most 1. A new type that only bundles the collaborators has the same limit.\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_injected_dependencies src/api/service.py:2 package src/api type Service: type Service injects 2 collaborator(s) at one budget; maximum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -155,7 +155,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n",
           "src/api/service.hpp": "class Repo {};\nclass Clock {};\n\nclass Service {\npublic:\n    Service(Repo* repo, Clock* clock);\n};\n"
         },
-        "output": "error max_injected_dependencies src/api/service.hpp:6 package src/api type Service: type Service injects 2 collaborator(s) at one budget; maximum is 1\n  fix: Split the type by task, so that each part takes at most 1. A new type that only bundles the collaborators has the same limit.\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_injected_dependencies src/api/service.hpp:6 package src/api type Service: type Service injects 2 collaborator(s) at one budget; maximum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -179,7 +179,7 @@
           "src/lib.rs": "pub struct Repo;\npub struct Clock;\n\npub struct Service;\n\nimpl Service {\n    pub fn new(repo: Repo, clock: Clock) -> Self { Service }\n}\n",
           "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
         },
-        "output": "error max_injected_dependencies src/lib.rs:7 package demo type demo::Service: type demo::Service injects 2 collaborator(s) at one budget; maximum is 1\n  fix: Split the type by task, so that each part takes at most 1. A new type that only bundles the collaborators has the same limit.\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_injected_dependencies src/lib.rs:7 package demo type demo::Service: type demo::Service injects 2 collaborator(s) at one budget; maximum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -203,7 +203,7 @@
           "go.mod": "module example.com/demo\n\ngo 1.21\n",
           "src/api/service.go": "package api\n\ntype Repo struct{}\n\ntype Clock struct{}\n\ntype Service struct {\n\trepo *Repo\n\tclock *Clock\n}\n\nfunc NewService(repo *Repo, clock *Clock) *Service {\n\treturn &Service{repo, clock}\n}\n"
         },
-        "output": "error max_injected_dependencies src/api/service.go:12 package src/api type api.Service: type api.Service injects 2 collaborator(s) at one budget; maximum is 1\n  fix: Split the type by task, so that each part takes at most 1. A new type that only bundles the collaborators has the same limit.\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_injected_dependencies src/api/service.go:12 package src/api type api.Service: type api.Service injects 2 collaborator(s) at one budget; maximum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -225,7 +225,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_injected_dependencies: 1\n",
           "src/api/Service.kt": "package api\n\nclass Repo\n\nclass Clock\n\nclass Service(private val repo: Repo, private val clock: Clock)\n"
         },
-        "output": "error max_injected_dependencies src/api/Service.kt:7 package api type api.Service: type api.Service injects 2 collaborator(s) at one budget; maximum is 1\n  fix: Split the type by task, so that each part takes at most 1. A new type that only bundles the collaborators has the same limit.\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "output": "error max_injected_dependencies src/api/Service.kt:7 package api type api.Service: type api.Service injects 2 collaborator(s) at one budget; maximum is 1\n1 error(s), 0 warning(s) in 1 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,

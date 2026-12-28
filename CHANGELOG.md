@@ -13,7 +13,7 @@
 
 ### Added
 
-- Each finding says what to do about it: in a line that starts with `fix:` in the text report, in `remediation` in the JSON report, and in `properties.remediation` in the SARIF report.
+- With `--base`, a finding that the change hides says how to undo that, in a line that starts with `fix:`. It is `remediation` in the JSON report and `properties.remediation` in the SARIF report.
 - `archmonitor graph --format json` lists files, functions, and tests, and marks what belongs to test code with `in_test` and imports that only serve type checks with `type_only`. `--tokens` adds the tokens of each file.
 - Frontends report the functions of test code: what skips a test, the conditions under which it stops early, its assertions and what they compare, and the functions that it calls. All built-in languages do. A plugin may leave them out, and one that does keeps working.
 - The rule `no_unused_code` reports functions and methods that nothing in the project uses. It compares full declarations, so a call of `total()` on an order is no use of the `total()` of a cart, and `order.size()` is no use of `size()` in the module `cart`. Where the code does not say which one is meant, the name counts for all of them. `entry_points` names what code outside the project calls. It is off until a config turns it on.

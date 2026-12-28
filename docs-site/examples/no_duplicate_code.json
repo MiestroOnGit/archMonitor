@@ -19,7 +19,7 @@
           "src/shop/Orders.java": "package shop;\n\nclass Orders {\n    static int total(int[] all) {\n        int sum = 0;\n        for (int n : all) {\n            if (n > 0) {\n                sum += n;\n            }\n        }\n        return sum;\n    }\n}\n",
           "src/shop/Refunds.java": "package shop;\n\nclass Refunds {\n    static int total(int[] all) {\n        int sum = 0;\n        for (int n : all) {\n            if (n > 0) {\n                sum += n;\n            }\n        }\n        return sum;\n    }\n}\n"
         },
-        "output": "error no_duplicate_code src/shop/Orders.java:3 11 line(s) with 42 tokens are also in src/shop/Refunds.java\n  at src/shop/Refunds.java:3 to line 13\n  fix: Move the shared code into one function, with parameters for what differs, and call it from every place that the finding lists.\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "output": "error no_duplicate_code src/shop/Orders.java:3 11 line(s) with 42 tokens are also in src/shop/Refunds.java\n  at src/shop/Refunds.java:3 to line 13\n1 error(s), 0 warning(s) in 2 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -43,7 +43,7 @@
           "src/shop/Orders.cs": "namespace shop;\n\nclass Orders {\n    static int Total(int[] all) {\n        int sum = 0;\n        foreach (int n in all) {\n            if (n > 0) {\n                sum += n;\n            }\n        }\n        return sum;\n    }\n}\n",
           "src/shop/Refunds.cs": "namespace shop;\n\nclass Refunds {\n    static int Total(int[] all) {\n        int sum = 0;\n        foreach (int n in all) {\n            if (n > 0) {\n                sum += n;\n            }\n        }\n        return sum;\n    }\n}\n"
         },
-        "output": "error no_duplicate_code src/shop/Orders.cs:3 11 line(s) with 42 tokens are also in src/shop/Refunds.cs\n  at src/shop/Refunds.cs:3 to line 13\n  fix: Move the shared code into one function, with parameters for what differs, and call it from every place that the finding lists.\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "output": "error no_duplicate_code src/shop/Orders.cs:3 11 line(s) with 42 tokens are also in src/shop/Refunds.cs\n  at src/shop/Refunds.cs:3 to line 13\n1 error(s), 0 warning(s) in 2 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -67,7 +67,7 @@
           "src/shop/orders.ts": "export function total(all: number[]): number {\n    let sum = 0;\n    for (const n of all) {\n        if (n > 0) {\n            sum += n;\n        }\n    }\n    return sum;\n}\n",
           "src/shop/refunds.ts": "export function total(all: number[]): number {\n    let sum = 0;\n    for (const n of all) {\n        if (n > 0) {\n            sum += n;\n        }\n    }\n    return sum;\n}\n"
         },
-        "output": "error no_duplicate_code src/shop/orders.ts:1 9 line(s) with 43 tokens are also in src/shop/refunds.ts\n  at src/shop/refunds.ts:1 to line 9\n  fix: Move the shared code into one function, with parameters for what differs, and call it from every place that the finding lists.\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "output": "error no_duplicate_code src/shop/orders.ts:1 9 line(s) with 43 tokens are also in src/shop/refunds.ts\n  at src/shop/refunds.ts:1 to line 9\n1 error(s), 0 warning(s) in 2 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -91,7 +91,7 @@
           "src/shop/orders.js": "export function total(all) {\n    let sum = 0;\n    for (const n of all) {\n        if (n > 0) {\n            sum += n;\n        }\n    }\n    return sum;\n}\n",
           "src/shop/refunds.js": "export function total(all) {\n    let sum = 0;\n    for (const n of all) {\n        if (n > 0) {\n            sum += n;\n        }\n    }\n    return sum;\n}\n"
         },
-        "output": "error no_duplicate_code src/shop/orders.js:1 9 line(s) with 37 tokens are also in src/shop/refunds.js\n  at src/shop/refunds.js:1 to line 9\n  fix: Move the shared code into one function, with parameters for what differs, and call it from every place that the finding lists.\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "output": "error no_duplicate_code src/shop/orders.js:1 9 line(s) with 37 tokens are also in src/shop/refunds.js\n  at src/shop/refunds.js:1 to line 9\n1 error(s), 0 warning(s) in 2 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -115,7 +115,7 @@
           "src/shop/orders.py": "def total(numbers):\n    result = 0\n    for n in numbers:\n        if n > 0:\n            result = result + n\n    return round(result, 2)\n",
           "src/shop/refunds.py": "def total(numbers):\n    result = 0\n    for n in numbers:\n        if n > 0:\n            result = result + n\n    return round(result, 2)\n"
         },
-        "output": "error no_duplicate_code src/shop/orders.py:1 6 line(s) with 31 tokens are also in src/shop/refunds.py\n  at src/shop/refunds.py:1 to line 6\n  fix: Move the shared code into one function, with parameters for what differs, and call it from every place that the finding lists.\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "output": "error no_duplicate_code src/shop/orders.py:1 6 line(s) with 31 tokens are also in src/shop/refunds.py\n  at src/shop/refunds.py:1 to line 6\n1 error(s), 0 warning(s) in 2 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -139,7 +139,7 @@
           "src/shop/orders.c": "static int total(const int *all, int count) {\n    int sum = 0;\n    for (int i = 0; i < count; i++) {\n        if (all[i] > 0) {\n            sum += all[i];\n        }\n    }\n    return sum;\n}\n",
           "src/shop/refunds.c": "static int total(const int *all, int count) {\n    int sum = 0;\n    for (int i = 0; i < count; i++) {\n        if (all[i] > 0) {\n            sum += all[i];\n        }\n    }\n    return sum;\n}\n"
         },
-        "output": "error no_duplicate_code src/shop/orders.c:1 9 line(s) with 56 tokens are also in src/shop/refunds.c\n  at src/shop/refunds.c:1 to line 9\n  fix: Move the shared code into one function, with parameters for what differs, and call it from every place that the finding lists.\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "output": "error no_duplicate_code src/shop/orders.c:1 9 line(s) with 56 tokens are also in src/shop/refunds.c\n  at src/shop/refunds.c:1 to line 9\n1 error(s), 0 warning(s) in 2 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -163,7 +163,7 @@
           "src/shop/orders.cpp": "static int total(const int *all, int count) {\n    int sum = 0;\n    for (int i = 0; i < count; i++) {\n        if (all[i] > 0) {\n            sum += all[i];\n        }\n    }\n    return sum;\n}\n",
           "src/shop/refunds.cpp": "static int total(const int *all, int count) {\n    int sum = 0;\n    for (int i = 0; i < count; i++) {\n        if (all[i] > 0) {\n            sum += all[i];\n        }\n    }\n    return sum;\n}\n"
         },
-        "output": "error no_duplicate_code src/shop/orders.cpp:1 9 line(s) with 56 tokens are also in src/shop/refunds.cpp\n  at src/shop/refunds.cpp:1 to line 9\n  fix: Move the shared code into one function, with parameters for what differs, and call it from every place that the finding lists.\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "output": "error no_duplicate_code src/shop/orders.cpp:1 9 line(s) with 56 tokens are also in src/shop/refunds.cpp\n  at src/shop/refunds.cpp:1 to line 9\n1 error(s), 0 warning(s) in 2 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -191,7 +191,7 @@
           "src/refunds.rs": "pub fn total(all: &[i32]) -> i32 {\n    let mut sum = 0;\n    for n in all {\n        if *n > 0 {\n            sum += n;\n        }\n    }\n    sum\n}\n",
           "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
         },
-        "output": "error no_duplicate_code src/orders.rs:1 9 line(s) with 39 tokens are also in src/refunds.rs\n  at src/refunds.rs:1 to line 9\n  fix: Move the shared code into one function, with parameters for what differs, and call it from every place that the finding lists.\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error no_duplicate_code src/orders.rs:1 9 line(s) with 39 tokens are also in src/refunds.rs\n  at src/refunds.rs:1 to line 9\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -217,7 +217,7 @@
           "src/orders/orders.go": "package orders\n\nfunc total(all []int) int {\n\tsum := 0\n\tfor _, n := range all {\n\t\tif n > 0 {\n\t\t\tsum += n\n\t\t}\n\t}\n\treturn sum\n}\n",
           "src/refunds/refunds.go": "package refunds\n\nfunc total(all []int) int {\n\tsum := 0\n\tfor _, n := range all {\n\t\tif n > 0 {\n\t\t\tsum += n\n\t\t}\n\t}\n\treturn sum\n}\n"
         },
-        "output": "error no_duplicate_code src/orders/orders.go:3 9 line(s) with 34 tokens are also in src/refunds/refunds.go\n  at src/refunds/refunds.go:3 to line 11\n  fix: Move the shared code into one function, with parameters for what differs, and call it from every place that the finding lists.\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "output": "error no_duplicate_code src/orders/orders.go:3 9 line(s) with 34 tokens are also in src/refunds/refunds.go\n  at src/refunds/refunds.go:3 to line 11\n1 error(s), 0 warning(s) in 2 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -241,7 +241,7 @@
           "src/orders/Orders.kt": "package orders\n\nfun total(all: List<Int>): Int {\n    var sum = 0\n    for (n in all) {\n        if (n > 0) {\n            sum += n\n        }\n    }\n    return sum\n}\n",
           "src/refunds/Refunds.kt": "package refunds\n\nfun total(all: List<Int>): Int {\n    var sum = 0\n    for (n in all) {\n        if (n > 0) {\n            sum += n\n        }\n    }\n    return sum\n}\n"
         },
-        "output": "error no_duplicate_code src/orders/Orders.kt:3 9 line(s) with 39 tokens are also in src/refunds/Refunds.kt\n  at src/refunds/Refunds.kt:3 to line 11\n  fix: Move the shared code into one function, with parameters for what differs, and call it from every place that the finding lists.\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "output": "error no_duplicate_code src/orders/Orders.kt:3 9 line(s) with 39 tokens are also in src/refunds/Refunds.kt\n  at src/refunds/Refunds.kt:3 to line 11\n1 error(s), 0 warning(s) in 2 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,

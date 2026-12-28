@@ -15,7 +15,7 @@ use crate::encapsulation::classify_visibility;
 use crate::graph::{attach_file_metrics, attach_tokens, merge_graph, ArchGraph, FunctionNames};
 use crate::policy::PolicyIndex;
 use crate::report::{CheckReport, Finding, OutputFormat};
-use crate::rules::{add_remedies, builtin_rules, RuleEngine};
+use crate::rules::{builtin_rules, RuleEngine};
 use crate::suppressions::{Comment, Suppressions};
 use archmonitor_plugin_api::{
     ExtractContext, FrontendError, LanguageFacts, LanguageFrontend, SourceFile,
@@ -72,9 +72,7 @@ impl CheckFacade {
     }
 
     pub fn check(&self, options: &CheckOptions) -> Result<CheckReport, FacadeError> {
-        let mut report = self.run(&Code::current(options), options)?.report;
-        add_remedies(&mut report);
-        Ok(report)
+        Ok(self.run(&Code::current(options), options)?.report)
     }
 
     /// Check `code` with the config that `options` names.
