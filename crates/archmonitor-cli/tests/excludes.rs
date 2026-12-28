@@ -49,6 +49,14 @@ fn an_empty_exclude_list_turns_the_defaults_off() {
     assert_eq!(checked("exclude: [gen]\n"), 2);
 }
 
+#[test]
+fn braces_in_an_exclude_name_each_choice() {
+    let files = ["a.py", "gen/b.py", "tmp/c.py"].map(|name| format!("src/{name}"));
+    let files = files.each_ref().map(|path| (path.as_str(), "x = 1\n"));
+    let dir = project("exclude: [\"src/{gen,tmp}\"]\n", &files);
+    assert_eq!(report(&dir)["files_checked"], 1);
+}
+
 /// The text report of a check.
 fn text(dir: &TempDir, args: &[&str]) -> String {
     let mut command = cargo_bin_cmd!("archmonitor");

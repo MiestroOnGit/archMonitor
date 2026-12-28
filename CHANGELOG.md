@@ -6,6 +6,10 @@
 
 - The nightly release has the tag `nightly-build` instead of `nightly`, so direct links to its files change. `ARCHMONITOR_VERSION=nightly` still installs it with the current install script. In the GitHub Action, use `version: nightly-build` with 0.7.0 and older.
 
+### Fixed
+
+- Patterns in `.gitignore` mean what they mean to Git. A pattern with braces, such as `src/{a,b}.py`, no longer keeps `src/a.py` out of the check, because Git takes the braces literally and tracks that file. The same goes for an unclosed `[`, a `\` inside `[...]`, and a `!` line that archMonitor used to drop as invalid. A `.gitignore` that is a link to another file no longer counts, as in Git. An existing project can get findings in files that were skipped by mistake. Globs in `exclude` still expand braces.
+
 ## 0.7.0
 
 ### Behavior changes

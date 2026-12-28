@@ -1,4 +1,6 @@
 mod covers;
+mod git_pattern;
+mod gitignore;
 mod language;
 mod nested;
 mod walk;
