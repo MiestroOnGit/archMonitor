@@ -6,6 +6,10 @@
 
 - With `archmonitor check --base`, a value that has become better than its record in the baseline is the new limit. It could climb back to the recorded value and 10% beyond before. `baseline.growth: any` still sets no limit.
 
+### Changed
+
+- The nightly release has the tag `nightly-build` instead of `nightly`, so direct links to its files change. `ARCHMONITOR_VERSION=nightly` still installs it with the current install script. In the GitHub Action, use `version: nightly-build` with 0.7.0 and older.
+
 ## 0.7.0
 
 ### Behavior changes
