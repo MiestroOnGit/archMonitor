@@ -119,11 +119,11 @@ fn max_lines_per_file_can_count_comment_lines() {
         &graph,
         &[(
             "max_lines_per_file",
-            RuleValue::Table(RuleTable {
+            RuleValue::Table(Box::new(RuleTable {
                 max: Some(10),
                 skip_comments: Some(false),
                 ..RuleTable::default()
-            }),
+            })),
         )],
     );
     assert_eq!(findings.len(), 1);

@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 import go_kotlin_examples
+import unused_code_examples
 from example_output import BIN, run_example
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -1153,6 +1154,7 @@ RULES = [
 	"no_production_depends_on_test",
 	"forbidden_dependencies",
 	"no_duplicate_code",
+	"no_unused_code",
 	"max_types_per_package",
 	"max_types_per_file",
 	"max_lines_per_file",
@@ -1280,6 +1282,19 @@ def pair_for(rule: str, lang: str) -> dict:
 			"expect_pass": True,
 			"expect_fail": True,
 		}
+	if rule == "no_unused_code":
+		pair = {}
+		for outcome, unused_note, result in (
+			("pass", unused_code_examples.PASS_NOTE, "**Result:** the check reports no finding."),
+			("fail", unused_code_examples.FAIL_NOTES.get(lang, unused_code_examples.FAIL_NOTE), "**Result:** the check reports the function that nothing calls, with its full declaration."),
+		):
+			files = {"archmonitor.yaml": config("  no_unused_code: true"), **unused_code_examples.files(lang, outcome == "fail")}
+			pair[outcome] = (
+				na(lang, files, "Stub reports no uses, so the rule skips its files.")
+				if lang == "stub"
+				else example(lang, files, unused_note, result)
+			)
+		return {**pair, "expect_pass": lang != "stub", "expect_fail": lang != "stub"}
 	if rule == "no_internal_imports":
 		if lang == "stub":
 			return {

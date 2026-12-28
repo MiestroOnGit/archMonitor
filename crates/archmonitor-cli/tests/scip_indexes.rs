@@ -1,0 +1,225 @@
+//! What a SCIP index adds to `no_unused_code`.
+
+#[path = "scip_indexes/index.rs"]
+mod index;
+
+use assert_cmd::assert::Assert;
+use assert_cmd::cargo::cargo_bin_cmd;
+use index::{definition, index, relation, use_of, Document};
+use predicates::prelude::*;
+use predicates::str::contains;
+use std::fs;
+use std::process::Command;
+use tempfile::TempDir;
+
+const RULE: &str = "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unused_code: true\n";
+const WITH_INDEX: &str = "scip:\n  indexes: [build/index.scip]\n";
+const PASSED: &str = "0 error(s), 0 warning(s)";
+
+/// Only an index can tell what `value` is.
+const SHOP: &str = "class Cart { total() {} }
+class Order { total() {} }
+function show(value) { value.total(); }
+show(new Order()); new Cart();
+";
+const CART_TOTAL: &str = "scip-typescript npm shop 1.0.0 src/`shop.js`/Cart#total().";
+const ORDER_TOTAL: &str = "scip-typescript npm shop 1.0.0 src/`shop.js`/Order#total().";
+
+fn shop() -> Document {
+    Document::new(
+        "src/shop.js",
+        &[
+            definition(0, 13, CART_TOTAL),
+            definition(1, 14, ORDER_TOTAL),
+            use_of(2, 29, ORDER_TOTAL),
+        ],
+    )
+}
+
+struct Project(TempDir);
+
+impl Project {
+    fn new(config: &str) -> Self {
+        let project = Self(TempDir::new().unwrap());
+        project.write("archmonitor.yaml", config.as_bytes());
+        project.write("src/shop.js", SHOP.as_bytes());
+        project
+    }
+
+    fn write(&self, path: &str, contents: &[u8]) {
+        let path = self.0.path().join(path);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, contents).unwrap();
+    }
+
+    fn check(&self, args: &[&str]) -> Assert {
+        let mut command = cargo_bin_cmd!("archmonitor");
+        command.current_dir(self.0.path()).arg("check").args(args);
+        command.assert()
+    }
+}
+
+fn only_cart() -> impl Predicate<str> {
+    let cart = contains("function Cart.total is never used");
+    cart.and(contains("Order.total").not())
+}
+
+#[test]
+fn an_index_tells_which_class_a_value_has() {
+    let project = Project::new(&format!("{RULE}{WITH_INDEX}"));
+    let missing = "note the SCIP index build/index.scip does not exist";
+    let without = project.check(&[]).success();
+    without.stdout(contains(PASSED).and(contains(missing)));
+    project.write("build/index.scip", &index("file:///code", &[shop()]));
+    project.check(&[]).code(1).stdout(only_cart());
+}
+
+#[test]
+fn the_command_line_can_name_an_index() {
+    let project = Project::new(RULE);
+    project.write("other.scip", &index("file:///code", &[shop()]));
+    project
+        .check(&["--scip", "other.scip"])
+        .code(1)
+        .stdout(only_cart());
+    // A name on the command line is a mistake if there is no such file.
+    let missing = project.check(&["--scip", "missing.scip"]);
+    missing.code(2).stderr(contains("missing.scip"));
+}
+
+#[test]
+fn a_file_of_another_kind_is_an_error() {
+    let project = Project::new(RULE);
+    project.write("other.scip", b"{\"documents\": []}");
+    let other = project.check(&["--scip", "other.scip"]);
+    other.code(2).stderr(contains("is no SCIP index"));
+    let whole = index("file:///code", &[shop()]);
+    project.write("other.scip", &whole[..whole.len() - 9]);
+    let cut_off = project.check(&["--scip", "other.scip"]);
+    cut_off.code(2).stderr(contains("cut off"));
+}
+
+#[test]
+fn an_index_may_be_about_a_directory_of_the_project_or_a_larger_one() {
+    let project = Project::new(RULE);
+    let mut below = shop();
+    below.path = "shop.js".into();
+    project.write("below.scip", &index("file:///home/ci/src", &[below]));
+    project
+        .check(&["--scip", "below.scip"])
+        .code(1)
+        .stdout(only_cart());
+
+    let name = project.0.path().file_name().unwrap();
+    let mut above = shop();
+    above.path = format!("{}/src/shop.js", name.to_string_lossy());
+    project.write("above.scip", &index("file:///home/ci", &[above]));
+    project
+        .check(&["--scip", "above.scip"])
+        .code(1)
+        .stdout(only_cart());
+}
+
+#[test]
+fn an_index_that_does_not_fit_gets_a_note() {
+    let project = Project::new(RULE);
+    project.write("one.scip", &index("file:///code", &[shop()]));
+    project.write("src/shop.js", format!("\n\n\n{SHOP}").as_bytes());
+    let note = "note the SCIP indexes do not fit 1 of 1 files, such as src/shop.js";
+    let stale = project.check(&["--scip", "one.scip"]);
+    stale.success().stdout(contains(note).and(contains(PASSED)));
+
+    let mut other = shop();
+    other.path = "lib/other.js".into();
+    project.write("one.scip", &index("file:///code", &[other]));
+    let note = "note the SCIP indexes are about no file of this project";
+    project
+        .check(&["--scip", "one.scip"])
+        .success()
+        .stdout(contains(note));
+}
+
+#[test]
+fn an_index_without_the_rule_gets_a_note() {
+    let project = Project::new(&RULE.replace("true", "false"));
+    project.write("one.scip", &index("file:///code", &[shop()]));
+    let note = "note only no_unused_code reads SCIP indexes, and it is off";
+    let off = project.check(&["--scip", "one.scip"]);
+    off.success().stdout(contains(note));
+}
+
+#[test]
+fn an_index_makes_nothing_new_in_a_file_that_a_change_edits() {
+    let project = Project::new(&format!("{RULE}{WITH_INDEX}"));
+    project.write(".gitignore", b"build/\n");
+    project.write("build/index.scip", &index("file:///code", &[shop()]));
+    for args in [
+        &["init", "-q", "-b", "main"][..],
+        &["add", "-A"],
+        &["commit", "-q", "-m", "state"],
+    ] {
+        let identity = ["-c", "user.name=t", "-c", "user.email=t@example.com"];
+        let mut command = Command::new("git");
+        command.current_dir(project.0.path());
+        // A hook that runs the tests must not lend them its repository.
+        for name in ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX"] {
+            command.env_remove(name);
+        }
+        let output = command.args(identity).args(args).output().unwrap();
+        assert!(output.status.success(), "git {args:?}");
+    }
+    // A build wrote the index again, and it fits the new code only.
+    project.write("src/shop.js", format!("// New\n{SHOP}").as_bytes());
+    let moved = [
+        definition(1, 13, CART_TOTAL),
+        definition(2, 14, ORDER_TOTAL),
+        use_of(3, 29, ORDER_TOTAL),
+    ];
+    let moved = Document::new("src/shop.js", &moved);
+    project.write("build/index.scip", &index("file:///code", &[moved]));
+    project.check(&[]).code(1).stdout(only_cart());
+    let change = project.check(&["--base", "main"]);
+    change.success().stdout(contains(PASSED));
+}
+
+#[test]
+fn a_method_that_implements_one_of_a_library_is_used() {
+    let project = Project::new(RULE);
+    let mut shop = shop();
+    let library = "scip-typescript npm library 1.0.0 `index.d.ts`/Price#total().";
+    shop.relations = vec![relation(CART_TOTAL, library)];
+    project.write("one.scip", &index("file:///code", &[shop]));
+    let known = project.check(&["--scip", "one.scip"]);
+    known.success().stdout(contains(PASSED));
+}
+
+#[test]
+fn columns_may_count_bytes_or_utf_16_units() {
+    let line = "/* é𝄞 */ ";
+    let project = Project::new(RULE);
+    project.write(
+        "src/shop.js",
+        SHOP.replace("class", &format!("{line}class")).as_bytes(),
+    );
+    for (encoding, wide) in [
+        (1, line.len()),
+        (2, line.encode_utf16().count()),
+        (3, line.chars().count()),
+    ] {
+        let wide = u32::try_from(wide).unwrap();
+        let mut shop = Document::new(
+            "src/shop.js",
+            &[
+                definition(0, 13 + wide, CART_TOTAL),
+                definition(1, 14 + wide, ORDER_TOTAL),
+                use_of(2, 29, ORDER_TOTAL),
+            ],
+        );
+        shop.encoding = encoding;
+        project.write("one.scip", &index("file:///code", &[shop]));
+        project
+            .check(&["--scip", "one.scip"])
+            .code(1)
+            .stdout(only_cart().and(contains("do not fit").not()));
+    }
+}

@@ -998,6 +998,58 @@
           ],
           "description": "production packages may not depend on test packages"
         },
+        "no_unused_code": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "entry_points": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                },
+                "exclude": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                },
+                "severity": {
+                  "enum": [
+                    "error",
+                    "warn",
+                    "off",
+                    null
+                  ]
+                },
+                "skip_tests": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            }
+          ],
+          "description": "a function or method may not be without a use in the project"
+        },
         "package_dependency_direction": {
           "anyOf": [
             {
@@ -2028,6 +2080,58 @@
                 ],
                 "description": "production packages may not depend on test packages"
               },
+              "no_unused_code": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "enabled": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      },
+                      "entry_points": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": [
+                          "array",
+                          "null"
+                        ]
+                      },
+                      "exclude": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": [
+                          "array",
+                          "null"
+                        ]
+                      },
+                      "severity": {
+                        "enum": [
+                          "error",
+                          "warn",
+                          "off",
+                          null
+                        ]
+                      },
+                      "skip_tests": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      }
+                    },
+                    "type": "object"
+                  }
+                ],
+                "description": "a function or method may not be without a use in the project"
+              },
               "package_dependency_direction": {
                 "anyOf": [
                   {
@@ -2141,6 +2245,25 @@
     },
     "rules": {
       "$ref": "#/definitions/rules"
+    },
+    "scip": {
+      "additionalProperties": false,
+      "properties": {
+        "indexes": {
+          "description": "SCIP indexes of the code, relative to the project root. no_unused_code reads them.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        }
+      },
+      "type": [
+        "object",
+        "null"
+      ]
     },
     "severity": {
       "description": "Severity of rules that do not set their own.",

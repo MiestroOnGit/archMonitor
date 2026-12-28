@@ -1,0 +1,203 @@
+//! The documents of SCIP indexes as places in the files of the project.
+
+use crate::scip::{Document, Occurrence, Scip};
+use archmonitor_plugin_api::{slash_path, SourceFile};
+use std::collections::HashMap;
+use std::path::Path;
+
+/// A name that an index knows, at a byte of a file.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Place {
+    pub(super) start: usize,
+    pub(super) symbol: usize,
+    pub(super) is_definition: bool,
+    /// Whether the name of the symbol stands there. Otherwise the file is not the one that
+    /// the index is about, or the code uses the symbol without its name.
+    pub(super) has_name: bool,
+}
+
+/// The places in each file, by the index of the file, in order.
+pub(super) fn places(
+    scip: &Scip,
+    root: &Path,
+    files: &[SourceFile],
+    is_indexed: impl Fn(&SourceFile) -> bool,
+) -> HashMap<usize, Vec<Place>> {
+    let by_path: HashMap<String, usize> = files
+        .iter()
+        .enumerate()
+        .map(|(index, file)| (slash_path(&file.relative_path), index))
+        .collect();
+    let mut places: HashMap<usize, Vec<Place>> = HashMap::new();
+    for (index, indexed_root) in scip.roots.iter().enumerate() {
+        let documents = scip.documents.iter().filter(|it| it.index == index);
+        let documents: Vec<&Document> = documents.collect();
+        let paths = documents.iter().map(|document| document.path.as_str());
+        let Some(way) = best_way(paths.collect(), indexed_root, root, &by_path) else {
+            continue;
+        };
+        for document in documents {
+            let file = way
+                .follow(&document.path)
+                .and_then(|path| by_path.get(&path));
+            if let Some(file) = file.filter(|file| is_indexed(&files[**file])) {
+                let found = places_in(scip, document, &files[*file].contents);
+                places.entry(*file).or_default().extend(found);
+            }
+        }
+    }
+    for places in places.values_mut() {
+        places.sort_by_key(|place| place.start);
+    }
+    places
+}
+
+/// The files that are not as the index knows them: most of the names that it has for
+/// declarations stand elsewhere. Code from a macro has some that stand nowhere.
+pub(super) fn stale<'a>(
+    scip: &'a Scip,
+    places: &'a HashMap<usize, Vec<Place>>,
+) -> impl Iterator<Item = usize> + 'a {
+    let is_stale = |places: &Vec<Place>| {
+        // The symbol of a whole file stands at its start, without a name.
+        let is_name = |place: &&Place| {
+            let has_name = scip.symbols[place.symbol].last.is_some();
+            has_name && place.is_definition && place.start > 0
+        };
+        let places: Vec<&Place> = places.iter().filter(is_name).collect();
+        let named = places.iter().filter(|place| place.has_name).count();
+        named * 2 < places.len()
+    };
+    let stale = places.iter().filter(move |(_, places)| is_stale(places));
+    stale.map(|(file, _)| *file)
+}
+
+/// How a path in an index becomes one in the project.
+#[derive(Clone, Debug)]
+enum Way {
+    /// The index is about this directory of the project.
+    Below(String),
+    /// The project is this directory of what the index is about.
+    Above(String),
+}
+
+impl Way {
+    fn follow(&self, path: &str) -> Option<String> {
+        match self {
+            Way::Below(directory) => Some(format!("{directory}{path}")),
+            Way::Above(directory) => path.strip_prefix(directory).map(str::to_string),
+        }
+    }
+}
+
+/// The way that leads to most files. An index may be from another machine, so only the last
+/// directories of its root say something.
+fn best_way(
+    paths: Vec<&str>,
+    indexed_root: &str,
+    root: &Path,
+    files: &HashMap<String, usize>,
+) -> Option<Way> {
+    let below = endings(indexed_root).into_iter().map(Way::Below);
+    let above = endings(&slash_path(root)).into_iter().map(Way::Above);
+    let ways = [Way::Below(String::new())]
+        .into_iter()
+        .chain(below)
+        .chain(above);
+    let mut best = None;
+    let mut most = 0;
+    for way in ways {
+        let found = paths.iter().filter_map(|path| way.follow(path));
+        let count = found.filter(|path| files.contains_key(path)).count();
+        if count > most {
+            most = count;
+            best = Some(way);
+        }
+    }
+    best
+}
+
+/// `shop/` and `code/shop/` of `/code/shop`.
+fn endings(directory: &str) -> Vec<String> {
+    let directory = directory.trim_matches('/');
+    let starts = directory.match_indices('/').map(|(at, _)| at + 1);
+    let starts = [0]
+        .into_iter()
+        .chain(starts)
+        .filter(|_| !directory.is_empty());
+    let mut endings: Vec<String> = starts.map(|at| directory[at..].to_string() + "/").collect();
+    endings.reverse();
+    endings
+}
+
+fn places_in(scip: &Scip, document: &Document, contents: &str) -> Vec<Place> {
+    let mut start = 0;
+    let lines = contents.split_inclusive('\n').map(|line| {
+        let found = (start, line.trim_end_matches(['\n', '\r']));
+        start += line.len();
+        found
+    });
+    let lines: Vec<(usize, &str)> = lines.collect();
+    // A place that is not in the file any more becomes the end of the line or of the file.
+    let at = |occurrence: &Occurrence| {
+        let line = lines.get(occurrence.line as usize);
+        let (start, line) = line.copied().unwrap_or((contents.len(), ""));
+        let column = document.encoding.byte_in(line, occurrence.column);
+        (start, line, column.unwrap_or(line.len()))
+    };
+    // An index has no names for local variables, so the code tells them.
+    let definitions = document.occurrences.iter().filter(|it| it.is_definition);
+    let locals = definitions.filter(|it| scip.symbols[it.symbol].last.is_none());
+    let locals: HashMap<usize, &str> = locals
+        .filter_map(|it| {
+            let (_, line, column) = at(it);
+            Some((it.symbol, word_at(line, column)?))
+        })
+        .collect();
+    let places = document.occurrences.iter().map(|occurrence| {
+        let (start, line, column) = at(occurrence);
+        let last = scip.symbols[occurrence.symbol].last.as_ref();
+        let name = last.map(|last| last.name.as_str());
+        let name = name.or_else(|| locals.get(&occurrence.symbol).copied());
+        Place {
+            start: start + column,
+            symbol: occurrence.symbol,
+            is_definition: occurrence.is_definition,
+            has_name: name.is_some_and(|name| is_word_at(line, column, name)),
+        }
+    });
+    places.collect()
+}
+
+fn word_at(line: &str, column: usize) -> Option<&str> {
+    let rest = line.get(column..)?;
+    let end = rest.find(|ch: char| !(ch.is_alphanumeric() || ch == '_'));
+    let word = &rest[..end.unwrap_or(rest.len())];
+    (!word.is_empty()).then_some(word)
+}
+
+fn is_word_at(line: &str, column: usize, name: &str) -> bool {
+    let Some(after) = line.get(column..).and_then(|rest| rest.strip_prefix(name)) else {
+        return false;
+    };
+    let is_word = |ch: char| ch.is_alphanumeric() || ch == '_';
+    !(after.starts_with(is_word) && name.ends_with(is_word))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{endings, is_word_at};
+
+    #[test]
+    fn a_name_must_stand_there_whole() {
+        assert!(is_word_at("a.total()", 2, "total"));
+        assert!(!is_word_at("a.totals()", 2, "total"));
+        assert!(!is_word_at("a.total()", 20, "total"));
+    }
+
+    #[test]
+    fn the_shortest_ending_comes_first() {
+        assert_eq!(endings("/code/shop"), ["shop/", "code/shop/"]);
+        assert!(endings("").is_empty());
+    }
+}

@@ -47,7 +47,7 @@ impl Visitor<'_> for SeverityVisitor {
 pub enum RuleValue {
     Bool(bool),
     Number(u64),
-    Table(RuleTable),
+    Table(Box<RuleTable>),
 }
 
 impl RuleValue {
@@ -97,7 +97,8 @@ impl<'de> Visitor<'de> for RuleValueVisitor {
     }
 
     fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<RuleValue, A::Error> {
-        RuleTable::deserialize(MapAccessDeserializer::new(map)).map(RuleValue::Table)
+        let table = RuleTable::deserialize(MapAccessDeserializer::new(map))?;
+        Ok(RuleValue::Table(Box::new(table)))
     }
 }
 
@@ -139,6 +140,8 @@ pub struct RuleTable {
     pub min_tokens: Option<u64>,
     #[serde(default)]
     pub ignore_names: Option<bool>,
+    #[serde(default)]
+    pub entry_points: Option<Vec<String>>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
