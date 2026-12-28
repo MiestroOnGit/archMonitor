@@ -5,8 +5,6 @@ use archmonitor_plugin_api::{
     SourceFile, TestFact,
 };
 use rayon::prelude::*;
-use std::collections::HashMap;
-use std::path::Path;
 use tree_sitter::{Language, Tree};
 
 /// Files whose trees are in memory at a time. A tree takes some fifty times the
@@ -54,10 +52,8 @@ pub fn run_frontend_pipeline<H: FrontendHooks>(
     let syntax = hooks.function_syntax();
     let style = hooks.test_style().filter(|_| cx.with_tests);
     facts.tests = style.map(|_| Vec::new());
-    let originals = style.map_or_else(HashMap::new, |_| originals(cx));
     let read = |file: &SourceFile, tree: Result<Tree, ParseFailure>| {
-        let original = originals.get(file.relative_path.as_path());
-        ParsedFile::new(file, original.unwrap_or(&file), tree, syntax, style)
+        ParsedFile::new(file, tree, syntax, style)
     };
     in_batches(
         files,
@@ -77,16 +73,6 @@ pub fn run_frontend_pipeline<H: FrontendHooks>(
     )?;
     hooks.resolve(cx, files, &mut facts)?;
     Ok(facts)
-}
-
-/// The files as they are on disk, by their paths. The C and C++ frontends parse a text in
-/// which spaces stand for macros, among them the name of a test and the tag that skips it.
-/// Every other byte stays where it is, so a tree of that text fits the original one.
-fn originals(cx: &ExtractContext) -> HashMap<&Path, &SourceFile> {
-    let files = cx.files.iter();
-    files
-        .map(|file| (file.relative_path.as_path(), file))
-        .collect()
 }
 
 /// Parse files once more for a second pass, and visit them in order. A file that
@@ -142,7 +128,6 @@ struct ParsedFile {
 impl ParsedFile {
     fn new(
         file: &SourceFile,
-        original: &SourceFile,
         tree: Result<Tree, ParseFailure>,
         syntax: Option<&FunctionSyntax>,
         style: Option<TestStyle>,
@@ -155,7 +140,7 @@ impl ParsedFile {
                     .unwrap_or_default(),
                 tests: syntax
                     .zip(style)
-                    .map(|(syntax, style)| extract_tests(original, &tree, syntax, style))
+                    .map(|(syntax, style)| extract_tests(file, &tree, syntax, style))
                     .unwrap_or_default(),
                 tree: Some(tree),
             },

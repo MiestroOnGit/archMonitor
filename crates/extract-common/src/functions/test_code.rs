@@ -57,7 +57,8 @@ pub fn extract_tests(
     tests
 }
 
-fn mentions_tests(file: &SourceFile, style: TestStyle) -> bool {
+/// Whether the file has a word of testing in it.
+pub fn mentions_tests(file: &SourceFile, style: TestStyle) -> bool {
     let has = |words: &[&str]| words.iter().any(|word| file.contents.contains(word));
     match style {
         TestStyle::Attribute => has(&["test]", "test(", "Test", "Fact", "Theory", "rstest"]),
