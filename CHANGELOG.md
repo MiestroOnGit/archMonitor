@@ -24,6 +24,10 @@
 
 - The nightly release has the tag `nightly-build` instead of `nightly`, so direct links to its files change. `ARCHMONITOR_VERSION=nightly` still installs it with the current install script. In the GitHub Action, use `version: nightly-build` with 0.7.0 and older.
 
+### Fixed
+
+- Checks of large C and C++ projects without a `compile_commands.json` take less time. Each `#include` that is not found beside its file used to be compared with the path of every file in the project.
+
 ## 0.7.0
 
 ### Behavior changes

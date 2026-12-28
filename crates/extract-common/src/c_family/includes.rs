@@ -127,24 +127,24 @@ fn resolve_with_commands(
 struct FileIndex {
     languages: HashMap<PathBuf, LanguageId>,
     by_relative: HashMap<String, PathBuf>,
-    relatives: Vec<PathBuf>,
+    by_file_name: HashMap<String, Vec<PathBuf>>,
     project_root: PathBuf,
 }
 
 impl FileIndex {
     fn build(cx: &ExtractContext, files: &[SourceFile]) -> Self {
         let mut by_relative = HashMap::new();
-        let mut relatives = Vec::new();
+        let mut by_file_name = HashMap::new();
         let mut seen = HashSet::new();
         let mut languages = HashMap::new();
         for file in cx.files.iter().chain(files.iter()) {
-            remember_file(file, &mut by_relative, &mut relatives, &mut seen);
+            remember_file(file, &mut by_relative, &mut by_file_name, &mut seen);
             languages.insert(file.relative_path.clone(), file.language.clone());
         }
         Self {
             languages,
             by_relative,
-            relatives,
+            by_file_name,
             project_root: cx.project_root.clone(),
         }
     }
@@ -179,7 +179,8 @@ impl FileIndex {
     fn suffix_match(&self, include: &str) -> Option<PathBuf> {
         let needle = include.replace('\\', "/");
         let matches: Vec<PathBuf> = self
-            .relatives
+            .by_file_name
+            .get(file_name(&needle))?
             .iter()
             .filter(|path| path_matches_suffix(path, &needle))
             .cloned()
@@ -191,13 +192,16 @@ impl FileIndex {
 fn remember_file(
     file: &SourceFile,
     by_relative: &mut HashMap<String, PathBuf>,
-    relatives: &mut Vec<PathBuf>,
+    by_file_name: &mut HashMap<String, Vec<PathBuf>>,
     seen: &mut HashSet<String>,
 ) {
     let key = slash_path(&file.relative_path);
     if seen.insert(key.clone()) {
+        by_file_name
+            .entry(file_name(&key).to_string())
+            .or_default()
+            .push(file.relative_path.clone());
         by_relative.insert(key, file.relative_path.clone());
-        relatives.push(file.relative_path.clone());
     }
 }
 
@@ -206,9 +210,16 @@ fn relative_under_root(project_root: &Path, joined: &Path) -> Option<PathBuf> {
     joined.strip_prefix(&root).ok().map(Path::to_path_buf)
 }
 
+/// What follows the last slash. `Path::file_name` would skip a trailing `..` or
+/// slash, and such an include must not match any file.
+fn file_name(slash_path: &str) -> &str {
+    slash_path.rsplit('/').next().unwrap_or(slash_path)
+}
+
 fn path_matches_suffix(path: &Path, needle: &str) -> bool {
-    let hay = slash_path(path);
-    hay == needle || hay.ends_with(&format!("/{needle}"))
+    slash_path(path)
+        .strip_suffix(needle)
+        .is_some_and(|before| before.is_empty() || before.ends_with('/'))
 }
 
 fn unique_match(matches: Vec<PathBuf>) -> Option<PathBuf> {
