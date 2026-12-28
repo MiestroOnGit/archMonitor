@@ -238,6 +238,7 @@ fn cpp_and_c() {
     let source = r#"TEST(Shop, Adds) { EXPECT_EQ(total(1, 2), 3); }
 TEST_F(ShopFixture, DISABLED_Skipped) { ASSERT_TRUE(total(1, 2) == 3); }
 TEST(Shop, Runtime) { GTEST_SKIP() << "x"; EXPECT_TRUE(true); }
+TEST(Shop, Both) { bool open = true; EXPECT_TRUE(open && total(1, 2)); }
 TEST_CASE("adds a price") { SECTION("twice") { REQUIRE(total(1, 2) == 3); } }
 TEST_CASE("is hidden", "[.slow]") { REQUIRE(total(1, 2) == 3); }
 "#;
@@ -247,8 +248,9 @@ TEST_CASE("is hidden", "[.slow]") { REQUIRE(total(1, 2) == 3); }
             "Shop.Adds @1 | value: EXPECT_EQ(total(1,2),3) | calls total",
             "ShopFixture.Skipped @2 [TEST_F(ShopFixture,DISABLED_Skipped)] | value: ASSERT_TRUE(total(1,2)==3) | calls total",
             "Shop.Runtime @3 [GTEST_SKIP()] | constant: EXPECT_TRUE(true)",
-            "adds a price @4 | value: REQUIRE(total(1,2)==3) | calls total",
-            "is hidden.[.slow] @5 [TEST_CASE(\"is hidden\",\"[.slow]\")] | value: REQUIRE(total(1,2)==3) | calls total",
+            "Shop.Both @4 | value: EXPECT_TRUE(open&&total(1,2)) | calls total",
+            "adds a price @5 | value: REQUIRE(total(1,2)==3) | calls SECTION, total",
+            "is hidden.[.slow] @6 [TEST_CASE(\"is hidden\",\"[.slow]\")] | value: REQUIRE(total(1,2)==3) | calls total",
         ]
     );
     let source = "static void test_adds(void) { assert(total(1, 2) == 3); }\n\

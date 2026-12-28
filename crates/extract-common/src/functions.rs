@@ -4,7 +4,7 @@ mod test_code;
 use crate::ts::node_text;
 use archmonitor_plugin_api::{FunctionFact, SourceFile};
 pub(crate) use scope::{owners, paired, Scope};
-pub use test_code::{extract_tests, TestStyle};
+pub use test_code::{extract_tests, mentions_tests, TestStyle};
 use tree_sitter::{Node, Tree};
 
 /// Language-specific tree-sitter kinds used to score functions and methods.
