@@ -19,15 +19,12 @@
 ### Fixed
 
 - The first member after `Q_OBJECT` is read. The macro used to turn it into a bit field without a word, so a pure virtual method, a constructor, or a nested type there was missed, and `min_interface_implementations` could report a class that is no interface. Other macros in the place of a declaration, such as `Q_PROPERTY(…)`, `signals:`, `emit`, or `MYLIB_EXPORT int add(int a);`, are no syntax errors anymore. In two open source projects, a Qt application and Catch2, `parse_diagnostic` warnings fell from 1,087 to 384 and from 1,457 to 23.
+- Checks of large C and C++ projects without a `compile_commands.json` take less time. Each `#include` that is not found beside its file used to be compared with the path of every file in the project.
+- Patterns in `.gitignore` mean what they mean to Git. A pattern with braces, such as `src/{a,b}.py`, no longer keeps `src/a.py` out of the check, because Git takes the braces literally and tracks that file. The same goes for an unclosed `[`, a `\` inside `[...]`, and a `!` line that archMonitor used to drop as invalid. A `.gitignore` that is a link to another file no longer counts, as in Git. An existing project can get findings in files that were skipped by mistake. Globs in `exclude` still expand braces.
 
 ### Changed
 
 - The nightly release has the tag `nightly-build` instead of `nightly`, so direct links to its files change. `ARCHMONITOR_VERSION=nightly` still installs it with the current install script. In the GitHub Action, use `version: nightly-build` with 0.7.0 and older.
-
-### Fixed
-
-- Patterns in `.gitignore` mean what they mean to Git. A pattern with braces, such as `src/{a,b}.py`, no longer keeps `src/a.py` out of the check, because Git takes the braces literally and tracks that file. The same goes for an unclosed `[`, a `\` inside `[...]`, and a `!` line that archMonitor used to drop as invalid. A `.gitignore` that is a link to another file no longer counts, as in Git. An existing project can get findings in files that were skipped by mistake. Globs in `exclude` still expand braces.
-- Checks of large C and C++ projects without a `compile_commands.json` take less time. Each `#include` that is not found beside its file used to be compared with the path of every file in the project.
 
 ## 0.7.0
 
