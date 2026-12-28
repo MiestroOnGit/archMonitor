@@ -34,6 +34,7 @@ fn messages_from(
             project_root: dir.path().to_path_buf(),
             config_path: None,
             format: OutputFormat::Text,
+            scip_indexes: Vec::new(),
         })
         .unwrap();
     report

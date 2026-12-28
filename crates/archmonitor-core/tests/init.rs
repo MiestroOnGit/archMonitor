@@ -97,10 +97,8 @@ fn init_writes_commented_config_with_warn_defaults() {
 
     let result = init_in(&dir);
     assert_eq!(result.detected_languages, vec!["java".to_string()]);
-    assert!(result
-        .detected_build_files
-        .iter()
-        .any(|name| name == "pom.xml"));
+    let mut build_files = result.detected_build_files.iter();
+    assert!(build_files.any(|name| name == "pom.xml"));
 
     let yaml = fs::read_to_string(dir.path().join("archmonitor.yaml")).unwrap();
     let exclude = fs::read_to_string(dir.path().join("archmonitor.exclude")).unwrap();
@@ -129,6 +127,7 @@ fn init_writes_commented_config_with_warn_defaults() {
         "no_production_depends_on_test",
         "forbidden_dependencies",
         "no_duplicate_code",
+        "no_unused_code",
         "max_types_per_package",
         "max_types_per_file",
         "max_lines_per_file",
@@ -147,6 +146,7 @@ fn init_writes_commented_config_with_warn_defaults() {
     assert!(yaml.contains("  # no_production_depends_on_test: true"));
     assert!(yaml.contains("  # forbidden_dependencies:"));
     assert!(yaml.contains("  # no_duplicate_code:"));
+    assert!(yaml.contains("  # no_unused_code: true"));
     assert!(yaml.contains("  # max_types_per_package: 12"));
     assert!(yaml.contains("  # max_types_per_file: 8"));
     assert!(yaml.contains("  # max_lines_per_file: 400"));

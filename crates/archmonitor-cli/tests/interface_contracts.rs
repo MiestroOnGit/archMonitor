@@ -55,6 +55,7 @@ fn reported(frontends: Frontends, case: &Case) -> Vec<String> {
             project_root: dir.path().to_path_buf(),
             config_path: None,
             format: OutputFormat::Text,
+            scip_indexes: Vec::new(),
         })
         .unwrap();
     let names = report.findings.into_iter().filter_map(|it| it.type_name);

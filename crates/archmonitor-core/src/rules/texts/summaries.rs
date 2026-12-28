@@ -48,6 +48,10 @@ const RULE_SUMMARIES: &[(&str, &str)] = &[
         "a block of code may not appear more than once in the same language",
     ),
     (
+        "no_unused_code",
+        "a function or method may not be without a use in the project",
+    ),
+    (
         "max_types_per_package",
         "a package may contain at most N types",
     ),

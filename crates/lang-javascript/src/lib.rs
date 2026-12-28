@@ -12,9 +12,10 @@ use crate::extract::{collect_file, collect_packages, PendingFacts};
 use crate::resolve::resolve_pending;
 use archmonitor_plugin_api::{
     ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
-    SourceComment, SourceFile, SourceToken,
+    SourceComment, SourceFile, SourceToken, UsageFacts,
 };
-use extract_common::ecma::FUNCTION_SYNTAX;
+use extract_common::ecma::{EcmaUsage, FUNCTION_SYNTAX};
+use extract_common::usage::usage_of;
 use extract_common::{
     comments_in, metrics_for_parsed_file, run_frontend_pipeline, tokens_in, FrontendHooks,
     FunctionSyntax,
@@ -63,6 +64,17 @@ impl LanguageFrontend for JavaScriptFrontend {
             tree_sitter_javascript::LANGUAGE.into(),
             &file.contents,
         ))
+    }
+
+    fn usage(&self, files: &[SourceFile]) -> Option<UsageFacts> {
+        let syntax = EcmaUsage {
+            language: LanguageId::javascript(),
+            peers: &["typescript"],
+            is_typed: false,
+            grammar: |_| tree_sitter_javascript::LANGUAGE.into(),
+            script: |_| None,
+        };
+        Some(usage_of(&syntax, files))
     }
 }
 

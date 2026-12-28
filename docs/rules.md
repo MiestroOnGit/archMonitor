@@ -286,6 +286,45 @@ This rule takes more time and memory than the others: see [Cost](#cost).
 
 `init` default: `min_tokens: 100`. The rule starts commented out.
 
+### `no_unused_code`
+
+A function or method may not be without a use in the project.
+
+```yaml
+no_unused_code:
+  entry_points: ["shop.api.**", "shop.Plugin.start"]
+```
+
+```text
+warn no_unused_code src/shop/Refunds.java:4 package shop: function shop.Refunds.total() is never used
+  fix: Use the function where it belongs, or delete it. If code outside the project calls it, name it in `entry_points` instead.
+```
+
+The rule compares full declarations, such as `shop.Cart.total(int)`, and not only names. For each name in the code, it works out what the code around it says about its type or its module. With `Order order`, the call `order.total()` is no use of `Cart.total()`. With an import of the module `order`, the call `order.size()` is no use of the function `size` in the module `cart`. A call through an interface or a base class is a use of every method that implements or overrides that one.
+
+Often the code does not say what type a value has, as with a parameter without a type in JavaScript or Python. Then the name counts as a use of every function with that name. So the rule misses some functions that nothing uses, but seldom reports one that is used. A string that holds only the name counts as a use, too, and so does a use in a test. These are no uses: an import, a comment, and a call from inside the function itself. A function that only an unused function calls is reported once the other one is gone.
+
+The rule never reports what the system, the language, or a framework calls: `main`, constructors, operators, tests, methods with an annotation such as `@GetMapping`, and methods that override or implement one of a library. Types, fields, variables, and properties of C# and Kotlin are not checked.
+
+`entry_points` names what code outside the project calls, such as the public functions of a library. Each entry is a glob for full names as the finding shows them, without the parameters. A glob that covers a method also covers the methods that it overrides or implements.
+
+[Test code](#no_production_depends_on_test) is skipped. Set `skip_tests: false` to report helpers there that nothing uses, too. An external plugin reports no uses, so the check reports no function of its files and says so in a note.
+
+#### Use an index from your build
+
+[SCIP](https://github.com/scip-code/scip) is a file format for what a compiler knows about each name in the code. With an index, the rule tells overloads with the same number of arguments apart, and knows the types that the source does not show. Tools such as `scip-java`, `scip-typescript`, `scip-python`, `scip-go`, `scip-dotnet`, `scip-clang`, and `rust-analyzer scip` write one. archMonitor does not run them. Name the index in the config, or with `archmonitor check --scip <file>`:
+
+```yaml
+scip:
+  indexes: ["build/index.scip"]
+```
+
+An index is about one version of the code. Where a file changed since then, the rule goes by its source, and a note asks for a new index when the index does not fit the file anymore. An index covers what the build covered, such as one platform, so the rule adds the uses that only the source shows. The [page of the rule](https://miestroongit.github.io/archMonitor/rules/no-unused-code.html#scip) has the command for each language.
+
+This rule takes more time and memory than most: see [Cost](#cost).
+
+`init` default: `true`. The rule starts commented out.
+
 ### `max_types_per_package`
 
 A package may declare at most N types. Nested types count. Classes, interfaces, traits, enums, records, structs, unions, and Kotlin objects count as types. So do Go defined types such as `type Level int`. Type aliases and C# delegates do not count.
@@ -337,6 +376,7 @@ A check reads every source file once. That is where its time and its memory go, 
 The rules then work on what was read. Most add no measurable time or memory. These can:
 
 - `no_duplicate_code` reads every file a second time and then compares all of the code. For each million lines it added about 2.4 seconds on four cores and 140 MB in the measurements, and about 4.0 seconds and 360 MB where every file had a copy.
+- `no_unused_code` reads every file a second time for its names. For each million lines it added 2.6 to 3.6 seconds on four cores in five of the measured projects, and 7.5 seconds in V8, which is C++. The memory it added was between 8 and 210 MB.
 - `forbidden_dependencies` with `indirect: true` follows the imports from every package that `from` covers. Its time grows with the packages of the pair and with the paths that it reports, and not with the lines of code.
 
 The [rule pages of the site](https://miestroongit.github.io/archMonitor/rules/) show the measurements for each rule, and the page of `no_duplicate_code` estimates the cost for a repository. `scripts/measure-check-cost.py` repeats the measurements.

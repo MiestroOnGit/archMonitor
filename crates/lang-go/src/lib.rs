@@ -12,14 +12,16 @@ mod newer_syntax;
 mod packages;
 mod resolve;
 mod syntax;
+mod usage;
 
 use crate::clauses::directory_clauses;
 use crate::collect::{collect_file, Pending};
 use crate::newer_syntax::readable;
 use archmonitor_plugin_api::{
     ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
-    SourceComment, SourceFile, SourceToken,
+    SourceComment, SourceFile, SourceToken, UsageFacts,
 };
+use extract_common::usage::usage_of;
 use extract_common::{
     comments_in, metrics_for_parsed_file, run_frontend_pipeline, tokens_in, FrontendHooks,
     FunctionSyntax,
@@ -63,6 +65,10 @@ impl LanguageFrontend for GoFrontend {
 
     fn tokens(&self, file: &SourceFile) -> Option<Vec<SourceToken>> {
         Some(tokens_in(tree_sitter_go::LANGUAGE.into(), &file.contents))
+    }
+
+    fn usage(&self, files: &[SourceFile]) -> Option<UsageFacts> {
+        Some(usage_of(&usage::GoUsage, files))
     }
 }
 

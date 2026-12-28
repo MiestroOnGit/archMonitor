@@ -34,6 +34,7 @@
 		<tr><td><code>--fail-on</code></td><td><code>error</code>, <code>warn</code>, or <code>never</code>. Default is <code>error</code>. <code>warn</code> also fails a check in which no source file matched.</td></tr>
 		<tr><td><code>--no-baseline</code></td><td>Report findings that the baseline accepts.</td></tr>
 		<tr><td><code>--base</code></td><td>A branch, tag, or commit. Report only what <a href="check-change.html">got worse since the branch left it</a>, by its rules and by the current ones.</td></tr>
+		<tr><td><code>--scip</code></td><td>A <a href="rules/no-unused-code.html#scip">SCIP index</a> of the code for <code>no_unused_code</code>, besides those that the config names. Repeat it for more indexes. <code>archmonitor baseline</code> has it, too.</td></tr>
 		<tr><td><code>--allow-loosened</code></td><td>With <code>--base</code>, accept findings that changed rules or new comments hide.</td></tr>
 		<tr><td><code>--verbose</code></td><td>List every unresolved and external import, and every excluded directory and source file, in the text report.</td></tr>
 	</tbody>

@@ -16,11 +16,12 @@ mod functions;
 
 use archmonitor_plugin_api::{
     ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
-    SourceComment, SourceFile, SourceToken,
+    SourceComment, SourceFile, SourceToken, UsageFacts,
 };
 use extract_common::c_family::{
     self, build_directory_packages, readable, resolve_includes, PendingInclude,
 };
+use extract_common::usage::usage_of;
 use extract_common::{run_frontend_pipeline, FrontendHooks, FunctionSyntax};
 use std::cell::RefCell;
 use tree_sitter::{Language, Tree};
@@ -57,6 +58,11 @@ impl LanguageFrontend for CFrontend {
     fn tokens(&self, file: &SourceFile) -> Option<Vec<SourceToken>> {
         let language = tree_sitter_c::LANGUAGE.into();
         Some(c_family::tokens(language, &file.contents))
+    }
+
+    fn usage(&self, files: &[SourceFile]) -> Option<UsageFacts> {
+        let grammar = tree_sitter_c::LANGUAGE.into();
+        Some(usage_of(&c_family::CUsage { grammar }, files))
     }
 }
 
