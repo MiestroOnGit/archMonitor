@@ -9,9 +9,11 @@
 - In C++, `foreach (…)`, `Q_FOREACH (…)`, and `forever` count as loops for nesting depth and complexity.
 - A C++ method with a macro between its type and its name, such as `void WINAPI Shop::run()`, has its own name in findings and in the baseline. It used to have the name of its class, `Shop`. Findings about such methods that a baseline accepts are reported again once.
 - In the `archmonitor-core` crate, `CheckOptions` and `RawConfig` have new fields for SCIP indexes, `RuleTable` and `RuleParams` one for `entry_points`, and `RuleValue::Table` holds its table in a `Box`.
+- In the `archmonitor-core` crate, `Finding` has a new field.
 
 ### Added
 
+- With `--base`, a finding that the change hides says how to undo that, in a line that starts with `fix:`. It is `remediation` in the JSON report and `properties.remediation` in the SARIF report.
 - The rule `no_unused_code` reports functions and methods that nothing in the project uses. It compares full declarations, so a call of `total()` on an order is no use of the `total()` of a cart, and `order.size()` is no use of `size()` in the module `cart`. Where the code does not say which one is meant, the name counts for all of them. `entry_points` names what code outside the project calls. It is off until a config turns it on.
 - `scip.indexes` in the config, and `--scip <file>` of `check` and `baseline`, name SCIP indexes that a build writes. With one, `no_unused_code` also knows what only the compiler can tell, such as which overload a call means.
 - `LanguageFrontend` in the `archmonitor-plugin-api` crate has the method `usage`, which returns the functions of a language and the names that may stand for one.

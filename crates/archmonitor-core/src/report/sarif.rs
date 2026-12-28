@@ -121,6 +121,9 @@ fn finding_result(finding: &Finding) -> Value {
     if let Some(type_name) = &finding.type_name {
         properties.insert("type".into(), json!(type_name));
     }
+    if let Some(remediation) = &finding.remediation {
+        properties.insert("remediation".into(), json!(remediation));
+    }
     let mut result = json!({
         "ruleId": finding.rule_id,
         "level": sarif_level(finding.severity),

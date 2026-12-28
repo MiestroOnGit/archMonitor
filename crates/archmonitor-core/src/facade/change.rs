@@ -10,6 +10,7 @@ use super::{CheckFacade, CheckOptions, Checked, FacadeError};
 use crate::baseline::Baseline;
 use crate::config::{Growth, LoadedConfig, Response, Severity};
 use crate::report::{Change, CheckReport, Finding};
+use crate::rules::add_remedies;
 use merge::{follow_rename, has_config, hidden_by_comments, is_same_finding};
 pub(super) use packages::PackageNames;
 use std::collections::HashMap;
@@ -65,6 +66,7 @@ impl CheckFacade {
             let note = "the base has no config, so the one of this change judged both versions";
             report.notes.push(note.into());
         }
+        add_remedies(&mut report);
         Ok(report)
     }
 

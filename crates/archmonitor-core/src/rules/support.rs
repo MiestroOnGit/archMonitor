@@ -197,6 +197,7 @@ pub(crate) fn finding(
         value: None,
         limit: None,
         change: None,
+        remediation: None,
         related: Vec::new(),
         dependencies: Vec::new(),
         accepts_path: false,

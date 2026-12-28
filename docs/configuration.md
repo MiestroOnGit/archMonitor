@@ -360,8 +360,11 @@ When the change edits a config, the check applies the old and the new one. A fin
 
 ```text
 error max_function_lines src/load.py:1 function load has 31 line(s); maximum is 10; the changed config accepts it
+  fix: Take back what this change does to the config or the baseline.
 error max_function_lines src/save.py:1 function save has 40 line(s); maximum is 10; the changed baseline accepts it
+  fix: Take back what this change does to the config or the baseline.
 error max_function_lines src/send.py:2 function send has 25 line(s); maximum is 10; a new comment accepts it
+  fix: Remove the new ignore comment.
 ```
 
 A config change that hides no new finding is a note. A comment on a finding that the base has is fine. When a source root or the directory of the project moves, the old rules move with it. A file that moves by itself is judged by the settings of its new place.
