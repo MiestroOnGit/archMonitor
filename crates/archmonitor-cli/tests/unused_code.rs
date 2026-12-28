@@ -2,6 +2,8 @@
 
 #[path = "unused_code/c_family.rs"]
 mod c_family;
+#[path = "unused_code/c_macros.rs"]
+mod c_macros;
 #[path = "unused_code/csharp.rs"]
 mod csharp;
 #[path = "unused_code/ecma.rs"]
@@ -137,9 +139,11 @@ fn rust() {
 #[test]
 fn c() {
     check(|| vec![Box::new(lang_c::CFrontend)], c_family::C);
+    check(|| vec![Box::new(lang_c::CFrontend)], c_macros::C);
 }
 
 #[test]
 fn cpp() {
     check(|| vec![Box::new(lang_cpp::CppFrontend)], c_family::CPP);
+    check(|| vec![Box::new(lang_cpp::CppFrontend)], c_macros::CPP);
 }

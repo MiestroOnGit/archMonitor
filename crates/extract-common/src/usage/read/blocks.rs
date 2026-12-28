@@ -13,6 +13,7 @@ pub(super) struct Bound<'t> {
     pub(super) binding: Binding<'t>,
     name: Node<'t>,
     value: Option<Node<'t>>,
+    may_be_function: bool,
 }
 
 /// How a variable gets its type.
@@ -58,6 +59,7 @@ impl<'t, S: UsageSyntax> Reader<'t, '_, S> {
             binding,
             name: variable.name,
             value: variable.value,
+            may_be_function: variable.may_be_function,
         };
         let known = &mut block.entry(name).or_insert(bound).binding;
         let is_same = match (*known, binding) {
@@ -76,7 +78,7 @@ impl<'t, S: UsageSyntax> Reader<'t, '_, S> {
     pub(super) fn is_variable(&self, node: Node<'t>) -> bool {
         let name = node_text(node, self.source);
         let bound = self.blocks.iter().rev().find_map(|block| block.get(name));
-        let Some(bound) = bound else {
+        let Some(bound) = bound.filter(|bound| !bound.may_be_function) else {
             return false;
         };
         let at = node.start_byte();
@@ -91,8 +93,9 @@ impl<'t, S: UsageSyntax> Reader<'t, '_, S> {
 
     /// Note the variables of the file, which its module may have in place of functions.
     pub(super) fn name_variables(&mut self) {
-        let variables = self.blocks.first().into_iter().flat_map(HashMap::keys);
-        let variables = variables.map(|name| (*name).to_string());
+        let variables = self.blocks.first().into_iter().flatten();
+        let variables = variables.filter(|(_, bound)| !bound.may_be_function);
+        let variables = variables.map(|(name, _)| (*name).to_string());
         self.facts.module.others.extend(variables);
     }
 

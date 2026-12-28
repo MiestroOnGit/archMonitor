@@ -7,6 +7,7 @@ use super::names::{Naming, Value, Written};
 use crate::ts::{node_text, parse_source};
 use archmonitor_plugin_api::{LanguageId, SourceFile};
 use std::borrow::Cow;
+use std::collections::HashSet;
 use tree_sitter::{Language, Node, Tree};
 
 /// The syntax of functions, types, and variables in one language.
@@ -57,6 +58,12 @@ pub trait UsageSyntax: Sync {
 
     /// Whether variables in this node are not there outside of it.
     fn is_block(&self, kind: &str) -> bool;
+
+    /// Which of these names of functions and types stand where no tree of a file shows them,
+    /// as `VisitLoop` in the `Visit##kind` of a C macro.
+    fn names_elsewhere(&self, _files: &[SourceFile], _names: &HashSet<&str>) -> HashSet<String> {
+        HashSet::new()
+    }
 
     /// The children of a node, each with whether only a test build compiles it.
     fn children<'t>(&self, node: Node<'t>, _source: &str) -> Vec<(Node<'t>, bool)> {

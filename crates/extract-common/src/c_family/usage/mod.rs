@@ -1,6 +1,8 @@
 //! Functions and their uses in C and C++.
 
+mod elsewhere;
 mod functions;
+mod macros;
 mod names;
 mod types;
 
@@ -12,6 +14,7 @@ use crate::usage::{
 };
 use archmonitor_plugin_api::{LanguageId, SourceFile};
 use std::borrow::Cow;
+use std::collections::HashSet;
 use tree_sitter::{Language, Node, Tree};
 
 pub struct CUsage {
@@ -76,6 +79,10 @@ impl UsageSyntax for CUsage {
     fn is_block(&self, kind: &str) -> bool {
         types::is_block(kind)
     }
+
+    fn names_elsewhere(&self, files: &[SourceFile], names: &HashSet<&str>) -> HashSet<String> {
+        elsewhere::names_elsewhere(files, names)
+    }
 }
 
 impl UsageSyntax for CppUsage {
@@ -139,6 +146,10 @@ impl UsageSyntax for CppUsage {
 
     fn is_block(&self, kind: &str) -> bool {
         types::is_block(kind)
+    }
+
+    fn names_elsewhere(&self, files: &[SourceFile], names: &HashSet<&str>) -> HashSet<String> {
+        elsewhere::names_elsewhere(files, names)
     }
 }
 

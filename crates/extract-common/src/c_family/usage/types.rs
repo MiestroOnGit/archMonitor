@@ -1,6 +1,6 @@
 //! The types and variables of C and C++.
 
-use super::functions::function_declarator;
+use super::functions::{function_declarator, is_behind_macro};
 use super::{child_of_kind, inner_declarator};
 use crate::ts::node_text;
 use crate::usage::{bound_in, last_named, Place, TypeDeclaration, Variable, Written};
@@ -89,7 +89,15 @@ pub(super) fn variables<'t>(place: &Place<'t, '_>) -> Vec<Variable<'t>> {
                 let value = declarator.child_by_field_name("value").or(value);
                 declared(declarator, ty, value)
             });
-            variables.map(|it| it.field(is_field)).collect()
+            let variables = variables.filter(|it| !is_behind_macro(place, it.name));
+            let in_block = place.nearest(&["compound_statement"]).is_some();
+            let is_alias = ty.is_some_and(|ty| ty.kind() == "type_identifier");
+            let variables = variables.map(|it| Variable {
+                is_field,
+                may_be_function: is_alias && it.value.is_none() && !in_block && !is_field,
+                ..it
+            });
+            variables.collect()
         }
         "for_range_loop" => {
             let declarator = node.child_by_field_name("declarator");

@@ -1,6 +1,7 @@
 //! What the names in C and C++ code stand for.
 
 use super::child_of_kind;
+use super::functions::{is_behind_macro, is_in_block};
 use crate::ts::node_text;
 use crate::usage::{Import, Imported, Naming, Place, Value};
 use tree_sitter::Node;
@@ -43,12 +44,12 @@ pub(super) fn naming<'t>(place: &Place<'t, '_>) -> Naming<'t> {
     let Some(parent) = parent else {
         return Naming::Nothing;
     };
+    if is_misread_call(place, parent) {
+        return Naming::Any;
+    }
     let is_field = |name| parent.child_by_field_name(name) == Some(node);
     if node.kind() == "type_identifier" {
-        return match is_argument(place) {
-            true => Naming::Any,
-            false => Naming::Nothing,
-        };
+        return type_naming(place);
     }
     if matches!(node.kind(), "namespace_identifier" | "statement_identifier")
         || OTHER.contains(&parent.kind())
@@ -81,6 +82,12 @@ pub(super) fn naming<'t>(place: &Place<'t, '_>) -> Naming<'t> {
     }
 }
 
+/// Whether the grammar takes a call with this name for something else.
+fn is_misread_call(place: &Place<'_, '_>, parent: Node<'_>) -> bool {
+    let is_local_prototype = parent.kind() == "function_declarator" && is_in_block(place);
+    is_local_prototype || is_behind_macro(place, place.node) || is_inner_argument(place)
+}
+
 /// The name with its template arguments, as in `total<int>`.
 fn whole_name<'t>(place: &Place<'t, '_>) -> Node<'t> {
     let parent = place.parent();
@@ -98,18 +105,35 @@ fn is_declared(parent: Node<'_>, name: Node<'_>) -> bool {
     declarators.any(|it| it == name)
 }
 
-/// Whether what looks like a type may be a function, as in `std::thread worker(run);`,
-/// which the grammar reads as a prototype, and in `Signal<total>`.
-fn is_argument(place: &Place<'_, '_>) -> bool {
-    let is_unnamed = |it: Node<'_>| it.child_by_field_name("declarator").is_none();
-    let parent = place.parent();
-    parent.is_some_and(|parent| match parent.kind() {
-        "parameter_declaration" => {
-            is_unnamed(parent) && place.nearest(&["compound_statement"]).is_some()
+/// What looks like a type may be a function, as in `std::thread worker(run);` and
+/// `List lines(shop::split<int>(text));`, which the grammar reads as prototypes, and in
+/// `Signal<total>` or `Mask<total(1)>`.
+fn type_naming<'t>(place: &Place<'t, '_>) -> Naming<'t> {
+    let mut scope = None;
+    let mut name = place.node;
+    for around in place.around.iter().rev() {
+        let is_name = around.child_by_field_name("name") == Some(name);
+        match around.kind() {
+            "qualified_identifier" if is_name => {
+                scope = scope.or(around.child_by_field_name("scope"));
+            }
+            "template_type" if is_name => {}
+            "parameter_declaration" | "type_descriptor" => {
+                return scope.map_or(Naming::Any, Naming::Within);
+            }
+            _ => break,
         }
-        "type_descriptor" => is_unnamed(parent),
-        _ => false,
-    })
+        name = *around;
+    }
+    Naming::Nothing
+}
+
+/// Whether this is `text` in `List lines(split(text));`, which the grammar reads as the name
+/// of a parameter.
+fn is_inner_argument(place: &Place<'_, '_>) -> bool {
+    const AROUND: &[&str] = &["compound_statement", "parameter_declaration"];
+    let is_argument = |it: Node<'_>| it.kind() == "parameter_declaration";
+    place.parent_is(&["parenthesized_declarator"]) && place.nearest(AROUND).is_some_and(is_argument)
 }
 
 pub(super) fn arguments(place: &Place<'_, '_>) -> Option<usize> {
@@ -119,6 +143,10 @@ pub(super) fn arguments(place: &Place<'_, '_>) -> Option<usize> {
             "call_expression" => {
                 let is_called = around.child_by_field_name("function") == Some(callee);
                 let arguments = around.child_by_field_name("arguments")?;
+                // `total(tax MORE)`, where only the macro knows.
+                if arguments.has_error() {
+                    return None;
+                }
                 let mut cursor = arguments.walk();
                 let arguments = arguments.named_children(&mut cursor);
                 let count = arguments.filter(|it| it.kind() != "comment").count();

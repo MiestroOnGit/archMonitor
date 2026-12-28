@@ -266,3 +266,24 @@ TEST_CASE("after") {}
         facts.functions
     );
 }
+
+#[test]
+fn a_calling_convention_is_no_part_of_the_name() {
+    let facts = extract(
+        "const Vector* API_CALL\nShop::add(int a) { return nullptr; }\n\
+         void WINAPI ns::run(int a) {}\n\
+         static HANDLE Shop::open(int a) { return 0; }\n\
+         LONG Shop::close(int a) { return 0; }\n",
+    );
+    let found = facts.functions.iter();
+    let found: Vec<_> = found
+        .map(|it| (it.scope.as_deref().unwrap_or(""), it.name.as_str()))
+        .collect();
+    let expected = [
+        ("Shop", "add"),
+        ("ns", "run"),
+        ("Shop", "open"),
+        ("Shop", "close"),
+    ];
+    assert_eq!(found, expected);
+}

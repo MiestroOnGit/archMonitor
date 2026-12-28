@@ -34,18 +34,22 @@ const QT_CALLED: &[&str] = &["Q_INVOKABLE", "Q_SCRIPTABLE"];
 /// The function that this node declares, or announces as a prototype does.
 pub(super) fn function<'t>(place: &Place<'t, '_>, is_cpp: bool) -> Option<Named<'t>> {
     let node = place.node;
-    let is_definition = node.kind() == "function_definition";
-    if !is_definition && !matches!(node.kind(), "declaration" | "field_declaration") {
-        return None;
-    }
+    let is_definition = match node.kind() {
+        "function_definition" => true,
+        // `Shop shop(total());`, and calls behind a macro that the grammar cannot read.
+        "declaration" if is_in_block(place) => return None,
+        "declaration" | "field_declaration" => false,
+        _ => return None,
+    };
     let declarator = function_declarator(node.child_by_field_name("declarator")?)?;
     let name = name_of(declarator.child_by_field_name("declarator")?)?;
-    // A constructor or a conversion has no type, and something without its macro neither.
+    // A constructor or a conversion has no type, and a macro that looks like a function in C
+    // neither.
     let ty = node.child_by_field_name("type");
-    if ty.is_none() && (is_cpp || is_macro_name(node_text(name, place.source))) {
+    let text = node_text(name, place.source);
+    if ty.is_none() && (is_cpp || is_macro_name(text)) || is_behind_macro(place, name) {
         return None;
     }
-    let text = node_text(name, place.source);
     let list = declarator.child_by_field_name("parameters");
     let parameters = list.map(|list| Parameters::read(list, place.source));
     let is_deleted = child_of_kind(node, "delete_method_clause").is_some();
@@ -58,14 +62,39 @@ pub(super) fn function<'t>(place: &Place<'t, '_>, is_cpp: bool) -> Option<Named<
         returns: trailing
             .and_then(|it| it.named_child(0))
             .or(ty.filter(|ty| !is_inferred(ty))),
-        is_entry_point: CALLED_BY_NAME.contains(&text)
-            || is_macro_name(text) && ty.is_none()
-            || is_kept(place, declarator)
-            || is_slot_by_name(text),
+        is_entry_point: ty.is_none() || is_kept(place, declarator) || is_called_by_name(text),
         is_prototype: !is_definition || is_deleted,
         overrides: overrides(place, declarator),
         ..Named::new(name)
     })
+}
+
+/// Whether something that no code shows calls a function with this name.
+fn is_called_by_name(name: &str) -> bool {
+    CALLED_BY_NAME.contains(&name) || is_macro_name(name) || is_slot_by_name(name)
+}
+
+/// Whether this is the name in `__ Load(a, 5);`, where a macro stands for `masm->`. The
+/// grammar takes it for a variable or a prototype.
+pub(super) fn is_behind_macro(place: &Place<'_, '_>, name: Node<'_>) -> bool {
+    let is_name = |ch: char| ch.is_alphanumeric() || ch == '_';
+    let before = &place.source[..name.start_byte()];
+    let word = before.trim_end();
+    let start = word.rfind(|ch| !is_name(ch)).map_or(0, |at| at + 1);
+    let word = word.get(start..).unwrap_or("");
+    let is_short = !word.is_empty() && word.bytes().all(|it| it == b'_');
+    if before.ends_with(is_name) || !(is_short || is_macro_name(word)) {
+        return false;
+    }
+    let after = place.source[name.end_byte()..].trim_start();
+    // Outside of a block, a name in capitals may be the type of a function.
+    after.starts_with(['(', '<']) && (is_short || is_in_block(place))
+}
+
+/// Whether the code around is that of a function, and not a class in it.
+pub(super) fn is_in_block(place: &Place<'_, '_>) -> bool {
+    let block = place.nearest(&["compound_statement", "field_declaration_list"]);
+    block.is_some_and(|it| it.kind() == "compound_statement")
 }
 
 /// The declarator of the function in `Shop *add()`. A pointer to a function is a variable.

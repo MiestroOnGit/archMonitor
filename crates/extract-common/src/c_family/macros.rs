@@ -51,6 +51,19 @@ const DECLARATION_STARTS: &[&str] = &[
     "void",
 ];
 
+/// Words that can stand in front of a type, and are none.
+const NO_TYPES: &[&str] = &[
+    "const",
+    "constexpr",
+    "explicit",
+    "extern",
+    "friend",
+    "inline",
+    "static",
+    "virtual",
+    "volatile",
+];
+
 /// The text for tree-sitter, or `None` if it has no such macro, and the names of the
 /// functions that macros declare.
 pub(super) fn without_macros(text: &str) -> (Option<String>, Vec<TestName>) {
@@ -98,6 +111,8 @@ impl Reader<'_> {
             }
             if matches!(self.word(at), Some("SIGNAL" | "SLOT")) {
                 self.read_signature(at);
+            } else if at > head && self.is_convention(at) {
+                self.replace(at..at + 1, "");
             }
             let statement = &self.all[head..=at];
             starts = self.contexts.step(self.text, statement, starts);
@@ -156,6 +171,22 @@ impl Reader<'_> {
         if after > at + 3 {
             self.replace(at + 2..after - 1, "");
         }
+    }
+
+    /// Whether this is `WINAPI` in `void WINAPI Shop::run()`, which looks like a type around
+    /// `Shop`. In `static HANDLE Shop::run()`, the name in capitals is the type.
+    fn is_convention(&self, at: usize) -> bool {
+        let is_name = self.word(at).is_some_and(is_macro_name) && self.word(at + 1).is_some();
+        let is_scope = |it: &Lexeme| it.kind == Kind::Scope;
+        if !is_name || !self.all.get(at + 2).is_some_and(is_scope) {
+            return false;
+        }
+        let is_type = |word| !NO_TYPES.contains(&word) && !is_macro_name(word);
+        let is_behind_type = match self.word(at - 1) {
+            Some(word) => is_type(word),
+            None => b"*&>".iter().any(|sign| self.is_sign(at - 1, *sign)),
+        };
+        is_behind_type && matches!(self.contexts.current(), Context::Outer | Context::Type(_))
     }
 
     /// `foreach (const auto &item, items)` is a loop over a range. Without a type, the

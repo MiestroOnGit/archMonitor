@@ -101,6 +101,8 @@ pub struct Variable<'t> {
     pub value: Option<Node<'t>>,
     /// Whether the type around it has it.
     pub is_field: bool,
+    /// Whether it may be a function, as `handler_fn on_close;` with a `typedef` in C.
+    pub may_be_function: bool,
 }
 
 impl<'t> Variable<'t> {
@@ -111,6 +113,7 @@ impl<'t> Variable<'t> {
             ty: None,
             value: None,
             is_field: false,
+            may_be_function: false,
         }
     }
 

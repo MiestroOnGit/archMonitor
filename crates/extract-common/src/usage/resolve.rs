@@ -7,6 +7,7 @@ mod targets;
 
 use super::declared::Overrides;
 use super::file_facts::{Expression, Field, FileFacts, FunctionRead};
+use super::names::Written;
 use super::read::read_file;
 use super::read_files;
 use super::syntax::{Traits, UsageSyntax};
@@ -21,11 +22,16 @@ pub fn usage_of(syntax: &impl UsageSyntax, files: &[SourceFile]) -> UsageFacts {
     let mut read = read_files(files, &syntax.language(), |index, file| {
         read_file(syntax, index, file)
     });
-    let mut project = Project::new(syntax.traits(), &mut read);
-    let peers = project.traits.peers;
+    let traits = syntax.traits();
+    let elsewhere = syntax.names_elsewhere(files, &names_in(&read));
+    let mut unclear = peer_types(traits.peers, files);
+    unclear.extend(elsewhere.iter().cloned());
+    let mut project = Project::new(traits, &mut read, unclear);
+    for declaration in &mut project.declarations {
+        declaration.is_entry_point |= elsewhere.contains(&declaration.name);
+    }
     let mut languages = files.iter().map(|file| file.language.as_str());
-    project.has_peers = languages.any(|language| peers.contains(&language));
-    project.types.add_unclear(peer_types(peers, files));
+    project.has_peers = languages.any(|language| traits.peers.contains(&language));
     project.read_fields(&read);
     let uses = read.into_par_iter().map(|file| {
         let index = file.index;
@@ -36,6 +42,29 @@ pub fn usage_of(syntax: &impl UsageSyntax, files: &[SourceFile]) -> UsageFacts {
         uses,
         declarations: project.link(),
     }
+}
+
+/// The names of the functions, and of the types that the files name and do not declare.
+fn names_in(files: &[FileFacts]) -> HashSet<&str> {
+    let declared = files.iter().flat_map(|file| &file.types);
+    let declared: HashSet<&str> = declared.map(|ty| ty.name.as_str()).collect();
+    let written = files.iter().flat_map(|file| {
+        let expressions = file.expressions.iter().filter_map(|it| match it {
+            Expression::Of(written, _) => Some(written),
+            _ => None,
+        });
+        expressions.chain(file.functions.iter().map(|it| &it.returns))
+    });
+    let types = written.flat_map(|written| match written {
+        Written::Named { name, inner } => std::slice::from_ref(name).iter().chain(inner),
+        _ => [].iter().chain(&[]),
+    });
+    let types = types
+        .map(String::as_str)
+        .filter(|name| !declared.contains(name));
+    let functions = files.iter().flat_map(|file| &file.functions);
+    let functions = functions.map(|it| it.declaration.name.as_str());
+    functions.chain(types).collect()
 }
 
 /// The names of the types in the files of languages that share their code with this one.
@@ -72,7 +101,8 @@ struct Project {
 }
 
 impl Project {
-    fn new(traits: Traits, files: &mut [FileFacts]) -> Self {
+    /// `unclear` are the names of types that may stand for any type.
+    fn new(traits: Traits, files: &mut [FileFacts], unclear: HashSet<String>) -> Self {
         let mut project = Self {
             traits,
             has_peers: false,
@@ -88,6 +118,7 @@ impl Project {
         for ty in files.iter_mut().flat_map(|file| file.types.drain(..)) {
             project.types.add(ty);
         }
+        project.types.add_unclear(unclear);
         project.types.link();
         for (number, file) in files.iter_mut().enumerate() {
             project.module_of_file.insert(file.index, number);
