@@ -58,6 +58,13 @@ def heading_html(title: str) -> str:
 	return html.escape(title).replace("_", "_<wbr>")
 
 
+def document_title(page: dict) -> str:
+	title = page.get("page_title", page["title"])
+	if page["path"] == "index.html":
+		return f"archMonitor – {title}"
+	return f"{title} · archMonitor"
+
+
 def load_nav() -> list[dict]:
 	data = json.loads(NAV_PATH.read_text(encoding="utf-8"))
 	pages = []
@@ -567,7 +574,7 @@ def main() -> int:
 		prev_page = pages[index - 1] if index else None
 		next_page = pages[index + 1] if index + 1 < len(pages) else None
 		markup = (
-			template.replace("{{TITLE}}", html.escape(page["title"]))
+			template.replace("{{TITLE}}", html.escape(document_title(page)))
 			.replace("{{HEADING}}", heading_html(page["title"]))
 			.replace("{{DESCRIPTION}}", html.escape(page.get("description", page["title"])))
 			.replace("{{ROOT}}", prefix)

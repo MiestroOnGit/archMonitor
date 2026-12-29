@@ -5,12 +5,14 @@
 			"pages": [
 				{
 					"title": "Introduction",
+					"page_title": "Architecture Fitness Checker",
 					"path": "index.html",
 					"content": "index.html",
-					"description": "archMonitor measures a repository and reports architecture rule findings."
+					"description": "Check source code for circular dependencies, unused code and other architecture rule violations. Run archMonitor locally or in CI."
 				},
 				{
 					"title": "First check",
+					"page_title": "Install the CLI and run your first architecture check",
 					"path": "first-check.html",
 					"content": "first-check.html",
 					"description": "Install archMonitor, write a config, and run the first check."
@@ -52,6 +54,7 @@
 				},
 				{
 					"title": "Check a change",
+					"page_title": "Check a pull request against its base",
 					"path": "check-change.html",
 					"content": "check-change.html",
 					"description": "Compare a branch with its base, so a change cannot loosen the rules that judge it."
@@ -63,61 +66,85 @@
 			"pages": [
 				{
 					"title": "Languages",
+					"page_title": "Supported languages and architecture checks",
+					"description": "Compare the checks available in each language and see how archMonitor maps source files to packages.",
 					"path": "languages/index.html",
 					"content": "languages/index.html"
 				},
 				{
 					"title": "Java",
+					"page_title": "Java architecture checks",
+					"description": "See how archMonitor resolves Java imports, finds interface implementations and counts injected dependencies.",
 					"path": "languages/java.html",
 					"content": "languages/java.html"
 				},
 				{
 					"title": "C#",
+					"page_title": "C# architecture checks",
+					"description": "See how archMonitor maps C# namespaces to packages and checks interfaces, abstract records and injected dependencies.",
 					"path": "languages/csharp.html",
 					"content": "languages/csharp.html"
 				},
 				{
 					"title": "TypeScript",
+					"page_title": "TypeScript architecture checks",
+					"description": "Check TypeScript dependencies across directories, including imports through tsconfig aliases and scripts in Vue and Svelte components.",
 					"path": "languages/typescript.html",
 					"content": "languages/typescript.html"
 				},
 				{
 					"title": "JavaScript",
+					"page_title": "JavaScript architecture checks",
+					"description": "See how archMonitor follows ES imports and CommonJS require calls and counts dependencies in JavaScript constructors.",
 					"path": "languages/javascript.html",
 					"content": "languages/javascript.html"
 				},
 				{
 					"title": "Python",
+					"page_title": "Python architecture checks",
+					"description": "See how archMonitor resolves Python imports and finds implementations of abstract base classes and protocols.",
 					"path": "languages/python.html",
 					"content": "languages/python.html"
 				},
 				{
 					"title": "C",
+					"page_title": "C architecture checks",
+					"description": "Check dependencies between C directories and see how archMonitor handles headers, macros and nested structs.",
 					"path": "languages/c.html",
 					"content": "languages/c.html"
 				},
 				{
 					"title": "C++",
+					"page_title": "C++ architecture checks",
+					"description": "See how archMonitor resolves C++ includes, finds implementations of abstract classes and counts injected dependencies.",
 					"path": "languages/cpp.html",
 					"content": "languages/cpp.html"
 				},
 				{
 					"title": "Rust",
+					"page_title": "Rust architecture checks",
+					"description": "See how archMonitor maps crates and modules to packages, finds trait implementations and checks for dependency cycles.",
 					"path": "languages/rust.html",
 					"content": "languages/rust.html"
 				},
 				{
 					"title": "Go",
+					"page_title": "Go architecture checks",
+					"description": "See how archMonitor uses go.mod to resolve imports and matches Go interfaces to implementations by method set.",
 					"path": "languages/go.html",
 					"content": "languages/go.html"
 				},
 				{
 					"title": "Kotlin",
+					"page_title": "Kotlin architecture checks",
+					"description": "See how archMonitor reads Kotlin package headers, counts injected dependencies and measures function complexity.",
 					"path": "languages/kotlin.html",
 					"content": "languages/kotlin.html"
 				},
 				{
 					"title": "Stub",
+					"page_title": "Stub language plugin example",
+					"description": "Run the example plugin on .stub files to check package width, package depth and file length.",
 					"path": "languages/stub.html",
 					"content": "languages/stub.html"
 				}
@@ -128,132 +155,175 @@
 			"pages": [
 				{
 					"title": "Checks",
+					"page_title": "Architecture rules and examples",
 					"path": "rules/index.html",
 					"content": "rules/index.html",
-					"description": "The 17 built-in architecture checks."
+					"description": "Choose checks for package dependencies, duplicate code, unused code and complexity. See examples and how much time each check takes."
 				},
 				{
 					"title": "min_interface_implementations",
+					"page_title": "Count concrete interface implementations",
+					"description": "Set min_interface_implementations to flag interfaces and abstract types with too few concrete implementations.",
 					"path": "rules/min-interface-implementations.html",
 					"content": "rules/min-interface-implementations.html",
 					"mono": true
 				},
 				{
 					"title": "max_package_width",
+					"page_title": "Limit package width",
+					"description": "Set max_package_width to limit the number of files and child packages directly inside a package.",
 					"path": "rules/max-package-width.html",
 					"content": "rules/max-package-width.html",
 					"mono": true
 				},
 				{
 					"title": "max_package_depth",
+					"page_title": "Limit package depth",
+					"description": "Set max_package_depth to limit how deeply packages can nest. See where the count starts for each language.",
 					"path": "rules/max-package-depth.html",
 					"content": "rules/max-package-depth.html",
 					"mono": true
 				},
 				{
 					"title": "max_injected_dependencies",
+					"page_title": "Limit injected dependencies",
+					"description": "See which constructor arguments, fields and methods count toward max_injected_dependencies and how to set the limit.",
 					"path": "rules/max-injected-dependencies.html",
 					"content": "rules/max-injected-dependencies.html",
 					"mono": true
 				},
 				{
 					"title": "package_dependency_direction",
+					"page_title": "Enforce dependency direction between layers",
+					"description": "Use package_dependency_direction to order layers or list which packages each package may depend on.",
 					"path": "rules/package-dependency-direction.html",
 					"content": "rules/package-dependency-direction.html",
 					"mono": true
 				},
 				{
 					"title": "no_package_cycles",
+					"page_title": "Find circular dependencies between packages",
+					"description": "The no_package_cycles rule shows the shortest dependency cycle and the import behind each step.",
 					"path": "rules/no-package-cycles.html",
 					"content": "rules/no-package-cycles.html",
 					"mono": true
 				},
 				{
 					"title": "max_package_fan_out",
+					"page_title": "Limit package fan-out",
+					"description": "Set max_package_fan_out to limit how many other packages in the project a package can depend on.",
 					"path": "rules/max-package-fan-out.html",
 					"content": "rules/max-package-fan-out.html",
 					"mono": true
 				},
 				{
 					"title": "no_internal_imports",
+					"page_title": "Restrict imports to public entry points",
+					"description": "Use no_internal_imports to catch code that imports another package’s internal files. Configure which names count as internal.",
 					"path": "rules/no-internal-imports.html",
 					"content": "rules/no-internal-imports.html",
 					"mono": true
 				},
 				{
 					"title": "no_nested_types",
+					"page_title": "Find nested type declarations",
+					"description": "Use no_nested_types to find types declared inside another type or function. See which declarations count in each language.",
 					"path": "rules/no-nested-types.html",
 					"content": "rules/no-nested-types.html",
 					"mono": true
 				},
 				{
 					"title": "no_production_depends_on_test",
+					"page_title": "Keep test dependencies out of production code",
+					"description": "Use no_production_depends_on_test to find production code that imports test code. See how archMonitor recognizes tests.",
 					"path": "rules/no-production-depends-on-test.html",
 					"content": "rules/no-production-depends-on-test.html",
 					"mono": true
 				},
 				{
 					"title": "forbidden_dependencies",
+					"page_title": "Forbid package and library dependencies",
+					"description": "Configure forbidden_dependencies with package names or globs to block specific imports within a project or from external libraries.",
 					"path": "rules/forbidden-dependencies.html",
 					"content": "rules/forbidden-dependencies.html",
 					"mono": true
 				},
 				{
 					"title": "no_duplicate_code",
+					"page_title": "Find duplicate code",
+					"description": "Use no_duplicate_code to find repeated blocks of code. Set the minimum number of matching tokens and see which tokens count.",
 					"path": "rules/no-duplicate-code.html",
 					"content": "rules/no-duplicate-code.html",
 					"mono": true
 				},
 				{
 					"title": "no_unused_code",
+					"page_title": "Find unused functions and methods",
+					"description": "See what counts as a use for no_unused_code, which functions the check skips and how to supply an index from your build.",
 					"path": "rules/no-unused-code.html",
 					"content": "rules/no-unused-code.html",
 					"mono": true
 				},
 				{
 					"title": "weakened_tests",
+					"page_title": "Detect weakened tests in a change",
+					"description": "The weakened_tests rule compares tests against a base revision and warns when a test checks less than it did before.",
 					"path": "rules/weakened-tests.html",
 					"content": "rules/weakened-tests.html",
 					"mono": true
 				},
 				{
 					"title": "missed_edits",
+					"page_title": "Find files a change may have missed",
+					"description": "The missed_edits rule uses Git history to flag a file left out of a change when it usually changes with another file.",
 					"path": "rules/missed-edits.html",
 					"content": "rules/missed-edits.html",
 					"mono": true
 				},
 				{
 					"title": "max_types_per_package",
+					"page_title": "Limit types per package",
+					"description": "Set max_types_per_package to limit how many types a package declares, including nested types.",
 					"path": "rules/max-types-per-package.html",
 					"content": "rules/max-types-per-package.html",
 					"mono": true
 				},
 				{
 					"title": "max_types_per_file",
+					"page_title": "Limit top-level types per file",
+					"description": "Set max_types_per_file to flag source files with too many top-level types. Nested types do not count.",
 					"path": "rules/max-types-per-file.html",
 					"content": "rules/max-types-per-file.html",
 					"mono": true
 				},
 				{
 					"title": "max_lines_per_file",
+					"page_title": "Limit source file length",
+					"description": "Use max_lines_per_file to set a line limit for source files. Choose whether to count lines that contain only comments.",
 					"path": "rules/max-lines-per-file.html",
 					"content": "rules/max-lines-per-file.html",
 					"mono": true
 				},
 				{
 					"title": "max_function_lines",
+					"page_title": "Limit function and method length",
+					"description": "Set max_function_lines to flag long functions. See how comments, annotations and nested functions affect the line count.",
 					"path": "rules/max-function-lines.html",
 					"content": "rules/max-function-lines.html",
 					"mono": true
 				},
 				{
 					"title": "max_nesting_depth",
+					"page_title": "Limit control flow nesting depth",
+					"description": "Use max_nesting_depth to flag deeply nested branches and loops inside functions and methods.",
 					"path": "rules/max-nesting-depth.html",
 					"content": "rules/max-nesting-depth.html",
 					"mono": true
 				},
 				{
 					"title": "max_cyclomatic_complexity",
+					"page_title": "Limit cyclomatic complexity",
+					"description": "Set max_cyclomatic_complexity for functions and methods. See which branches and operators increase the count.",
 					"path": "rules/max-cyclomatic-complexity.html",
 					"content": "rules/max-cyclomatic-complexity.html",
 					"mono": true
@@ -265,56 +335,78 @@
 			"pages": [
 				{
 					"title": "Build tools",
+					"page_title": "Build tools and CI integrations",
+					"description": "Run archMonitor from your build tool or CI job. Choose an integration and see how it finds the CLI.",
 					"path": "integrations/index.html",
 					"content": "integrations/index.html"
 				},
 				{
 					"title": "Cargo",
+					"page_title": "Run architecture checks with Cargo",
+					"description": "Install cargo-archmonitor and run architecture checks from a Rust workspace with cargo archmonitor or an xtask.",
 					"path": "integrations/cargo.html",
 					"content": "integrations/cargo.html"
 				},
 				{
 					"title": ".NET",
+					"page_title": "Run architecture checks in .NET projects",
+					"description": "Run the CLI from a .NET project or MSBuild target and keep generated C# files out of the check.",
 					"path": "integrations/dotnet.html",
 					"content": "integrations/dotnet.html"
 				},
 				{
 					"title": "Gradle",
+					"page_title": "Gradle plugin for architecture checks",
+					"description": "Apply the dev.archmonitor plugin to run archMonitorCheck as part of the Gradle check task.",
 					"path": "integrations/gradle.html",
 					"content": "integrations/gradle.html"
 				},
 				{
 					"title": "Maven",
+					"page_title": "Maven plugin for architecture checks",
+					"description": "Install archmonitor-maven-plugin and configure your POM to run architecture checks during the Maven verify phase.",
 					"path": "integrations/maven.html",
 					"content": "integrations/maven.html"
 				},
 				{
 					"title": "npm and bun",
+					"page_title": "Run architecture checks with npm and Bun",
+					"description": "Run archMonitor with npx or bunx, add a package.json script and choose which native binary to use.",
 					"path": "integrations/npm.html",
 					"content": "integrations/npm.html"
 				},
 				{
 					"title": "CMake",
+					"page_title": "Add an architecture check to CMake",
+					"description": "Use archmonitor_check() to create a CMake target and include it in the default build.",
 					"path": "integrations/cmake.html",
 					"content": "integrations/cmake.html"
 				},
 				{
 					"title": "Bazel",
+					"page_title": "Run architecture checks with Bazel",
+					"description": "Define an archmonitor_test rule, declare source and config files and run the check with bazel test.",
 					"path": "integrations/bazel.html",
 					"content": "integrations/bazel.html"
 				},
 				{
 					"title": "Shell and Make",
+					"page_title": "Run architecture checks from a shell or Make",
+					"description": "Call archmonitor check from a shell script, Make target or CI job.",
 					"path": "integrations/shell.html",
 					"content": "integrations/shell.html"
 				},
 				{
 					"title": "GitHub Actions",
+					"page_title": "Check pull requests with GitHub Actions",
+					"description": "Run archMonitor on a GitHub Actions runner, check a pull request against its base and show findings on the pull request.",
 					"path": "integrations/github-actions.html",
 					"content": "integrations/github-actions.html"
 				},
 				{
 					"title": "Coding agents",
+					"page_title": "Architecture checks for coding agents",
+					"description": "Use archmonitor agent-setup to add instructions to AGENTS.md so a coding agent can check dependencies before and after editing.",
 					"path": "integrations/coding-agents.html",
 					"content": "integrations/coding-agents.html"
 				}
@@ -325,46 +417,61 @@
 			"pages": [
 				{
 					"title": "CLI",
+					"page_title": "CLI commands, flags and exit codes",
+					"description": "Look up archMonitor commands, check and graph flags, configuration discovery, environment variables and exit codes.",
 					"path": "cli.html",
 					"content": "cli.html"
 				},
 				{
 					"title": "Configuration reference",
+					"page_title": "YAML and TOML configuration reference",
+					"description": "Look up archmonitor.yaml and TOML settings, path globs, rule values and overrides. Set up editor completion with the JSON Schema.",
 					"path": "config.html",
 					"content": "config.html"
 				},
 				{
 					"title": "Reports",
+					"page_title": "Text, JSON and SARIF reports",
+					"description": "Choose a report format and see how archMonitor reports findings, unresolved dependencies and changes from a base revision.",
 					"path": "reports.html",
 					"content": "reports.html"
 				},
 				{
 					"title": "Architecture graph",
+					"description": "Inspect the graph of packages and dependencies that archMonitor builds from source. See what happens when an import cannot be resolved.",
 					"path": "graph.html",
 					"content": "graph.html"
 				},
 				{
 					"title": "How metrics are calculated",
+					"description": "See how archMonitor counts package width, fan-out, function length, nesting depth and cyclomatic complexity.",
 					"path": "metrics.html",
 					"content": "metrics.html"
 				},
 				{
 					"title": "Policy resolution",
+					"page_title": "How rule settings take precedence",
+					"description": "Find out which settings apply to a package, type or file when more than one rule or override matches.",
 					"path": "policy.html",
 					"content": "policy.html"
 				},
 				{
 					"title": "Source-level limits",
+					"page_title": "Limits of source code analysis",
+					"description": "See which dependencies archMonitor can miss when code uses reflection, dynamic imports or C and C++ macros.",
 					"path": "limits.html",
 					"content": "limits.html"
 				},
 				{
 					"title": "Add a language plugin",
+					"description": "Implement the language plugin contract, map source code to the architecture graph and install the plugin.",
 					"path": "plugin.html",
 					"content": "plugin.html"
 				},
 				{
 					"title": "Run in CI",
+					"page_title": "Run architecture checks in CI",
+					"description": "Run archmonitor check in CI, choose which findings fail the job and publish the results as SARIF.",
 					"path": "ci.html",
 					"content": "ci.html"
 				}

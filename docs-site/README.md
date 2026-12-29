@@ -14,6 +14,8 @@ python3 scripts/build-docs-site.py
 
 To include the version selector, run `python3 scripts/build-docs-versions.py` in a full checkout with release tags. It builds the current site at the root and each tagged site under its own path, such as `/v0.2.0/`. Each release uses its own build script, examples and search index. If a page is missing from a release, the selector marks that choice with “(home)” and opens the release’s introduction.
 
+The versioned build lists the current pages in `sitemap.xml`. A release page names the current page at the same path as its canonical URL. If that page is gone, the release page keeps its own URL.
+
 `generate-rule-examples.py` writes the pass and fail trees under `docs-site/examples/` for Java, C#, TypeScript, JavaScript, Python, C, C++, Rust, Go, Kotlin, and Stub. The Go and Kotlin trees live in `go_kotlin_examples.py`, and the test matrix runs them as well. The trees of `no_unused_code` for the other languages live in `unused_code_examples.py`. It runs `archmonitor check` on each tree and stores the output and exit code, which the rule pages, the language pages, and the introduction show. `verify-rule-examples.py` runs the check again and compares. `verify-example-code.py` compiles those trees with each language toolchain, including `dotnet` for C#, `go` for Go, and `kotlinc` for Kotlin. On macOS, `brew install typescript kotlin` installs the two that are most often missing.
 
 Preview it:
@@ -25,6 +27,8 @@ python3 -m http.server --directory docs-site/dist 8000
 Open `http://127.0.0.1:8000/`.
 
 Page bodies live in `docs-site/content/`. `{{RESULT <rule> <language> pass|fail}}` in a page body shows a recorded result. `{{FINDING <rule>}}` on a rule page shows the failing result for the language that the reader selected. The shared layout lives in `docs-site/template.html`. Sidebar order lives in `docs-site/nav.json`. The build writes the browser-ready site to `docs-site/dist/`.
+
+In `nav.json`, `title` sets the sidebar label and heading. Set `page_title` when the label needs more context in a browser tab or search result. Use `description` for a short summary of the page.
 
 `{{COST <rule>}}` on a rule page shows what the rule adds to the time and the memory of a check. On the overview of the rules, `{{COST check}}`, `{{COST rules}}` and `{{COST measured}}` show the cost of a check for each language, one line for each rule, and how the numbers were measured. They all read `docs-site/assets/check-cost.json`, and `assets/cost.js` draws the chart and the estimate of `no_duplicate_code` from the same file.
 

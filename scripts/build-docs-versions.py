@@ -10,11 +10,14 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import xml.etree.ElementTree as ET
 from pathlib import Path
+from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "docs-site" / "dist"
 BUILDER = "scripts/build-docs-site.py"
+SITE_URL = "https://archmonitor.miestro.dev/"
 
 
 def release_tags():
@@ -44,6 +47,23 @@ def relative(target: Path, page: Path) -> str:
     return html.escape(Path(os.path.relpath(target, page.parent)).as_posix())
 
 
+def page_url(page: Path) -> str:
+    path = page.relative_to(DIST).as_posix()
+    if page.name == "index.html":
+        path = path.removesuffix("index.html")
+    return SITE_URL + quote(path)
+
+
+def write_sitemap(pages: list[Path]):
+    urls = ET.Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
+    for page in sorted(pages):
+        url = ET.SubElement(urls, "url")
+        ET.SubElement(url, "loc").text = page_url(page)
+    ET.indent(urls)
+    ET.ElementTree(urls).write(DIST / "sitemap.xml", encoding="utf-8", xml_declaration=True)
+    (DIST / "robots.txt").write_text(f"Sitemap: {SITE_URL}sitemap.xml\n", encoding="utf-8")
+
+
 def selector(sites: dict[str, Path], version: str, page: Path) -> str:
     path = page.relative_to(sites[version])
     options = []
@@ -62,10 +82,11 @@ def selector(sites: dict[str, Path], version: str, page: Path) -> str:
     )
 
 
-def add_selector(page: Path, menu: str):
+def prepare_page(page: Path, menu: str, canonical: str):
     # The same header is in all the released templates, including those before the selector.
     assets = relative(DIST / "assets", page)
     links = (
+        f'\t<link rel="canonical" href="{html.escape(canonical)}">\n'
         f'\t<link rel="stylesheet" href="{assets}/versions.css">\n'
         f'\t<script defer src="{assets}/versions.js"></script>\n'
     )
@@ -94,9 +115,12 @@ def main():
         index = root / "index.html"
         if not index.is_file() or not index.stat().st_size:
             sys.exit(f"{version} has a missing or empty index.html")
+    write_sitemap(pages["main"])
     for version, files in pages.items():
         for page in files:
-            add_selector(page, selector(sites, version, page))
+            current = DIST / page.relative_to(sites[version])
+            canonical = page_url(current if current.is_file() else page)
+            prepare_page(page, selector(sites, version, page), canonical)
         print(f"{version}: {len(files)} pages")
 
 
