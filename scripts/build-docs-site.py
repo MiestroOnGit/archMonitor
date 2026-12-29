@@ -540,8 +540,6 @@ def main() -> int:
 	if DIST.exists():
 		shutil.rmtree(DIST)
 	DIST.mkdir(parents=True)
-	(DIST / ".nojekyll").write_text("", encoding="utf-8")
-	(DIST / "CNAME").write_text("archmonitor.miestro.dev\n", encoding="utf-8")
 	shutil.copytree(SITE / "assets", DIST / "assets")
 	shutil.copytree(EXAMPLES, DIST / "examples")
 
