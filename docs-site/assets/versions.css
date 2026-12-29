@@ -1,0 +1,44 @@
+.docs-version {
+	min-height: 44px;
+	field-sizing: content;
+	max-width: 5.75rem;
+	padding: 0 0.4rem;
+	color: var(--dimension);
+	background: var(--header);
+	border: 0;
+	font: 500 1rem "Bricolage Grotesque", sans-serif;
+	cursor: pointer;
+}
+
+.docs-version:hover {
+	background: var(--sheet);
+}
+
+@media (min-width: 720px) {
+	.search-input {
+		width: min(16rem, 100vw - 36rem);
+	}
+}
+
+@media (max-width: 719px) {
+	.site-name {
+		margin-right: 0;
+	}
+
+	.docs-version {
+		margin-right: auto;
+	}
+}
+
+@media (max-width: 389px) {
+	.site-header {
+		gap: 0.5rem;
+		padding-inline: 0.5rem;
+	}
+
+	.docs-version {
+		max-width: 4.8rem;
+		padding: 0;
+		font-size: 0.875rem;
+	}
+}
