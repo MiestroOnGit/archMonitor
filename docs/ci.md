@@ -49,7 +49,7 @@ Clippy uses [`clippy.toml`](../clippy.toml) for function-length and nesting limi
 
 ## Documentation site
 
-[`.github/workflows/pages.yml`](../.github/workflows/pages.yml) builds the HTML site when a pull request changes `docs-site/`, `scripts/build-docs-site.py` or the workflow itself. On a push to `main` with any of those changes, it also deploys `docs-site/dist/` to GitHub Pages. See [`docs-site/README.md`](../docs-site/README.md).
+[`.github/workflows/pages.yml`](../.github/workflows/pages.yml) builds the HTML site when a pull request changes `docs-site/`, either docs build script or the workflow itself. On a push to `main` with any of those changes, it also deploys `docs-site/dist/` to GitHub Pages. After a successful manual release it runs again to add the new tag to the [version selector](../docs-site/README.md).
 
 ## Nightly release
 
