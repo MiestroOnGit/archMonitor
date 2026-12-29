@@ -1,6 +1,6 @@
 # archMonitor documentation site
 
-This directory holds the HTML documentation site. The source lives on `main` in `docs-site/`. The published site is the `gh-pages` branch.
+This directory holds the source for [archmonitor.miestro.dev](https://archmonitor.miestro.dev/).
 
 Build the site:
 
@@ -38,8 +38,6 @@ For a new rule, `--add <rule>` measures that rule alone on the same source trees
 
 `--work` keeps the projects and the runs, so a run that stopped goes on where it was. Give each language at least one tree of 400,000 lines or more where you can: the rules are measured one by one on those. The script needs a release build, and names the commit of the build in the file when the build is `target/release/archmonitor` of an unchanged checkout.
 
-Pull requests that change `docs-site/` run [`.github/workflows/pages.yml`](../.github/workflows/pages.yml) to build the site.
+[`Publish documentation`](../.github/workflows/pages.yml) builds the site on pull requests and deploys it from `main` when the site, the build script or the workflow changes. To publish again, open **Actions → Publish documentation → Run workflow** and pick `main`.
 
-A push to `main` that changes `docs-site/` runs the same workflow, builds the site, and publishes `docs-site/dist/` to `gh-pages`. Merging to `main` is the publish event. GitHub Pages serves `gh-pages` at `https://miestroongit.github.io/archMonitor/`.
-
-`workflow_dispatch` can also publish from `main`.
+Under **Settings → Pages**, set **Source** to **GitHub Actions** and **Custom domain** to `archmonitor.miestro.dev`.
