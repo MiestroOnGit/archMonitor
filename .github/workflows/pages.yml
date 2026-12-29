@@ -60,6 +60,7 @@ jobs:
         run: |
           test -f dist/index.html
           test -f dist/.nojekyll
+          test -s dist/CNAME
           cd dist
           git init
           git checkout -b gh-pages
