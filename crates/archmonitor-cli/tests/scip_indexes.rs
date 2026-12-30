@@ -36,11 +36,11 @@ fn shop() -> Document {
     )
 }
 
-struct Project(TempDir);
+struct Project(TempDir, TempDir);
 
 impl Project {
     fn new(config: &str) -> Self {
-        let project = Self(TempDir::new().unwrap());
+        let project = Self(TempDir::new().unwrap(), TempDir::new().unwrap());
         project.write("archmonitor.yaml", config.as_bytes());
         project.write("src/shop.js", SHOP.as_bytes());
         project
@@ -54,7 +54,11 @@ impl Project {
 
     fn check(&self, args: &[&str]) -> Assert {
         let mut command = cargo_bin_cmd!("archmonitor");
-        command.current_dir(self.0.path()).arg("check").args(args);
+        command
+            .env("XDG_CACHE_HOME", self.1.path())
+            .current_dir(self.0.path())
+            .arg("check")
+            .args(args);
         command.assert()
     }
 }
@@ -280,4 +284,25 @@ fn required_rejects_a_missing_configured_index_and_an_unknown_mode_is_an_error()
         .stderr(contains("required SCIP index shop.scip"));
     project.write("archmonitor.yaml", b"scip: {mode: always}\n");
     project.check(&[]).code(2).stderr(contains("always"));
+}
+
+#[cfg(unix)]
+#[path = "scip_indexes/managed.rs"]
+mod managed;
+
+#[test]
+fn a_conventional_index_is_optional_and_explicit_indexes_win() {
+    let project = Project::new(RULE);
+    project.write("index.scip", &index("file:///code", &[shop()]));
+    project.check(&[]).code(1).stdout(only_cart());
+    project.write("index.scip", b"invalid");
+    project
+        .check(&[])
+        .success()
+        .stdout(contains("ignoring index.scip"));
+    project.write("named.scip", &index("file:///code", &[shop()]));
+    project
+        .check(&["--scip", "named.scip"])
+        .code(1)
+        .stdout(only_cart());
 }
