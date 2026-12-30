@@ -54,6 +54,17 @@ def page_url(page: Path) -> str:
     return SITE_URL + quote(path)
 
 
+def refresh_metadata(release: Path, current: Path):
+    # A tag can predate a title or description fix. Keep any other release differences intact.
+    if not current.is_file():
+        return
+    old = release.read_text(encoding="utf-8")
+    new = current.read_text(encoding="utf-8")
+    metadata = re.compile(r'<title>[^<]*</title>\s*<meta name="description" content="[^"]*">')
+    if old != new and metadata.sub("", old, count=1) == metadata.sub("", new, count=1):
+        release.write_text(new, encoding="utf-8")
+
+
 def write_sitemap(pages: list[Path]):
     urls = ET.Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
     for page in sorted(pages):
@@ -115,11 +126,14 @@ def main():
         index = root / "index.html"
         if not index.is_file() or not index.stat().st_size:
             sys.exit(f"{version} has a missing or empty index.html")
-    write_sitemap(pages["main"])
+    latest = tags[0]
+    for page in pages[latest]:
+        refresh_metadata(page, DIST / page.relative_to(sites[latest]))
+    write_sitemap(pages[latest])
     for version, files in pages.items():
         for page in files:
-            current = DIST / page.relative_to(sites[version])
-            canonical = page_url(current if current.is_file() else page)
+            released = sites[latest] / page.relative_to(sites[version])
+            canonical = page_url(released if released.is_file() else page)
             prepare_page(page, selector(sites, version, page), canonical)
         print(f"{version}: {len(files)} pages")
 
