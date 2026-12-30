@@ -96,8 +96,11 @@ def selector(sites: dict[str, Path], version: str, page: Path) -> str:
 def prepare_page(page: Path, menu: str, canonical: str):
     # The same header is in all the released templates, including those before the selector.
     assets = relative(DIST / "assets", page)
+    icon = relative(DIST / "favicon.ico", page)
     links = (
         f'\t<link rel="canonical" href="{html.escape(canonical)}">\n'
+        f'\t<link rel="icon" href="{icon}">\n'
+        f'\t<link rel="icon" type="image/svg+xml" sizes="any" href="{assets}/favicon.svg">\n'
         f'\t<link rel="stylesheet" href="{assets}/versions.css">\n'
         f'\t<script defer src="{assets}/versions.js"></script>\n'
     )
