@@ -18,7 +18,7 @@ impl TemporaryDirectory {
         Self::create_in(if is_inside { instead } else { &temporary })
     }
 
-    fn create_in(parent: &Path) -> Result<Self> {
+    pub(crate) fn create_in(parent: &Path) -> Result<Self> {
         let now = SystemTime::now().duration_since(UNIX_EPOCH);
         let now = now.map_or(0, |now| now.as_nanos());
         let name = format!("archmonitor-{}-{now}", process::id());

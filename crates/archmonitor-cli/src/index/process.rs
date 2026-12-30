@@ -1,11 +1,18 @@
+use crate::temporary::TemporaryDirectory;
 use anyhow::{bail, Context, Result};
 use std::io::{Read, Seek, SeekFrom};
 use std::process::{Command, Stdio};
+use std::{env, fs::File};
 
 /// Keep installer and compiler logs out of JSON and SARIF, even on failure.
 /// A build can print megabytes. Keep just the tail for the error message.
 pub(super) fn run(command: &mut Command) -> Result<()> {
-    let mut log = tempfile::tempfile()?;
+    let temp = TemporaryDirectory::create_in(&env::temp_dir())?;
+    let mut log = File::options()
+        .read(true)
+        .write(true)
+        .create_new(true)
+        .open(temp.path().join("log"))?;
     let status = command
         .stdin(Stdio::null())
         .stdout(log.try_clone()?)
