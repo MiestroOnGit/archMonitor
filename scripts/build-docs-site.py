@@ -547,6 +547,7 @@ def main() -> int:
 	if DIST.exists():
 		shutil.rmtree(DIST)
 	DIST.mkdir(parents=True)
+	shutil.copyfile(SITE / "favicon.ico", DIST / "favicon.ico")
 	shutil.copytree(SITE / "assets", DIST / "assets")
 	shutil.copytree(EXAMPLES, DIST / "examples")
 

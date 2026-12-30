@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+	<title>archMonitor</title>
+	<style>
+		svg { color: #1b2429 }
+		@media (prefers-color-scheme: dark) {
+			svg { color: #e4ebee }
+		}
+	</style>
+	<g id="magnifier" fill="none" stroke="currentColor">
+		<path d="m22 22 7.25 7.25" stroke-width="5.5" stroke-linecap="round"/>
+		<circle cx="13.25" cy="13.25" r="11.25" stroke-width="4"/>
+	</g>
+	<g id="edges" fill="none" stroke="currentColor" stroke-width="2.4">
+		<path d="M8.5 17 13.25 9 18 17M9.75 15.75h7"/>
+	</g>
+	<g id="nodes" fill="currentColor">
+		<rect x="10.9" y="6.3" width="4.7" height="4.7" rx="1.15"/>
+		<rect x="6.5" y="14.3" width="4.7" height="4.7" rx="1.15"/>
+		<rect x="15.3" y="14.3" width="4.7" height="4.7" rx="1.15"/>
+	</g>
+</svg>
