@@ -14,6 +14,7 @@ pub(super) struct Place {
     /// Whether the name of the symbol stands there. Otherwise the file is not the one that
     /// the index is about, or the code uses the symbol without its name.
     pub(super) has_name: bool,
+    out_of_bounds: bool,
 }
 
 /// The places in each file, by the index of the file, in order.
@@ -59,6 +60,9 @@ pub(super) fn stale<'a>(
     places: &'a HashMap<usize, Vec<Place>>,
 ) -> impl Iterator<Item = usize> + 'a {
     let is_stale = |places: &Vec<Place>| {
+        if places.iter().any(|place| place.out_of_bounds) {
+            return true;
+        }
         // The symbol of a whole file stands at its start, without a name.
         let is_name = |place: &&Place| {
             let has_name = scip.symbols[place.symbol].last.is_some();
@@ -100,8 +104,16 @@ fn best_way(
 ) -> Option<Way> {
     let below = endings(indexed_root).into_iter().map(Way::Below);
     let above = endings(&slash_path(root)).into_iter().map(Way::Above);
-    let ways = [Way::Below(String::new())]
+    // Two builds often have the same relative path, such as src/index.ts.
+    // On this machine the full build root settles a tie.
+    let exact = Path::new(indexed_root)
+        .strip_prefix(root)
+        .ok()
+        .filter(|dir| !dir.as_os_str().is_empty())
+        .map(|dir| Way::Below(format!("{}/", slash_path(dir))));
+    let ways = exact
         .into_iter()
+        .chain([Way::Below(String::new())])
         .chain(below)
         .chain(above);
     let mut best = None;
@@ -141,26 +153,33 @@ fn places_in(scip: &Scip, document: &Document, contents: &str) -> Vec<Place> {
     // A place that is not in the file any more becomes the end of the line or of the file.
     let at = |occurrence: &Occurrence| {
         let line = lines.get(occurrence.line as usize);
+        let line_missing = line.is_none();
         let (start, line) = line.copied().unwrap_or((contents.len(), ""));
         let column = document.encoding.byte_in(line, occurrence.column);
-        (start, line, column.unwrap_or(line.len()))
+        (
+            start,
+            line,
+            column.unwrap_or(line.len()),
+            line_missing || column.is_none(),
+        )
     };
     // An index has no names for local variables, so the code tells them.
     let definitions = document.occurrences.iter().filter(|it| it.is_definition);
     let locals = definitions.filter(|it| scip.symbols[it.symbol].last.is_none());
     let locals: HashMap<usize, &str> = locals
         .filter_map(|it| {
-            let (_, line, column) = at(it);
+            let (_, line, column, _) = at(it);
             Some((it.symbol, word_at(line, column)?))
         })
         .collect();
     let places = document.occurrences.iter().map(|occurrence| {
-        let (start, line, column) = at(occurrence);
+        let (start, line, column, out_of_bounds) = at(occurrence);
         let last = scip.symbols[occurrence.symbol].last.as_ref();
         let name = last.map(|last| last.name.as_str());
         let name = name.or_else(|| locals.get(&occurrence.symbol).copied());
         Place {
             start: start + column,
+            out_of_bounds,
             symbol: occurrence.symbol,
             is_definition: occurrence.is_definition,
             has_name: name.is_some_and(|name| is_word_at(line, column, name)),

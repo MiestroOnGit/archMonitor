@@ -38,20 +38,24 @@ impl Cache {
             "choose an XDG_CACHE_HOME outside the project"
         );
         fs::create_dir_all(&self.project)?;
-        let lock = File::options()
-            .create(true)
-            .truncate(false)
-            .read(true)
-            .write(true)
-            .open(self.project.join("lock"))?;
-        lock.lock()?;
-        Ok(lock)
+        lock_file(&self.project.join("lock"))
     }
 
     pub fn directory(&self, job: &Job) -> PathBuf {
         self.project
             .join(format!("{}-{}", job.tool.name(), key(&job.directory)))
     }
+}
+
+pub(super) fn lock_file(path: &Path) -> Result<File> {
+    let lock = File::options()
+        .create(true)
+        .truncate(false)
+        .read(true)
+        .write(true)
+        .open(path)?;
+    lock.lock()?;
+    Ok(lock)
 }
 
 fn key(path: &Path) -> String {
@@ -102,7 +106,7 @@ pub(super) struct Build<'a> {
 }
 
 impl Build<'_> {
-    pub fn index(&self, job: &Job, sources: &[PathBuf]) -> Result<Option<PathBuf>> {
+    pub fn index(&self, job: &Job, sources: &[PathBuf]) -> Result<Option<Index>> {
         let dir = self.cache.directory(job);
         let receipt = dir.join("receipt");
         let index = dir.join("index.scip");
@@ -113,7 +117,10 @@ impl Build<'_> {
         if !self.explicit && index.is_file() {
             let expected = format!("{key} {}", digest(&index)?);
             if fs::read_to_string(&receipt).is_ok_and(|s| s == expected) {
-                return Ok(Some(index));
+                return Ok(Some(Index {
+                    path: index,
+                    pending: None,
+                }));
             }
         }
 
@@ -138,8 +145,27 @@ impl Build<'_> {
         );
         let mut stamp = NamedTempFile::new_in(&dir)?;
         write!(stamp, "{key} {}", digest(&output)?)?;
-        fs::rename(output, &index)?;
-        stamp.persist(receipt)?;
-        Ok(Some(index))
+        Ok(Some(Index {
+            path: output,
+            pending: Some((temp, stamp, dir)),
+        }))
+    }
+}
+
+/// Keep the previous index and the opt-in intact until the whole build passes.
+pub(super) struct Index {
+    pub path: PathBuf,
+    pub pending: Option<(tempfile::TempDir, NamedTempFile, PathBuf)>,
+}
+
+impl Index {
+    pub fn publish(self) -> Result<PathBuf> {
+        let Some((_temp, stamp, dir)) = self.pending else {
+            return Ok(self.path);
+        };
+        let index = dir.join("index.scip");
+        fs::rename(self.path, &index)?;
+        stamp.persist(dir.join("receipt"))?;
+        Ok(index)
     }
 }

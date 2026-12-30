@@ -306,3 +306,44 @@ fn a_conventional_index_is_optional_and_explicit_indexes_win() {
         .code(1)
         .stdout(only_cart());
 }
+
+#[test]
+fn a_local_index_root_settles_ties_between_equal_relative_paths() {
+    let config = "roots: [.]\nscip: {mode: required, indexes: [first.scip, second.scip]}\n";
+    let project = Project::new(config);
+    project.write("my client/src/shop.js", SHOP.as_bytes());
+    let uri = format!("file://{}/my%20client", project.0.path().display());
+    project.write("first.scip", &index("file:///code", &[shop()]));
+    project.write("second.scip", &index(&uri, &[shop()]));
+    project.check(&[]).success();
+}
+
+#[test]
+fn an_occurrence_past_the_end_cannot_replace_a_baseline() {
+    let config = format!("{RULE}scip: {{mode: required, indexes: [shop.scip]}}\n");
+    let project = Project::new(&config);
+    project.write("shop.scip", &index("file:///code", &[shop()]));
+    let root = project.0.path();
+    let baseline = || {
+        let mut cmd = cargo_bin_cmd!("archmonitor");
+        cmd.current_dir(root).arg("baseline").assert()
+    };
+    baseline().success();
+    let path = root.join("archmonitor.baseline.json");
+    let before = fs::read(&path).unwrap();
+    let bad = Document::new("src/shop.js", &[use_of(99, 0, ORDER_TOTAL)]);
+    project.write("shop.scip", &index("file:///code", &[bad]));
+    baseline().code(2).stderr(contains("stale"));
+    assert_eq!(fs::read(path).unwrap(), before);
+}
+
+#[test]
+fn an_invalid_configured_index_is_optional_only_in_auto() {
+    let project = Project::new(&format!("{RULE}{WITH_INDEX}"));
+    project.write("build/index.scip", b"broken");
+    project
+        .check(&[])
+        .success()
+        .stdout(contains("ignoring optional SCIP index"));
+    project.check(&["--scip", "build/index.scip"]).code(2);
+}

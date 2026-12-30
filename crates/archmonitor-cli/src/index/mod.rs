@@ -8,15 +8,16 @@ mod release;
 mod tools;
 
 use crate::registry;
-use anyhow::{bail, ensure, Context, Result};
+use anyhow::{bail, ensure, Result};
 use archmonitor_core::{
-    discover_files, load_config, CheckFacade, CheckOptions, LoadedConfig, ScipCoverage, ScipMode,
+    discover_files, load_config, CheckFacade, CheckOptions, ScipConfig, ScipCoverage, ScipMode,
 };
 use archmonitor_plugin_api::SourceFile;
-use cache::{fingerprint, Build, Cache};
+use cache::{fingerprint, Build, Cache, Index};
 use plan::Plan;
 use std::env;
-use std::fs::File;
+use std::fs::{self, File};
+use std::path::{Path, PathBuf};
 
 #[derive(Default)]
 pub(crate) struct Prepared {
@@ -48,10 +49,8 @@ pub(crate) fn prepare(
 ) -> Result<Prepared> {
     let mut prepared = Prepared::default();
     let root = &options.project_root;
-    let cache = Cache::for_root(root);
-    let managed = cache.as_ref().is_some_and(|c| c.project.is_dir());
-    let generate = explicit || managed;
-    if !generate && !root.join("index.scip").is_file() {
+    let cache = Cache::for_root(root).filter(|c| explicit || c.project.is_dir());
+    if !explicit && cache.is_none() && !root.join("index.scip").is_file() {
         return Ok(prepared);
     }
     let mut config = load_config(root, options.config_path.as_deref())?;
@@ -60,42 +59,87 @@ pub(crate) fn prepare(
         ensure!(!explicit, "scip.mode is off");
         return Ok(prepared);
     }
-
+    let required = scip.mode == ScipMode::Required;
+    let mut cache = cache;
+    // A waiting check needs the files as they are after acquiring the lock.
+    if let Some(dir) = &cache {
+        match lock(dir, root) {
+            Ok(lock) => prepared.lock = Some(lock),
+            Err(error) if explicit => return Err(error),
+            Err(error) => {
+                cache = None;
+                prepared
+                    .notes
+                    .push(format!("cannot refresh SCIP indexes: {error:#}"));
+            }
+        }
+    }
     let frontends: Vec<_> = facade.frontends().iter().map(|f| f.as_ref()).collect();
     let discovery = discover_files(root, &config, &frontends)?;
     config.nested = discovery.nested;
-    let required = scip.mode == ScipMode::Required;
-    if !explicit && !required && !config.turns_on("no_unused_code") {
-        return Ok(prepared);
+    if explicit || required || config.turns_on("no_unused_code") {
+        prepared.select(options, cache, &discovery.files, explicit, &scip)?;
     }
-    let files = &discovery.files;
-    if generate {
-        match prepared.generate(options, cache, files, explicit) {
-            Ok(()) => {}
-            Err(error) if explicit || required => return Err(error),
-            Err(error) => prepared
-                .notes
-                .push(format!("cannot refresh SCIP indexes: {error:#}")),
-        }
-    }
-    prepared.finish(options, &config, files, explicit)?;
     Ok(prepared)
 }
 
+fn lock(cache: &Cache, root: &Path) -> Result<File> {
+    ensure!(
+        env::var_os("ARCHMONITOR_INDEXING").is_none(),
+        "already running an indexer"
+    );
+    cache.lock(root)
+}
+
 impl Prepared {
-    fn finish(
+    fn select(
         &mut self,
         options: &mut CheckOptions,
-        config: &LoadedConfig,
+        cache: Option<Cache>,
         files: &[SourceFile],
         explicit: bool,
+        scip: &ScipConfig,
     ) -> Result<()> {
-        let standard = options.project_root.join("index.scip");
-        let scip = config.raw.scip.clone().unwrap_or_default();
+        let root = &options.project_root;
         let required = scip.mode == ScipMode::Required;
-        if explicit || (required && !self.notes.is_empty()) {
-            self.validate(options, config, files, required)?;
-        } else if options.scip_indexes.is_empty() && scip.indexes.is_empty() && standard.is_file() {
+        let indexes = match cache {
+            Some(cache) => match self.generate(root, &cache, files, explicit) {
+                Ok(indexes) => indexes,
+                Err(error) if explicit => return Err(error),
+                Err(error) => {
+                    self.notes
+                        .push(format!("cannot refresh SCIP indexes: {error:#}"));
+                    Vec::new()
+                }
+            },
+            None if explicit => bail!("set XDG_CACHE_HOME to a directory outside the checkout"),
+            None => Vec::new(),
+        };
+        if !explicit && indexes.is_empty() {
+            self.standard_index(options, files, scip)?;
+        }
+        let changed = indexes.iter().any(|i| i.pending.is_some());
+        if explicit || (required && (changed || !self.notes.is_empty())) {
+            self.validate(options, scip, files, &indexes)?;
+        }
+        for index in indexes {
+            options.scip_indexes.push(index.publish()?);
+        }
+        Ok(())
+    }
+
+    fn standard_index(
+        &mut self,
+        options: &mut CheckOptions,
+        files: &[SourceFile],
+        scip: &ScipConfig,
+    ) -> Result<()> {
+        if !options.scip_indexes.is_empty() || !scip.indexes.is_empty() {
+            return Ok(());
+        }
+        let required = scip.mode == ScipMode::Required;
+        let standard = options.project_root.join("index.scip");
+        if standard.is_file() {
             let paths = std::slice::from_ref(&standard);
             match ScipCoverage::read(paths, &options.project_root, files) {
                 Ok(_) => options.scip_indexes.push(standard),
@@ -108,22 +152,16 @@ impl Prepared {
 
     fn generate(
         &mut self,
-        options: &mut CheckOptions,
-        cache: Option<Cache>,
+        root: &Path,
+        cache: &Cache,
         files: &[SourceFile],
         explicit: bool,
-    ) -> Result<()> {
-        ensure!(
-            env::var_os("ARCHMONITOR_INDEXING").is_none(),
-            "already running an indexer"
-        );
-        let root = &options.project_root;
-        let cache = cache.context("set XDG_CACHE_HOME to a directory outside the checkout")?;
-        self.lock = Some(cache.lock(root)?);
+    ) -> Result<Vec<Index>> {
+        let mut indexes = Vec::new();
         let plan = Plan::new(root, files);
         let inputs = fingerprint(files, &plan)?;
         let build = Build {
-            cache: &cache,
+            cache,
             root,
             files,
             inputs: &inputs,
@@ -137,31 +175,40 @@ impl Prepared {
             let name = job.tool.name();
             let directory = job.directory.display();
             match build.index(job, sources) {
-                Ok(Some(path)) => options.scip_indexes.push(path),
+                Ok(Some(index)) => indexes.push(index),
                 Ok(None) => self.notes.push(format!(
                     "run `archmonitor index` to enable {name} in {directory}"
                 )),
                 Err(error) => self.notes.push(format!("{name} in {directory}: {error:#}")),
             }
         }
-        Ok(())
+        if indexes.iter().any(|i| i.pending.is_some()) {
+            let unchanged = |file: &SourceFile| {
+                fs::read(&file.path).is_ok_and(|b| b == file.contents.as_bytes())
+            };
+            ensure!(
+                files.iter().all(unchanged) && fingerprint(files, &plan)? == inputs,
+                "inputs changed while indexing. Run `archmonitor index` again"
+            );
+        }
+        Ok(indexes)
     }
 
     fn validate(
         &mut self,
         options: &CheckOptions,
-        config: &LoadedConfig,
+        config: &ScipConfig,
         files: &[SourceFile],
-        required: bool,
+        indexes: &[Index],
     ) -> Result<()> {
-        let mut paths = options.scip_indexes.clone();
+        let mut paths: Vec<PathBuf> = indexes.iter().map(|i| i.path.clone()).collect();
+        let required = config.mode == ScipMode::Required;
         if required {
+            paths.extend(options.scip_indexes.iter().cloned());
             paths.extend(
                 config
-                    .raw
-                    .scip
+                    .indexes
                     .iter()
-                    .flat_map(|s| &s.indexes)
                     .map(|name| options.project_root.join(name)),
             );
         }
@@ -170,7 +217,8 @@ impl Prepared {
         if covered == 0 || covered < files.len() {
             let message = format!("SCIP indexes cover {covered} of {} files", files.len());
             if required {
-                bail!("{message}. {}", self.notes.join("\n"));
+                self.notes.insert(0, message);
+                bail!("{}", self.notes.join("\n"));
             }
             self.notes.push(message);
         }
