@@ -34,7 +34,7 @@
 		<tr><td><code>rules</code></td><td>Default policy for every language and path.</td></tr>
 		<tr><td><code>overrides</code></td><td>Language and path replacements for selected rules and encapsulation.</td></tr>
 		<tr><td><code>encapsulation</code></td><td>Public entry points and internal names used by <code>no_internal_imports</code>.</td></tr>
-		<tr><td><code>scip</code></td><td><a href="#scip-indexes">Index files of a build</a> that <code>no_unused_code</code> reads.</td></tr>
+		<tr><td><code>scip</code></td><td><a href="#scip-indexes">Indexes</a> for <code>no_unused_code</code> and when to require them.</td></tr>
 	</tbody>
 </table>
 
@@ -114,9 +114,24 @@
 <p>See <a href="overrides.html">set language and path overrides</a>, <a href="nested.html">nested configs</a>, and <a href="policy.html">policy resolution</a>.</p>
 
 <h2>SCIP indexes</h2>
-<p><code>scip.indexes</code> lists index files that your build writes, relative to the project root. <a href="rules/no-unused-code.html#scip"><code>no_unused_code</code></a> reads them to know what each name in the code stands for. A file that does not exist gives a note and no error, because only a build has it.</p>
+<p><a href="rules/no-unused-code.html#scip"><code>no_unused_code</code></a> uses an index to tell which function a call reaches. To have archMonitor build one, enable the rule and run these commands in a checkout you trust.</p>
+<pre><code>rules:
+  no_unused_code: true
+scip:
+  mode: auto</code></pre>
+<pre><code>archmonitor index
+archmonitor check</code></pre>
+<p><code>archmonitor index</code> can install tools and run project build scripts. It enables automatic refresh for the builds it indexes in this checkout, including after a branch switch. A config alone never enables builds. The command exits with code <code>2</code> if it cannot generate any usable index. In <code>auto</code>, a partial build succeeds with a note about coverage. In CI, restore dependencies first and run <code>archmonitor index</code> in the same job as the check.</p>
+<ul>
+	<li><code>auto</code> (default) uses available indexes. If a refresh fails, the check reports why and uses source where the index is missing.</li>
+	<li><code>off</code> uses only source, even with <code>--scip</code>. The <code>index</code> command exits with code <code>2</code>.</li>
+	<li><code>required</code> exits with code <code>2</code> if a named index is missing, an index looks stale, or any source file in the check lacks indexed symbols. This also applies with <code>--fail-on never</code> and when the rule is off.</li>
+</ul>
+<p><code>check</code> and <code>baseline</code> refresh indexes after changes to source files, their paths, or the build manifests and lockfiles archMonitor reads. Run <code>archmonitor index</code> again for a new build, a toolchain change, or a change to dependencies outside the checkout. The command prints the paths it wrote. Tools and indexes go under <code>archmonitor/scip</code> in <code>XDG_CACHE_HOME</code>, <code>LOCALAPPDATA</code>, or <code>~/.cache</code>, in that order.</p>
+<p>If your build already writes indexes, name them relative to the project root.</p>
 <pre><code>scip:
   indexes: ["build/index.scip"]</code></pre>
+<p>With no managed or named index, the CLI looks for <code>index.scip</code> in the project root. Build external indexes from the same revision you check. archMonitor can spot declarations that no longer match the source, but an external index has no record of the inputs archMonitor tracks for its own builds.</p>
 <p>A <a href="nested.html">nested config</a> that sets <code>scip</code> gets a note, because the indexes are for the whole project.</p>
 
 <h2>Encapsulation</h2>

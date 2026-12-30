@@ -35,32 +35,34 @@
 <p><code>entry_points</code> names what code outside the project calls, such as the public functions of a library. Each entry is a glob for full names as the finding shows them, without the parameters. A glob that covers a method also covers the methods that it overrides or implements.</p>
 <p><code>skip_tests: false</code> also reports helpers in test code that nothing uses.</p>
 
-<h2 id="scip">Use an index from your build</h2>
-<p><a href="https://github.com/scip-code/scip">SCIP</a> is a file format for what a compiler knows about each name in the code. With an index, the rule tells overloads with the same number of arguments apart, and knows the types that the source does not show. Write the index in the build, and name it in the config:</p>
+<h2 id="scip">Use a SCIP index</h2>
+<p><a href="https://github.com/scip-code/scip">SCIP</a> is a file format for what a compiler knows about each name in the code. With an index, the rule tells overloads with the same number of arguments apart, and knows the types that the source does not show.</p>
+<p>Run <code>archmonitor index</code> in a trusted checkout to build indexes and <a href="../config.html#scip-indexes">enable automatic refresh</a>. This can install tools and run project build scripts. Restore dependencies first. For Python, activate a Python environment that has pip installed. For C and C++ put <code>compile_commands.json</code> in the project or its <code>build/</code> directory.</p>
+<p>If your build writes the index, name it in the config.</p>
 <pre><code>scip:
   indexes: ["build/index.scip"]</code></pre>
-<p>Or name it on the command line, as often as you have indexes:</p>
+<p>Or repeat <code>--scip</code> on the command line.</p>
 <pre><code>archmonitor check --scip build/java.scip --scip web/index.scip</code></pre>
 <table>
 	<thead>
-		<tr><th>Language</th><th>Tool</th><th>Command</th></tr>
+		<tr><th>Language</th><th>Tool</th><th>Manual command</th></tr>
 	</thead>
 	<tbody>
 		<tr><td>Java, Kotlin</td><td><a href="https://github.com/scip-code/scip-java">scip-java</a></td><td><code>scip-java index</code></td></tr>
 		<tr><td>TypeScript, JavaScript</td><td><a href="https://github.com/sourcegraph/scip-typescript">scip-typescript</a></td><td><code>scip-typescript index</code></td></tr>
-		<tr><td>Python</td><td><a href="https://github.com/sourcegraph/scip-python">scip-python</a></td><td><code>scip-python index . --project-name=shop</code></td></tr>
+		<tr><td>Python</td><td><a href="https://github.com/sourcegraph/scip-python">scip-python</a></td><td><code>scip-python index --project-name=shop</code></td></tr>
 		<tr><td>Go</td><td><a href="https://github.com/scip-code/scip-go">scip-go</a></td><td><code>scip-go</code></td></tr>
 		<tr><td>Rust</td><td><a href="https://rust-analyzer.github.io/">rust-analyzer</a></td><td><code>rust-analyzer scip .</code></td></tr>
 		<tr><td>C#</td><td><a href="https://github.com/sourcegraph/scip-dotnet">scip-dotnet</a></td><td><code>scip-dotnet index</code></td></tr>
 		<tr><td>C, C++</td><td><a href="https://github.com/sourcegraph/scip-clang">scip-clang</a></td><td><code>scip-clang --compdb-path=build/compile_commands.json</code></td></tr>
 	</tbody>
 </table>
-<p>archMonitor does not run these tools. It reads the index that is there, and checks the project from its source without one.</p>
+<p>archMonitor looks on <code>PATH</code> first. For a missing tool it installs a pinned version where supported. It uses npm for TypeScript and Python, Go for Go and the .NET SDK for C#. For the other tools it uses curl and checks the release download against a pinned SHA-256 digest. Rust also needs gzip. Downloads cover Linux x86-64 and macOS Arm64, plus Linux Arm64 and macOS x86-64 for Rust and Java. On other platforms put the indexer on <code>PATH</code> or supply your own index.</p>
 <ul>
 	<li>An index is about one version of the code. Where a file changed since then, the rule goes by its source, and a note asks for a new index when the index does not fit the file anymore.</li>
-	<li>An index that the config names and that does not exist gives a note, so a check before the build still works. For <code>--scip</code>, it is an error with exit code <code>2</code>.</li>
+	<li>In <code>auto</code>, a missing or unreadable index named in the config gives a note, so a check before the build still works. For <code>--scip</code>, it is an error with exit code <code>2</code>.</li>
 	<li>An index covers what the build covered, such as one platform. The rule adds what the source says, so code for another platform still counts as a use.</li>
-	<li>With <code>check --base</code>, the index decides only in files that the change leaves alone.</li>
+	<li>With <code>check --base</code>, coverage is checked against the current checkout. Only files identical in both versions use indexed symbols for the comparison.</li>
 	<li>More precise uses can also mean more findings than without an index. Use the same indexes for a baseline and for the checks after it: <code>archmonitor baseline --scip build/index.scip</code>.</li>
 </ul>
 

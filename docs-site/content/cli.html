@@ -9,6 +9,7 @@
 		<tr><td><code>archmonitor init</code></td><td>Detect languages and write <code>archmonitor.yaml</code> plus <code>archmonitor.exclude</code>. For Gradle and CMake projects, also write a build hook.</td></tr>
 		<tr><td><code>archmonitor init --format toml</code></td><td>Write <code>archmonitor.toml</code> instead.</td></tr>
 		<tr><td><code>archmonitor init --no-hooks</code></td><td>Write the config and exclude files without Gradle or CMake hooks.</td></tr>
+		<tr><td><code>archmonitor index</code></td><td>Build <a href="config.html#scip-indexes">SCIP indexes</a> and enable refresh for this checkout. May install tools and run build scripts. Accepts <code>--config</code>.</td></tr>
 		<tr><td><code>archmonitor check</code></td><td>Run enabled rules against the current project.</td></tr>
 		<tr><td><code>archmonitor baseline</code></td><td>Accept the current findings, so later checks report only new ones.</td></tr>
 		<tr><td><code>archmonitor schema</code></td><td>Print the JSON Schema of the config file.</td></tr>

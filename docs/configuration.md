@@ -52,7 +52,7 @@ rules:
 | `rules` | Default policy for every language and path. |
 | `overrides` | Language and/or path replacements for selected rules and encapsulation. |
 | `encapsulation` | Public entry points and internal names used by `no_internal_imports`. |
-| `scip` | [Index files of a build](#scip-indexes) that `no_unused_code` reads. |
+| `scip` | [Indexes](#scip-indexes) for `no_unused_code` and when to require them. |
 
 The config is checked before anything runs. An unknown field, an unknown rule id, a setting that a rule does not read, a glob that does not compile, or a root that does not exist is a config error with exit code `2`. A run that finds no source files, or an override for a language that no frontend provides, still completes and prints a note. So does a run that cannot read a directory: the note names the directory, and its files are not checked. With `--fail-on warn`, a run that finds no source files exits with code `1`.
 
@@ -238,14 +238,40 @@ A package with no declared or default entry point is treated as fully public.
 
 ## SCIP indexes
 
-`scip.indexes` lists index files that your build writes, relative to the project root. [`no_unused_code`](rules.md#no_unused_code) reads them to know what each name in the code stands for. A file that does not exist gives a note and no error, because only a build has it.
+[`no_unused_code`](rules.md#no_unused_code) uses an index to tell which function a call reaches. To have archMonitor build one, enable the rule and run these commands in a checkout you trust.
+
+```yaml
+rules:
+  no_unused_code: true
+scip:
+  mode: auto
+```
+
+```bash
+archmonitor index
+archmonitor check
+```
+
+`archmonitor index` can install tools and run project build scripts. It enables automatic refresh for the builds it indexes in this checkout, including after a branch switch. A config alone never enables builds. The command exits with code `2` if it cannot generate any usable index. In `auto`, a partial build succeeds with a note about coverage. In CI, restore dependencies first and run `archmonitor index` in the same job as the check.
+
+| `scip.mode` | What happens |
+| --- | --- |
+| `auto` (default) | Use available indexes. If a refresh fails, report why and check from source where the index is missing. |
+| `off` | Use only source, even with `--scip`. The `index` command exits with code `2`. |
+| `required` | Exit with code `2` if a named index is missing, an index looks stale, or any source file in the check lacks indexed symbols. This also applies with `--fail-on never` and when the rule is off. |
+
+`check` and `baseline` reuse the indexes. Changes to the source files, their paths, or the build manifests and lockfiles archMonitor reads trigger a refresh. Run `archmonitor index` again for a new build, a toolchain change, or a change to dependencies outside the checkout. The command prints the paths it wrote. Tools and indexes go under `archmonitor/scip` in `XDG_CACHE_HOME`, `LOCALAPPDATA`, or `~/.cache`, in that order.
+
+If your build already writes indexes, name them relative to the project root.
 
 ```yaml
 scip:
   indexes: ["build/index.scip"]
 ```
 
-`archmonitor check --scip <file>` and `archmonitor baseline --scip <file>` read an index that the config does not name.
+In `auto`, a missing or unreadable configured file gives a note. A missing or unreadable file named with `archmonitor check --scip <file>` or `archmonitor baseline --scip <file>` is an error. Repeat `--scip` to add more indexes. With no managed or named index, the CLI looks for `index.scip` in the project root.
+
+Build external indexes from the same revision you check. archMonitor can spot declarations that no longer match the source, but an external index has no record of the inputs archMonitor tracks for its own builds. With `check --base`, coverage is checked against the current checkout. Only files identical in both versions use indexed symbols for the comparison.
 
 ## Legacy exclusions
 
