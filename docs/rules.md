@@ -307,16 +307,25 @@ The rule never reports what the system, the language, or a framework calls: `mai
 
 [Test code](#no_production_depends_on_test) is skipped. Set `skip_tests: false` to report helpers there that nothing uses, too. An external plugin reports no uses, so the check reports no function of its files and says so in a note.
 
-#### Use an index from your build
+#### Use a SCIP index
 
-[SCIP](https://github.com/scip-code/scip) is a file format for what a compiler knows about each name in the code. With an index, the rule tells overloads with the same number of arguments apart, and knows the types that the source does not show. Tools such as `scip-java`, `scip-typescript`, `scip-python`, `scip-go`, `scip-dotnet`, `scip-clang`, and `rust-analyzer scip` write one. archMonitor does not run them. Name the index in the config, or with `archmonitor check --scip <file>`:
+[SCIP](https://github.com/scip-code/scip) records what a compiler knows about each name in the code. An index can tell two overloads with the same number of arguments apart. The rule still counts uses that only the source shows, such as code for another platform.
 
-```yaml
-scip:
-  indexes: ["build/index.scip"]
-```
+In a trusted checkout, run `archmonitor index` to build indexes and enable automatic refresh. The command can install tools and run build scripts. It looks for the indexers on `PATH` first. For a missing tool it installs a pinned version where supported.
 
-An index is about one version of the code. Where a file changed since then, the rule goes by its source, and a note asks for a new index when the index does not fit the file anymore. An index covers what the build covered, such as one platform, so the rule adds the uses that only the source shows. The [page of the rule](https://miestroongit.github.io/archMonitor/rules/no-unused-code.html#scip) has the command for each language.
+| Sources | Indexer | What the project needs |
+| --- | --- | --- |
+| Rust | `rust-analyzer scip` | Cargo and `Cargo.toml` |
+| TypeScript, JavaScript | `scip-typescript` | Node.js and project dependencies |
+| Python | `scip-python` | Node.js and a Python environment with pip |
+| Go | `scip-go` | Go and `go.mod` |
+| C# | `scip-dotnet` | .NET SDK and a solution or project |
+| Java, Kotlin | `scip-java` | JDK and a Maven, Gradle or scip-java build |
+| C, C++ | `scip-clang` | `compile_commands.json` beside the sources or in `build/` |
+
+The installers use npm for TypeScript and Python, Go for Go and the .NET SDK for C#. For the other tools archMonitor uses curl and checks the release download against a pinned SHA-256 digest. Rust also needs gzip. Downloads cover Linux x86-64 and macOS Arm64, plus Linux Arm64 and macOS x86-64 for Rust and Java. On other platforms put the indexer on `PATH` or supply your own index.
+
+If you have an index already, use `archmonitor check --scip build/index.scip`. See [SCIP indexes](configuration.md#scip-indexes) for automatic discovery, source fallback, and how to require coverage in CI.
 
 This rule takes more time and memory than most: see [Cost](#cost).
 
