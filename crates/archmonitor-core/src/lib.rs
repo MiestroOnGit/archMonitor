@@ -27,7 +27,8 @@ pub use baseline::{Baseline, BaselineError};
 pub use config::{
     config_schema, find_project_root, load_config, BaselineConfig, ChangeCheckConfig, ConfigError,
     ConfigFormat, EncapsulationConfig, Growth, LoadedConfig, NestedConfig, OverrideConfig,
-    RawConfig, Response, RuleTable, RuleValue, ScipConfig, Severity, CONFIG_FILES, SCHEMA_URL,
+    RawConfig, Response, RuleTable, RuleValue, ScipConfig, ScipMode, Severity, CONFIG_FILES,
+    SCHEMA_URL,
 };
 pub use discovery::{discover_files, DiscoveryResult, Excluded};
 pub use encapsulation::{classify_visibility, ResolvedEncapsulation, Visibility};
@@ -36,7 +37,7 @@ pub use facade::{
 };
 pub use graph::{
     attach_file_metrics, merge_graph, ArchGraph, FunctionNames, GraphFile, GraphFunction,
-    GraphPackage, GraphType, ResolvedEdge,
+    GraphPackage, GraphType, ResolvedEdge, ScipCoverage,
 };
 pub use history::{FileEdit, History, Past};
 pub use init::{detect_languages, init_project, InitError, InitOptions, InitResult};

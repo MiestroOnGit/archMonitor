@@ -5,12 +5,53 @@ mod extract;
 mod families;
 mod judge;
 
-use crate::scip::Scip;
+use crate::scip::{Scip, ScipError};
 use archmonitor_plugin_api::{LanguageFrontend, LanguageId, SourceFile};
 use extract::read;
 use judge::Judge;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
+
+/// Which project files have symbols in an index, using the same path and position
+/// checks as no_unused_code. A document without occurrences supplies no evidence.
+#[derive(Debug)]
+pub struct ScipCoverage {
+    pub covered: BTreeSet<PathBuf>,
+    pub stale: Vec<PathBuf>,
+}
+
+impl ScipCoverage {
+    pub fn read(paths: &[PathBuf], root: &Path, files: &[SourceFile]) -> Result<Self, ScipError> {
+        Ok(Self::of(&Scip::read(paths)?, root, files))
+    }
+
+    pub(crate) fn of(scip: &Scip, root: &Path, files: &[SourceFile]) -> Self {
+        let mut places = documents::places(scip, root, files, |_| true);
+        let mut stale = discard_stale(scip, files, &mut places);
+        stale.sort();
+        let covered = places
+            .into_iter()
+            .filter(|(_, names)| !names.is_empty())
+            .map(|(i, _)| files[i].relative_path.clone())
+            .collect();
+        Self { covered, stale }
+    }
+}
+
+fn discard_stale(
+    scip: &Scip,
+    files: &[SourceFile],
+    places: &mut std::collections::HashMap<usize, Vec<documents::Place>>,
+) -> Vec<PathBuf> {
+    let stale: Vec<_> = documents::stale(scip, places).collect();
+    for file in &stale {
+        places.remove(file);
+    }
+    stale
+        .into_iter()
+        .map(|i| files[i].relative_path.clone())
+        .collect()
+}
 
 /// A function that nothing uses.
 #[derive(Clone, Debug)]
@@ -50,14 +91,11 @@ pub(crate) fn find_unused(
     is_indexed: impl Fn(&SourceFile) -> bool,
 ) -> Usage {
     let (facts, without) = read(files, frontends);
-    let places = documents::places(scip, root, files, is_indexed);
-    let stale = documents::stale(scip, &places);
+    let mut places = documents::places(scip, root, files, is_indexed);
     let mut usage = Usage {
         without,
         indexed: places.len(),
-        stale: stale
-            .map(|file| files[file].relative_path.clone())
-            .collect(),
+        stale: discard_stale(scip, files, &mut places),
         unused: Vec::new(),
     };
     usage.stale.sort();
