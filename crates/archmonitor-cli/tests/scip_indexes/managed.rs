@@ -183,3 +183,76 @@ echo 'installed' > "$dir/main.js"
     assert!(!project.0.path().join("node_modules").exists());
     assert_eq!(project.calls(), 2);
 }
+
+#[test]
+fn an_incomplete_required_build_neither_opts_in_nor_replaces_a_good_index() {
+    let project = Project::managed();
+    project.write(
+        "archmonitor.yaml",
+        format!("{RULE}scip: {{mode: required}}\n").as_bytes(),
+    );
+    project.write("src/other.js", SHOP.as_bytes());
+    project
+        .command("index")
+        .assert()
+        .code(2)
+        .stderr(contains("1 of 2"));
+    project.command("check").assert().code(2);
+    assert_eq!(project.calls(), 1);
+    let mut other = shop();
+    other.path = "src/other.js".into();
+    let both = index("file:///code", &[shop(), other]);
+    project.write("sample", &both);
+    let path = project.build_index();
+    project.write("sample", &index("file:///code", &[shop()]));
+    project.command("index").assert().code(2);
+    assert_eq!(fs::read(path).unwrap(), both);
+    project.command("check").assert().code(1);
+    assert_eq!(project.calls(), 3);
+}
+
+#[test]
+fn a_failed_build_leaves_the_conventional_index_available() {
+    let project = Project::managed();
+    project.write(
+        "archmonitor.yaml",
+        format!("{RULE}scip: {{mode: required}}\n").as_bytes(),
+    );
+    project.write("broken", b"");
+    project.write("index.scip", &index("file:///code", &[shop()]));
+    project.command("index").assert().code(2);
+    project
+        .command("check")
+        .assert()
+        .code(1)
+        .stdout(only_cart());
+    assert_eq!(project.calls(), 1);
+}
+
+#[test]
+fn changing_a_shared_typescript_config_triggers_a_refresh() {
+    let project = Project::managed();
+    project.write("tsconfig.json", br#"{"extends":"./config/base.json"}"#);
+    project.write("config/base.json", b"{}");
+    project.build_index();
+    project.write("config/base.json", br#"{"include":["../src/shop.js"]}"#);
+    project.command("check").assert().code(1);
+    assert_eq!(project.calls(), 2);
+}
+
+#[test]
+fn a_source_edit_during_a_build_cannot_poison_the_cache() {
+    let project = Project::managed();
+    let path = project.build_index();
+    let before = fs::read(&path).unwrap();
+    let edit = format!("{INDEXER}\necho '// edit' >> src/shop.js\n");
+    project.executable("tools/scip-typescript", &edit);
+    project.write("sample", &index("file:///different", &[shop()]));
+    project.write("package-lock.json", b"{}");
+    project
+        .command("check")
+        .assert()
+        .success()
+        .stdout(contains("inputs changed while indexing"));
+    assert_eq!(fs::read(path).unwrap(), before);
+}

@@ -4,7 +4,7 @@ use super::code::Code;
 use super::{CheckFacade, CheckOptions, FacadeError, Pipeline};
 use crate::config::ScipMode;
 use crate::graph::{find_unused, ScipCoverage};
-use crate::scip::Scip;
+use crate::scip::{Scip, ScipError};
 use archmonitor_plugin_api::{slash_path, SourceFile};
 use std::fs;
 use std::path::PathBuf;
@@ -29,7 +29,7 @@ impl CheckFacade {
             .unwrap_or_default();
         let required =
             mode == ScipMode::Required && code.root == code.named_root && !code.is_changed;
-        let (indexes, missing) = indexes(pipeline, code, options, mode);
+        let (mut indexes, missing) = indexes(pipeline, code, options, mode);
         let enabled = pipeline.config.turns_on(RULE);
         if !enabled && !required {
             if !indexes.is_empty() {
@@ -46,7 +46,7 @@ impl CheckFacade {
         pipeline.notes.extend(missing.iter().map(|index| {
             format!("the SCIP index {index} does not exist, so {RULE} goes without it")
         }));
-        let scip = Scip::read(&indexes)?;
+        let scip = read_indexes(&mut indexes, options, required, &mut pipeline.notes)?;
         if required {
             require_coverage(&scip, pipeline, code)?;
         }
@@ -82,6 +82,30 @@ impl CheckFacade {
             ));
         }
         Ok(())
+    }
+}
+
+/// As with a missing build artifact, ignore a damaged optional index. Always
+/// report errors for files the caller explicitly supplied on the command line.
+fn read_indexes(
+    paths: &mut Vec<PathBuf>,
+    options: &CheckOptions,
+    required: bool,
+    notes: &mut Vec<String>,
+) -> Result<Scip, ScipError> {
+    loop {
+        let error = match Scip::read(paths) {
+            Ok(scip) => return Ok(scip),
+            Err(error) => error,
+        };
+        let path = match &error {
+            ScipError::Read { path, .. } | ScipError::Format { path } => path,
+        };
+        if required || options.scip_indexes.contains(path) {
+            return Err(error);
+        }
+        notes.push(format!("ignoring optional SCIP index: {error}"));
+        paths.retain(|p| p != path);
     }
 }
 

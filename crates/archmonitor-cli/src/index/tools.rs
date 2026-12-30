@@ -1,6 +1,7 @@
 //! Prefer the user's tools. Install missing ones outside the checkout, with a
 //! separate directory for each version. A failed install never becomes visible.
 
+use super::cache::lock_file;
 use super::plan::{Job, Tool};
 use super::process::run;
 use super::release;
@@ -87,6 +88,24 @@ impl Tool {
         run(installer.current_dir(dir))
     }
 
+    fn install_in_cache(self, tools: &Path, dir: &Path) -> Result<()> {
+        let temp = tempfile::tempdir_in(tools)?;
+        self.install(temp.path())
+            .with_context(|| format!("installing {} {}", self.name(), self.version()))?;
+        ensure!(
+            temp.path().join(self.entry()).is_file(),
+            "{} was not installed",
+            self.name()
+        );
+        // A damaged install may still have files other than the entry point.
+        let old = tempfile::tempdir_in(tools)?;
+        if dir.exists() {
+            fs::rename(dir, old.path().join("incomplete"))?;
+        }
+        fs::rename(temp.path(), dir)?;
+        Ok(())
+    }
+
     fn command(self, cache: &Path) -> Result<Command> {
         let name = self.name();
         if let Some(path) = on_path(name) {
@@ -97,17 +116,9 @@ impl Tool {
         let entry = dir.join(self.entry());
         if !entry.is_file() {
             fs::create_dir_all(&tools)?;
-            let temp = tempfile::tempdir_in(&tools)?;
-            self.install(temp.path())
-                .with_context(|| format!("installing {name} {}", self.version()))?;
-            ensure!(
-                temp.path().join(self.entry()).is_file(),
-                "{name} was not installed"
-            );
-            // A concurrent install may have finished while ours ran.
-            let renamed = fs::rename(temp.path(), dir);
+            let _lock = lock_file(&tools.join(format!("{name}-{}.lock", self.version())))?;
             if !entry.is_file() {
-                renamed?;
+                self.install_in_cache(&tools, &dir)?;
             }
         }
         if matches!(self, Self::Python | Self::TypeScript) {

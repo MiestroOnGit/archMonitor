@@ -35,6 +35,7 @@ impl Plan {
         let mut plan = Self::default();
         let dirs: BTreeSet<_> = files.iter().flat_map(|f| parents(root, f)).collect();
         plan.inputs.extend(dirs.into_iter().flat_map(build_files));
+        include_configs(root, &mut plan.inputs);
         for file in files {
             if let Some(job) = plan.job(root, file) {
                 plan.jobs.entry(job).or_default().push(file.path.clone());
@@ -101,7 +102,7 @@ impl Plan {
         };
         Some(Job {
             tool,
-            directory: directory.into(),
+            directory: directory.components().collect(),
         })
     }
 }
@@ -179,4 +180,57 @@ fn build_files(dir: &Path) -> Vec<PathBuf> {
         }
     }
     found
+}
+
+/// A shared TypeScript config can change which files or imports a build resolves
+/// even when it lives in a directory without any source files.
+fn include_configs(root: &Path, inputs: &mut BTreeSet<PathBuf>) {
+    let mut pending: Vec<_> = inputs
+        .iter()
+        .filter(|p| {
+            p.file_name().is_some_and(|s| {
+                s == "jsconfig.json" || s.to_string_lossy().starts_with("tsconfig")
+            })
+        })
+        .cloned()
+        .collect();
+    let root = root.canonicalize().unwrap_or_else(|_| root.into());
+    while let Some(config) = pending.pop() {
+        let Some(parent) = config.parent() else {
+            continue;
+        };
+        let Ok(bytes) = fs::read(&config) else {
+            continue;
+        };
+        let Ok(json) = serde_json::from_slice::<serde_json::Value>(&bytes) else {
+            continue;
+        };
+        let extends = &json["extends"];
+        let bases = extends
+            .as_array()
+            .map(Vec::as_slice)
+            .unwrap_or(std::slice::from_ref(extends));
+        let refs = json["references"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|r| &r["path"]);
+        let paths = bases.iter().chain(refs).filter_map(|p| p.as_str());
+        for path in paths.filter_map(|p| local_config(parent, p, &root)) {
+            if inputs.insert(path.clone()) {
+                pending.push(path);
+            }
+        }
+    }
+}
+
+fn local_config(parent: &Path, name: &str, root: &Path) -> Option<PathBuf> {
+    let mut path = parent.join(name);
+    if path.is_dir() {
+        path.push("tsconfig.json");
+    } else if !path.is_file() {
+        path.as_mut_os_string().push(".json");
+    }
+    let path = path.canonicalize().ok()?;
+    (path.starts_with(root) && path.is_file()).then_some(path)
 }
