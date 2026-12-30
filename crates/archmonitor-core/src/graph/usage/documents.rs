@@ -2,7 +2,7 @@
 
 use crate::scip::{Document, Occurrence, Scip};
 use archmonitor_plugin_api::{slash_path, SourceFile};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 /// A name that an index knows, at a byte of a file.
@@ -14,7 +14,7 @@ pub(super) struct Place {
     /// Whether the name of the symbol stands there. Otherwise the file is not the one that
     /// the index is about, or the code uses the symbol without its name.
     pub(super) has_name: bool,
-    out_of_bounds: bool,
+    conflicts: bool,
 }
 
 /// The places in each file, by the index of the file, in order.
@@ -53,14 +53,14 @@ pub(super) fn places(
     places
 }
 
-/// The files that are not as the index knows them: most of the names that it has for
-/// declarations stand elsewhere. Code from a macro has some that stand nowhere.
+/// Reject a conflicting name or position, or a file where most declarations moved.
+/// Macro expansions can also put declarations at places without a name.
 pub(super) fn stale<'a>(
     scip: &'a Scip,
     places: &'a HashMap<usize, Vec<Place>>,
 ) -> impl Iterator<Item = usize> + 'a {
     let is_stale = |places: &Vec<Place>| {
-        if places.iter().any(|place| place.out_of_bounds) {
+        if places.iter().any(|place| place.conflicts) {
             return true;
         }
         // The symbol of a whole file stands at its start, without a name.
@@ -165,6 +165,11 @@ fn places_in(scip: &Scip, document: &Document, contents: &str) -> Vec<Place> {
     };
     // An index has no names for local variables, so the code tells them.
     let definitions = document.occurrences.iter().filter(|it| it.is_definition);
+    let names: HashSet<&str> = definitions
+        .clone()
+        .filter_map(|it| scip.symbols[it.symbol].last.as_ref())
+        .map(|last| last.name.as_str())
+        .collect();
     let locals = definitions.filter(|it| scip.symbols[it.symbol].last.is_none());
     let locals: HashMap<usize, &str> = locals
         .filter_map(|it| {
@@ -177,15 +182,36 @@ fn places_in(scip: &Scip, document: &Document, contents: &str) -> Vec<Place> {
         let last = scip.symbols[occurrence.symbol].last.as_ref();
         let name = last.map(|last| last.name.as_str());
         let name = name.or_else(|| locals.get(&occurrence.symbol).copied());
+        let has_name = name.is_some_and(|name| is_word_at(line, column, name));
+        // A name may be implicit, or imported under an alias. A different
+        // local declaration at a reference or a renamed function is evidence
+        // of a stale document even if every other declaration still matches.
+        let changed = !has_name
+            && last.is_some_and(|last| {
+                if !identifier(&last.name) {
+                    return false;
+                }
+                let local = names.contains(last.name.as_str());
+                let word = word_at(line, column);
+                if occurrence.is_definition {
+                    last.is_method && word.is_some()
+                } else {
+                    local && word.is_some_and(|w| names.contains(w))
+                }
+            });
         Place {
             start: start + column,
-            out_of_bounds,
+            conflicts: out_of_bounds || changed,
             symbol: occurrence.symbol,
             is_definition: occurrence.is_definition,
-            has_name: name.is_some_and(|name| is_word_at(line, column, name)),
+            has_name,
         }
     });
     places.collect()
+}
+
+fn identifier(name: &str) -> bool {
+    name.chars().all(|c| c.is_alphanumeric() || c == '_')
 }
 
 fn word_at(line: &str, column: usize) -> Option<&str> {

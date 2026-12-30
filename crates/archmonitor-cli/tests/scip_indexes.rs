@@ -347,3 +347,41 @@ fn an_invalid_configured_index_is_optional_only_in_auto() {
         .stdout(contains("ignoring optional SCIP index"));
     project.check(&["--scip", "build/index.scip"]).code(2);
 }
+
+#[test]
+fn one_renamed_function_or_changed_reference_can_invalidate_a_document() {
+    let config = format!("{RULE}scip: {{mode: required}}\n");
+    let project = Project::new(&config);
+    let cart = "scip-typescript npm shop 1.0.0 src/`shop.js`/Cart#";
+    let order = "scip-typescript npm shop 1.0.0 src/`shop.js`/Order#";
+    let doc = Document::new(
+        "src/shop.js",
+        &[
+            definition(0, 6, cart),
+            definition(1, 6, order),
+            definition(0, 13, CART_TOTAL),
+            definition(1, 14, ORDER_TOTAL),
+            use_of(2, 29, ORDER_TOTAL),
+            use_of(3, 9, order),
+        ],
+    );
+    project.write("shop.scip", &index("file:///code", &[doc]));
+    let args = ["--scip", "shop.scip", "--fail-on", "never"];
+    project.check(&args).success().stdout(only_cart());
+    for edited in [
+        SHOP.replacen("total", "price", 1),
+        SHOP.replace("new Order", "new Cart"),
+    ] {
+        project.write("src/shop.js", edited.as_bytes());
+        project
+            .check(&args)
+            .code(2)
+            .stderr(contains("stale for src/shop.js"));
+    }
+    project.write("archmonitor.yaml", RULE.as_bytes());
+    project
+        .check(&args)
+        .success()
+        .stdout(contains(PASSED))
+        .stdout(contains("do not fit"));
+}
