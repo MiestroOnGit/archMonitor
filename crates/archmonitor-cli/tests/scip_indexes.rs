@@ -223,3 +223,61 @@ fn columns_may_count_bytes_or_utf_16_units() {
             .stdout(only_cart().and(contains("do not fit").not()));
     }
 }
+
+#[test]
+fn off_ignores_configured_and_command_line_indexes() {
+    let project = Project::new(&format!(
+        "{RULE}scip:\n  mode: off\n  indexes: [shop.scip]\n"
+    ));
+    project.write("shop.scip", &index("file:///code", &[shop()]));
+    project
+        .check(&["--scip", "missing.scip"])
+        .success()
+        .stdout(contains(PASSED));
+}
+
+#[test]
+fn required_checks_coverage_even_when_findings_cannot_fail_the_run() {
+    let project = Project::new(&format!("{RULE}scip:\n  mode: required\n"));
+    let args = ["--scip", "shop.scip", "--fail-on", "never"];
+    project
+        .check(&[])
+        .code(2)
+        .stderr(contains("cover no source files"));
+    for doc in [
+        Document::new("src/shop.js", &[]),
+        Document::new("other.js", &[]),
+    ] {
+        project.write("shop.scip", &index("file:///code", &[doc]));
+        project
+            .check(&args)
+            .code(2)
+            .stderr(contains("cover no source files"));
+    }
+    project.write("shop.scip", &index("file:///code", &[shop()]));
+    project.check(&args).success().stdout(only_cart());
+    project.write("src/shop.js", format!("\n\n\n{SHOP}").as_bytes());
+    project
+        .check(&args)
+        .code(2)
+        .stderr(contains("stale for src/shop.js"));
+    project.write("src/shop.js", SHOP.as_bytes());
+    project.write("src/next.js", b"function next() {}\n");
+    project
+        .check(&args)
+        .code(2)
+        .stderr(contains("1 of 2 files, missing src/next.js"));
+}
+
+#[test]
+fn required_rejects_a_missing_configured_index_and_an_unknown_mode_is_an_error() {
+    let project = Project::new(&format!(
+        "{RULE}scip:\n  mode: required\n  indexes: [shop.scip]\n"
+    ));
+    project
+        .check(&[])
+        .code(2)
+        .stderr(contains("required SCIP index shop.scip"));
+    project.write("archmonitor.yaml", b"scip: {mode: always}\n");
+    project.check(&[]).code(2).stderr(contains("always"));
+}

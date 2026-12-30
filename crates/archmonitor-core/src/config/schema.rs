@@ -91,6 +91,10 @@ fn scip_schema() -> Value {
         "type": ["object", "null"],
         "additionalProperties": false,
         "properties": {
+            "mode": described(
+                json!({ "enum": ["off", "auto", "required"], "default": "auto" }),
+                "Skip indexes, use available indexes, or require coverage of every source file.",
+            ),
             "indexes": described(
                 strings(),
                 "SCIP indexes of the code, relative to the project root. no_unused_code reads them.",

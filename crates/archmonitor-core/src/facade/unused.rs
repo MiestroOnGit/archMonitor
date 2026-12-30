@@ -2,7 +2,8 @@
 
 use super::code::Code;
 use super::{CheckFacade, CheckOptions, FacadeError, Pipeline};
-use crate::graph::find_unused;
+use crate::config::ScipMode;
+use crate::graph::{find_unused, ScipCoverage};
 use crate::scip::Scip;
 use archmonitor_plugin_api::{slash_path, SourceFile};
 use std::fs;
@@ -19,18 +20,42 @@ impl CheckFacade {
         code: &Code,
         options: &CheckOptions,
     ) -> Result<(), FacadeError> {
-        let (indexes, missing) = indexes(pipeline, code, options);
-        if !pipeline.config.turns_on(RULE) {
+        let mode = pipeline
+            .config
+            .raw
+            .scip
+            .as_ref()
+            .map(|s| s.mode)
+            .unwrap_or_default();
+        let required =
+            mode == ScipMode::Required && code.root == code.named_root && !code.is_changed;
+        let (indexes, missing) = indexes(pipeline, code, options, mode);
+        let enabled = pipeline.config.turns_on(RULE);
+        if !enabled && !required {
             if !indexes.is_empty() {
                 let note = format!("only {RULE} reads SCIP indexes, and it is off");
                 pipeline.notes.push(note);
             }
             return Ok(());
         }
+        if let Some(index) = missing.first().filter(|_| required) {
+            return Err(FacadeError::Message(format!(
+                "required SCIP index {index} does not exist"
+            )));
+        }
         pipeline.notes.extend(missing.iter().map(|index| {
             format!("the SCIP index {index} does not exist, so {RULE} goes without it")
         }));
         let scip = Scip::read(&indexes)?;
+        if required {
+            require_coverage(&scip, pipeline, code)?;
+        }
+        if !enabled {
+            pipeline
+                .notes
+                .push(format!("checked SCIP coverage, but {RULE} is off"));
+            return Ok(());
+        }
         let is_same = |file: &SourceFile| is_same_in_other_version(code, file);
         let usage = find_unused(
             &pipeline.files,
@@ -60,12 +85,47 @@ impl CheckFacade {
     }
 }
 
+/// In a comparison, validate the index against the checkout that produced it.
+/// Only unchanged files can then use its symbols on both sides.
+fn require_coverage(scip: &Scip, pipeline: &Pipeline, code: &Code) -> Result<(), FacadeError> {
+    let files = &pipeline.files;
+    let coverage = ScipCoverage::of(scip, code.named_root, files);
+    if let Some(first) = coverage.stale.first() {
+        return Err(FacadeError::Message(format!(
+            "required SCIP index is stale for {}",
+            slash_path(first)
+        )));
+    }
+    if coverage.covered.is_empty() {
+        return Err(FacadeError::Message(
+            "required SCIP indexes cover no source files. Run `archmonitor index` or supply --scip"
+                .into(),
+        ));
+    }
+    if let Some(file) = files
+        .iter()
+        .find(|f| !coverage.covered.contains(&f.relative_path))
+    {
+        return Err(FacadeError::Message(format!(
+            "required SCIP indexes cover {} of {} files, missing {}",
+            coverage.covered.len(),
+            files.len(),
+            slash_path(&file.relative_path)
+        )));
+    }
+    Ok(())
+}
+
 /// The indexes to read, and those that the config names and that are not there.
 fn indexes(
     pipeline: &Pipeline,
     code: &Code,
     options: &CheckOptions,
+    mode: ScipMode,
 ) -> (Vec<PathBuf>, Vec<String>) {
+    if mode == ScipMode::Off {
+        return (Vec::new(), Vec::new());
+    }
     let config = pipeline.config.raw.scip.as_ref();
     let named = config.map(|scip| scip.indexes.as_slice());
     let mut found = Vec::new();

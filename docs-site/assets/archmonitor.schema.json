@@ -2406,6 +2406,15 @@
             "array",
             "null"
           ]
+        },
+        "mode": {
+          "default": "auto",
+          "description": "Skip indexes, use available indexes, or require coverage of every source file.",
+          "enum": [
+            "off",
+            "auto",
+            "required"
+          ]
         }
       },
       "type": [
