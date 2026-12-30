@@ -5,6 +5,7 @@ use super::cache::lock_file;
 use super::plan::{Job, Tool};
 use super::process::run;
 use super::release;
+use crate::temporary::TemporaryDirectory;
 use anyhow::{ensure, Context, Result};
 use std::env;
 use std::fs;
@@ -89,7 +90,7 @@ impl Tool {
     }
 
     fn install_in_cache(self, tools: &Path, dir: &Path) -> Result<()> {
-        let temp = tempfile::tempdir_in(tools)?;
+        let temp = TemporaryDirectory::create_in(tools)?;
         self.install(temp.path())
             .with_context(|| format!("installing {} {}", self.name(), self.version()))?;
         ensure!(
@@ -98,7 +99,7 @@ impl Tool {
             self.name()
         );
         // A damaged install may still have files other than the entry point.
-        let old = tempfile::tempdir_in(tools)?;
+        let old = TemporaryDirectory::create_in(tools)?;
         if dir.exists() {
             fs::rename(dir, old.path().join("incomplete"))?;
         }

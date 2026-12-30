@@ -2,15 +2,15 @@
 //! that build lives outside the checkout, beside the last successful index.
 
 use super::plan::{Job, Plan};
+use crate::temporary::TemporaryDirectory;
 use anyhow::{ensure, Context, Result};
 use archmonitor_core::ScipCoverage;
 use archmonitor_plugin_api::SourceFile;
 use sha2::{Digest, Sha256};
 use std::env;
 use std::fs::{self, File};
-use std::io::{self, Write};
+use std::io;
 use std::path::{Path, PathBuf};
-use tempfile::NamedTempFile;
 
 pub(super) struct Cache {
     pub base: PathBuf,
@@ -125,7 +125,7 @@ impl Build<'_> {
         }
 
         fs::create_dir_all(&dir)?;
-        let temp = tempfile::tempdir_in(&dir)?;
+        let temp = TemporaryDirectory::create_in(&dir)?;
         let output = temp.path().join("index.scip");
         job.generate(&self.cache.base, &output, sources)?;
         ensure!(
@@ -143,11 +143,11 @@ impl Build<'_> {
                 .any(|file| sources.contains(&self.root.join(file))),
             "the index covers no source files of this project"
         );
-        let mut stamp = NamedTempFile::new_in(&dir)?;
-        write!(stamp, "{key} {}", digest(&output)?)?;
+        let stamp = format!("{key} {}", digest(&output)?);
+        fs::write(temp.path().join("receipt"), stamp)?;
         Ok(Some(Index {
             path: output,
-            pending: Some((temp, stamp, dir)),
+            pending: Some((temp, dir)),
         }))
     }
 }
@@ -155,17 +155,17 @@ impl Build<'_> {
 /// Keep the previous index and the opt-in intact until the whole build passes.
 pub(super) struct Index {
     pub path: PathBuf,
-    pub pending: Option<(tempfile::TempDir, NamedTempFile, PathBuf)>,
+    pub pending: Option<(TemporaryDirectory, PathBuf)>,
 }
 
 impl Index {
     pub fn publish(self) -> Result<PathBuf> {
-        let Some((_temp, stamp, dir)) = self.pending else {
+        let Some((temp, dir)) = self.pending else {
             return Ok(self.path);
         };
         let index = dir.join("index.scip");
         fs::rename(self.path, &index)?;
-        stamp.persist(dir.join("receipt"))?;
+        fs::rename(temp.path().join("receipt"), dir.join("receipt"))?;
         Ok(index)
     }
 }
