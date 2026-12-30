@@ -152,13 +152,20 @@ fn compare_project(
         history: old.history()?,
         allow_loosened,
     };
-    Ok(facade.check_change(options, &base)?)
+    let mut options = options.clone();
+    let prepared = crate::index::prepare(&mut options, &facade, false)?;
+    let mut report = facade.check_change(&options, &base)?;
+    report.notes.extend(prepared.notes);
+    Ok(report)
 }
 
 pub fn run_baseline(config: Option<PathBuf>, scip: &[PathBuf]) -> Result<u8> {
     let mut options = check_options(config)?;
     options.scip_indexes = scip_indexes(scip)?;
     let report = run_facade(&options)?;
+    for note in &report.notes {
+        eprintln!("note {note}");
+    }
     let path = baseline_path(&options)?;
     let (baseline, kept) = match Baseline::load(&path) {
         Ok(Some(old)) => old.renewed(&report),
@@ -183,7 +190,12 @@ pub fn run_baseline(config: Option<PathBuf>, scip: &[PathBuf]) -> Result<u8> {
 }
 
 fn run_facade(options: &CheckOptions) -> Result<CheckReport> {
-    Ok(CheckFacade::new(registry::frontends()).check(options)?)
+    let mut options = options.clone();
+    let facade = CheckFacade::new(registry::frontends());
+    let prepared = crate::index::prepare(&mut options, &facade, false)?;
+    let mut report = facade.check(&options)?;
+    report.notes.extend(prepared.notes);
+    Ok(report)
 }
 
 /// The baseline lies beside the config, whether `--config` names it or not.

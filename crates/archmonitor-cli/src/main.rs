@@ -1,6 +1,7 @@
 mod agent;
 mod check;
 mod git;
+mod index;
 mod old_version;
 mod output;
 mod plugin;
@@ -51,6 +52,13 @@ enum Commands {
     },
     /// Run architecture rules against the current project
     Check(CheckArgs),
+    /// Build SCIP indexes and enable automatic refresh in this trusted checkout.
+    /// May install tools and run project build scripts.
+    Index {
+        /// Explicit config path
+        #[arg(long)]
+        config: Option<PathBuf>,
+    },
     /// Accept the current findings, so later checks report only new ones
     Baseline {
         /// Explicit config path
@@ -171,6 +179,7 @@ fn run_command(command: Commands) -> Result<u8> {
     match command {
         Commands::Init { no_hooks, format } => run_init(!no_hooks, format.into()),
         Commands::Check(args) => args.run(),
+        Commands::Index { config } => index::run(check_options(config)?),
         Commands::Baseline { config, scip } => run_baseline(config, &scip),
         Commands::Graph {
             format,
