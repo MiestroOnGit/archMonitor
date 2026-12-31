@@ -1,6 +1,6 @@
 //! A portable record of a successful build. The checkout's receipt is the
 //! only authority to refresh it. Exported snapshots contain no such receipt.
-use super::cache::{digest, Cache, Index};
+use super::cache::{digest, Cache};
 use super::plan::Plan;
 use crate::temporary::TemporaryDirectory;
 use anyhow::{ensure, Context, Result};
@@ -22,6 +22,7 @@ struct IndexSnapshot {
     profile: String,
     jobs: BTreeMap<String, String>,
     covered: BTreeSet<PathBuf>,
+    roots: BTreeMap<String, PathBuf>,
 }
 
 #[derive(Default, Serialize, Deserialize)]
@@ -59,15 +60,23 @@ fn read<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T> {
     Ok(serde_json::from_slice(&fs::read(path)?)?)
 }
 
-fn paths(dir: &Path, snapshot: &IndexSnapshot) -> Result<Vec<PathBuf>> {
+fn paths(dir: &Path, snapshot: &IndexSnapshot) -> Result<Vec<(PathBuf, Option<PathBuf>)>> {
     ensure!(
         snapshot.version == VERSION && !snapshot.jobs.is_empty(),
         "invalid SCIP snapshot version or jobs"
     );
     snapshot
         .jobs
-        .values()
-        .map(|hash| {
+        .iter()
+        .map(|(key, hash)| {
+            let root = snapshot.roots.get(key).cloned();
+            if let Some(dir) = &root {
+                ensure!(
+                    dir.components()
+                        .all(|p| matches!(p, std::path::Component::Normal(_))),
+                    "invalid SCIP project root"
+                );
+            }
             ensure!(
                 hash.len() == 64 && hash.bytes().all(|b| b.is_ascii_hexdigit()),
                 "invalid SCIP digest"
@@ -78,7 +87,7 @@ fn paths(dir: &Path, snapshot: &IndexSnapshot) -> Result<Vec<PathBuf>> {
                 "damaged SCIP snapshot file {}",
                 file.display()
             );
-            Ok(file)
+            Ok((file, root))
         })
         .collect()
 }
@@ -92,28 +101,34 @@ impl Cache {
         &self,
         root: &Path,
         files: &[SourceFile],
-        indexes: &[Index],
-    ) -> Result<()> {
+        indexes: &[PathBuf],
+    ) -> Result<bool> {
         let plan = Plan::new(root, files);
         if indexes.is_empty() || indexes.len() != plan.jobs.len() {
-            return Ok(());
+            return Ok(false);
         }
-        let selected: Vec<_> = indexes.iter().map(|i| i.path.clone()).collect();
-        let coverage = ScipCoverage::read(&selected, root, files)?;
+        let (coverage, directories) = ScipCoverage::with_roots(indexes, root, files)?;
+        if coverage.covered.len() != files.len() {
+            return Ok(false);
+        }
+        let mut roots = BTreeMap::new();
         ensure!(coverage.stale.is_empty(), "cannot keep stale SCIP snapshot");
         let temp = TemporaryDirectory::create_in(&self.project)?;
         let mut jobs = BTreeMap::new();
-        for (job, path) in plan.jobs.keys().zip(selected) {
+        for ((job, path), directory) in plan.jobs.keys().zip(indexes).zip(directories) {
             let key = format!(
                 "{} {} {}",
                 job.tool.name(),
                 job.tool.version(),
                 slash_path(job.directory.strip_prefix(root)?)
             );
-            let hash = digest(&path)?;
+            if let Some(directory) = directory {
+                roots.insert(key.clone(), directory);
+            }
+            let hash = digest(path)?;
             let name = format!("{hash}.scip");
             let staged = temp.path().join(&name);
-            fs::copy(&path, &staged)?;
+            fs::copy(path, &staged)?;
             ensure!(digest(&staged)? == hash, "SCIP file changed while copying");
             fs::rename(staged, self.project.join(name))?;
             jobs.insert(key, hash);
@@ -124,7 +139,13 @@ impl Cache {
             jobs,
             profile: super::cache::build_profile(),
             covered: coverage.covered,
+            roots,
         };
+        self.publish(next, &temp)?;
+        Ok(true)
+    }
+
+    fn publish(&self, next: IndexSnapshot, temp: &TemporaryDirectory) -> Result<()> {
         let mut history = self.history().unwrap_or_default();
         if history
             .current
@@ -182,7 +203,7 @@ impl Cache {
         let parent = destination.parent().context("invalid SCIP export path")?;
         fs::create_dir_all(parent)?;
         let temp = TemporaryDirectory::create_in(parent)?;
-        for file in paths(&self.project, &snapshot)? {
+        for (file, _) in paths(&self.project, &snapshot)? {
             fs::copy(&file, temp.path().join(file.file_name().unwrap()))?;
         }
         fs::write(temp.path().join(MANIFEST), serde_json::to_vec(&snapshot)?)?;
@@ -246,6 +267,10 @@ impl super::Prepared {
             Ok(pair) => {
                 self.notes
                     .push("SCIP comparison uses separate snapshots".into());
+                if pair.has_gaps() {
+                    self.notes
+                        .push("SCIP occurrences differ, using source for affected builds".into());
+                }
                 Ok(facade.with_comparison_indexes(pair))
             }
             Err(e) if dir.is_some() => Err(e.context("cannot use --base-scip")),
@@ -280,8 +305,12 @@ impl super::Prepared {
         let old = sources(facade, before, base.config_path.as_deref())?;
         let old_paths = base_paths(&cache.project, &now, history.previous, dir, before, &old)?;
         let new_paths = paths(&cache.project, &now)?;
-        ComparisonIndexes::read((before, &old, &old_paths), (root, &current, &new_paths))?
-            .context("SCIP occurrences or coverage differ in unchanged files")
+        ComparisonIndexes::read(
+            (before, &old, &old_paths),
+            (root, &current, &new_paths),
+            &base.renames,
+        )?
+        .context("SCIP producer or file coverage mismatch")
     }
 }
 
@@ -292,7 +321,7 @@ fn base_paths(
     dir: Option<&Path>,
     before: &Path,
     old: &[SourceFile],
-) -> Result<Vec<PathBuf>> {
+) -> Result<Vec<(PathBuf, Option<PathBuf>)>> {
     let borrowed;
     let (folder, then) = if let Some(folder) = dir {
         borrowed = read(&folder.join(MANIFEST))?;
