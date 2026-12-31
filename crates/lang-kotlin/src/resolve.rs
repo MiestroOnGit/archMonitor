@@ -141,10 +141,10 @@ fn reference_target(
         let ty = index.imported_copy(ty, site).unwrap_or(ty);
         return Some((Target::of(ty), ty.qualified_name.clone()));
     }
-    if let Some((package, member)) = index.top_level_member(name) {
+    if let Some((package, member, file)) = index.top_level_member(name, sites) {
         let target = Target {
             package: crate::packages::package_id(package),
-            file: index.member_file(&qualify(package, member), sites),
+            file,
         };
         return Some((target, qualify(package, member)));
     }

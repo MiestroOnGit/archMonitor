@@ -108,7 +108,7 @@ pub(crate) fn collect_file(
 
 fn top_level_name(node: Node<'_>, source: &str, file: &Path) -> Option<(String, Site)> {
     let name = match node.kind() {
-        "type_alias" => node.child_by_field_name("type")?,
+        "type_alias" if type_alias(node, source).is_some() => node.child_by_field_name("type")?,
         "function_declaration" => node.child_by_field_name("name")?,
         "property_declaration" => {
             child_of_kind(child_of_kind(node, "variable_declaration")?, "identifier")?
