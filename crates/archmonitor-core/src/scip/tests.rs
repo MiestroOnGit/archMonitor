@@ -40,7 +40,7 @@ fn typed_ranges_win_in_both_orders_and_columns_must_be_on_boundaries() {
     for (typed, end) in [(&one_line[..], (0, 5)), (&multiple[..], (1, 5))] {
         for bytes in [[typed, &packed].concat(), [&packed, typed].concat()] {
             let item = index
-                .occurrence(Value::Bytes(&bytes), &document)
+                .occurrence(Value::Bytes(&bytes), &document.scope())
                 .unwrap()
                 .unwrap();
             assert_eq!((item.line, item.column, item.end), (0, 2, end));
@@ -164,4 +164,27 @@ fn a_module_range_may_end_at_the_start_of_the_empty_last_line() {
     index.documents[1].occurrences[0].end = (1, 0);
     let files = [file("main", "A T"), file("base", "B\n")];
     assert!(bind(&index, &files).stale.is_empty());
+}
+
+#[test]
+fn stale_reexports_disable_type_links_only_in_their_own_index() {
+    let files = [file("main", "A T"), file("base", "B"), file("common", "C")];
+    let mut index = type_index();
+    let name = site("main", 2, 3);
+    let fresh = index.documents.clone();
+    index.documents.push(Document {
+        path: "common".into(),
+        occurrences: vec![token(0, 0, 5, 1)],
+        ..Document::default()
+    });
+    assert_eq!(bind(&index, &files).definition(&name), None);
+    index.roots.push("/repo".into());
+    for mut doc in fresh {
+        doc.index = 1;
+        index.documents.push(doc);
+    }
+    assert_eq!(
+        bind(&index, &files).definition(&name),
+        Some(site("base", 0, 1))
+    );
 }

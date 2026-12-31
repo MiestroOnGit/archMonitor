@@ -310,3 +310,34 @@ fn a_failed_graph_coverage_check_preserves_the_baseline() {
         .stderr(contains("missing src/orders/new.ts"));
     assert_eq!(std::fs::read(&path).unwrap(), before);
 }
+
+#[test]
+fn a_stale_optional_document_cannot_erase_a_fresh_one() {
+    let p = project();
+    configure(&p, BAN, "auto");
+    let stale = Document::new(ORDER, &[token(20, 0, 1, STRIPE, true)]);
+    p.write("old.scip", &index("file:///shop", &[stale]));
+    for (a, b) in [("old.scip", "index.scip"), ("index.scip", "old.scip")] {
+        p.check(&["--scip", a, "--scip", b])
+            .code(1)
+            .stdout(contains("forbidden_dependencies"))
+            .stdout(contains("do not fit 1 of 3 files"));
+    }
+    configure(&p, BAN, "required");
+    p.check(&["--scip", "old.scip", "--scip", "index.scip"])
+        .code(2)
+        .stderr(contains("stale"));
+}
+
+#[test]
+fn an_empty_type_declaration_cannot_supply_required_coverage() {
+    let p = project();
+    configure(&p, BAN, "required");
+    for col in [0, 17] {
+        let empty = Document::new(API, &[token(0, col, col, PAYMENT, true)]);
+        p.write("index.scip", &index("file:///shop", &[empty]));
+        p.check(&["--fail-on", "never"])
+            .code(2)
+            .stderr(contains("cover no source files"));
+    }
+}

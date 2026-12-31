@@ -22,22 +22,29 @@ pub(crate) struct Place {
     conflicts: bool,
 }
 
+#[derive(Default)]
+pub(super) struct Matched {
+    pub(super) places: HashMap<usize, Vec<Place>>,
+    pub(super) stale_files: HashSet<usize>,
+    pub(super) stale_indexes: HashSet<usize>,
+}
+
 /// The places in each file, by the index of the file, in order.
 pub(super) fn places(
     scip: &Scip,
     root: &Path,
     files: &[SourceFile],
     is_indexed: impl Fn(&SourceFile) -> bool,
-) -> HashMap<usize, Vec<Place>> {
+) -> Matched {
     if scip.documents.is_empty() {
-        return HashMap::new();
+        return Matched::default();
     }
     let by_path: HashMap<String, usize> = files
         .iter()
         .enumerate()
         .map(|(index, file)| (slash_path(&file.relative_path), index))
         .collect();
-    let mut places: HashMap<usize, Vec<Place>> = HashMap::new();
+    let mut matched = Matched::default();
     for (index, indexed_root) in scip.roots.iter().enumerate() {
         let documents = scip
             .documents
@@ -53,42 +60,41 @@ pub(super) fn places(
             let file = way
                 .follow(&document.path)
                 .and_then(|path| by_path.get(&path));
-            if let Some(file) = file.filter(|file| is_indexed(&files[**file])) {
-                let found = places_in(scip, id, unique, &files[*file].contents);
-                places.entry(*file).or_default().extend(found);
+            let Some(file) = file.filter(|file| is_indexed(&files[**file])) else {
+                continue;
+            };
+            let found = places_in(scip, id, unique, &files[*file].contents);
+            if stale(scip, &found) {
+                matched.stale_files.insert(*file);
+                matched.stale_indexes.insert(index);
+            } else {
+                matched.places.entry(*file).or_default().extend(found);
             }
         }
     }
-    for places in places.values_mut() {
+    for places in matched.places.values_mut() {
         places.sort_by_key(|place| place.start);
     }
-    places
+    matched
 }
 
 /// Reject a conflicting name or position, or a file where most declarations moved.
 /// Macro expansions can also put declarations at places without a name.
-pub(super) fn stale<'a>(
-    scip: &'a Scip,
-    places: &'a HashMap<usize, Vec<Place>>,
-) -> impl Iterator<Item = usize> + 'a {
-    let is_stale = |places: &Vec<Place>| {
-        if places.iter().any(|place| place.conflicts) {
-            return true;
-        }
-        // The symbol of a whole file stands at its start, without a name.
-        let is_name = |place: &&Place| {
-            let has_name = scip.symbols[place.symbol].last.is_some();
-            has_name
-                && place.is_definition
-                && place.start > 0
-                && scip.documents[place.document].text.is_empty()
-        };
-        let places: Vec<&Place> = places.iter().filter(is_name).collect();
-        let named = places.iter().filter(|place| place.has_name).count();
-        named * 2 < places.len()
+fn stale(scip: &Scip, places: &[Place]) -> bool {
+    if places.iter().any(|place| place.conflicts) {
+        return true;
+    }
+    // The symbol of a whole file stands at its start, without a name.
+    let is_name = |place: &&Place| {
+        let has_name = scip.symbols[place.symbol].last.is_some();
+        has_name
+            && place.is_definition
+            && place.start > 0
+            && scip.documents[place.document].text.is_empty()
     };
-    let stale = places.iter().filter(move |(_, places)| is_stale(places));
-    stale.map(|(file, _)| *file)
+    let places: Vec<&Place> = places.iter().filter(is_name).collect();
+    let named = places.iter().filter(|place| place.has_name).count();
+    named * 2 < places.len()
 }
 
 /// How a path in an index becomes one in the project.

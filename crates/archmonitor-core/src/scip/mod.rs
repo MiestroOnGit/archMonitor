@@ -169,23 +169,20 @@ impl Scip {
                 _ => {}
             }
         }
+        let scope = document.scope();
         for message in occurrences {
-            let occurrence = self.occurrence(message, &document)?;
+            let occurrence = self.occurrence(message, &scope)?;
             document.occurrences.extend(occurrence);
         }
         for message in information {
-            self.add_information(message, &document.scope(), Some(self.documents.len()))?;
+            self.add_information(message, &scope, Some(self.documents.len()))?;
         }
         self.documents.push(document);
         Some(())
     }
 
     /// `Some(None)` for one without a symbol, which only gives a word its color.
-    fn occurrence(
-        &mut self,
-        message: Value<'_>,
-        document: &Document,
-    ) -> Option<Option<Occurrence>> {
+    fn occurrence(&mut self, message: Value<'_>, scope: &str) -> Option<Option<Occurrence>> {
         let mut range = Vec::new();
         let mut typed = None;
         let mut roles = 0;
@@ -211,7 +208,7 @@ impl Scip {
         Some(Some(Occurrence {
             line,
             column,
-            symbol: self.symbol(symbol, &document.scope()),
+            symbol: self.symbol(symbol, scope),
             end,
             roles,
         }))

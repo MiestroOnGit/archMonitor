@@ -105,9 +105,19 @@ impl<'a> BoundScip<'a> {
         Site::new(&self.files[span.file].relative_path, span.start..span.end)
     }
 
+    // A type link can cross a stale re-export even if its endpoints still fit.
+    fn current(&self, place: &Place) -> bool {
+        !self
+            .stale_indexes
+            .contains(&self.scip.documents[place.document].index)
+    }
+
     fn target(&self, site: &Site, module: bool) -> Option<Span> {
         let mut answer = None;
-        for place in self.at(site).filter(|p| !p.is_definition) {
+        for place in self
+            .at(site)
+            .filter(|p| !p.is_definition && (module || self.current(p)))
+        {
             let symbol = &self.scip.symbols[place.symbol];
             if (symbol.kind == FILE) != module || symbol.kind == u32::MAX {
                 return None;
@@ -126,8 +136,13 @@ impl<'a> BoundScip<'a> {
         let mut answer = None;
         let definitions = self
             .at(site)
-            .filter(|p| p.roles & DEFINITION != 0 && p.has_name);
+            .filter(|p| p.roles & DEFINITION != 0 && p.has_name && self.current(p));
         for place in definitions {
+            let index = self.scip.documents[place.document].index;
+            let own = self.lookup().definitions.get(&(index, place.symbol))?;
+            if own.is_none() {
+                return None;
+            }
             let key = (place.document, place.symbol);
             let targets = self.lookup().implementations.get(&key)?;
             if answer.is_some_and(|other| other != targets.as_slice()) {
