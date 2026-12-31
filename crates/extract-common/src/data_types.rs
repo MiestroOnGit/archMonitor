@@ -77,14 +77,14 @@ impl DataTypes {
             let start = site.bytes.start + offset;
             let token = Site::new(&site.file, start..start + name.len());
             let Some(target) = links.definition(&token) else {
-                return names.contains(name);
+                return names.contains(name).then_some(true);
             };
-            self.sites.get(&target).is_some_and(|&at| {
+            Some(self.sites.get(&target).is_some_and(|&at| {
                 self.declared[at]
                     .parts
                     .iter()
                     .all(|part| is_data(plain, part, names))
-            })
+            }))
         })
     }
 

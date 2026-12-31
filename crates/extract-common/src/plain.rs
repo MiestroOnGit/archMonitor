@@ -22,22 +22,31 @@ impl PlainTypes {
 
     /// Whether a type names one of the `data` types and nothing else but plain values.
     pub(crate) fn holds_data(&self, ty: &str, data: &HashSet<&str>) -> bool {
-        self.holds_data_by(ty, |_, name| data.contains(name))
+        self.holds_data_by(ty, |_, name| data.contains(name).then_some(true))
     }
 
-    pub(crate) fn holds_data_by(&self, ty: &str, is_data: impl Fn(usize, &str) -> bool) -> bool {
+    /// Only an unknown name can fall back to a built-in value or wrapper. A
+    /// known service makes the whole type a collaborator.
+    pub(crate) fn holds_data_by(
+        &self,
+        ty: &str,
+        is_data: impl Fn(usize, &str) -> Option<bool>,
+    ) -> bool {
         if is_function(ty) {
             return false;
         }
         let mut found = false;
         for word in words(ty) {
             // Each word is a slice of this type, including repeated names.
-            let data = matches!(word, Word::Name(name)
-                if is_data(name.as_ptr() as usize - ty.as_ptr() as usize, name));
-            if !data && !self.is_plain(&word) {
-                return false;
+            let data = match word {
+                Word::Name(name) => is_data(name.as_ptr() as usize - ty.as_ptr() as usize, name),
+                Word::Literal => None,
+            };
+            match data {
+                Some(true) => found = true,
+                None if self.is_plain(&word) => {}
+                _ => return false,
             }
-            found |= data;
         }
         found
     }

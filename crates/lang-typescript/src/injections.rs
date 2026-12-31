@@ -2,8 +2,8 @@
 
 use crate::pending::{PendingFacts, WalkCtx};
 use crate::syntax::{last_segment, line_of, named_children};
-use archmonitor_plugin_api::{InjectionFact, InjectionSite, TypeId};
-use extract_common::{is_plain_literal, node_text, PlainTypes};
+use archmonitor_plugin_api::{InjectionFact, InjectionSite, Site, TypeId};
+use extract_common::{is_plain_literal, node_text, walk_named, PlainTypes};
 use std::ops::Range;
 use tree_sitter::Node;
 
@@ -52,9 +52,11 @@ pub(crate) fn collect_injections(
         let (site, collaborators) = match member.kind() {
             "method_definition" if is_constructor(member, source) => (
                 InjectionSite::Constructor,
-                constructor_params(member, source),
+                constructor_params(member, source, ctx),
             ),
-            "public_field_definition" => (InjectionSite::Field, injected_field(member, source)),
+            "public_field_definition" => {
+                (InjectionSite::Field, injected_field(member, source, ctx))
+            }
             _ => continue,
         };
         if site == InjectionSite::Field && collaborators.is_empty() {
@@ -82,14 +84,14 @@ fn is_constructor(method: Node<'_>, source: &str) -> bool {
         .is_some_and(|name| node_text(name, source) == "constructor")
 }
 
-fn constructor_params(constructor: Node<'_>, source: &str) -> Vec<Collaborator> {
+fn constructor_params(constructor: Node<'_>, source: &str, ctx: &WalkCtx) -> Vec<Collaborator> {
     let parameters = constructor
         .child_by_field_name("parameters")
         .map(named_children);
     parameters
         .unwrap_or_default()
         .into_iter()
-        .filter(|parameter| !is_plain(*parameter, source))
+        .filter(|parameter| !is_plain(*parameter, source, ctx))
         .filter_map(|parameter| parameter_label(parameter, source))
         .collect()
 }
@@ -118,18 +120,32 @@ fn label(declaration: Node<'_>, name: Node<'_>, source: &str) -> Collaborator {
 
 /// Whether the type is a plain value such as `string[]`. Without a type, the
 /// default value tells it, and a parameter that has neither may be anything.
-fn is_plain(declaration: Node<'_>, source: &str) -> bool {
+fn is_plain(declaration: Node<'_>, source: &str, ctx: &WalkCtx) -> bool {
     match declaration.child_by_field_name("type") {
-        Some(ty) => PLAIN_TYPES.holds(node_text(ty, source)),
+        Some(ty) => PLAIN_TYPES.holds(node_text(ty, source)) && !has_project_type(ty, ctx),
         None => declaration
             .child_by_field_name("value")
             .is_some_and(is_plain_literal),
     }
 }
 
+/// An imported service can be named `Map` or `Date`. Keep it until all project
+/// declarations are available to distinguish data from services.
+fn has_project_type(ty: Node<'_>, ctx: &WalkCtx) -> bool {
+    let Some(links) = ctx.links else { return false };
+    let mut found = false;
+    walk_named(ty, &mut |node| {
+        if !found && node.kind() == "type_identifier" {
+            let token = Site::new(&ctx.file, node.byte_range());
+            found = links.definition(&token).is_some();
+        }
+    });
+    found
+}
+
 /// `@Inject() repo: Repo`, or each call in `store = inject(Store)`.
-fn injected_field(field: Node<'_>, source: &str) -> Vec<Collaborator> {
-    if is_plain(field, source) {
+fn injected_field(field: Node<'_>, source: &str, ctx: &WalkCtx) -> Vec<Collaborator> {
+    if is_plain(field, source, ctx) {
         return Vec::new();
     }
     if has_inject_decorator(field, source) {
