@@ -31,6 +31,15 @@ struct Generations {
     previous: Option<IndexSnapshot>,
 }
 
+fn job_key(root: &Path, job: &super::plan::Job) -> Result<String> {
+    Ok(format!(
+        "{} {} {}",
+        job.tool.name(),
+        job.tool.version(),
+        slash_path(job.directory.strip_prefix(root)?)
+    ))
+}
+
 fn inputs(root: &Path, files: &[SourceFile], plan: &Plan) -> Result<String> {
     let mut hash = Sha256::new();
     let mut add = |path: &Path, bytes: &[u8]| {
@@ -116,12 +125,7 @@ impl Cache {
         let temp = TemporaryDirectory::create_in(&self.project)?;
         let mut jobs = BTreeMap::new();
         for ((job, path), directory) in plan.jobs.keys().zip(indexes).zip(directories) {
-            let key = format!(
-                "{} {} {}",
-                job.tool.name(),
-                job.tool.version(),
-                slash_path(job.directory.strip_prefix(root)?)
-            );
+            let key = job_key(root, job)?;
             if let Some(directory) = directory {
                 roots.insert(key.clone(), directory);
             }
@@ -245,6 +249,16 @@ impl IndexSnapshot {
     }
     fn verify(&self, root: &Path, files: &[SourceFile]) -> Result<()> {
         let plan = Plan::new(root, files);
+        let expected = plan
+            .jobs
+            .keys()
+            .map(|job| job_key(root, job))
+            .collect::<Result<BTreeSet<_>>>()?;
+        ensure!(
+            self.jobs.keys().eq(expected.iter())
+                && self.roots.keys().all(|key| expected.contains(key)),
+            "unexpected SCIP build in snapshot"
+        );
         ensure!(
             self.inputs == inputs(root, files, &plan)?,
             "SCIP snapshot inputs do not match {}",
@@ -277,8 +291,9 @@ impl super::Prepared {
                 self.notes
                     .push("SCIP comparison uses separate snapshots".into());
                 if pair.has_gaps() {
-                    self.notes
-                        .push("SCIP occurrences differ, using source for affected builds".into());
+                    self.notes.push(
+                        "SCIP comparison uses source for unmatched or overlapping builds".into(),
+                    );
                 }
                 Ok(facade.with_comparison_indexes(pair))
             }
@@ -312,16 +327,20 @@ impl super::Prepared {
         now.check_selection(options)?;
         let before = &base.project_root;
         let old = sources(facade, before, base.config_path.as_deref())?;
-        let old_paths = base_paths(&cache.project, &now, history.previous, dir, before, &old)?;
+        let (old_paths, old_jobs) =
+            base_paths(&cache.project, &now, history.previous, dir, before, &old)?;
         let new_paths = paths(&cache.project, &now)?;
-        ComparisonIndexes::read(
+        let new_jobs: Vec<_> = now.jobs.keys().cloned().collect();
+        ComparisonIndexes::read_jobs(
             (before, &old, &old_paths),
             (root, &current, &new_paths),
-            &base.renames,
+            [&old_jobs, &new_jobs],
         )?
         .context("SCIP producer or file coverage mismatch")
     }
 }
+
+type NamedJobs = (Vec<(PathBuf, Option<PathBuf>)>, Vec<String>);
 
 fn base_paths(
     cache: &Path,
@@ -330,7 +349,7 @@ fn base_paths(
     dir: Option<&Path>,
     before: &Path,
     old: &[SourceFile],
-) -> Result<Vec<(PathBuf, Option<PathBuf>)>> {
+) -> Result<NamedJobs> {
     let borrowed;
     let (folder, then) = if let Some(folder) = dir {
         borrowed = read(&folder.join(MANIFEST))?;
@@ -341,9 +360,6 @@ fn base_paths(
         (cache, previous.as_ref().context("no previous generation")?)
     };
     then.verify(before, old)?;
-    ensure!(
-        then.profile == now.profile && then.jobs.keys().eq(now.jobs.keys()),
-        "different SCIP builds"
-    );
-    paths(folder, then)
+    ensure!(then.profile == now.profile, "different SCIP builds");
+    Ok((paths(folder, then)?, then.jobs.keys().cloned().collect()))
 }
