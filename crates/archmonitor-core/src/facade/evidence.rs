@@ -6,7 +6,6 @@ use crate::config::{LoadedConfig, ScipMode, ScipNeeds};
 use crate::graph::find_unused;
 use crate::scip::{BoundScip, Scip, ScipCoverage, ScipError};
 use archmonitor_plugin_api::{slash_path, SourceFile, SourceLinks};
-use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -78,25 +77,17 @@ impl CheckFacade {
         let Some((other, _)) = code.compared_with else {
             return true;
         };
-        if other == code.root || !crate::scip::same_build_inputs(code.root, other, files) {
+        if other == code.root {
             return false;
         }
         let frontends: Vec<_> = self.frontends.iter().map(|f| f.as_ref()).collect();
         let Ok(discovery) = crate::discover_files(other, config, &frontends) else {
             return false;
         };
-        let peers: HashMap<_, _> = discovery
-            .files
-            .iter()
-            .map(|f| (&f.relative_path, f))
-            .collect();
-        if peers.len() != files.len() || !files.iter().all(|f| peers.contains_key(&f.relative_path))
-        {
+        if !crate::scip::same_build_inputs(code.root, other, files, &discovery.files) {
             return false;
         }
-        bound.allow_types = files
-            .iter()
-            .all(|f| f.contents == peers[&f.relative_path].contents);
+        bound.compare_with(&discovery.files);
         true
     }
 }

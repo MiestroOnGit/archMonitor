@@ -341,3 +341,20 @@ fn an_empty_type_declaration_cannot_supply_required_coverage() {
             .stderr(contains("cover no source files"));
     }
 }
+
+#[test]
+fn adding_an_unrelated_file_does_not_hide_a_new_cycle() {
+    let p = project();
+    configure(&p, "no_package_cycles: true", "auto");
+    p.write("generated/common/return.ts", b"export {};\n");
+    commit(&p);
+    p.write("src/api/unrelated.ts", b"export const x = 1;\n");
+    p.write(
+        "generated/common/return.ts",
+        br#"import "../../src/orders/stripe";"#,
+    );
+    p.check(&["--base", "main"])
+        .code(1)
+        .stdout(contains("no_package_cycles"))
+        .stdout(contains("src/orders/stripe.ts:1"));
+}

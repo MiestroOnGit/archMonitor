@@ -15,9 +15,14 @@ pub fn scip_build_inputs(root: &Path, files: &[SourceFile]) -> BTreeSet<PathBuf>
     inputs
 }
 
-pub(crate) fn same_build_inputs(root: &Path, other: &Path, files: &[SourceFile]) -> bool {
+pub(crate) fn same_build_inputs(
+    root: &Path,
+    other: &Path,
+    files: &[SourceFile],
+    peers: &[SourceFile],
+) -> bool {
     let current = scip_build_inputs(root, files);
-    let before = scip_build_inputs(other, files);
+    let before = scip_build_inputs(other, peers);
     current.len() == before.len()
         && current.iter().all(|path| {
             let Ok(relative) = path.strip_prefix(root) else {
