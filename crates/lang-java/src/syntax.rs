@@ -197,14 +197,19 @@ pub fn qualified_name(node: Node<'_>, source: &str) -> Option<String> {
     }
 }
 
-pub fn type_node_name(node: Node<'_>, source: &str) -> Option<String> {
+pub fn type_node_name<'a>(node: Node<'a>, source: &str) -> Option<(String, Node<'a>)> {
     match node.kind() {
         "type_identifier" | "identifier" | "scoped_type_identifier" | "scoped_identifier" => {
             let name = dotted_name(node, source);
             if name.is_empty() {
                 None
             } else {
-                Some(name)
+                let last = named_children(node)
+                    .into_iter()
+                    .rev()
+                    .find(|part| matches!(part.kind(), "type_identifier" | "identifier"))
+                    .unwrap_or(node);
+                Some((name, last))
             }
         }
         "generic_type" => named_children(node)
@@ -238,9 +243,8 @@ pub fn type_node_name(node: Node<'_>, source: &str) -> Option<String> {
 }
 
 /// A type as written, unless it carries a value, as `int` and `List<String>` do.
-pub fn collaborator_type(ty: Node<'_>, source: &str) -> Option<String> {
-    let text = node_text(ty, source);
-    (!PLAIN_TYPES.holds(text)).then(|| text.to_string())
+pub fn collaborator_type<'a>(ty: Node<'a>, source: &str) -> Option<Node<'a>> {
+    (!PLAIN_TYPES.holds(node_text(ty, source))).then_some(ty)
 }
 
 /// Whether a declaration lists the parts of a value instead of collaborators. `@Data`

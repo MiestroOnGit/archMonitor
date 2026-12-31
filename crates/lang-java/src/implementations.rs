@@ -2,25 +2,23 @@ use crate::index::TypeIndex;
 use crate::names::{names_in_scope, resolve_type_name};
 use crate::references::ReferenceScan;
 use crate::syntax::{
-    child_of_kind, declaration_name, is_type_declaration, line_of, named_children, package_name,
-    type_node_name,
+    child_of_kind, is_type_declaration, line_of, named_children, package_name, type_node_name,
 };
 use crate::walker::ImplWalker;
-use archmonitor_plugin_api::{LanguageFacts, SourceFile, SupertypeFact, TypeFact};
+use archmonitor_plugin_api::{LanguageFacts, Site, SourceFile, SupertypeFact, TypeFact};
 use extract_common::{for_each_parsed, JvmPeers, TypeLookup};
 use tree_sitter::{Node, Tree};
 
 pub(crate) fn resolve_implementations(
     files: &[SourceFile],
     kotlin: &JvmPeers,
+    index: &TypeIndex,
     facts: &mut LanguageFacts,
 ) {
     let language: tree_sitter::Language = tree_sitter_java::LANGUAGE.into();
-    let types = facts.types.clone();
-    let index_types = TypeLookup::new(&types);
-    let index = TypeIndex::new(facts);
+    let index_types = TypeLookup::new(&index.types);
     for_each_parsed(files, &language, |file, tree| {
-        resolve_file_implementations(file, tree, &index_types, (&index, kotlin), facts);
+        resolve_file_implementations(file, tree, &index_types, (index, kotlin), facts);
     });
 }
 
@@ -48,6 +46,7 @@ fn resolve_file_implementations(
         package: &package,
         imports: &imports,
         types: index_types,
+        index,
         kotlin,
         stack: Vec::new(),
         facts,
@@ -73,12 +72,18 @@ fn is_anonymous_host(node: Node<'_>) -> bool {
 }
 
 fn walk_named_type(node: Node<'_>, walker: &mut ImplWalker<'_>) {
-    let Some(fact) = find_type_fact(walker, node) else {
+    let name = node
+        .child_by_field_name("name")
+        .map(|token| Site::new(walker.file, token.byte_range()));
+    let found = name
+        .as_ref()
+        .and_then(|site| Some((site, walker.index.declaration(site)?)));
+    let Some((site, fact)) = found else {
         walk_child_nodes(node, walker);
         return;
     };
-    emit_contracts(node, &fact, walker);
-    walker.stack.push(fact);
+    emit_contracts(node, fact, site, walker);
+    walker.stack.push(fact.clone());
     if let Some(body) = node.child_by_field_name("body") {
         walk_child_nodes(body, walker);
     }
@@ -121,17 +126,6 @@ fn walk_child_nodes(node: Node<'_>, walker: &mut ImplWalker<'_>) {
     }
 }
 
-fn find_type_fact(walker: &ImplWalker<'_>, node: Node<'_>) -> Option<TypeFact> {
-    let name = declaration_name(node, walker.source)?;
-    let line = line_of(node);
-    walker
-        .types
-        .named(name)
-        .iter()
-        .find(|ty| ty.file == walker.file && ty.line == line)
-        .map(|ty| (*ty).clone())
-}
-
 fn find_anonymous_fact(walker: &ImplWalker<'_>, node: Node<'_>) -> Option<TypeFact> {
     let line = line_of(node);
     let name = format!("$anon{line}");
@@ -143,98 +137,119 @@ fn find_anonymous_fact(walker: &ImplWalker<'_>, node: Node<'_>) -> Option<TypeFa
         .map(|ty| (*ty).clone())
 }
 
-fn emit_contracts(node: Node<'_>, implementor: &TypeFact, walker: &mut ImplWalker<'_>) {
+struct Parent {
+    name: String,
+    site: Option<Site>,
+    line: u32,
+}
+
+fn parent(node: Node<'_>, walker: &ImplWalker<'_>) -> Option<Parent> {
+    let (name, token) = type_node_name(node, walker.source)?;
+    Some(Parent {
+        name,
+        site: Some(Site::new(walker.file, token.byte_range())),
+        line: line_of(node),
+    })
+}
+
+fn emit_contracts(
+    node: Node<'_>,
+    implementor: &TypeFact,
+    site: &Site,
+    walker: &mut ImplWalker<'_>,
+) {
     let mut contracts = Vec::new();
     if let Some(superclass) = node.child_by_field_name("superclass") {
-        if let Some(name) = first_type_name(superclass, walker.source) {
-            contracts.push((name, line_of(superclass)));
-        }
+        contracts.extend(parent(superclass, walker));
     }
     if let Some(interfaces) = node.child_by_field_name("interfaces") {
-        collect_type_list_names(interfaces, walker.source, &mut contracts);
+        collect_type_list_names(interfaces, walker, &mut contracts);
     }
     if let Some(extends) = child_of_kind(node, "extends_interfaces") {
-        collect_type_list_names(extends, walker.source, &mut contracts);
+        collect_type_list_names(extends, walker, &mut contracts);
     }
-    record_resolved_contracts(implementor, contracts, walker);
+    for contract in contracts {
+        push_resolved_contract(implementor, Some(site), contract, walker);
+    }
 }
 
 fn emit_anonymous_contracts(node: Node<'_>, implementor: &TypeFact, walker: &mut ImplWalker<'_>) {
-    let mut contracts = Vec::new();
-    if node.kind() == "object_creation_expression" {
-        push_created_type_contract(node, walker.source, &mut contracts);
-    } else if node.kind() == "enum_constant" {
-        push_enum_parent_contract(node, walker, &mut contracts);
-    }
-    record_resolved_contracts(implementor, contracts, walker);
-}
-
-fn push_created_type_contract(node: Node<'_>, source: &str, contracts: &mut Vec<(String, u32)>) {
-    if let Some(ty) = node.child_by_field_name("type") {
-        if let Some(name) = type_node_name(ty, source) {
-            contracts.push((name, line_of(ty)));
-        }
-    }
-}
-
-fn push_enum_parent_contract(
-    node: Node<'_>,
-    walker: &ImplWalker<'_>,
-    contracts: &mut Vec<(String, u32)>,
-) {
-    if let Some(parent) = walker.stack.last() {
-        contracts.push((parent.qualified_name.clone(), line_of(node)));
-    }
-}
-
-fn record_resolved_contracts(
-    implementor: &TypeFact,
-    contracts: Vec<(String, u32)>,
-    walker: &mut ImplWalker<'_>,
-) {
-    for (raw, line) in contracts {
-        if raw == "java.lang.Object" || raw == "Object" || raw == implementor.qualified_name {
-            continue;
-        }
-        push_resolved_contract(implementor, &raw, line, walker);
+    let contract = if node.kind() == "object_creation_expression" {
+        node.child_by_field_name("type")
+            .and_then(|ty| parent(ty, walker))
+    } else {
+        walker.stack.last().map(|ty| Parent {
+            name: ty.qualified_name.clone(),
+            site: None,
+            line: line_of(node),
+        })
+    };
+    if let Some(contract) = contract {
+        push_resolved_contract(implementor, None, contract, walker);
     }
 }
 
 fn push_resolved_contract(
     implementor: &TypeFact,
-    raw: &str,
-    line: u32,
+    site: Option<&Site>,
+    contract: Parent,
     walker: &mut ImplWalker<'_>,
 ) {
-    let own = resolve_type_name(raw, implementor, walker).unwrap_or_default();
+    let raw = contract.name.as_str();
+    if raw == "java.lang.Object" || raw == "Object" || raw == implementor.qualified_name {
+        return;
+    }
+    let mut own = resolve_type_name(raw, implementor, walker).unwrap_or_default();
+    let names = names_in_scope(raw, implementor, walker);
+    if own.len() != 1 {
+        if let Some(found) = indexed_parent(walker.index, site, &contract, &own) {
+            own = vec![found.clone()];
+        }
+    }
     if own.iter().any(|own| own.id == implementor.id) {
         return;
     }
     let fact = SupertypeFact {
         implementor: implementor.id.clone(),
-        names: names_in_scope(raw, implementor, walker),
+        names,
         file: walker.file.to_path_buf(),
-        line,
+        line: contract.line,
     };
     walker.kotlin.record_supertype(fact, &own, walker.facts);
 }
 
-fn first_type_name(node: Node<'_>, source: &str) -> Option<String> {
-    named_children(node)
-        .into_iter()
-        .find_map(|child| type_node_name(child, source))
-        .or_else(|| type_node_name(node, source))
+/// Only a type declaration can settle a missing parent or select a copy.
+/// Compiler-generated method relationships never have such a site.
+fn indexed_parent<'a>(
+    index: &'a TypeIndex,
+    implementor: Option<&Site>,
+    parent: &Parent,
+    copies: &[TypeFact],
+) -> Option<&'a TypeFact> {
+    // A nested type may be inherited. In Base.Port the compiler can
+    // therefore identify Holder.Port even when Base declares no Port.
+    let simple = parent.name.rsplit('.').next()?;
+    let candidate = |ty: &&TypeFact| {
+        copies.iter().any(|copy| copy.id == ty.id) || copies.is_empty() && ty.name == simple
+    };
+    let direct = index.definition(parent.site.as_ref()?).filter(candidate);
+    direct.or_else(|| {
+        let parents = index.parents(implementor?);
+        let mut matching = parents.into_iter().filter(candidate);
+        let first = matching.next()?;
+        matching.all(|other| other.id == first.id).then_some(first)
+    })
 }
 
-fn collect_type_list_names(node: Node<'_>, source: &str, out: &mut Vec<(String, u32)>) {
-    if let Some(name) = type_node_name(node, source) {
-        if !is_type_list_container(node.kind()) {
-            out.push((name, line_of(node)));
+fn collect_type_list_names(node: Node<'_>, walker: &ImplWalker<'_>, out: &mut Vec<Parent>) {
+    if !is_type_list_container(node.kind()) {
+        if let Some(found) = parent(node, walker) {
+            out.push(found);
             return;
         }
     }
     for child in named_children(node) {
-        collect_type_list_names(child, source, out);
+        collect_type_list_names(child, walker, out);
     }
 }
 

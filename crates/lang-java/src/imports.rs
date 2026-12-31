@@ -1,7 +1,8 @@
 use crate::index::{is_external_import, package_of_type, TypeIndex};
-use crate::syntax::{line_of, named_children};
+use crate::syntax::{child_of_kind, line_of, named_children};
+use crate::Pending;
 use archmonitor_plugin_api::{
-    EdgeFact, LanguageFacts, LanguageId, PackageId, TypeFact, UnresolvedDependency,
+    EdgeFact, LanguageFacts, LanguageId, PackageId, Site, TypeFact, UnresolvedDependency,
 };
 use extract_common::JvmPeers;
 use std::path::{Path, PathBuf};
@@ -12,21 +13,25 @@ pub(crate) fn collect_imports(
     source: &str,
     package_id: &PackageId,
     file: &Path,
-    facts: &mut LanguageFacts,
+    pending: &mut Pending,
 ) {
     for child in named_children(root) {
         if child.kind() != "import_declaration" {
             continue;
         }
         if let Some(target) = import_target(child, source) {
-            facts.unresolved.push(UnresolvedDependency {
+            let site = child_of_kind(child, "scoped_identifier")
+                .and_then(|name| name.child_by_field_name("name"))
+                .map(|name| Site::new(file, name.byte_range()));
+            let item = UnresolvedDependency {
                 from_package: Some(package_id.clone()),
                 from_file: file.to_path_buf(),
                 line: line_of(child),
                 target,
                 external: false,
                 in_test: false,
-            });
+            };
+            pending.imports.push((item, site));
         }
     }
 }
@@ -62,13 +67,20 @@ pub(crate) fn import_target(node: Node<'_>, source: &str) -> Option<String> {
     Some(target)
 }
 
-pub(crate) fn resolve_imports(kotlin: &JvmPeers, facts: &mut LanguageFacts) {
-    let pending = std::mem::take(&mut facts.unresolved);
-    let index = TypeIndex::new(facts);
-
-    for item in pending {
-        match resolve_import_target(&item.target, &index) {
+pub(crate) fn resolve_imports(
+    kotlin: &JvmPeers,
+    facts: &mut LanguageFacts,
+    index: &TypeIndex,
+    pending: Vec<(UnresolvedDependency, Option<Site>)>,
+) {
+    for (item, site) in pending {
+        match resolve_import_target(&item.target, index) {
             ImportResolution::Package { package, file } => {
+                let file = file.or_else(|| {
+                    let ty = index.definition(site.as_ref()?)?;
+                    (ty.qualified_name == item.target && package_of_type(ty) == package)
+                        .then(|| ty.file.clone())
+                });
                 push_resolved_import(facts, item, package, file);
             }
             ImportResolution::Unresolved { external } => match kotlin.resolve(&item) {
@@ -105,7 +117,7 @@ fn push_resolved_import(
             to_file: file,
             line: item.line,
             raw_target: item.target,
-            in_test: false,
+            in_test: item.in_test,
             type_only: false,
         });
     }

@@ -7,7 +7,7 @@ use crate::syntax::{
 use tree_sitter::Node;
 
 /// The collaborators of each constructor that an annotation on `class` generates.
-pub(crate) fn generated_constructors(class: Node<'_>, source: &str) -> Vec<Vec<String>> {
+pub(crate) fn generated_constructors<'a>(class: Node<'a>, source: &str) -> Vec<Vec<Node<'a>>> {
     if class.kind() != "class_declaration" {
         return Vec::new();
     }
@@ -24,7 +24,7 @@ pub(crate) fn generated_constructors(class: Node<'_>, source: &str) -> Vec<Vec<S
 
 type FieldFilter = fn(field: Node<'_>, has_value: bool, source: &str) -> bool;
 
-fn collaborators(class: Node<'_>, source: &str, is_parameter: FieldFilter) -> Vec<String> {
+fn collaborators<'a>(class: Node<'a>, source: &str, is_parameter: FieldFilter) -> Vec<Node<'a>> {
     let members = class.child_by_field_name("body").map(named_children);
     members
         .unwrap_or_default()
@@ -35,7 +35,11 @@ fn collaborators(class: Node<'_>, source: &str, is_parameter: FieldFilter) -> Ve
         .collect()
 }
 
-fn field_collaborators(field: Node<'_>, source: &str, is_parameter: FieldFilter) -> Vec<String> {
+fn field_collaborators<'a>(
+    field: Node<'a>,
+    source: &str,
+    is_parameter: FieldFilter,
+) -> Vec<Node<'a>> {
     let ty = field.child_by_field_name("type");
     let Some(name) = ty.and_then(|ty| collaborator_type(ty, source)) else {
         return Vec::new();
@@ -44,7 +48,7 @@ fn field_collaborators(field: Node<'_>, source: &str, is_parameter: FieldFilter)
         .into_iter()
         .filter(|child| child.kind() == "variable_declarator")
         .filter(|item| is_parameter(field, item.child_by_field_name("value").is_some(), source))
-        .map(|_| name.clone())
+        .map(|_| name)
         .collect()
 }
 

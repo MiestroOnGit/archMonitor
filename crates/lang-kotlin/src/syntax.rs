@@ -70,6 +70,20 @@ pub(crate) fn type_name(node: Node<'_>, source: &str) -> Option<String> {
     }
 }
 
+/// The final name in a dotted import or supertype, before any type arguments.
+pub(crate) fn last_identifier(node: Node<'_>) -> Option<Node<'_>> {
+    match node.kind() {
+        "user_type" | "qualified_identifier" => named_children(node)
+            .into_iter()
+            .rev()
+            .find(|child| child.kind() == "identifier"),
+        "nullable_type" | "parenthesized_type" => {
+            named_children(node).into_iter().find_map(last_identifier)
+        }
+        _ => None,
+    }
+}
+
 pub(crate) fn joined_identifiers(node: Node<'_>, source: &str) -> String {
     let parts: Vec<&str> = named_children(node)
         .into_iter()
