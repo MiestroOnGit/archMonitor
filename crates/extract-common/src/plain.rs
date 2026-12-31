@@ -38,7 +38,7 @@ impl PlainTypes {
 
     /// Whether a type names one of the `data` types and nothing else but plain values.
     pub(crate) fn holds_data(&self, ty: &str, data: &HashSet<&str>) -> bool {
-        self.holds_data_by(ty, |_, name| data.contains(name).then_some(true))
+        self.holds_data_by(ty, false, |_, name| data.contains(name).then_some(true))
     }
 
     /// Only an unknown name can fall back to a built-in value or wrapper. A
@@ -46,13 +46,15 @@ impl PlainTypes {
     pub(crate) fn holds_data_by(
         &self,
         ty: &str,
-        is_data: impl Fn(usize, &str) -> Option<bool>,
+        allow_plain: bool,
+        mut is_data: impl FnMut(usize, &str) -> Option<bool>,
     ) -> bool {
         if is_function(ty) {
             return false;
         }
-        let mut found = false;
-        for word in words(ty) {
+        let words = words(ty);
+        let mut found = allow_plain && !words.is_empty();
+        for word in words {
             // Each word is a slice of this type, including repeated names.
             let data = match word {
                 Word::Name(name) => is_data(name.as_ptr() as usize - ty.as_ptr() as usize, name),
