@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 #[derive(Default)]
 pub(super) struct Packages {
     roots: HashSet<PathBuf>,
+    imports: HashMap<PathBuf, Value>,
     names: HashMap<String, Option<PathBuf>>,
     workspaces: HashMap<PathBuf, Vec<Pattern>>,
 }
@@ -48,6 +49,10 @@ impl Packages {
                 .and_modify(|owner| *owner = None)
                 .or_insert_with(|| Some(dir.to_owned()));
         }
+        if package["imports"].is_object() {
+            self.imports
+                .insert(dir.to_owned(), package["imports"].clone());
+        }
         let workspace = path.join("pnpm-workspace.yaml");
         let patterns = if workspace.is_file() {
             let Ok(text) = std::fs::read_to_string(workspace) else {
@@ -77,6 +82,21 @@ impl Packages {
         file.ancestors()
             .skip(1)
             .find_map(|dir| self.roots.get(dir).map(PathBuf::as_path))
+    }
+
+    /// A private imports map belongs only to the nearest package. Prefer exact
+    /// keys, then the most specific pattern. Mixed conditions stay advisory.
+    pub(super) fn private_import(&self, file: &Path, specifier: &str) -> Option<bool> {
+        let imports = self.imports.get(self.owner(file)?)?.as_object()?;
+        if let Some(target) = imports.get(specifier) {
+            return local_mapping(target);
+        }
+        let matches = imports.iter().filter_map(|(key, target)| {
+            let (prefix, suffix) = key.split_once('*')?;
+            let rest = specifier.strip_prefix(prefix)?.strip_suffix(suffix)?;
+            (!rest.is_empty()).then_some(((prefix.len(), suffix.len()), target))
+        });
+        local_mapping(matches.max_by_key(|(priority, _)| *priority)?.1)
     }
 
     pub(super) fn local_package(&self, file: &Path, specifier: &str) -> Option<&Path> {
@@ -222,3 +242,55 @@ const BUILTINS: &[&str] = &[
     "worker_threads",
     "zlib",
 ];
+
+fn local_mapping(value: &Value) -> Option<bool> {
+    let options: Vec<_> = match value {
+        Value::String(path) => {
+            return Some(path.starts_with("./") && project_path(Path::new(path)))
+        }
+        Value::Object(conditions) => conditions.values().collect(),
+        Value::Array(targets) => targets.iter().collect(),
+        _ => return None,
+    };
+    let mut choices = options
+        .into_iter()
+        .filter(|v| !v.is_null())
+        .map(local_mapping);
+    let first = choices.next()?;
+    choices
+        .all(|option| option == first)
+        .then_some(first)
+        .flatten()
+}
+
+/// Bundler assets and dependencies outside the analyzed tree cannot be required
+/// to supply a JS/TS module occurrence.
+pub(super) fn project_path(path: &Path) -> bool {
+    let asset = matches!(
+        path.extension().and_then(|s| s.to_str()),
+        Some(
+            "json"
+                | "jsonc"
+                | "css"
+                | "scss"
+                | "sass"
+                | "less"
+                | "svg"
+                | "png"
+                | "jpg"
+                | "jpeg"
+                | "gif"
+                | "webp"
+                | "woff"
+                | "woff2"
+                | "wasm"
+                | "node"
+                | "html"
+                | "md"
+                | "txt"
+                | "yaml"
+                | "yml"
+        )
+    );
+    !asset && !vendor(path) && !path.starts_with("..")
+}

@@ -19,6 +19,28 @@ pub struct CompilerOptions {
 }
 
 impl CompilerOptions {
+    /// A catch-all path is also tried for dependencies from npm. Only a
+    /// specific mapping entirely inside the source tree establishes locality.
+    pub(super) fn project_alias(&self, specifier: &str, root: &Path) -> bool {
+        let patterns = self
+            .paths
+            .iter()
+            .filter(|(key, _)| match_pattern(key, specifier).is_some());
+        let Some((key, targets)) = patterns.max_by_key(|(key, _)| key.len()) else {
+            return false;
+        };
+        if key == "*" {
+            return false;
+        }
+        let Some((_, paths)) = map_pattern(key, targets, specifier, self, root) else {
+            return false;
+        };
+        paths.len() == targets.len()
+            && paths
+                .iter()
+                .all(|path| super::workspace::project_path(path))
+    }
+
     /// Whether a `paths` pattern matches the specifier.
     pub fn names(&self, specifier: &str) -> bool {
         let mut patterns = self.paths.keys();
