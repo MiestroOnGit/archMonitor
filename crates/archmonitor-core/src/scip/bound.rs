@@ -28,6 +28,8 @@ pub(crate) struct BoundScip<'a> {
     pub(crate) scip: &'a Scip,
     pub(crate) places: HashMap<usize, Vec<Place>>,
     pub(crate) stale: Vec<PathBuf>,
+    /// A changed re-export can change a type without editing either endpoint.
+    pub(crate) allow_types: bool,
     pub(super) files: &'a [SourceFile],
     pub(super) lookup: OnceLock<Lookup<'a>>,
 }
@@ -49,6 +51,7 @@ impl<'a> BoundScip<'a> {
         stale.sort();
         Self {
             files,
+            allow_types: true,
             lookup: OnceLock::new(),
             scip,
             places,

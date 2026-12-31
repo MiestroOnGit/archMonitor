@@ -5,6 +5,7 @@
 
 mod bound;
 mod documents;
+mod inputs;
 mod links;
 mod symbol;
 #[cfg(test)]
@@ -14,6 +15,8 @@ mod wire;
 pub(crate) use bound::BoundScip;
 pub use bound::ScipCoverage;
 pub(crate) use documents::Place;
+pub(crate) use inputs::same_build_inputs;
+pub use inputs::{is_dotnet_build, scip_build_inputs};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use symbol::last_part;

@@ -21,7 +21,11 @@ impl CheckFacade {
         options: &CheckOptions,
         path: Option<&Path>,
     ) -> Result<String, FacadeError> {
-        let pipeline = self.run_pipeline(options)?;
+        let pipeline = self.run_pipeline_on(
+            &super::code::Code::current(options),
+            options,
+            super::Purpose::Settings,
+        )?;
         let path = path.map(|path| Spelling::new(options, &pipeline).in_graph(&slash_path(path)));
         let path = path.as_deref().map(Path::new);
         let policies = PolicyIndex::new(pipeline.config);

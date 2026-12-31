@@ -1,5 +1,11 @@
 use super::CheckOptions;
+use crate::scip::Scip;
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
+
+pub(super) type IndexCache = RefCell<HashMap<Vec<PathBuf>, Rc<Scip>>>;
 
 /// One version of the code of a project.
 pub(super) struct Code<'a> {
@@ -17,10 +23,21 @@ pub(super) struct Code<'a> {
     /// The source roots by the config of the change, if this is for the one before it.
     pub(super) new_roots: Vec<PathBuf>,
     /// The root of the version that this one is compared with.
-    pub(super) compared_with: Option<&'a Path>,
+    pub(super) compared_with: Option<(&'a Path, &'a IndexCache)>,
 }
 
 impl<'a> Code<'a> {
+    pub(super) fn compared(
+        options: &'a CheckOptions,
+        base: &'a Path,
+        indexes: &'a IndexCache,
+    ) -> Self {
+        Self {
+            compared_with: Some((base, indexes)),
+            ..Self::current(options)
+        }
+    }
+
     /// The code as it is now, for its own config.
     pub(super) fn current(options: &'a CheckOptions) -> Self {
         Self {

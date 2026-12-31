@@ -4,9 +4,9 @@ mod merge;
 mod new_places;
 mod packages;
 
-use super::code::Code;
+use super::code::{Code, IndexCache};
 use super::moves::plain;
-use super::{CheckFacade, CheckOptions, Checked, FacadeError, Tests};
+use super::{CheckFacade, CheckOptions, Checked, FacadeError, Purpose};
 use crate::baseline::Baseline;
 use crate::config::{Growth, LoadedConfig, Response, Severity};
 use crate::graph::Earlier;
@@ -81,13 +81,11 @@ impl CheckFacade {
         base_options: &CheckOptions,
         base: &Base,
     ) -> Result<CheckReport, FacadeError> {
+        let indexes = IndexCache::default();
         let project = &options.project_root;
-        let before = self.run_before(base_options, project, base, Vec::new())?;
-        let now = Code {
-            compared_with: Some(&base.project_root),
-            ..Code::current(options)
-        };
-        let after = self.pipeline_for_rules(&now, options, Tests::ForRules)?;
+        let before = self.run_before(base_options, project, base, Vec::new(), &indexes)?;
+        let now = Code::compared(options, &base.project_root, &indexes);
+        let after = self.run_pipeline_on(&now, options, Purpose::Change)?;
         let recorded = Accepted::beside(&before.config)?;
         let accepted_now = Accepted::beside(&after.config)?;
         let response = before.config.raw.change_check.clone().unwrap_or_default();
@@ -98,14 +96,15 @@ impl CheckFacade {
             let after = self.judge(after, Some(before.as_earlier(base)));
             (None, Comparison::new(before, after, base))
         } else {
+            let policy = &after.config;
             let mut old_rules =
-                self.compare_by_old_rules(before, &after.config, options, base_options, base)?;
+                self.compare_by_old_rules(before, policy, options, base_options, base, &indexes)?;
             worse = old_rules.worse(&recorded);
-            self.add_old_code_at_new_places(&mut old_rules, options, base)?;
+            self.add_old_code_at_new_places(&mut old_rules, options, base, &indexes)?;
             let back = base.renames.iter();
             let back = back.map(|(old, new)| (new.as_path(), old.as_path()));
             let back = back.collect();
-            let before = self.run_before(options, project, base, back)?;
+            let before = self.run_before(options, project, base, back, &indexes)?;
             let after = self.judge(after, Some(before.as_earlier(base)));
             let mut new_rules = Comparison::new(before, after, base);
             // What the old rules found in the old code is not new either. The new ones can
@@ -162,6 +161,7 @@ impl CheckFacade {
         options: &CheckOptions,
         base_options: &CheckOptions,
         base: &Base,
+        indexes: &IndexCache,
     ) -> Result<Comparison, FacadeError> {
         let root = &options.project_root;
         let roots = new_config.raw.roots.iter();
@@ -173,9 +173,9 @@ impl CheckFacade {
             moved: renames.map(|(old, new)| (&**old, &**new)).collect(),
             is_changed: true,
             new_roots: roots.map(|root| plain(Path::new(root))).collect(),
-            compared_with: Some(&base.project_root),
+            compared_with: Some((&base.project_root, indexes)),
         };
-        let after = self.pipeline_for_rules(&now, base_options, Tests::ForRules)?;
+        let after = self.run_pipeline_on(&now, base_options, Purpose::Change)?;
         let after = self.judge(after, Some(before.as_earlier(base)));
         Ok(Comparison::new(before, after, base))
     }
@@ -188,6 +188,7 @@ impl CheckFacade {
         project: &Path,
         base: &Base,
         moved: Vec<(&Path, &Path)>,
+        indexes: &IndexCache,
     ) -> Result<Checked, FacadeError> {
         let code = Code {
             root: &base.project_root,
@@ -196,7 +197,7 @@ impl CheckFacade {
             moved,
             is_changed: false,
             new_roots: Vec::new(),
-            compared_with: Some(project),
+            compared_with: Some((project, indexes)),
         };
         let mut checked = self.run(&code, options)?;
         let findings = checked.report.findings.iter_mut();

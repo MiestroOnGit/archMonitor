@@ -147,7 +147,7 @@ fn an_index_that_does_not_fit_gets_a_note() {
 fn an_index_without_the_rule_gets_a_note() {
     let project = Project::new(&RULE.replace("true", "false"));
     project.write("one.scip", &index("file:///code", &[shop()]));
-    let note = "note only no_unused_code reads SCIP indexes, and it is off";
+    let note = "note no enabled rule reads SCIP indexes";
     let off = project.check(&["--scip", "one.scip"]);
     off.success().stdout(contains(note));
 }

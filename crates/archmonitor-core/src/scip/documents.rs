@@ -29,6 +29,9 @@ pub(super) fn places(
     files: &[SourceFile],
     is_indexed: impl Fn(&SourceFile) -> bool,
 ) -> HashMap<usize, Vec<Place>> {
+    if scip.documents.is_empty() {
+        return HashMap::new();
+    }
     let by_path: HashMap<String, usize> = files
         .iter()
         .enumerate()

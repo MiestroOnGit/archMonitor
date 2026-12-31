@@ -46,7 +46,7 @@ pub use report::{
     render_report, Change, CheckReport, Finding, OutputFormat, RelatedLocation, TextDetail,
 };
 pub use rules::{builtin_rules, rule_summary, Rule, RuleEngine};
-pub use scip::{ScipCoverage, ScipError};
+pub use scip::{is_dotnet_build, scip_build_inputs, ScipCoverage, ScipError};
 pub use scope::Scoped;
 
 pub use archmonitor_plugin_api::{LanguageFrontend, LanguageId};

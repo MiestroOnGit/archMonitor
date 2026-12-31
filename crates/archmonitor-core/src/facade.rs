@@ -1,12 +1,12 @@
 mod active;
 mod change;
 mod code;
+mod evidence;
 mod moves;
 mod path_comments;
 mod question;
 mod snapshot;
 mod spelling;
-mod unused;
 
 use crate::config::{load_config, LoadedConfig, RawConfig, CHANGE_RULE_IDS};
 use crate::coverage::unmatched_setting_notes;
@@ -20,7 +20,7 @@ use crate::report::{CheckReport, Finding, OutputFormat};
 use crate::rules::{builtin_rules, RuleEngine};
 use crate::suppressions::{Comment, Suppressions};
 use archmonitor_plugin_api::{
-    ExtractContext, FrontendError, LanguageFacts, LanguageFrontend, SourceFile,
+    ExtractContext, FrontendError, LanguageFacts, LanguageFrontend, SourceFile, SourceLinks,
 };
 use code::Code;
 use path_comments::PathComments;
@@ -62,11 +62,21 @@ pub struct CheckOptions {
 /// Only entry used by CLI, tests, and adapters.
 pub struct CheckFacade {
     frontends: Vec<Box<dyn LanguageFrontend>>,
+    note: fn(&str),
 }
 
 impl CheckFacade {
     pub fn new(frontends: Vec<Box<dyn LanguageFrontend>>) -> Self {
-        Self { frontends }
+        Self {
+            frontends,
+            note: |_| {},
+        }
+    }
+
+    /// Report optional index problems separately from graph and query output.
+    pub fn with_note_handler(mut self, handler: fn(&str)) -> Self {
+        self.note = handler;
+        self
     }
 
     pub fn frontends(&self) -> &[Box<dyn LanguageFrontend>] {
@@ -74,7 +84,7 @@ impl CheckFacade {
     }
 
     pub fn check(&self, options: &CheckOptions) -> Result<CheckReport, FacadeError> {
-        let pipeline = self.pipeline_for_rules(&Code::current(options), options, Tests::None)?;
+        let pipeline = self.run_pipeline_on(&Code::current(options), options, Purpose::Check)?;
         let checked = self.judge(pipeline, None);
         let mut report = checked.report;
         for rule in CHANGE_RULE_IDS {
@@ -88,20 +98,8 @@ impl CheckFacade {
 
     /// Check `code` with the config that `options` names, for a comparison.
     fn run(&self, code: &Code, options: &CheckOptions) -> Result<Checked, FacadeError> {
-        let pipeline = self.pipeline_for_rules(code, options, Tests::ForRules)?;
+        let pipeline = self.run_pipeline_on(code, options, Purpose::Change)?;
         Ok(self.judge(pipeline, None))
-    }
-
-    /// The graph with all that a rule of the config needs.
-    fn pipeline_for_rules(
-        &self,
-        code: &Code,
-        options: &CheckOptions,
-        tests: Tests,
-    ) -> Result<Pipeline, FacadeError> {
-        let mut pipeline = self.run_pipeline_on(code, options, tests)?;
-        self.add_unused_functions(&mut pipeline, code, options)?;
-        Ok(pipeline)
     }
 
     /// Look for what breaks the rules. Those about what a change does need the `earlier`
@@ -156,7 +154,8 @@ impl CheckFacade {
         options: &CheckOptions,
         with_tokens: bool,
     ) -> Result<String, FacadeError> {
-        let mut pipeline = self.run_pipeline_on(&Code::current(options), options, Tests::All)?;
+        let mut pipeline =
+            self.run_pipeline_on(&Code::current(options), options, Purpose::Snapshot)?;
         if with_tokens {
             attach_tokens(&mut pipeline.graph, &pipeline.files, &self.frontends);
         }
@@ -172,14 +171,14 @@ impl CheckFacade {
     }
 
     fn run_pipeline(&self, options: &CheckOptions) -> Result<Pipeline, FacadeError> {
-        self.run_pipeline_on(&Code::current(options), options, Tests::None)
+        self.run_pipeline_on(&Code::current(options), options, Purpose::Query)
     }
 
     fn run_pipeline_on(
         &self,
         code: &Code,
         options: &CheckOptions,
-        tests: Tests,
+        purpose: Purpose,
     ) -> Result<Pipeline, FacadeError> {
         let config_path = resolved_config_path(options);
         let mut config = load_config(&options.project_root, config_path.as_deref())?;
@@ -193,16 +192,12 @@ impl CheckFacade {
         let mut notes = ignored_config_notes(&config);
         notes.append(&mut discovery.unreadable);
         notes.extend(coverage_notes(&config, &frontend_refs, &discovery.files));
-        let with_tests = match tests {
-            Tests::None => false,
-            Tests::ForRules => config.turns_on("weakened_tests"),
-            Tests::All => true,
-        };
-        let mut pipeline = self.extract(code.root, config, discovery.files, with_tests)?;
+        let mut pipeline = self.pipeline(code, options, config, discovery.files, purpose)?;
         pipeline.excluded = discovery.excluded;
         if !pipeline.files.is_empty() {
             notes.extend(unmatched_setting_notes(&pipeline.config, &pipeline.graph));
         }
+        notes.append(&mut pipeline.notes);
         pipeline.notes = notes;
         Ok(pipeline)
     }
@@ -211,14 +206,15 @@ impl CheckFacade {
     fn extract(
         &self,
         source_root: &Path,
-        config: LoadedConfig,
-        files: Vec<SourceFile>,
+        config: &LoadedConfig,
+        files: &[SourceFile],
         with_tests: bool,
-    ) -> Result<Pipeline, FacadeError> {
+        links: Option<&dyn SourceLinks>,
+    ) -> Result<ArchGraph, FacadeError> {
         let extract_cx = ExtractContext {
             project_root: source_root.to_path_buf(),
-            roots: extract_roots(source_root, &config),
-            files: files.clone(),
+            roots: extract_roots(source_root, config),
+            files: files.to_vec(),
             with_tests,
         };
 
@@ -232,27 +228,22 @@ impl CheckFacade {
             if files.is_empty() {
                 continue;
             }
-            let extracted =
-                frontend
-                    .extract(&extract_cx, &files)
-                    .map_err(|source| FacadeError::Frontend {
-                        language: frontend.id().to_string(),
-                        source,
-                    })?;
+            let extracted = match links {
+                Some(links) => frontend.extract_with_links(&extract_cx, &files, links),
+                None => frontend.extract(&extract_cx, &files),
+            }
+            .map_err(|source| FacadeError::Frontend {
+                language: frontend.id().to_string(),
+                source,
+            })?;
             facts.push(normalize_facts(frontend.as_ref(), extracted));
         }
 
         let mut graph = merge_graph(&facts);
         let frontends: Vec<&dyn LanguageFrontend> =
             self.frontends.iter().map(|it| it.as_ref()).collect();
-        attach_file_metrics(&mut graph, &files, &frontends);
-        Ok(Pipeline {
-            config,
-            graph,
-            notes: Vec::new(),
-            files,
-            excluded: Excluded::default(),
-        })
+        attach_file_metrics(&mut graph, files, &frontends);
+        Ok(graph)
     }
 
     fn classify_packages(&self, graph: &ArchGraph, policies: &PolicyIndex) {
@@ -274,13 +265,13 @@ struct Checked {
     paths: Option<PathComments>,
 }
 
-/// Whether to collect the functions of test code, which takes time.
-#[derive(Clone, Copy)]
-enum Tests {
-    None,
-    /// If a rule that compares two versions is on.
-    ForRules,
-    All,
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Purpose {
+    Check,
+    Change,
+    Snapshot,
+    Query,
+    Settings,
 }
 
 struct Pipeline {

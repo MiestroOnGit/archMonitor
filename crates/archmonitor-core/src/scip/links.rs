@@ -141,6 +141,9 @@ impl<'a> BoundScip<'a> {
 
 impl SourceLinks for BoundScip<'_> {
     fn definition(&self, site: &Site) -> Option<Site> {
+        if !self.allow_types {
+            return None;
+        }
         self.target(site, false).map(|span| self.site(span))
     }
 
@@ -150,6 +153,9 @@ impl SourceLinks for BoundScip<'_> {
     }
 
     fn implementation_targets(&self, site: &Site) -> Vec<Site> {
+        if !self.allow_types {
+            return Vec::new();
+        }
         self.targets(site)
             .unwrap_or_default()
             .iter()
