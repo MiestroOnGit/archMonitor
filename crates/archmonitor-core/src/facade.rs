@@ -8,9 +8,10 @@ mod path_comments;
 mod question;
 mod snapshot;
 mod spelling;
+mod view;
 
-use crate::config::{load_config, LoadedConfig, RawConfig, CHANGE_RULE_IDS};
-use crate::coverage::unmatched_setting_notes;
+use crate::config::{LoadedConfig, RawConfig, CHANGE_RULE_IDS};
+
 use crate::discovery::Excluded;
 use crate::encapsulation::classify_visibility;
 use crate::graph::{
@@ -103,12 +104,6 @@ impl CheckFacade {
         Ok(report)
     }
 
-    /// Check `code` with the config that `options` names, for a comparison.
-    fn run(&self, code: &Code, options: &CheckOptions) -> Result<Checked, FacadeError> {
-        let pipeline = self.run_pipeline_on(code, options, Purpose::Change)?;
-        Ok(self.judge(pipeline, None))
-    }
-
     /// Look for what breaks the rules. Those about what a change does need the `earlier`
     /// version.
     fn judge(&self, pipeline: Pipeline, earlier: Option<Earlier>) -> Checked {
@@ -187,26 +182,8 @@ impl CheckFacade {
         options: &CheckOptions,
         purpose: Purpose,
     ) -> Result<Pipeline, FacadeError> {
-        let config_path = resolved_config_path(options);
-        let mut config = load_config(&options.project_root, config_path.as_deref())?;
-        let frontend_refs: Vec<&dyn LanguageFrontend> = self
-            .frontends
-            .iter()
-            .map(|frontend| frontend.as_ref())
-            .collect();
-        let mut discovery = code.discover(&mut config, &options.project_root, &frontend_refs)?;
-        config.nested = std::mem::take(&mut discovery.nested);
-        let mut notes = ignored_config_notes(&config);
-        notes.append(&mut discovery.unreadable);
-        notes.extend(coverage_notes(&config, &frontend_refs, &discovery.files));
-        let mut pipeline = self.pipeline(code, options, config, discovery.files, purpose)?;
-        pipeline.excluded = discovery.excluded;
-        if !pipeline.files.is_empty() {
-            notes.extend(unmatched_setting_notes(&pipeline.config, &pipeline.graph));
-        }
-        notes.append(&mut pipeline.notes);
-        pipeline.notes = notes;
-        Ok(pipeline)
+        let view = self.prepare_view(code, options)?;
+        self.extract_view(view, purpose)
     }
 
     /// Build the graph of these files.

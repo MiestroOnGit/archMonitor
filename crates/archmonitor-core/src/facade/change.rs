@@ -199,7 +199,9 @@ impl CheckFacade {
             new_roots: Vec::new(),
             compared_with: Some((project, indexes)),
         };
-        let mut checked = self.run(&code, options)?;
+        let view = self.prepare_view(&code, options)?;
+        let pipeline = self.extract_view(view, Purpose::Change)?;
+        let mut checked = self.judge(pipeline, None);
         let findings = checked.report.findings.iter_mut();
         for finding in findings.chain(checked.accepted.iter_mut().map(|(finding, _)| finding)) {
             follow_rename(finding, &base.renames);
