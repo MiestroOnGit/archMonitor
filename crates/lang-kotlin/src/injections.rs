@@ -3,15 +3,15 @@
 use crate::syntax::{
     annotation_names, child_of_kind, has_modifier, line_of, named_children, type_name,
 };
-use archmonitor_plugin_api::{InjectionFact, InjectionSite, LanguageFacts, TypeId};
+use archmonitor_plugin_api::{InjectionFact, InjectionSite, LanguageFacts, Site, TypeId};
 use extract_common::{node_text, PlainTypes};
 use std::path::Path;
 use tree_sitter::Node;
 
-#[derive(Clone, Copy)]
 pub(crate) struct FileText<'a> {
     pub(crate) source: &'a str,
     pub(crate) file: &'a Path,
+    pub(crate) sites: &'a mut Vec<Vec<Option<Site>>>,
 }
 
 pub(crate) static PLAIN_TYPES: PlainTypes = PlainTypes {
@@ -76,7 +76,7 @@ const VALUE_CLASS_MODIFIERS: &[&str] = &["data", "value", "enum", "annotation"];
 pub(crate) fn collect_injections(
     node: Node<'_>,
     type_id: &TypeId,
-    text: FileText<'_>,
+    text: &mut FileText<'_>,
     facts: &mut LanguageFacts,
 ) {
     let is_value = is_value_class(node, text.source);
@@ -111,7 +111,7 @@ pub(crate) fn is_value_class(node: Node<'_>, source: &str) -> bool {
 fn push_constructor(
     parameters: Node<'_>,
     type_id: &TypeId,
-    text: FileText<'_>,
+    text: &mut FileText<'_>,
     facts: &mut LanguageFacts,
 ) {
     let collaborators = parameter_collaborators(parameters, text.source);
@@ -125,7 +125,7 @@ fn push_constructor(
     );
 }
 
-fn parameter_collaborators(parameters: Node<'_>, source: &str) -> Vec<String> {
+fn parameter_collaborators<'a>(parameters: Node<'a>, source: &str) -> Vec<Node<'a>> {
     named_children(parameters)
         .into_iter()
         .filter(|item| matches!(item.kind(), "class_parameter" | "parameter"))
@@ -136,7 +136,7 @@ fn parameter_collaborators(parameters: Node<'_>, source: &str) -> Vec<String> {
 fn push_injected_property(
     property: Node<'_>,
     type_id: &TypeId,
-    text: FileText<'_>,
+    text: &mut FileText<'_>,
     facts: &mut LanguageFacts,
 ) {
     let setter = child_of_kind(property, "setter");
@@ -161,7 +161,7 @@ fn push_injected_property(
 fn push_injected_function(
     function: Node<'_>,
     type_id: &TypeId,
-    text: FileText<'_>,
+    text: &mut FileText<'_>,
     facts: &mut LanguageFacts,
 ) {
     if !is_injected(function, text.source) {
@@ -190,28 +190,33 @@ fn is_injected(member: Node<'_>, source: &str) -> bool {
 
 /// The declared type as written, unless it carries a value, as `Int` and
 /// `List<String>` do.
-fn collaborator_type(node: Node<'_>, source: &str) -> Option<String> {
+fn collaborator_type<'a>(node: Node<'a>, source: &str) -> Option<Node<'a>> {
     named_children(node)
         .into_iter()
         .find(|child| type_name(*child, source).is_some())
-        .map(|ty| node_text(ty, source))
-        .filter(|ty| !PLAIN_TYPES.holds(ty))
-        .map(str::to_string)
+        .filter(|ty| !PLAIN_TYPES.holds(node_text(*ty, source)))
 }
 
 fn push(
     site: InjectionSite,
-    collaborators: Vec<String>,
+    types: Vec<Node<'_>>,
     node: Node<'_>,
     type_id: &TypeId,
-    text: FileText<'_>,
+    text: &mut FileText<'_>,
     facts: &mut LanguageFacts,
 ) {
+    let sites = types
+        .iter()
+        .map(|ty| Some(Site::new(text.file, ty.byte_range())));
+    text.sites.push(sites.collect());
     facts.injections.push(InjectionFact {
         type_id: type_id.clone(),
         site,
-        collaborator_count: collaborators.len() as u32,
-        collaborators,
+        collaborator_count: types.len() as u32,
+        collaborators: types
+            .into_iter()
+            .map(|ty| node_text(ty, text.source).to_string())
+            .collect(),
         file: text.file.to_path_buf(),
         line: line_of(node),
     });

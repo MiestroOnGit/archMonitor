@@ -1,18 +1,24 @@
 use crate::syntax::is_jdk_or_external_prefix;
-use archmonitor_plugin_api::{LanguageFacts, TypeFact};
+use archmonitor_plugin_api::{LanguageFacts, Site, SourceLinks, TypeFact};
 use extract_common::TypeLookup;
 use std::collections::{HashMap, HashSet};
 
-pub(crate) struct TypeIndex {
-    types: Vec<TypeFact>,
+pub(crate) struct TypeIndex<'a> {
+    pub(crate) types: Vec<TypeFact>,
+    declarations: HashMap<Site, usize>,
+    links: Option<&'a dyn SourceLinks>,
     by_qualified: HashMap<String, Vec<usize>>,
     pub(crate) packages: HashSet<String>,
     /// Packages that hold types, unlike `com` above `com.example`.
     declared: HashSet<String>,
 }
 
-impl TypeIndex {
-    pub(crate) fn new(facts: &LanguageFacts) -> Self {
+impl<'a> TypeIndex<'a> {
+    pub(crate) fn new(
+        facts: &LanguageFacts,
+        declarations: HashMap<Site, usize>,
+        links: Option<&'a dyn SourceLinks>,
+    ) -> Self {
         let mut by_qualified: HashMap<String, Vec<usize>> = HashMap::new();
         for (idx, ty) in facts.types.iter().enumerate() {
             by_qualified
@@ -34,9 +40,27 @@ impl TypeIndex {
         Self {
             types: facts.types.clone(),
             by_qualified,
+            declarations,
+            links,
             packages,
             declared,
         }
+    }
+
+    pub(crate) fn declaration(&self, site: &Site) -> Option<&TypeFact> {
+        self.types.get(*self.declarations.get(site)?)
+    }
+
+    pub(crate) fn definition(&self, site: &Site) -> Option<&TypeFact> {
+        self.declaration(&self.links?.definition(site)?)
+    }
+
+    pub(crate) fn parents(&self, implementor: &Site) -> Vec<&TypeFact> {
+        self.links
+            .into_iter()
+            .flat_map(|links| links.implementation_targets(implementor))
+            .filter_map(|target| self.declaration(&target))
+            .collect()
     }
 
     /// The copies of the type with this name: several when two source trees

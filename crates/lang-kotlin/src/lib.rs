@@ -23,7 +23,7 @@ use crate::collect::{collect_file, PendingFile};
 use crate::newer_syntax::{readable, readable_text};
 use archmonitor_plugin_api::{
     ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
-    SourceComment, SourceFile, SourceToken, UsageFacts,
+    SourceComment, SourceFile, SourceLinks, SourceToken, UsageFacts,
 };
 use extract_common::usage::usage_of;
 use extract_common::{
@@ -52,6 +52,19 @@ impl LanguageFrontend for KotlinFrontend {
         run_frontend_pipeline(&KotlinHooks::default(), cx, &readable(files))
     }
 
+    fn extract_with_links(
+        &self,
+        cx: &ExtractContext,
+        files: &[SourceFile],
+        links: &dyn SourceLinks,
+    ) -> Result<LanguageFacts, FrontendError> {
+        let hooks = KotlinHooks {
+            links: Some(links),
+            ..Default::default()
+        };
+        run_frontend_pipeline(&hooks, cx, &readable(files))
+    }
+
     // The grammar loses the comments behind code that it cannot read, so both of
     // these read the text that `extract` reads.
     fn file_metrics(&self, file: &SourceFile) -> FileMetrics {
@@ -75,11 +88,12 @@ impl LanguageFrontend for KotlinFrontend {
 }
 
 #[derive(Default)]
-struct KotlinHooks {
+struct KotlinHooks<'a> {
+    links: Option<&'a dyn SourceLinks>,
     pending: RefCell<Vec<PendingFile>>,
 }
 
-impl FrontendHooks for KotlinHooks {
+impl FrontendHooks for KotlinHooks<'_> {
     fn language_id(&self) -> LanguageId {
         LanguageId::kotlin()
     }
@@ -107,7 +121,7 @@ impl FrontendHooks for KotlinHooks {
         facts: &mut LanguageFacts,
     ) -> Result<(), FrontendError> {
         facts.whole_packages = true;
-        resolve::resolve(cx, self.pending.take(), facts);
+        resolve::resolve(cx, self.pending.take(), facts, self.links);
         Ok(())
     }
 

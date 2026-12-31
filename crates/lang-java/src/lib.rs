@@ -20,14 +20,15 @@ mod usage;
 mod walker;
 
 use archmonitor_plugin_api::{
-    ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
-    SourceComment, SourceFile, SourceToken, UsageFacts,
+    ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId, Site,
+    SourceComment, SourceFile, SourceLinks, SourceToken, UnresolvedDependency, UsageFacts,
 };
 use extract_common::{
     comments_in, metrics_for_parsed_file, run_frontend_pipeline, tokens_in, DataTypes,
     FrontendHooks, FunctionSyntax, TestStyle,
 };
 use std::cell::RefCell;
+use std::collections::HashMap;
 use tree_sitter::{Language, Tree};
 
 pub struct JavaFrontend;
@@ -47,6 +48,19 @@ impl LanguageFrontend for JavaFrontend {
         files: &[SourceFile],
     ) -> Result<LanguageFacts, FrontendError> {
         run_frontend_pipeline(&JavaHooks::default(), cx, files)
+    }
+
+    fn extract_with_links(
+        &self,
+        cx: &ExtractContext,
+        files: &[SourceFile],
+        links: &dyn SourceLinks,
+    ) -> Result<LanguageFacts, FrontendError> {
+        let hooks = JavaHooks {
+            links: Some(links),
+            ..Default::default()
+        };
+        run_frontend_pipeline(&hooks, cx, files)
     }
 
     fn file_metrics(&self, file: &SourceFile) -> FileMetrics {
@@ -70,11 +84,20 @@ impl LanguageFrontend for JavaFrontend {
 }
 
 #[derive(Default)]
-struct JavaHooks {
-    data_types: RefCell<DataTypes>,
+struct JavaHooks<'a> {
+    pending: RefCell<Pending>,
+    links: Option<&'a dyn SourceLinks>,
 }
 
-impl FrontendHooks for JavaHooks {
+#[derive(Default)]
+struct Pending {
+    data_types: DataTypes,
+    declarations: HashMap<Site, usize>,
+    imports: Vec<(UnresolvedDependency, Option<Site>)>,
+    injections: Vec<Vec<Option<Site>>>,
+}
+
+impl FrontendHooks for JavaHooks<'_> {
     fn language_id(&self) -> LanguageId {
         LanguageId::java()
     }
@@ -91,7 +114,7 @@ impl FrontendHooks for JavaHooks {
         tree: &Tree,
         facts: &mut LanguageFacts,
     ) -> Result<(), FrontendError> {
-        extract::collect_file(cx, file, tree, facts, &mut self.data_types.borrow_mut());
+        extract::collect_file(cx, file, tree, facts, &mut self.pending.borrow_mut());
         Ok(())
     }
 
@@ -102,7 +125,7 @@ impl FrontendHooks for JavaHooks {
         facts: &mut LanguageFacts,
     ) -> Result<(), FrontendError> {
         facts.whole_packages = true;
-        resolve::resolve(cx, files, &self.data_types.borrow(), facts);
+        resolve::resolve(cx, files, self.pending.take(), self.links, facts);
         Ok(())
     }
 

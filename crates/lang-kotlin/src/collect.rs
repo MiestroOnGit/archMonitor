@@ -2,11 +2,13 @@
 
 use crate::packages::{add_file, package_id};
 use crate::references::{collect_references, Reference};
-use crate::syntax::{child_of_kind, joined_identifiers, line_of, named_children, type_name};
+use crate::syntax::{
+    child_of_kind, joined_identifiers, last_identifier, line_of, named_children, type_name,
+};
 use crate::types::{collect_types, PlatformType, Supertype, TypeWalk};
-use archmonitor_plugin_api::{LanguageFacts, PackageId, SourceFile};
+use archmonitor_plugin_api::{LanguageFacts, PackageId, Site, SourceFile};
 use extract_common::node_text;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use tree_sitter::{Node, Tree};
 
 pub(crate) struct PendingFile {
@@ -15,7 +17,9 @@ pub(crate) struct PendingFile {
     pub(crate) imports: Vec<Import>,
     pub(crate) supertypes: Vec<Supertype>,
     pub(crate) platform_types: Vec<PlatformType>,
-    pub(crate) data_types: Vec<String>,
+    pub(crate) data_types: Vec<(String, Site)>,
+    pub(crate) declarations: Vec<(Site, usize)>,
+    pub(crate) injections: Vec<Vec<Option<Site>>>,
     pub(crate) references: Vec<Reference>,
     /// Names of top-level functions and properties.
     pub(crate) top_level: Vec<String>,
@@ -32,6 +36,7 @@ impl PendingFile {
 pub(crate) struct Import {
     /// Dotted name without `.*`.
     pub(crate) path: String,
+    pub(crate) site: Option<Site>,
     pub(crate) wildcard: bool,
     pub(crate) alias: Option<String>,
     pub(crate) line: u32,
@@ -70,7 +75,7 @@ pub(crate) fn collect_file(
     let imports = named_children(root)
         .into_iter()
         .filter(|child| child.kind() == "import")
-        .filter_map(|child| import(child, source))
+        .filter_map(|child| import(child, source, &file.relative_path))
         .collect();
     let mut walk = TypeWalk::new(source, &file.relative_path, &package);
     collect_types(root, &mut walk, facts);
@@ -79,6 +84,8 @@ pub(crate) fn collect_file(
         supertypes: walk.supertypes,
         platform_types: walk.platform_types,
         data_types: walk.data_types,
+        declarations: walk.declarations,
+        injections: walk.injections,
         references: collect_references(root, source),
         top_level: named_children(root)
             .into_iter()
@@ -112,10 +119,11 @@ fn type_alias(node: Node<'_>, source: &str) -> Option<(String, String)> {
     Some((name.trim_matches('`').to_string(), target))
 }
 
-fn import(node: Node<'_>, source: &str) -> Option<Import> {
+fn import(node: Node<'_>, source: &str, file: &Path) -> Option<Import> {
     let name = child_of_kind(node, "qualified_identifier")?;
     Some(Import {
         path: joined_identifiers(name, source),
+        site: last_identifier(name).map(|token| Site::new(file, token.byte_range())),
         wildcard: node_text(node, source).trim_end().ends_with('*'),
         alias: child_of_kind(node, "identifier").map(|alias| node_text(alias, source).to_string()),
         line: line_of(node),

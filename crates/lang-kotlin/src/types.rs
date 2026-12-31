@@ -3,9 +3,12 @@
 use crate::injections::{collect_injections, is_value_class, FileText};
 use crate::packages::package_id;
 use crate::syntax::{
-    child_of_kind, has_keyword, has_modifier, line_of, named_children, qualify, type_name,
+    child_of_kind, has_keyword, has_modifier, last_identifier, line_of, named_children, qualify,
+    type_name,
 };
-use archmonitor_plugin_api::{slash_path, LanguageFacts, LanguageId, TypeFact, TypeId, TypeKind};
+use archmonitor_plugin_api::{
+    slash_path, LanguageFacts, LanguageId, Site, TypeFact, TypeId, TypeKind,
+};
 use extract_common::node_text;
 use std::path::Path;
 use tree_sitter::Node;
@@ -13,6 +16,8 @@ use tree_sitter::Node;
 /// A name after the `:` of a declaration, resolved once all files are known.
 pub(crate) struct Supertype {
     pub(crate) implementor: TypeId,
+    pub(crate) declaration: Option<Site>,
+    pub(crate) site: Option<Site>,
     /// Qualified name of the declaring type.
     pub(crate) scope: String,
     pub(crate) name: String,
@@ -40,7 +45,9 @@ pub(crate) struct TypeWalk<'a> {
     pub(crate) supertypes: Vec<Supertype>,
     pub(crate) platform_types: Vec<PlatformType>,
     /// Simple names of classes such as `data class Order`.
-    pub(crate) data_types: Vec<String>,
+    pub(crate) data_types: Vec<(String, Site)>,
+    pub(crate) declarations: Vec<(Site, usize)>,
+    pub(crate) injections: Vec<Vec<Option<Site>>>,
     outer: Vec<(TypeId, String)>,
     in_function: bool,
 }
@@ -54,6 +61,8 @@ impl<'a> TypeWalk<'a> {
             supertypes: Vec::new(),
             platform_types: Vec::new(),
             data_types: Vec::new(),
+            declarations: Vec::new(),
+            injections: Vec::new(),
             outer: Vec::new(),
             in_function: false,
         }
@@ -73,14 +82,19 @@ pub(crate) fn collect_types(node: Node<'_>, walk: &mut TypeWalk<'_>, facts: &mut
             let fact = type_fact(node, name, walk);
             record_supertypes(node, (&fact.id, &fact.qualified_name), walk);
             record_platform_half(node, &fact, walk);
-            if is_value_class(node, walk.source) {
-                walk.data_types.push(fact.name.clone());
+            if let Some(token) = node.child_by_field_name("name") {
+                let site = Site::new(walk.file, token.byte_range());
+                walk.declarations.push((site.clone(), facts.types.len()));
+                if is_value_class(node, walk.source) {
+                    walk.data_types.push((fact.name.clone(), site));
+                }
             }
-            let text = FileText {
+            let mut text = FileText {
                 source: walk.source,
                 file: walk.file,
+                sites: &mut walk.injections,
             };
-            collect_injections(node, &fact.id, text, facts);
+            collect_injections(node, &fact.id, &mut text, facts);
             walk.outer
                 .push((fact.id.clone(), fact.qualified_name.clone()));
             facts.types.push(fact);
@@ -199,30 +213,32 @@ fn record_supertypes(node: Node<'_>, (id, scope): (&TypeId, &str), walk: &mut Ty
     let Some(list) = child_of_kind(node, "delegation_specifiers") else {
         return;
     };
-    let names = named_children(list)
-        .into_iter()
-        .filter_map(|item| supertype_name(item, walk.source));
-    let found: Vec<Supertype> = names
-        .map(|name| Supertype {
+    let declaration = node
+        .child_by_field_name("name")
+        .map(|token| Site::new(walk.file, token.byte_range()));
+    for ty in named_children(list).into_iter().filter_map(supertype_node) {
+        let Some(name) = type_name(ty, walk.source) else {
+            continue;
+        };
+        walk.supertypes.push(Supertype {
             implementor: id.clone(),
+            declaration: declaration.clone(),
+            site: last_identifier(ty).map(|token| Site::new(walk.file, token.byte_range())),
             scope: scope.to_string(),
             name,
             line: line_of(node),
-        })
-        .collect();
-    walk.supertypes.extend(found);
+        });
+    }
 }
 
 /// `Port`, `Base(1)`, or `Port by delegate`.
-fn supertype_name(specifier: Node<'_>, source: &str) -> Option<String> {
+fn supertype_node(specifier: Node<'_>) -> Option<Node<'_>> {
     let inner = match specifier.kind() {
         "delegation_specifier" => specifier.named_child(0)?,
         _ => specifier,
     };
     match inner.kind() {
-        "constructor_invocation" | "explicit_delegation" => {
-            type_name(inner.named_child(0)?, source)
-        }
-        _ => type_name(inner, source),
+        "constructor_invocation" | "explicit_delegation" => inner.named_child(0),
+        _ => Some(inner),
     }
 }

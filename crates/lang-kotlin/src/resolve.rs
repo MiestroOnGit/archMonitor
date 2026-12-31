@@ -7,21 +7,30 @@ use crate::multiplatform::join_halves;
 use crate::syntax::qualify;
 use crate::types::Supertype;
 use archmonitor_plugin_api::{
-    EdgeFact, ExtractContext, LanguageFacts, LanguageId, PackageId, SupertypeFact, TypeFact,
-    UnresolvedDependency,
+    EdgeFact, ExtractContext, LanguageFacts, LanguageId, PackageId, SourceLinks, SupertypeFact,
+    TypeFact, UnresolvedDependency,
 };
 use extract_common::{DataTypes, JvmPeers};
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-pub(crate) fn resolve(cx: &ExtractContext, mut files: Vec<PendingFile>, facts: &mut LanguageFacts) {
+pub(crate) fn resolve(
+    cx: &ExtractContext,
+    mut files: Vec<PendingFile>,
+    facts: &mut LanguageFacts,
+    links: Option<&dyn SourceLinks>,
+) {
     let mut data_types = DataTypes::default();
-    for name in files.iter().flat_map(|file| &file.data_types) {
-        data_types.declare(name, Vec::new());
+    let mut sites = Vec::new();
+    for file in &mut files {
+        for (name, site) in file.data_types.drain(..) {
+            data_types.declare_at(&name, Vec::new(), site);
+        }
+        sites.append(&mut file.injections);
     }
-    data_types.drop_collaborators(&PLAIN_TYPES, facts);
+    data_types.drop_indexed(&PLAIN_TYPES, facts, links, &sites);
     let joined = join_halves(&mut files, facts);
-    let index = TypeIndex::new(facts, &files, &joined);
+    let index = TypeIndex::new(facts, &mut files, &joined, links);
     let java = JvmPeers::new(&cx.files, LanguageId::java());
     let aliases: Aliases<'_> = files
         .iter()
@@ -42,6 +51,7 @@ pub(crate) fn resolve(cx: &ExtractContext, mut files: Vec<PendingFile>, facts: &
         }
         for supertype in &file.supertypes {
             let (names, own) = resolve_supertype(file, supertype, &index, &aliases);
+            let own = index.parent(supertype, &names, own).or(own);
             let fact = SupertypeFact {
                 implementor: supertype.implementor.clone(),
                 names,
@@ -116,6 +126,11 @@ fn resolve_import(
 
 fn import_target(import: &Import, index: &TypeIndex) -> Option<Target> {
     if let Some(ty) = index.longest_prefix(&import.path) {
+        let site = import
+            .site
+            .as_ref()
+            .filter(|_| !import.wildcard && import.path == ty.qualified_name);
+        let ty = index.imported_copy(ty, site).unwrap_or(ty);
         return Some(Target::of(ty));
     }
     // `import shop.store.*`, or a top-level function: `import shop.store.open`.

@@ -1,11 +1,17 @@
 //! Which declaration a Kotlin name stands for.
 
 use archmonitor_plugin_api::{
-    ExtractContext, LanguageFacts, LanguageFrontend, LanguageId, SourceFile,
+    ExtractContext, LanguageFacts, LanguageFrontend, LanguageId, Site, SourceFile, SourceLinks,
 };
 use lang_kotlin::KotlinFrontend;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 
 fn extract(files: &[(&str, &str)]) -> LanguageFacts {
+    extract_with(files, None)
+}
+
+fn extract_with(files: &[(&str, &str)], links: Option<&dyn SourceLinks>) -> LanguageFacts {
     let sources: Vec<SourceFile> = files
         .iter()
         .map(|(path, contents)| SourceFile {
@@ -28,7 +34,11 @@ fn extract(files: &[(&str, &str)]) -> LanguageFacts {
         .into_iter()
         .filter(|file| file.language == LanguageId::kotlin())
         .collect();
-    KotlinFrontend.extract(&cx, &kotlin).unwrap()
+    match links {
+        Some(links) => KotlinFrontend.extract_with_links(&cx, &kotlin, links),
+        None => KotlinFrontend.extract(&cx, &kotlin),
+    }
+    .unwrap()
 }
 
 /// Pairs of implementor and contract.
@@ -155,4 +165,135 @@ fn a_fun_interface_is_not_a_contract() {
         .map(|ty| (ty.name.as_str(), ty.is_contract, ty.is_concrete))
         .collect();
     assert_eq!(found, [("Port", false, false), ("Other", true, false)]);
+}
+
+#[derive(Default)]
+struct Links {
+    definitions: HashMap<Site, Site>,
+    parents: HashMap<Site, Vec<Site>>,
+}
+
+impl SourceLinks for Links {
+    fn definition(&self, site: &Site) -> Option<Site> {
+        self.definitions.get(site).cloned()
+    }
+
+    fn module_file(&self, _: &Site) -> Option<PathBuf> {
+        None
+    }
+
+    fn implementation_targets(&self, site: &Site) -> Vec<Site> {
+        self.parents.get(site).cloned().unwrap_or_default()
+    }
+}
+
+fn at((path, contents): (&str, &str), name: &str, occurrence: usize) -> Site {
+    let (start, _) = contents.match_indices(name).nth(occurrence).unwrap();
+    Site::new(Path::new(path), start..start + name.len())
+}
+
+#[test]
+fn imported_type_and_aliased_parent_can_select_a_copy() {
+    let port = "package port\ninterface Payment<T> { fun run() }\n";
+    let files = [
+        ("one/Payment.kt", port),
+        ("two/Payment.kt", port),
+        ("orders/App.kt", "package orders\n/* 🪙 */ import port.Payment as Payable\nimport port.*\nclass App : Payable<String> { override fun run() {} }\n"),
+    ];
+    let app = files[2];
+    let mut links = Links::default();
+    let plain = extract(&files);
+    assert_eq!(plain, extract_with(&files, Some(&links)));
+    assert_eq!(plain.implementations[0].contract, plain.types[1].id);
+    let target = at(files[0], "Payment", 0);
+    links
+        .definitions
+        .insert(at(app, "Payment", 0), target.clone());
+    links
+        .definitions
+        .insert(at(app, "Payable", 1), target.clone());
+    let facts = extract_with(&files, Some(&links));
+    assert_eq!(facts.edges.len(), 2);
+    assert_eq!(
+        facts.edges[0].to_file.as_deref(),
+        Some(Path::new(files[0].0))
+    );
+    assert_eq!(facts.edges[0].raw_target, "port.Payment");
+    assert_eq!(facts.edges[0].line, 2);
+    assert_eq!(facts.edges[1].to_file, None);
+    assert_eq!(facts.implementations.len(), 1);
+    assert_eq!(facts.implementations[0].contract, facts.types[0].id);
+
+    links.definitions.remove(&at(app, "Payable", 1));
+    let targets = vec![
+        at(files[1], "run", 0),
+        at(app, "App", 0),
+        target.clone(),
+        target,
+    ];
+    links.parents.insert(at(app, "App", 0), targets);
+    assert_eq!(extract_with(&files, Some(&links)), facts);
+}
+
+#[test]
+fn alias_in_a_wrapper_and_each_injected_property_use_original_byte_ranges() {
+    let files = [
+        (
+            "values/Order.kt",
+            "package values\ndata class Order(val id: String)\n",
+        ),
+        ("svc/Order.kt", "package svc\nclass Order\n"),
+        (
+            "app/App.kt",
+            r#"package app
+import values.Order as Data
+import svc.Order
+// Größen 🪙
+class App(
+    val items: List<Data> = emptyList(), val a: Order, val b: Order
+) {
+    @Inject lateinit var data: Data
+    @Inject fun connect(data: Data, svc: Order) {}
+    fun test() = open()
+}
+"#,
+        ),
+    ];
+    let app = files[2];
+    let mut links = Links::default();
+    let plain = extract(&files);
+    assert_eq!(plain, extract_with(&files, Some(&links)));
+    assert_eq!(plain.injections[0].collaborator_count, 3);
+    for occurrence in 1..=3 {
+        links
+            .definitions
+            .insert(at(app, "Data", occurrence), at(files[0], "Order", 0));
+    }
+    let facts = extract_with(&files, Some(&links));
+    assert_eq!(facts.injections.len(), 2);
+    assert_eq!(facts.injections[0].collaborators, ["Order", "Order"]);
+    assert_eq!(facts.injections[0].collaborator_count, 2);
+    assert_eq!(facts.injections[1].collaborators, ["Order"]);
+}
+
+#[test]
+fn explicit_import_cannot_be_redirected_to_another_package() {
+    let files = [
+        ("api/Cache.kt", "package api\ninterface Cache\n"),
+        ("lib/Cache.kt", "package lib\ninterface Cache\n"),
+        (
+            "app/App.kt",
+            "package app\nimport api.Cache\nclass App : Cache\n",
+        ),
+    ];
+    let mut links = Links::default();
+    for occurrence in 0..2 {
+        links
+            .definitions
+            .insert(at(files[2], "Cache", occurrence), at(files[1], "Cache", 0));
+    }
+    links
+        .parents
+        .insert(at(files[2], "App", 0), vec![at(files[1], "Cache", 0)]);
+    assert_eq!(extract_with(&files, Some(&links)), extract(&files));
 }

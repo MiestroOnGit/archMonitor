@@ -12,7 +12,7 @@ pub(crate) struct ReferenceScan<'a> {
     pub(crate) source: &'a str,
     pub(crate) file: &'a Path,
     pub(crate) package: &'a str,
-    pub(crate) index: &'a TypeIndex,
+    pub(crate) index: &'a TypeIndex<'a>,
     pub(crate) kotlin: &'a JvmPeers,
 }
 

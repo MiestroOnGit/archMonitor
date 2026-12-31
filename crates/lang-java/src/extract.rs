@@ -1,15 +1,15 @@
 use crate::imports::collect_imports;
-use crate::injections::{collect_injections, collect_injections_from_body};
+use crate::injections::Injections;
 use crate::packages::ensure_package_chain;
 use crate::syntax::{
     declaration_name, has_modifier, is_data_type, is_function_boundary, is_functional_interface,
     is_type_declaration, line_of, named_children, package_name, qualify,
 };
+use crate::Pending;
 use archmonitor_plugin_api::{
-    slash_path, ExtractContext, LanguageFacts, LanguageId, PackageId, SourceFile, TypeFact, TypeId,
-    TypeKind,
+    slash_path, ExtractContext, LanguageFacts, LanguageId, PackageId, Site, SourceFile, TypeFact,
+    TypeId, TypeKind,
 };
-use extract_common::DataTypes;
 use std::path::PathBuf;
 use tree_sitter::{Node, Tree};
 
@@ -24,7 +24,7 @@ struct CollectCtx<'a> {
     package_id: PackageId,
     file: PathBuf,
     source: &'a str,
-    data_types: &'a mut DataTypes,
+    pending: &'a mut Pending,
     types: Vec<TypeFrame>,
     in_function: bool,
 }
@@ -34,7 +34,7 @@ pub fn collect_file(
     file: &SourceFile,
     tree: &Tree,
     facts: &mut LanguageFacts,
-    data_types: &mut DataTypes,
+    pending: &mut Pending,
 ) {
     let source = file.contents.as_str();
     let root = tree.root_node();
@@ -43,14 +43,14 @@ pub fn collect_file(
     ensure_package_chain(facts, &package, &relative);
 
     let package_id = PackageId::new(&LanguageId::java(), &package);
-    collect_imports(root, source, &package_id, &relative, facts);
+    collect_imports(root, source, &package_id, &relative, pending);
 
     let mut ctx = CollectCtx {
         package,
         package_id,
         file: relative,
         source,
-        data_types,
+        pending,
         types: Vec::new(),
         in_function: false,
     };
@@ -101,11 +101,24 @@ fn visit_type_declaration(node: Node<'_>, ctx: &mut CollectCtx<'_>, facts: &mut 
 
     let fact = named_type_fact(node, name, ctx);
     let id = fact.id.clone();
-    facts.types.push(fact.clone());
-    if is_data_type(node, ctx.source) {
-        ctx.data_types.declare(name, Vec::new());
+    if let Some(token) = node.child_by_field_name("name") {
+        let site = Site::new(&ctx.file, token.byte_range());
+        ctx.pending
+            .declarations
+            .insert(site.clone(), facts.types.len());
+        if is_data_type(node, ctx.source) {
+            ctx.pending.data_types.declare_at(name, Vec::new(), site);
+        }
     }
-    collect_injections(node, &id, ctx.source, &ctx.file, facts);
+    facts.types.push(fact.clone());
+    Injections {
+        source: ctx.source,
+        file: &ctx.file,
+        type_id: &id,
+        facts,
+        sites: &mut ctx.pending.injections,
+    }
+    .collect(node);
 
     ctx.types.push(TypeFrame {
         id,
@@ -199,7 +212,14 @@ fn emit_anonymous(
     let fact = anonymous_type_fact(node, ctx);
     let id = fact.id.clone();
     facts.types.push(fact.clone());
-    collect_injections_from_body(body, &id, ctx.source, &ctx.file, facts);
+    Injections {
+        source: ctx.source,
+        file: &ctx.file,
+        type_id: &id,
+        facts,
+        sites: &mut ctx.pending.injections,
+    }
+    .collect_body(body);
 
     ctx.types.push(TypeFrame {
         id,

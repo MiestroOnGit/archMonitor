@@ -1,21 +1,27 @@
 use crate::implementations::resolve_implementations;
 use crate::imports::resolve_imports;
+use crate::index::TypeIndex;
 use crate::packages::finalize_packages;
 use crate::syntax::PLAIN_TYPES;
-use archmonitor_plugin_api::{ExtractContext, LanguageFacts, LanguageId, SourceFile};
-use extract_common::{DataTypes, JvmPeers};
+use crate::Pending;
+use archmonitor_plugin_api::{ExtractContext, LanguageFacts, LanguageId, SourceFile, SourceLinks};
+use extract_common::JvmPeers;
 
 pub fn resolve(
     cx: &ExtractContext,
     files: &[SourceFile],
-    data_types: &DataTypes,
+    pending: Pending,
+    links: Option<&dyn SourceLinks>,
     facts: &mut LanguageFacts,
 ) {
     finalize_packages(facts);
-    data_types.drop_collaborators(&PLAIN_TYPES, facts);
+    pending
+        .data_types
+        .drop_indexed(&PLAIN_TYPES, facts, links, &pending.injections);
+    let index = TypeIndex::new(facts, pending.declarations, links);
     let kotlin = JvmPeers::new(&cx.files, LanguageId::kotlin());
-    resolve_imports(&kotlin, facts);
-    resolve_implementations(files, &kotlin, facts);
+    resolve_imports(&kotlin, facts, &index, pending.imports);
+    resolve_implementations(files, &kotlin, &index, facts);
     sort_facts(facts);
 }
 
