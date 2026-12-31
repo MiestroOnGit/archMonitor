@@ -133,23 +133,24 @@ fn wants_indexes(action: Action, config: &archmonitor_core::LoadedConfig) -> boo
         || matches!(action, Action::Compare { prior_demand } if prior_demand || config.turns_on("weakened_tests"))
 }
 
-pub(crate) fn comparison_action(
-    facade: &CheckFacade,
-    base: &archmonitor_core::Base,
-) -> Result<Action> {
+pub(crate) fn comparison_action(facade: &CheckFacade, base: &archmonitor_core::Base) -> Action {
     let check = Action::Compare {
         prior_demand: false,
     };
     let root = &base.project_root;
     let Ok(mut config) = load_config(root, base.config_path.as_deref()) else {
         // check_change handles missing and invalid policy files.
-        return Ok(check);
+        return check;
     };
     let frontends: Vec<_> = facade.frontends().iter().map(|f| f.as_ref()).collect();
-    config.nested = discover_files(root, &config, &frontends)?.nested;
-    Ok(Action::Compare {
+    // The old policy can refer to a moved root. The comparison itself
+    // follows renames, while this preliminary scan only decides demand.
+    if let Ok(discovery) = discover_files(root, &config, &frontends) {
+        config.nested = discovery.nested;
+    }
+    Action::Compare {
         prior_demand: wants_indexes(check, &config),
-    })
+    }
 }
 
 fn lock(cache: &Cache, root: &Path, action: Action) -> Result<File> {

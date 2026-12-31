@@ -21,11 +21,13 @@ enum Kind {
     Injection,
     Implementation,
     Test,
+    Usage,
 }
 
 impl Kind {
     fn name(self) -> &'static str {
         match self {
+            Self::Usage => "ambiguous uses",
             Self::Import => "imports",
             Self::Test => "test calls",
             Self::Type => "types",
@@ -44,6 +46,7 @@ impl Kind {
         match self {
             Self::Import => crate::config::IMPORT_RULES.iter().any(|id| active(id)),
             Self::Type | Self::Implementation => active("min_interface_implementations"),
+            Self::Usage => active("no_unused_code"),
             Self::Test => active("weakened_tests"),
             Self::Injection => active("max_injected_dependencies"),
         }
@@ -62,6 +65,10 @@ pub(super) struct Traced<'a, 'data> {
 }
 
 impl Traced<'_, '_> {
+    pub(super) fn usage(&self, site: &Site, local: bool, found: bool) {
+        self.record(site, Kind::Usage, local, found);
+    }
+
     fn project_target(&self, site: &Site, kind: Kind) -> Option<Site> {
         let answer = self.bound.definition(site);
         self.record(site, kind, true, answer.is_some());
@@ -226,7 +233,7 @@ impl Decisions {
             notes.push(message);
         }
         if notes.is_empty() {
-            notes.push(format!("SCIP {side}: no eligible graph lookups"));
+            notes.push(format!("SCIP {side}: no eligible lookups"));
         }
         Ok(notes)
     }

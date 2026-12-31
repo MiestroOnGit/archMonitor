@@ -218,7 +218,16 @@ use archmonitor_core::{
 
 fn sources(facade: &CheckFacade, root: &Path, path: Option<&Path>) -> Result<Vec<SourceFile>> {
     let frontends: Vec<_> = facade.frontends().iter().map(|f| f.as_ref()).collect();
-    Ok(discover_files(root, &load_config(root, path)?, &frontends)?.files)
+    let config = load_config(root, path)?;
+    ensure!(
+        config
+            .raw
+            .scip
+            .as_ref()
+            .is_none_or(|s| s.indexes.is_empty() && s.mode != archmonitor_core::ScipMode::Off),
+        "managed comparisons require SCIP enabled without named indexes"
+    );
+    Ok(discover_files(root, &config, &frontends)?.files)
 }
 
 impl IndexSnapshot {

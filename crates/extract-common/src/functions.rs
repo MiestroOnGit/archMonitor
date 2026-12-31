@@ -30,9 +30,25 @@ pub fn extract_functions(
     tree: &Tree,
     syntax: &FunctionSyntax,
 ) -> Vec<FunctionFact> {
+    functions_in(file, tree, syntax, false)
+}
+
+pub(crate) fn functions_in(
+    file: &SourceFile,
+    tree: &Tree,
+    syntax: &FunctionSyntax,
+    with_tests: bool,
+) -> Vec<FunctionFact> {
     let mut functions = Vec::new();
     let scope = Scope::default();
-    collect_functions(tree.root_node(), file, syntax, &scope, &mut functions);
+    collect_functions(
+        tree.root_node(),
+        file,
+        syntax,
+        &scope,
+        &mut functions,
+        with_tests,
+    );
     functions
 }
 
@@ -42,11 +58,16 @@ fn collect_functions(
     syntax: &FunctionSyntax,
     scope: &Scope,
     out: &mut Vec<FunctionFact>,
+    with_tests: bool,
 ) {
     let is_outermost = !scope.in_function && kind_in(node.kind(), syntax.outermost_kinds);
     let is_function = is_outermost || is_scored_function(node, syntax);
     if is_function {
         let mut function = score_function(node, file, syntax);
+        if with_tests {
+            function.declaration = test_code::declaration(node, file);
+            function.empty_body = function_body(node).is_some_and(empty_block);
+        }
         function.scope = scope.path_for(node, &file.contents, ".");
         out.push(function);
     }
@@ -54,7 +75,7 @@ fn collect_functions(
     let scope = inner.as_ref().unwrap_or(scope);
     let mut cursor = node.walk();
     for child in node.children(&mut cursor) {
-        collect_functions(child, file, syntax, scope, out);
+        collect_functions(child, file, syntax, scope, out, with_tests);
     }
 }
 
@@ -90,8 +111,8 @@ fn score_function(node: Node<'_>, file: &SourceFile, syntax: &FunctionSyntax) ->
         line_count: spanned_lines(node),
         nesting_depth: metrics.nesting_depth,
         cyclomatic_complexity: metrics.cyclomatic,
-        declaration: test_code::declaration(node, file),
-        empty_body: empty_block(body),
+        declaration: None,
+        empty_body: false,
     }
 }
 
