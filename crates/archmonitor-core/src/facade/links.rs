@@ -116,7 +116,7 @@ impl Traced<'_, '_> {
             local: request.local,
             reason,
         });
-        decision.local |= request.local;
+        decision.local |= request.local || (blocked && found && request.consumer == Kind::Test);
         !blocked
     }
 

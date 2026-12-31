@@ -185,9 +185,7 @@ impl<'a> ContractFinder<'a> {
         let mut local = named.iter().copied().filter(|ty| ty.file == item.file);
         if let Some((links, site)) = links.zip(item.contract_site.as_ref()) {
             // A qualified reference such as api.Store need not name the local Store.
-            let exact = local
-                .clone()
-                .filter(|ty| written == name || ty.qualified_name == written);
+            let exact = local.clone().filter(|ty| self.in_scope(ty, item));
             if let Some(found) = self
                 .only(exact)
                 .or_else(|| self.imported(item, written, true))
@@ -221,13 +219,29 @@ impl<'a> ContractFinder<'a> {
             .or_else(|| self.only(named.iter().copied()))
     }
 
+    /// Another namespace in the same file does not hide an import.
+    fn in_scope(&self, ty: &TypeFact, item: &PendingImpl) -> bool {
+        if ty.qualified_name == item.contract_name {
+            return true;
+        }
+        let scope = self
+            .by_id
+            .get(&item.implementor)
+            .and_then(|owner| owner.qualified_name.rsplit_once('.'));
+        scope.is_some_and(|(scope, _)| {
+            ty.qualified_name == format!("{scope}.{}", item.contract_name)
+        })
+    }
+
     fn imported(&self, item: &PendingImpl, name: &str, exact: bool) -> Option<&TypeFact> {
         let binding = self.bindings.get(&(item.file.as_path(), name))?;
         let key = (item.file.clone(), binding.specifier.clone());
         let target = self.resolved_imports.get(&key)?;
         let in_target = |name: &str| {
             let mut named = self.lookup.named(name).iter();
-            named.find(|ty| ty.file == *target).copied()
+            named
+                .find(|ty| ty.file == *target && (!exact || !ty.is_nested))
+                .copied()
         };
         // A local alias may also name an unrelated declaration in the exporting file.
         let declared = in_target(&binding.imported_name);

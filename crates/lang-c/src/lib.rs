@@ -55,6 +55,13 @@ impl LanguageFrontend for CFrontend {
         extract(cx, files, Some(links))
     }
 
+    fn helper_bodies(&self, file: &SourceFile) -> Option<Vec<archmonitor_plugin_api::TestFact>> {
+        let grammar = tree_sitter_c::LANGUAGE.into();
+        let files = readable(std::slice::from_ref(file), &grammar);
+        let file = files.first()?;
+        extract_common::helper_bodies(file, grammar, &functions::FUNCTION_SYNTAX, TestStyle::Macro)
+    }
+
     fn file_metrics(&self, file: &SourceFile) -> FileMetrics {
         c_family::file_metrics(tree_sitter_c::LANGUAGE.into(), &file.contents)
     }

@@ -31,6 +31,23 @@ impl<'a> PairPlan<'a> {
             };
             match_sites(&left, right, &mut gaps);
         }
+        if !views[0].graph.tests.is_empty() || !views[1].graph.tests.is_empty() {
+            let policies = crate::PolicyIndex::new(views[1].config.clone());
+            let missing = crate::rules::unpaired_calls(
+                &views[0].graph,
+                &views[1].graph,
+                self.renames,
+                &policies,
+            );
+            for (target, sites) in gaps.iter_mut().zip(missing) {
+                target.extend(sites.into_iter().map(|site| Key {
+                    origin: site.clone(),
+                    site,
+                    kind: Kind::Test,
+                    question: archmonitor_plugin_api::LinkQuestion::Definition,
+                }));
+            }
+        }
         let [left, right] = gaps;
         [
             attempts[0].decisions.disable(left),
@@ -62,6 +79,9 @@ fn groups<'a>(
         .collect();
     let mut groups = HashMap::<_, Vec<_>>::new();
     for (key, good) in queries {
+        if key.kind == Kind::Test {
+            continue;
+        }
         let site = &key.site;
         let Some(text) = files.get(&site.file) else {
             continue;

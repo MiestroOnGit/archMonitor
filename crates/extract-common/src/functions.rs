@@ -4,7 +4,7 @@ mod test_code;
 use crate::ts::node_text;
 use archmonitor_plugin_api::{FunctionFact, SourceFile};
 pub(crate) use scope::{owners, paired, Scope};
-pub use test_code::{extract_tests, mentions_tests, TestStyle};
+pub use test_code::{extract_tests, helper_bodies, mentions_tests, TestStyle};
 use tree_sitter::{Node, Tree};
 
 /// Language-specific tree-sitter kinds used to score functions and methods.
@@ -66,7 +66,6 @@ fn collect_functions(
         let mut function = score_function(node, file, syntax);
         if with_tests {
             function.declaration = test_code::declaration(node, file);
-            function.empty_body = function_body(node).is_some_and(empty_block);
         }
         function.scope = scope.path_for(node, &file.contents, ".");
         out.push(function);
@@ -112,21 +111,7 @@ fn score_function(node: Node<'_>, file: &SourceFile, syntax: &FunctionSyntax) ->
         nesting_depth: metrics.nesting_depth,
         cyclomatic_complexity: metrics.cyclomatic,
         declaration: None,
-        empty_body: false,
     }
-}
-
-fn empty_block(body: Node<'_>) -> bool {
-    let block = matches!(
-        body.kind(),
-        "block" | "statement_block" | "compound_statement" | "function_body"
-    );
-    if !block || body.has_error() {
-        return false;
-    }
-    let mut cursor = body.walk();
-    let mut statements = body.named_children(&mut cursor);
-    statements.all(|child| child.is_extra() || child.kind() == "pass_statement")
 }
 
 struct FunctionMetrics {

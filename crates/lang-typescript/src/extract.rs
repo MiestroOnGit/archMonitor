@@ -229,6 +229,9 @@ fn emit_interface(
     });
     let shape = InterfaceShape {
         has_method: has_method_signature(node),
+        arity: node
+            .child_by_field_name("type_parameters")
+            .map_or(0, |args| args.named_child_count()),
         is_ambient: ctx.is_ambient,
     };
     pending.interfaces.insert(id.clone(), shape);

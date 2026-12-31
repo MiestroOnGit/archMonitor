@@ -298,9 +298,11 @@ fn linked_bases<'a>(
     let bases = named_children(clause);
     if bases.is_empty()
         || bases.iter().any(|base| {
-            simple_reference(*base, source, ctx)
-                .and_then(|site| links.definition(&site))
-                .is_none()
+            simple_reference(*base, source, ctx).is_none_or(|site| {
+                links
+                    .parts(&site, archmonitor_plugin_api::LinkUse::Injection, false)
+                    .is_empty()
+            })
         })
     {
         return false;

@@ -29,6 +29,8 @@ CREATE TEMP TABLE reach AS
 WITH RECURSIVE reached (side, test, helper) AS (
   SELECT side, id, id FROM test WHERE is_test
   UNION
+  SELECT side, target, target FROM call WHERE target >= 0
+  UNION
   SELECT r.side, r.test, u.helper
   FROM reached r CROSS JOIN uses u ON u.side = r.side AND u.caller = r.helper
 )
@@ -111,13 +113,20 @@ JOIN left_over a ON a.side = 'after' AND a.file = b.file AND a.scope = b.scope
   AND a.calls = b.calls AND a.turn = b.turn AND a.value >= b.value
 WHERE b.side = 'before';
 
--- A helper is paired by its name, because tests rely on what it asserts.
+-- Overloads can share a name and scope. Only pair unambiguous helpers.
+WITH helpers AS (
+  SELECT *, count(*) OVER (PARTITION BY side, file, scope, name) AS names,
+         count(*) OVER (PARTITION BY side, file, scope, name, signature) AS signatures
+  FROM test WHERE in_test AND NOT is_test AND name <> '<anonymous>'
+)
 INSERT INTO pair
 SELECT b.id, a.id, 'helper'
-FROM test b
-JOIN test a ON a.side = 'after' AND a.in_test AND NOT a.is_test AND a.name = b.name AND a.scope = b.scope
-WHERE b.side = 'before' AND b.in_test AND NOT b.is_test AND b.name <> '<anonymous>'
-  AND a.file = coalesce((SELECT after FROM moved WHERE before = b.file), b.file);
+FROM helpers b
+JOIN helpers a ON a.side = 'after' AND a.name = b.name AND a.scope = b.scope
+WHERE b.side = 'before'
+  AND a.file = coalesce((SELECT after FROM moved WHERE before = b.file), b.file)
+  AND ((b.names = 1 AND a.names = 1)
+    OR (b.signature <> '' AND a.signature = b.signature AND b.signatures = 1 AND a.signatures = 1));
 
 CREATE TEMP TABLE finding (how, language, file, line, name, detail);
 
@@ -152,7 +161,9 @@ CREATE INDEX code_name ON code (name);
 INSERT INTO finding
 SELECT 'removed', b.language, coalesce((SELECT after FROM moved WHERE before = b.file), b.file), NULL, b.name, group_concat(DISTINCT c.name)
 FROM test b
-JOIN call c ON c.side = 'before' AND c.test = b.id
+JOIN reach r ON r.side = 'before' AND r.test = b.id
+JOIN call c ON c.side = r.side AND c.test = r.helper
+  AND (r.helper = b.id OR c.target = -1)
 LEFT JOIN code k ON c.target IS NULL AND k.name = c.name AND k.was
 WHERE (k.was OR c.remains IS NOT NULL) AND b.side = 'before' AND b.is_test AND b.skipped IS NULL
   AND b.id NOT IN (SELECT before FROM pair)
@@ -199,7 +210,7 @@ WHERE p.how NOT IN ('renamed', 'replaced')
   AND x.times > coalesce((SELECT times FROM text WHERE side = 'after' AND test = p.after AND text = x.text), 0)
   AND (SELECT times FROM anywhere WHERE side = 'before' AND text = x.text)
     > coalesce((SELECT times FROM anywhere WHERE side = 'after' AND text = x.text), 0)
-  AND (p.how = 'helper' OR n.value > 0 AND n.value < o.value)
+  AND (p.how = 'helper' AND n.value = 0 OR n.value > 0 AND n.value < o.value)
 GROUP BY a.id;
 
 -- 7. An assertion that cannot fail, where there was none like it.

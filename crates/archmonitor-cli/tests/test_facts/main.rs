@@ -1,6 +1,7 @@
 //! `graph` says of each test what skips it, when it stops early, what it asserts, and
 //! what it calls.
 
+mod helpers;
 mod python;
 
 use assert_cmd::cargo::cargo_bin_cmd;
