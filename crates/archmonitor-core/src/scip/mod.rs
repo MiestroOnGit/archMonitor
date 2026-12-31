@@ -3,9 +3,14 @@
 //! The compiler of a language or a tool with the same knowledge writes one, as described at
 //! <https://github.com/scip-code/scip>.
 
+mod bound;
+mod documents;
 mod symbol;
 mod wire;
 
+pub(crate) use bound::BoundScip;
+pub use bound::ScipCoverage;
+pub(crate) use documents::Place;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use symbol::last_part;

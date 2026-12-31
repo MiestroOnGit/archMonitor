@@ -8,13 +8,13 @@ use std::path::Path;
 
 /// A name that an index knows, at a byte of a file.
 #[derive(Clone, Copy, Debug)]
-pub(super) struct Place {
-    pub(super) start: usize,
-    pub(super) symbol: usize,
-    pub(super) is_definition: bool,
+pub(crate) struct Place {
+    pub(crate) start: usize,
+    pub(crate) symbol: usize,
+    pub(crate) is_definition: bool,
     /// Whether the name of the symbol stands there. Otherwise the file is not the one that
     /// the index is about, or the code uses the symbol without its name.
-    pub(super) has_name: bool,
+    pub(crate) has_name: bool,
     conflicts: bool,
 }
 

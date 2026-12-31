@@ -3,10 +3,9 @@
 //! The source tells for each name which declarations it may stand for. Where an index knows
 //! the name at the same place, the index decides.
 
-use super::documents::Place;
 use super::families::Families;
 use super::UnusedFunction;
-use crate::scip::Scip;
+use crate::scip::{Place, Scip};
 use archmonitor_plugin_api::{FunctionDeclaration, NameUse, SourceFile, UsageFacts, UseTarget};
 use std::collections::{HashMap, HashSet};
 

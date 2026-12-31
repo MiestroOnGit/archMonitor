@@ -37,7 +37,7 @@ pub use facade::{
 };
 pub use graph::{
     attach_file_metrics, merge_graph, ArchGraph, FunctionNames, GraphFile, GraphFunction,
-    GraphPackage, GraphType, ResolvedEdge, ScipCoverage,
+    GraphPackage, GraphType, ResolvedEdge,
 };
 pub use history::{FileEdit, History, Past};
 pub use init::{detect_languages, init_project, InitError, InitOptions, InitResult};
@@ -46,7 +46,7 @@ pub use report::{
     render_report, Change, CheckReport, Finding, OutputFormat, RelatedLocation, TextDetail,
 };
 pub use rules::{builtin_rules, rule_summary, Rule, RuleEngine};
-pub use scip::ScipError;
+pub use scip::{ScipCoverage, ScipError};
 pub use scope::Scoped;
 
 pub use archmonitor_plugin_api::{LanguageFrontend, LanguageId};
