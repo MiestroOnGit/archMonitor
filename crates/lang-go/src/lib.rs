@@ -19,7 +19,7 @@ use crate::collect::{collect_file, Pending};
 use crate::newer_syntax::readable;
 use archmonitor_plugin_api::{
     ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
-    SourceComment, SourceFile, SourceToken, UsageFacts,
+    SourceComment, SourceFile, SourceLinks, SourceToken, UsageFacts,
 };
 use extract_common::usage::usage_of;
 use extract_common::{
@@ -45,14 +45,16 @@ impl LanguageFrontend for GoFrontend {
         cx: &ExtractContext,
         files: &[SourceFile],
     ) -> Result<LanguageFacts, FrontendError> {
-        let files = &readable(files);
-        let hooks = GoHooks {
-            pending: RefCell::new(Pending {
-                dir_clauses: directory_clauses(files),
-                ..Pending::default()
-            }),
-        };
-        run_frontend_pipeline(&hooks, cx, files)
+        extract(cx, files, None)
+    }
+
+    fn extract_with_links(
+        &self,
+        cx: &ExtractContext,
+        files: &[SourceFile],
+        links: &dyn SourceLinks,
+    ) -> Result<LanguageFacts, FrontendError> {
+        extract(cx, files, Some(links))
     }
 
     fn file_metrics(&self, file: &SourceFile) -> FileMetrics {
@@ -72,11 +74,28 @@ impl LanguageFrontend for GoFrontend {
     }
 }
 
-struct GoHooks {
+fn extract(
+    cx: &ExtractContext,
+    files: &[SourceFile],
+    links: Option<&dyn SourceLinks>,
+) -> Result<LanguageFacts, FrontendError> {
+    let files = &readable(files);
+    let hooks = GoHooks {
+        links,
+        pending: RefCell::new(Pending {
+            dir_clauses: directory_clauses(files),
+            ..Pending::default()
+        }),
+    };
+    run_frontend_pipeline(&hooks, cx, files)
+}
+
+struct GoHooks<'a> {
+    links: Option<&'a dyn SourceLinks>,
     pending: RefCell<Pending>,
 }
 
-impl FrontendHooks for GoHooks {
+impl FrontendHooks for GoHooks<'_> {
     fn language_id(&self) -> LanguageId {
         LanguageId::go()
     }
@@ -103,7 +122,7 @@ impl FrontendHooks for GoHooks {
         facts: &mut LanguageFacts,
     ) -> Result<(), FrontendError> {
         facts.whole_packages = true;
-        resolve::resolve(cx, self.pending.take(), facts);
+        resolve::resolve(cx, self.pending.take(), facts, self.links);
         Ok(())
     }
 

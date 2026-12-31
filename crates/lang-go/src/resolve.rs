@@ -6,7 +6,8 @@ use crate::modules::{ImportTarget, Modules};
 use crate::packages::package_id;
 use crate::syntax::TypeRef;
 use archmonitor_plugin_api::{
-    EdgeFact, ExtractContext, ImplementationFact, LanguageFacts, TypeFact, UnresolvedDependency,
+    EdgeFact, ExtractContext, ImplementationFact, LanguageFacts, Site, SourceLinks, TypeFact,
+    UnresolvedDependency,
 };
 use extract_common::{DataTypes, PlainTypes};
 use std::collections::{BTreeSet, HashMap};
@@ -17,7 +18,12 @@ static SINGLE_NAMES: PlainTypes = PlainTypes {
     wrappers: &[],
 };
 
-pub(crate) fn resolve(cx: &ExtractContext, pending: Pending, facts: &mut LanguageFacts) {
+pub(crate) fn resolve(
+    cx: &ExtractContext,
+    pending: Pending,
+    facts: &mut LanguageFacts,
+    links: Option<&dyn SourceLinks>,
+) {
     let modules = Modules::load(&cx.project_root, &cx.files);
     let Pending {
         packages,
@@ -36,16 +42,16 @@ pub(crate) fn resolve(cx: &ExtractContext, pending: Pending, facts: &mut Languag
     let sets = MethodSets { shapes: &shapes };
     let asserted = resolver.asserted(&files);
     mark_contracts(&mut files, &sets, &asserted);
-    add_implementations(&files, &sets, &asserted, facts);
-    add_constructors(&mut files, facts);
+    add_implementations(&files, &sets, &asserted, facts, links);
+    let sites = add_constructors(&mut files, facts);
     let mut data_types = DataTypes::default();
-    for file in files {
-        for name in &file.data_types {
-            data_types.declare(name, Vec::new());
+    for ty in files.into_iter().flat_map(|file| file.types) {
+        if ty.is_data {
+            data_types.declare_at(&ty.fact.name, Vec::new(), ty.site);
         }
-        facts.types.extend(file.types.into_iter().map(|(ty, _)| ty));
+        facts.types.push(ty.fact);
     }
-    data_types.drop_collaborators(&SINGLE_NAMES, facts);
+    data_types.drop_indexed(&SINGLE_NAMES, facts, links, &sites);
     facts.packages = packages.into_facts();
     let paths = facts.packages.iter().filter_map(|package| {
         let dir = package.path.strip_prefix(".").unwrap_or(&package.path);
@@ -94,8 +100,9 @@ impl ImportResolver<'_> {
     fn shapes(&self, files: &[PendingFile]) -> HashMap<TypeKey, TypeShape> {
         let mut shapes: HashMap<TypeKey, TypeShape> = HashMap::new();
         for file in files {
-            for (ty, shape) in file.types.iter().filter(|(ty, _)| !ty.is_nested) {
-                let entry = shapes.entry(file.key(&ty.name)).or_default();
+            for ty in file.types.iter().filter(|ty| !ty.fact.is_nested) {
+                let entry = shapes.entry(file.key(&ty.fact.name)).or_default();
+                let shape = &ty.shape;
                 let methods = shape.methods.iter();
                 entry
                     .methods
@@ -179,7 +186,8 @@ type Assertions = HashMap<TypeKey, BTreeSet<TypeKey>>;
 fn mark_contracts(files: &mut [PendingFile], sets: &MethodSets<'_>, asserted: &Assertions) {
     for file in files {
         let package = file.package.clone();
-        for (ty, _) in file.types.iter_mut() {
+        for declaration in &mut file.types {
+            let ty = &mut declaration.fact;
             let key = (package.clone(), ty.name.clone());
             let is_for_libraries = asserted.get(&key).is_some_and(BTreeSet::is_empty);
             ty.is_contract = !ty.is_concrete
@@ -194,6 +202,8 @@ fn mark_contracts(files: &mut [PendingFile], sets: &MethodSets<'_>, asserted: &A
 struct Candidate<'a> {
     key: TypeKey,
     ty: &'a TypeFact,
+    site: &'a Site,
+    targets: Vec<Site>,
     methods: BTreeSet<Method>,
     embeds_library: bool,
 }
@@ -202,6 +212,7 @@ impl Candidate<'_> {
     fn implements(&self, contract: &Candidate<'_>, asserted: Option<&BTreeSet<TypeKey>>) -> bool {
         self.ty.is_concrete
             && (self.methods.is_superset(&contract.methods)
+                || self.targets.contains(contract.site)
                 || asserted.is_some_and(|types| types.contains(&self.key)))
     }
 
@@ -224,16 +235,26 @@ fn add_implementations(
     sets: &MethodSets<'_>,
     asserted: &Assertions,
     facts: &mut LanguageFacts,
+    links: Option<&dyn SourceLinks>,
 ) {
     let candidates: Vec<Candidate<'_>> = files
         .iter()
-        .flat_map(|file| file.types.iter().map(move |(ty, _)| (file, ty)))
-        .filter(|(_, ty)| !ty.is_nested)
-        .map(|(file, ty)| Candidate {
-            key: file.key(&ty.name),
-            ty,
-            methods: sets.of(&file.key(&ty.name)),
-            embeds_library: sets.embeds_library(&file.key(&ty.name)),
+        .flat_map(|file| file.types.iter().map(move |ty| (file, ty)))
+        .filter(|(_, ty)| !ty.fact.is_nested)
+        .map(|(file, ty)| {
+            let key = file.key(&ty.fact.name);
+            let targets = links
+                .filter(|_| ty.fact.is_concrete)
+                .map(|links| links.implementation_targets(&ty.site))
+                .unwrap_or_default();
+            Candidate {
+                methods: sets.of(&key),
+                embeds_library: sets.embeds_library(&key),
+                key,
+                ty: &ty.fact,
+                site: &ty.site,
+                targets,
+            }
         })
         .collect();
     for contract in candidates.iter().filter(|item| item.ty.is_contract) {
@@ -260,19 +281,29 @@ fn add_implementations(
     }
 }
 
-fn add_constructors(files: &mut [PendingFile], facts: &mut LanguageFacts) {
+fn add_constructors(
+    files: &mut [PendingFile],
+    facts: &mut LanguageFacts,
+) -> Vec<Vec<Option<Site>>> {
+    let mut sites = Vec::new();
     let ids: HashMap<TypeKey, _> = files
         .iter()
-        .flat_map(|file| file.types.iter().map(|(ty, _)| (file.key(&ty.name), ty)))
+        .flat_map(|file| {
+            file.types
+                .iter()
+                .map(|ty| (file.key(&ty.fact.name), &ty.fact))
+        })
         .filter(|(_, ty)| !ty.is_nested)
         .map(|(key, ty)| (key, ty.id.clone()))
         .collect();
     for file in files {
         for constructor in std::mem::take(&mut file.constructors) {
             if let Some(id) = ids.get(&file.key(&constructor.type_name)) {
-                let fact = constructor.into_fact(id.clone(), file.path.clone());
+                let (fact, labels) = constructor.into_fact(id.clone(), file.path.clone());
+                sites.push(labels);
                 facts.injections.push(fact);
             }
         }
     }
+    sites
 }

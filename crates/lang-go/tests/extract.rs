@@ -1,9 +1,10 @@
 use archmonitor_plugin_api::{
-    ExtractContext, LanguageFacts, LanguageFrontend, LanguageId, SourceFile, TypeFact,
+    ExtractContext, LanguageFacts, LanguageFrontend, LanguageId, Site, SourceFile, SourceLinks,
+    TypeFact,
 };
 use lang_go::GoFrontend;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use tempfile::TempDir;
 
 const MODULE: &str = "module example.com/shop // the shop\n\ngo 1.21\n";
@@ -14,6 +15,14 @@ fn extract(files: &[(&str, &str)]) -> LanguageFacts {
 
 /// Extract with `root` below the directory that holds the files.
 fn extract_below(root: &str, files: &[(&str, &str)]) -> LanguageFacts {
+    extract_with(root, files, None)
+}
+
+fn extract_with(
+    root: &str,
+    files: &[(&str, &str)],
+    links: Option<&dyn SourceLinks>,
+) -> LanguageFacts {
     let dir = TempDir::new().unwrap();
     let project_root = dir.path().join(root);
     let mut sources = Vec::new();
@@ -36,7 +45,11 @@ fn extract_below(root: &str, files: &[(&str, &str)]) -> LanguageFacts {
         files: sources.clone(),
         with_tests: false,
     };
-    GoFrontend.extract(&cx, &sources).unwrap()
+    match links {
+        Some(links) => GoFrontend.extract_with_links(&cx, &sources, links),
+        None => GoFrontend.extract(&cx, &sources),
+    }
+    .unwrap()
 }
 
 fn edges(facts: &LanguageFacts) -> Vec<(String, String)> {
@@ -329,4 +342,58 @@ fn syntax_that_is_newer_than_the_grammar_is_read() {
     let functions = facts.functions.iter();
     let found: Vec<_> = functions.map(|it| (it.name.as_str(), it.line)).collect();
     assert_eq!(found, [("Map", 5), ("F", 9)]);
+}
+
+#[test]
+fn scip_go_sees_promoted_methods_and_qualified_parameter_types() {
+    const MODEL: &str = "package model\ntype Options int\ntype Port interface { Charge() }\n";
+    const PAY: &str = r#"package app
+import m "example.com/shop/model"
+import s "example.com/shop/services"
+// Größen 🪙
+type Base struct{}
+func (Base) Charge() {}
+type Reused = Base
+type Pay struct{ Reused }
+func NewPay(plan *m.Options, a, b *s.Options) Pay { return Pay{} }
+func AsPort(p Pay) m.Port { return p }
+"#;
+    fn at(file: &str, text: &str, name: &str) -> Site {
+        let start = text.find(name).unwrap();
+        Site::new(Path::new(file), start..start + name.len())
+    }
+    struct Links;
+    impl SourceLinks for Links {
+        fn definition(&self, site: &Site) -> Option<Site> {
+            (site == &at("pay.go", PAY, "Options")).then(|| at("model/api.go", MODEL, "Options"))
+        }
+        fn module_file(&self, _: &Site) -> Option<PathBuf> {
+            panic!("a Go import names a package")
+        }
+        fn implementation_targets(&self, site: &Site) -> Vec<Site> {
+            if site == &at("pay.go", PAY, "Pay") {
+                let port = at("model/api.go", MODEL, "Port");
+                let method = at("model/api.go", MODEL, "Charge");
+                return vec![port.clone(), port, site.clone(), method];
+            }
+            Vec::new()
+        }
+    }
+    let files = [
+        ("go.mod", MODULE),
+        ("model/api.go", MODEL),
+        ("services/s.go", "package services\ntype Options struct{}\n"),
+        ("pay.go", PAY),
+    ];
+    let plain = extract(&files);
+    let linked = extract_with("", &files, Some(&Links));
+    assert_eq!(linked.edges, plain.edges);
+    assert_eq!(implementors(&plain, "model.Port"), ["app.Base"]);
+    assert_eq!(implementors(&linked, "model.Port"), ["app.Base", "app.Pay"]);
+    assert_eq!(plain.injections[0].collaborator_count, 3);
+    assert_eq!(
+        linked.injections[0].collaborators,
+        ["s.Options", "s.Options"]
+    );
+    assert_eq!(linked.injections[0].collaborator_count, 2);
 }
