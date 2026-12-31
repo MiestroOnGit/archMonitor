@@ -9,7 +9,7 @@
 		<tr><td><code>archmonitor init</code></td><td>Detect languages and write <code>archmonitor.yaml</code> plus <code>archmonitor.exclude</code>. For Gradle and CMake projects, also write a build hook.</td></tr>
 		<tr><td><code>archmonitor init --format toml</code></td><td>Write <code>archmonitor.toml</code> instead.</td></tr>
 		<tr><td><code>archmonitor init --no-hooks</code></td><td>Write the config and exclude files without Gradle or CMake hooks.</td></tr>
-		<tr><td><code>archmonitor index</code></td><td>Build <a href="config.html#scip-indexes">SCIP indexes</a> and enable refresh for this checkout. May install tools and run build scripts. Accepts <code>--config</code>.</td></tr>
+		<tr><td><code>archmonitor index</code></td><td>Build <a href="config.html#scip-indexes">SCIP indexes</a> and enable refresh for this checkout. May install tools and run build scripts. Use <code>--config</code> to select a config or <code>--export DIR</code> to save a complete snapshot in a new directory.</td></tr>
 		<tr><td><code>archmonitor check</code></td><td>Run enabled rules against the current project.</td></tr>
 		<tr><td><code>archmonitor baseline</code></td><td>Accept the current findings, so later checks report only new ones.</td></tr>
 		<tr><td><code>archmonitor schema</code></td><td>Print the JSON Schema of the config file.</td></tr>
@@ -36,6 +36,8 @@
 		<tr><td><code>--no-baseline</code></td><td>Report findings that the baseline accepts.</td></tr>
 		<tr><td><code>--base</code></td><td>A branch, tag, or commit. Report only what <a href="check-change.html">got worse since the branch left it</a>, by its rules and by the current ones.</td></tr>
 		<tr><td><code>--scip</code></td><td>Add a <a href="config.html#scip-indexes">SCIP index</a> for imports, implementations, injected types and unused code. Paths are relative to the current directory. Repeat for more indexes. Also available on <code>baseline</code>, <code>graph</code> and <code>allows</code>.</td></tr>
+		<tr><td><code>--base-scip DIR</code></td><td>With <code>--base</code>, read the merge base snapshot written by <code>index --export</code>.</td></tr>
+		<tr><td><code>--require-scip-links</code></td><td>Require file coverage and supported local links needed by active checks. Also available on <code>baseline</code>.</td></tr>
 		<tr><td><code>--allow-loosened</code></td><td>With <code>--base</code>, accept findings that changed rules or new comments hide.</td></tr>
 		<tr><td><code>--verbose</code></td><td>List every unresolved and external import, and every excluded directory and source file, in the text report.</td></tr>
 	</tbody>

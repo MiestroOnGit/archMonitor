@@ -12,6 +12,7 @@
 	<li>It only checks whether there is a value, where it compared one before.</li>
 	<li>It has nothing but assertions that cannot fail, such as <code>assert True</code>.</li>
 </ul>
+<p>With a verified index for each revision, the rule follows a direct call to the helper it reaches. If two helpers are called <code>verify</code>, an assertion in one cannot cover the loss of an assertion in the other. When the comparison cannot identify a call on both sides, the rule uses the source names.</p>
 <p>A test keeps its identity when it moves to another file. When it gets another name, the rule recognizes it by its assertions or by what it calls. Assertions in helpers of the test code count for every test that calls them, and an assertion that moved to another test is not lost.</p>
 
 <h2>Configuration</h2>
