@@ -36,7 +36,7 @@ pub(crate) struct Usage {
     pub(crate) without: BTreeSet<LanguageId>,
 }
 
-pub(super) type RecordUse<'a> = &'a dyn Fn(&archmonitor_plugin_api::Site, bool, bool);
+pub(super) type RecordUse<'a> = &'a dyn Fn(archmonitor_plugin_api::LinkRequest<'_>, bool) -> bool;
 
 /// Find the functions without a use.
 pub(crate) fn find_unused(
