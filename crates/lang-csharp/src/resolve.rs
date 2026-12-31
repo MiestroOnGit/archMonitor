@@ -1,6 +1,5 @@
 use crate::extract::Declared;
 use crate::implementations::resolve_implementations;
-use crate::imports::resolve_imports;
 use crate::packages::finalize_packages;
 use crate::partials::merge_partial_types;
 use crate::syntax::PLAIN_TYPES;
@@ -18,7 +17,6 @@ pub(crate) fn resolve(
         .drop_indexed(&PLAIN_TYPES, facts, links, &declared.injections);
     let originals = facts.types.clone();
     merge_partial_types(facts);
-    resolve_imports(facts);
     resolve_implementations(files, facts, &originals, declared, links);
     sort_facts(facts);
 }
