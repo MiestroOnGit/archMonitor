@@ -6,7 +6,7 @@ mod variables;
 
 use crate::ts::{node_text, parse_source};
 use crate::usage::{
-    last_named, module_of_file, Import, Named, Naming, OutsideTypes, Place, Traits,
+    bound_in, last_named, module_of_file, Import, Named, Naming, OutsideTypes, Place, Traits,
     TypeDeclaration, UsageSyntax, Value, Variable, Written,
 };
 use archmonitor_plugin_api::{LanguageId, Site, SourceFile, SourceLinks};
@@ -236,15 +236,30 @@ impl EcmaUsage<'_> {
         if links.definition(&local).as_ref() != Some(&target) {
             return false;
         }
+        let Some(root) = place.around.first() else {
+            return false;
+        };
         let text = node_text(alias, place.source);
         let source = &place.file.contents;
-        let ident = |ch: char| ch.is_alphanumeric() || matches!(ch, '_' | '$');
         source.match_indices(text).all(|(start, _)| {
-            let end = start + text.len();
-            start == alias.start_byte()
-                || source[..start].ends_with(ident)
-                || source[end..].starts_with(ident)
-                || links.definition(&Site::new(file, start..end)).is_some()
+            let span = start..start + text.len();
+            if span == alias.byte_range() {
+                return true;
+            }
+            // Keep the fallback for template code outside a component's script.
+            if place.source.get(span.clone()) != Some(text) {
+                return links.definition(&Site::new(file, span)).is_some();
+            }
+            let Some(node) = root.named_descendant_for_byte_range(span.start, span.end) else {
+                return false;
+            };
+            if node.is_error() {
+                return false;
+            }
+            node.byte_range() != span
+                || !matches!(node.kind(), "identifier" | "shorthand_property_identifier")
+                || shadowed(node, text, place.source)
+                || links.definition(&Site::new(file, span)).is_some()
         })
     }
 
@@ -287,4 +302,37 @@ fn is_exported(place: &Place<'_, '_>) -> bool {
     let assignment = assignment.filter(|it| it.kind() == "assignment_expression");
     let left = assignment.and_then(|it| it.child_by_field_name("left"));
     left.is_some_and(|left| matches!(node_text(left, place.source), "module.exports" | "exports"))
+}
+
+/// A function parameter or block-local binding hides the import. Check its
+/// lexical scope even if the index has no entry for the binding itself.
+fn shadowed(node: Node<'_>, name: &str, source: &str) -> bool {
+    let binds = |binding: Node<'_>| {
+        bound_in(binding)
+            .iter()
+            .any(|v| node_text(v.name, source) == name)
+    };
+    let mut parent = node.parent();
+    while let Some(scope) = parent {
+        let parameters = scope
+            .child_by_field_name("parameters")
+            .or_else(|| scope.child_by_field_name("parameter"));
+        if parameters.is_some_and(binds) {
+            return true;
+        }
+        if scope.kind() == "statement_block" {
+            let mut cursor = scope.walk();
+            let declarations = scope
+                .named_children(&mut cursor)
+                .filter(|n| n.kind() == "lexical_declaration");
+            let names = declarations
+                .flat_map(named_children)
+                .filter_map(|decl| decl.child_by_field_name("name"));
+            if names.into_iter().any(binds) {
+                return true;
+            }
+        }
+        parent = scope.parent();
+    }
+    false
 }

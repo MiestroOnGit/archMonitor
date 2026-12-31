@@ -142,3 +142,43 @@ fn a_rename_alone_is_not_a_use_when_both_names_refer_to_one_declaration() {
                 && name.target != UseTarget::Mention));
     }
 }
+
+#[test]
+fn only_an_unresolved_reference_keeps_a_renamed_import_alive() {
+    use archmonitor_plugin_api::UseTarget;
+    for (tail, mention) in [
+        ("// billing", true),
+        ("const text = 'billing'", true),
+        ("const pattern = /billing/", true),
+        ("const x = obj.billing", true),
+        ("function shadow(billing: any) { billing() }", true),
+        ("const f = (billing: any) => billing()", true),
+        ("{ const billing = 1; log(billing) }", true),
+        ("const text = `price: ${billing()}`", false),
+        ("const x = {billing}", false),
+        (
+            "function shadow(billing: any) { billing() } billing()",
+            false,
+        ),
+    ] {
+        let api = source("api.ts", "export function pay() {}");
+        let app = source(
+            "app.ts",
+            &format!("import {{ pay as billing }} from './api'; {tail}"),
+        );
+        let mut links = Links::default();
+        let import = token(&app, "pay");
+        for site in [import.clone(), occurrences(&app, "billing")[0].clone()] {
+            links.definitions.insert(site, token(&api, "pay"));
+        }
+        let facts = TypeScriptFrontend
+            .usage_with_links(&[api, app], &links)
+            .unwrap();
+        let uses = &facts.uses.iter().find(|(file, _)| *file == 1).unwrap().1;
+        let name = uses
+            .iter()
+            .find(|n| n.start as usize == import.bytes.start)
+            .unwrap();
+        assert_eq!(name.target == UseTarget::Mention, mention, "{tail}");
+    }
+}
