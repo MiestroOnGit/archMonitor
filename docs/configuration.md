@@ -266,7 +266,7 @@ archmonitor check
 
 To find out which links a check used, run `archmonitor check --verbose`. It lists lookups and accepted answers by revision, language and kind, with examples of missing or rejected links. A file can have indexed symbols and still lack the link for an import.
 
-Use `--require-scip-links` on `check` or `baseline` to require file coverage and the supported project-local lookups requested by active rules. For instance, a missing link inside a local alias chain can fail the check. Exact source answers, external packages and unsupported syntax do not need links. Advisory lookups can appear in the counts. A missing required answer exits with code `2` even with `--fail-on never`. A failed check writes no baseline. The flag conflicts with `scip.mode: off`.
+Use `--require-scip-links` on `check` or `baseline` to require file coverage and the supported project-local lookups requested by active rules. For instance, a missing link inside a local alias chain can fail the check. Exact source answers, external packages and unsupported syntax do not need links. The verbose report counts optional misses separately. An import skipped by `no_package_cycles` under `skip_type_imports` needs a link only if another active rule checks it. A missing required answer exits with code `2` even with `--fail-on never`. A failed check writes no baseline. The flag conflicts with `scip.mode: off`.
 
 If your build already writes indexes, name them relative to the project root.
 
@@ -281,9 +281,9 @@ Build external indexes from the same revision you check. archMonitor can spot de
 
 `graph` and `allows` read available indexes even when no rules are on. They only reuse a managed index if its receipt, inputs and file contents still match. They never run an indexer. Notes go to standard error.
 
-With `check --base`, file coverage applies to the current checkout. archMonitor keeps the current and one previous complete managed build. A matching pair lets each revision resolve its own declarations. If a build loses evidence for an unchanged call, both sides use source for that build. Without a matching pair, a direct module link can still be used when its endpoints, build inputs and possible targets agree. Type and usage links need unchanged sources in that case.
+With `check --base`, file coverage applies to the current checkout. archMonitor keeps the current and one previous complete managed build. Each revision resolves its own declarations. If only one index resolves an unchanged call, both sides use source for that call. Other calls keep their links. If a project adds or removes a build, archMonitor keeps the matching builds that share no checked files with an unmatched build. Without a matching pair, a direct module link can still be used when its endpoints, build inputs and possible targets agree. Type and usage links need unchanged sources in that case.
 
-For [separate CI jobs](ci.md#scip-in-change-checks), use `index --export DIR` and `check --base main --base-scip DIR`. This requires managed indexes on the current checkout and an export for the actual merge base. Use raw `--scip` files or named indexes separately. A missing, damaged or mismatched explicit snapshot exits with code `2`. The comparison never runs an indexer in the old checkout.
+For [separate CI jobs](ci.md#scip-in-change-checks), use `index --export DIR` and `check --base main --base-scip DIR`. This requires managed indexes on the current checkout and an export for the actual merge base. Use raw `--scip` files or named indexes separately. A missing, damaged or mismatched explicit snapshot exits with code `2`. This includes a pair with no independent build in common. The comparison never runs an indexer in the old checkout.
 
 ## Legacy exclusions
 

@@ -44,7 +44,11 @@ archmonitor index
 archmonitor check --base main --base-scip ../base-scip --verbose
 ```
 
-Add `--require-scip-links` if missing project links should fail the job. An export includes source information and should come only from a trusted build. Its digests check consistency. The export grants no permission to run a build.
+If a build appears in only one revision, independent builds common to both keep their links. An explicit comparison needs at least one such build. A missing link for an unchanged call makes both revisions use source for that call.
+
+Add `--require-scip-links` to exit `2` when an active check needs a supported local link that either revision lacks. Use `--verbose` to see the first location for each reason and how many misses are optional.
+
+An export includes source information and should come only from a trusted build. Its digests check consistency. The export grants no permission to run a build.
 
 ## Merges
 

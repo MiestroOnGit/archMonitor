@@ -380,9 +380,9 @@ A finding says that a test
 - only checks whether there is a value, where it compared one before
 - has nothing but assertions that cannot fail, such as `assert True`
 
-With a verified index for each revision, the rule follows a direct call to the helper it reaches. If two helpers are called `verify`, an assertion in one cannot cover the loss of an assertion in the other. When the comparison cannot identify a call on both sides, the rule uses the source names.
+With a verified index for each revision, the rule follows direct calls through helpers, even if the helper lost its last assertion. This includes calls between JavaScript and TypeScript, Java and Kotlin, or C and C++ when the index connects them. If two helpers are called `verify`, an assertion in one cannot cover the loss of an assertion in the other. When the comparison cannot identify a call on both sides, the rule uses the source names.
 
-A test keeps its identity when it moves to another file. When it gets another name, the rule recognizes it by its assertions or by what it calls. Assertions in helpers of the test code count for every test that calls them, and an assertion that moved to another test is not lost. Tests of files that the change leaves alone are not compared.
+A test keeps its identity when it moves to another file. When it gets another name, the rule recognizes it by its assertions or by what it calls. Assertions in helpers of the test code count for every test that calls them, and an assertion that moved to another test is not lost. A change to a helper can bring an unchanged test that calls it into the comparison.
 
 The rule reads code and does not run it. It cannot tell a test that is weaker from one that had to change because the behavior did, so many findings are about changes that are right. It does not see a condition that was there before and is true more often now, an assertion in a loop that no longer runs, test settings or a `conftest.py` that leave tests out or replace the code under test, or an expected value that was changed to fit wrong code or that the code under test now computes itself.
 

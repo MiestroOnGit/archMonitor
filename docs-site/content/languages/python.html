@@ -32,4 +32,4 @@
 <p>The default public entry is <code>__init__.py</code>. A package without one is public. A path or package with a name from <code>encapsulation.internal_names</code>, by default <code>internal</code> and <code>impl</code>, is internal.</p>
 
 <h2>Limits</h2>
-<p><code>importlib.import_module</code>, <code>__import__</code>, and other runtime imports are not read, even when the module name is a literal. See <a href="../limits.html">source-level limits</a>.</p>
+<p><code>importlib.import_module</code> and <code>__import__</code> can resolve a single literal name that identifies one project module. Computed module names are skipped. See <a href="../limits.html">source-level limits</a>.</p>
