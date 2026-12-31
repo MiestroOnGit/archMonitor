@@ -1,7 +1,9 @@
 use crate::index::ModuleIndex;
+use crate::inject::record_data_type;
 use crate::paths::line_of;
+use crate::pending::Collected;
 use crate::scope::Scope;
-use archmonitor_plugin_api::{slash_path, LanguageId, TypeFact, TypeId, TypeKind};
+use archmonitor_plugin_api::{slash_path, LanguageId, Site, TypeFact, TypeId, TypeKind};
 use extract_common::{node_text, Node};
 use std::path::Path;
 
@@ -11,13 +13,22 @@ pub(crate) fn record_type(
     file: &Path,
     scope: &Scope,
     nested_scope: bool,
-) -> Option<TypeFact> {
+    collected: &mut Collected,
+) -> Option<(TypeId, String)> {
     let name_node = node.child_by_field_name("name")?;
     let name = node_text(name_node, source).to_string();
     if name.is_empty() {
         return None;
     }
-    Some(type_fact(node, file, scope, nested_scope, name))
+    let site = Site::new(file, name_node.byte_range());
+    collected
+        .declarations
+        .insert(site.clone(), collected.types.len());
+    record_data_type(node, source, site, &mut collected.data_types);
+    let fact = type_fact(node, file, scope, nested_scope, name);
+    let identity = (fact.id.clone(), fact.qualified_name.clone());
+    collected.types.push(fact);
+    Some(identity)
 }
 
 fn type_fact(

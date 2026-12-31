@@ -12,7 +12,7 @@ pub fn extract_root(root: &Path) -> archmonitor_plugin_api::LanguageFacts {
         .expect("extract rust facts")
 }
 
-fn load_project(root: &Path) -> (ExtractContext, Vec<SourceFile>) {
+pub fn load_project(root: &Path) -> (ExtractContext, Vec<SourceFile>) {
     let mut files = Vec::new();
     walk_rs(root, root, &mut files);
     files.sort_by(|a, b| a.relative_path.cmp(&b.relative_path));

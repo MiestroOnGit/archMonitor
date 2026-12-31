@@ -35,7 +35,7 @@ use crate::resolve::resolve_facts;
 use crate::uses::inline::collect_inline_paths;
 use archmonitor_plugin_api::{
     ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
-    SourceComment, SourceFile, SourceToken, UsageFacts,
+    SourceComment, SourceFile, SourceLinks, SourceToken, UsageFacts,
 };
 use extract_common::usage::usage_of;
 use extract_common::{
@@ -61,30 +61,16 @@ impl LanguageFrontend for RustFrontend {
         cx: &ExtractContext,
         files: &[SourceFile],
     ) -> Result<LanguageFacts, FrontendError> {
-        let normalized: Vec<SourceFile> = files
-            .iter()
-            .map(|file| {
-                let mut file = file.clone();
-                file.relative_path = normalize_rel(&file.relative_path);
-                file
-            })
-            .collect();
-        let rust_paths: Vec<_> = normalized
-            .iter()
-            .map(|file| file.relative_path.clone())
-            .collect();
-        let crates = discover_crates(&cx.project_root, &rust_paths);
-        let index = build_module_index(&crates, &normalized);
-        let hooks = RustHooks {
-            index: RefCell::new(index),
-            collected: RefCell::new(Collected::default()),
-        };
-        let mut facts = run_frontend_pipeline(&hooks, cx, &normalized)?;
-        let index = hooks.index.into_inner();
-        let collected = hooks.collected.into_inner();
-        resolve_facts(&index, &collected, &mut facts);
-        facts.test_files = index.test_files.into_iter().collect();
-        Ok(facts)
+        extract(cx, files, None)
+    }
+
+    fn extract_with_links(
+        &self,
+        cx: &ExtractContext,
+        files: &[SourceFile],
+        links: &dyn SourceLinks,
+    ) -> Result<LanguageFacts, FrontendError> {
+        extract(cx, files, Some(links))
     }
 
     fn file_metrics(&self, file: &SourceFile) -> FileMetrics {
@@ -109,6 +95,37 @@ impl LanguageFrontend for RustFrontend {
     fn usage(&self, files: &[SourceFile]) -> Option<UsageFacts> {
         Some(usage_of(&functions::usage::RustUsage, files))
     }
+}
+
+fn extract(
+    cx: &ExtractContext,
+    files: &[SourceFile],
+    links: Option<&dyn SourceLinks>,
+) -> Result<LanguageFacts, FrontendError> {
+    let normalized: Vec<SourceFile> = files
+        .iter()
+        .map(|file| {
+            let mut file = file.clone();
+            file.relative_path = normalize_rel(&file.relative_path);
+            file
+        })
+        .collect();
+    let rust_paths: Vec<_> = normalized
+        .iter()
+        .map(|file| file.relative_path.clone())
+        .collect();
+    let crates = discover_crates(&cx.project_root, &rust_paths);
+    let index = build_module_index(&crates, &normalized);
+    let hooks = RustHooks {
+        index: RefCell::new(index),
+        collected: RefCell::new(Collected::default()),
+    };
+    let mut facts = run_frontend_pipeline(&hooks, cx, &normalized)?;
+    let index = hooks.index.into_inner();
+    let collected = hooks.collected.into_inner();
+    resolve_facts(&index, &collected, &mut facts, links);
+    facts.test_files = index.test_files.into_iter().collect();
+    Ok(facts)
 }
 
 struct RustHooks {

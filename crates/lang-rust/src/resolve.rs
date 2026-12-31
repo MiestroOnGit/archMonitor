@@ -9,16 +9,20 @@ use crate::pending::Collected;
 use crate::uses::{crate_root_for_name, resolve_use, ResolvedTarget};
 use archmonitor_plugin_api::{
     slash_path, EdgeFact, InjectionFact, InjectionSite, LanguageFacts, LanguageId, PackageId,
-    UnresolvedDependency,
+    SourceLinks, UnresolvedDependency,
 };
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-pub fn resolve_facts(index: &ModuleIndex, collected: &Collected, facts: &mut LanguageFacts) {
+pub fn resolve_facts(
+    index: &ModuleIndex,
+    collected: &Collected,
+    facts: &mut LanguageFacts,
+    links: Option<&dyn SourceLinks>,
+) {
     facts.packages = index.package_facts();
     facts.types = collected.types.clone();
-    facts.injections = resolve_injections(index, collected, &facts.types);
-    collected.data_types.drop_collaborators(&PLAIN_TYPES, facts);
+    resolve_injections(index, collected, facts, links);
     let mut edges = Vec::new();
     let mut unresolved = Vec::new();
     let mut seen_edges = BTreeSet::new();
@@ -37,7 +41,7 @@ pub fn resolve_facts(index: &ModuleIndex, collected: &Collected, facts: &mut Lan
         &mut unresolved,
         &mut seen_edges,
     );
-    resolve_impls(index, collected, facts);
+    resolve_impls(index, collected, facts, links);
     facts.edges = edges;
     facts.unresolved = unresolved;
     sort_facts(facts);
@@ -46,31 +50,34 @@ pub fn resolve_facts(index: &ModuleIndex, collected: &Collected, facts: &mut Lan
 fn resolve_injections(
     index: &ModuleIndex,
     collected: &Collected,
-    types: &[archmonitor_plugin_api::TypeFact],
-) -> Vec<InjectionFact> {
+    facts: &mut LanguageFacts,
+    links: Option<&dyn SourceLinks>,
+) {
+    let mut sites = Vec::new();
+    for pending in &collected.injections {
+        let linked_type = || {
+            collected
+                .definition(links, pending.type_site.as_ref())
+                .filter(|ty| ty.is_concrete)
+        };
+        let Some(type_id) = lookup_named_type(index, &facts.types, pending, linked_type) else {
+            continue;
+        };
+        if links.is_some() {
+            sites.push(pending.sites.clone());
+        }
+        facts.injections.push(InjectionFact {
+            type_id,
+            site: InjectionSite::Constructor,
+            collaborator_count: pending.collaborators.len() as u32,
+            collaborators: pending.collaborators.clone(),
+            file: pending.file.clone(),
+            line: pending.line,
+        });
+    }
     collected
-        .injections
-        .iter()
-        .filter_map(|pending| {
-            let type_id = lookup_named_type(
-                index,
-                types,
-                &pending.from_module,
-                &pending.file,
-                &pending.type_name,
-                &pending.type_path,
-                &pending.aliases,
-            )?;
-            Some(InjectionFact {
-                type_id,
-                site: InjectionSite::Constructor,
-                collaborator_count: pending.collaborators.len() as u32,
-                collaborators: pending.collaborators.clone(),
-                file: pending.file.clone(),
-                line: pending.line,
-            })
-        })
-        .collect()
+        .data_types
+        .drop_indexed(&PLAIN_TYPES, facts, links, &sites);
 }
 
 fn resolve_mod_edges(

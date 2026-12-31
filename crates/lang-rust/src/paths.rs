@@ -1,7 +1,7 @@
 mod gates;
 
 pub(crate) use self::gates::gated_children;
-use archmonitor_plugin_api::slash_path;
+use archmonitor_plugin_api::{slash_path, Site};
 use extract_common::{node_text, Node};
 use std::path::{Path, PathBuf};
 
@@ -103,6 +103,16 @@ pub fn type_path_segments(node: Node<'_>, source: &str) -> Vec<String> {
             .map(|inner| type_path_segments(inner, source))
             .unwrap_or_default(),
         _ => path_segments(node, source),
+    }
+}
+
+/// The identifier of a type, excluding its qualifier and generic arguments.
+pub fn type_site(file: &Path, node: Node<'_>) -> Option<Site> {
+    match node.kind() {
+        "type_identifier" => Some(Site::new(file, node.byte_range())),
+        "scoped_type_identifier" => type_site(file, node.child_by_field_name("name")?),
+        "generic_type" | "reference_type" => type_site(file, node.child_by_field_name("type")?),
+        _ => None,
     }
 }
 

@@ -1,7 +1,7 @@
 //! Who implements a trait: `impl` blocks, derives, and macros that write them.
 
 use super::macros::{impls_in_tokens, segments};
-use crate::paths::{children, line_of, named_children, type_path_segments, UseItem};
+use crate::paths::{children, line_of, named_children, type_path_segments, type_site, UseItem};
 use crate::pending::{Implementor, PendingImpl};
 use crate::scope::Scope;
 use extract_common::{node_text, Node};
@@ -34,7 +34,9 @@ impl ImplSource<'_> {
             from_file: self.file.to_path_buf(),
             line: line_of(node),
             trait_path,
+            trait_site: None,
             implementor: by,
+            type_site: None,
             aliases: self.aliases.to_vec(),
         }
     }
@@ -48,7 +50,13 @@ impl ImplSource<'_> {
         let ty = node.child_by_field_name("type")?;
         let trait_path = type_path_segments(trait_node, self.source);
         let by = self.implementor(node, ty, trait_path.last()?);
-        Some(self.pending(node, trait_path, by))
+        let mut pending = self.pending(node, trait_path, by);
+        // Blanket and forwarding impls keep their source semantics.
+        if matches!(pending.implementor, Implementor::Type { text: Some(_), .. }) {
+            pending.trait_site = type_site(self.file, trait_node);
+            pending.type_site = type_site(self.file, ty);
+        }
+        Some(pending)
     }
 
     fn implementor(&self, node: Node<'_>, ty: Node<'_>, trait_name: &str) -> Implementor {

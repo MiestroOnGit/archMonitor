@@ -4,7 +4,7 @@ mod macros;
 use self::impls::ImplSource;
 use self::macros::{call_parts, takes_trait};
 use crate::index::ModuleIndex;
-use crate::inject::{collect_impl_injections, record_data_type};
+use crate::inject::collect_impl_injections;
 use crate::paths::normalize_rel;
 use crate::paths::{collect_use_items, gated_children, line_of, type_path_segments, UseItem};
 use crate::pending::{Collected, MacroCall, PendingExtern, PendingUse};
@@ -185,16 +185,18 @@ impl ItemWalker<'_> {
         aliases: &mut Vec<UseItem>,
         nested_scope: bool,
     ) {
-        let Some(type_fact) = record_type(child, self.source, self.file, scope, nested_scope)
-        else {
+        let Some((type_id, qualified)) = record_type(
+            child,
+            self.source,
+            self.file,
+            scope,
+            nested_scope,
+            self.collected,
+        ) else {
             return;
         };
-        record_data_type(child, self.source, &mut self.collected.data_types);
-        let type_id = type_fact.id.clone();
-        let qualified = type_fact.qualified_name.clone();
         let derived = self.impl_source(scope, aliases).derives(child);
         self.collected.impls.extend(derived);
-        self.collected.types.push(type_fact);
         self.walk_trait_body(child, scope, aliases, type_id, qualified);
     }
 
@@ -220,13 +222,11 @@ impl ItemWalker<'_> {
     }
 
     fn collect_nested_type(&mut self, node: Node<'_>, scope: &Scope, aliases: &mut Vec<UseItem>) {
-        let Some(type_fact) = record_type(node, self.source, self.file, scope, true) else {
+        let Some((type_id, qualified)) =
+            record_type(node, self.source, self.file, scope, true, self.collected)
+        else {
             return;
         };
-        record_data_type(node, self.source, &mut self.collected.data_types);
-        let type_id = type_fact.id.clone();
-        let qualified = type_fact.qualified_name.clone();
-        self.collected.types.push(type_fact);
         self.walk_nested_type_body(node, scope, aliases, type_id, qualified);
     }
 

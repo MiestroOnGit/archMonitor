@@ -4,17 +4,28 @@ use crate::index::ModuleIndex;
 use crate::lookup::{lookup_type, lookup_type_fact};
 use crate::pending::{Collected, Implementor, PendingImpl};
 use archmonitor_plugin_api::{
-    slash_path, ImplementationFact, LanguageFacts, LanguageId, TypeFact, TypeId,
+    slash_path, ImplementationFact, LanguageFacts, LanguageId, SourceLinks, TypeFact, TypeId,
 };
 use extract_common::keep_first_declarations;
 use std::collections::HashSet;
 
-pub(crate) fn resolve_impls(index: &ModuleIndex, collected: &Collected, facts: &mut LanguageFacts) {
+pub(crate) fn resolve_impls(
+    index: &ModuleIndex,
+    collected: &Collected,
+    facts: &mut LanguageFacts,
+    links: Option<&dyn SourceLinks>,
+) {
     let mut open: HashSet<TypeId> = traits_from_calls(index, collected, &facts.types).collect();
     let mut found = Vec::new();
     for pending in &collected.impls {
         let types = &facts.types;
-        let Some(contract) = lookup_type(index, types, pending, &pending.trait_path) else {
+        let linked_trait = || {
+            collected
+                .definition(links, pending.trait_site.as_ref())
+                .filter(|ty| ty.is_contract)
+        };
+        let Some(contract) = lookup_type(index, types, pending, &pending.trait_path, linked_trait)
+        else {
             continue;
         };
         let Implementor::Type { path, text } = &pending.implementor else {
@@ -22,7 +33,12 @@ pub(crate) fn resolve_impls(index: &ModuleIndex, collected: &Collected, facts: &
             continue;
         };
         // `impl Port for dyn Other` is for the trait object, not for its types.
-        let own = lookup_type(index, types, pending, path).filter(|ty| ty.is_concrete);
+        let linked_type = || {
+            collected
+                .definition(links, pending.type_site.as_ref())
+                .filter(|ty| ty.is_concrete)
+        };
+        let own = lookup_type(index, types, pending, path, linked_type).filter(|ty| ty.is_concrete);
         let foreign = || Some(foreign_id(pending, text.as_deref()?));
         let Some(implementor) = own.map(|ty| ty.id.clone()).or_else(foreign) else {
             continue;
@@ -60,7 +76,9 @@ fn traits_from_calls<'a>(
         .flat_map(|call| call.words.iter().map(move |word| (call, word)))
         .filter_map(move |(call, word)| {
             let path = std::slice::from_ref(word);
-            lookup_type_fact(index, types, &call.from_module, path, &call.aliases)
+            lookup_type_fact(index, types, &call.from_module, path, &call.aliases, || {
+                None
+            })
         })
         .map(|ty| ty.id.clone())
 }
