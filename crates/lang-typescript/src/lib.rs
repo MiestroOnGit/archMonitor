@@ -14,7 +14,6 @@ mod imports;
 mod injections;
 mod literals;
 mod packages;
-mod paths;
 mod pending;
 mod resolve;
 mod syntax;

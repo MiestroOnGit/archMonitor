@@ -5,7 +5,6 @@
 //! Unresolved specifiers stay unresolved and are never guessed into edges.
 
 mod extract;
-mod paths;
 mod resolve;
 
 use crate::extract::{collect_file, collect_packages, PendingFacts};

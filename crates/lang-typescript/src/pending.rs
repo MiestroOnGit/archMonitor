@@ -3,20 +3,9 @@
 use archmonitor_plugin_api::{
     InjectionFact, PackageFact, PackageId, Site, SourceLinks, TypeFact, TypeId,
 };
-use extract_common::DataTypes;
+use extract_common::{ecma::PendingImport, DataTypes};
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
-
-#[derive(Clone, Debug)]
-pub struct PendingImport {
-    pub from_file: PathBuf,
-    pub site: Option<Site>,
-    pub from_package: PackageId,
-    pub line: u32,
-    pub specifier: String,
-    /// The compiler drops the import, because it only names types.
-    pub type_only: bool,
-}
 
 #[derive(Clone, Debug)]
 pub struct PendingImpl {
