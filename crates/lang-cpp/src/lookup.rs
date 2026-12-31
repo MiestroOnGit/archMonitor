@@ -4,12 +4,34 @@ use archmonitor_plugin_api::{LanguageFacts, TypeFact, TypeId};
 use std::path::Path;
 
 pub(crate) fn lookup_type(facts: &LanguageFacts, file: &Path, name: &str) -> Option<TypeId> {
+    lookup_with(facts, file, name, || None)
+}
+
+pub(crate) fn lookup_with(
+    facts: &LanguageFacts,
+    file: &Path,
+    name: &str,
+    indexed: impl FnOnce() -> Option<TypeId>,
+) -> Option<TypeId> {
     let simple = name.rsplit("::").next().unwrap_or(name);
     let candidates: Vec<&TypeFact> = facts
         .types
         .iter()
         .filter(|ty| ty.qualified_name == name || ty.name == simple)
         .collect();
+    if let [only] = candidates.as_slice() {
+        return Some(only.id.clone());
+    }
+    if let Some(target) = indexed() {
+        // A fully qualified source reference already picks its declaration.
+        if name.contains("::") {
+            let mut exact = candidates.iter().filter(|ty| ty.qualified_name == name);
+            if let (Some(only), None) = (exact.next(), exact.next()) {
+                return Some(only.id.clone());
+            }
+        }
+        return Some(target);
+    }
     if candidates.is_empty() {
         return None;
     }
@@ -19,7 +41,10 @@ pub(crate) fn lookup_type(facts: &LanguageFacts, file: &Path, name: &str) -> Opt
     if let Some(included) = included_candidate(facts, file, &candidates) {
         return Some(included);
     }
-    unique_or_same_dir(candidates, file)
+    candidates
+        .into_iter()
+        .find(|ty| ty.file.parent() == file.parent())
+        .map(|ty| ty.id.clone())
 }
 
 fn same_file_candidate(
@@ -51,15 +76,5 @@ fn included_candidate(
     candidates
         .iter()
         .find(|ty| ty.file == *path)
-        .map(|ty| ty.id.clone())
-}
-
-fn unique_or_same_dir(candidates: Vec<&TypeFact>, file: &Path) -> Option<TypeId> {
-    if candidates.len() == 1 {
-        return Some(candidates[0].id.clone());
-    }
-    candidates
-        .into_iter()
-        .find(|ty| ty.file.parent() == file.parent())
         .map(|ty| ty.id.clone())
 }

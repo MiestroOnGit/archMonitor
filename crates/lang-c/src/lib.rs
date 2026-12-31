@@ -6,7 +6,8 @@
 //! Include resolution: relative to the including file first; then
 //! `compile_commands.json` include paths when that file exists; otherwise a
 //! unique project-header suffix match, which `<string.h>` and other system
-//! headers in angle brackets never take. Unresolved includes stay unresolved.
+//! headers in angle brackets never take. A source link can identify a project
+//! header when that search fails.
 //! Macros are not expanded. A macro before the name of a type, as in
 //! `struct PACKED point`, is blanked out before the file is parsed, and so is an
 //! `#if`, `#else`, or `#endif` line between the elements of an initializer.
@@ -16,7 +17,7 @@ mod functions;
 
 use archmonitor_plugin_api::{
     ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
-    SourceComment, SourceFile, SourceToken, UsageFacts,
+    SourceComment, SourceFile, SourceLinks, SourceToken, UsageFacts,
 };
 use extract_common::c_family::{
     self, build_directory_packages, readable, resolve_includes, PendingInclude,
@@ -42,8 +43,16 @@ impl LanguageFrontend for CFrontend {
         cx: &ExtractContext,
         files: &[SourceFile],
     ) -> Result<LanguageFacts, FrontendError> {
-        let files = readable(files, &tree_sitter_c::LANGUAGE.into());
-        run_frontend_pipeline(&CHooks::default(), cx, &files)
+        extract(cx, files, None)
+    }
+
+    fn extract_with_links(
+        &self,
+        cx: &ExtractContext,
+        files: &[SourceFile],
+        links: &dyn SourceLinks,
+    ) -> Result<LanguageFacts, FrontendError> {
+        extract(cx, files, Some(links))
     }
 
     fn file_metrics(&self, file: &SourceFile) -> FileMetrics {
@@ -66,12 +75,25 @@ impl LanguageFrontend for CFrontend {
     }
 }
 
-#[derive(Default)]
-struct CHooks {
-    pending: RefCell<Vec<PendingInclude>>,
+fn extract(
+    cx: &ExtractContext,
+    files: &[SourceFile],
+    links: Option<&dyn SourceLinks>,
+) -> Result<LanguageFacts, FrontendError> {
+    let files = readable(files, &tree_sitter_c::LANGUAGE.into());
+    let hooks = CHooks {
+        pending: RefCell::default(),
+        links,
+    };
+    run_frontend_pipeline(&hooks, cx, &files)
 }
 
-impl FrontendHooks for CHooks {
+struct CHooks<'a> {
+    pending: RefCell<Vec<PendingInclude>>,
+    links: Option<&'a dyn SourceLinks>,
+}
+
+impl FrontendHooks for CHooks<'_> {
     fn language_id(&self) -> LanguageId {
         LanguageId::c()
     }
@@ -98,7 +120,14 @@ impl FrontendHooks for CHooks {
         facts: &mut LanguageFacts,
     ) -> Result<(), FrontendError> {
         facts.packages = build_directory_packages(LanguageId::c(), files);
-        resolve_includes(&LanguageId::c(), cx, files, &self.pending.borrow(), facts);
+        resolve_includes(
+            &LanguageId::c(),
+            cx,
+            files,
+            &self.pending.borrow(),
+            self.links,
+            facts,
+        );
         Ok(())
     }
 

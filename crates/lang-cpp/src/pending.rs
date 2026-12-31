@@ -1,6 +1,7 @@
-use archmonitor_plugin_api::TypeId;
+use archmonitor_plugin_api::{Site, TypeId};
 use extract_common::c_family::PendingInclude;
 use std::collections::{BTreeSet, HashMap};
+use std::ops::Range;
 use std::path::PathBuf;
 
 #[derive(Default)]
@@ -9,11 +10,12 @@ pub(crate) struct Pending {
     pub(crate) bases: Vec<PendingBase>,
     pub(crate) constructors: Vec<PendingCtor>,
     pub(crate) class_meta: HashMap<TypeId, ClassMeta>,
+    pub(crate) declarations: HashMap<TypeId, Site>,
 }
 
 pub(crate) struct PendingBase {
     pub(crate) implementor: TypeId,
-    pub(crate) file: PathBuf,
+    pub(crate) site: Site,
     pub(crate) line: u32,
     pub(crate) base: String,
 }
@@ -23,8 +25,13 @@ pub(crate) struct PendingCtor {
     pub(crate) qualified_class: String,
     pub(crate) file: PathBuf,
     pub(crate) line: u32,
-    pub(crate) collaborators: Vec<String>,
+    pub(crate) collaborators: Vec<Parameter>,
     pub(crate) is_definition: bool,
+}
+
+pub(crate) struct Parameter {
+    pub(crate) label: String,
+    pub(crate) span: Option<Range<usize>>,
 }
 
 #[derive(Default)]

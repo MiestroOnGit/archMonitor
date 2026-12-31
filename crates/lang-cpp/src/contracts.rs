@@ -1,9 +1,11 @@
 //! Which classes are abstract, and which classes implement them.
 
-use crate::lookup::lookup_type;
-use crate::pending::{ClassMeta, Pending};
+use crate::lookup::lookup_with;
+use crate::pending::{ClassMeta, Pending, PendingBase};
 use crate::syntax::{function_info, is_member_declaration, is_type_specifier, FunctionInfo};
-use archmonitor_plugin_api::{ImplementationFact, LanguageFacts, TypeFact, TypeId, TypeKind};
+use archmonitor_plugin_api::{
+    ImplementationFact, LanguageFacts, Site, SourceLinks, TypeFact, TypeId, TypeKind,
+};
 use extract_common::keep_first_declarations;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use tree_sitter::Node;
@@ -47,8 +49,12 @@ fn add_member(info: FunctionInfo, class_name: &str, meta: &mut ClassMeta) {
     meta.declared_methods.insert(info.name);
 }
 
-pub(crate) fn resolve_contracts(pending: &Pending, facts: &mut LanguageFacts) {
-    let implementations = implementations(pending, facts);
+pub(crate) fn resolve_contracts(
+    pending: &Pending,
+    facts: &mut LanguageFacts,
+    links: Option<&dyn SourceLinks>,
+) {
+    let implementations = implementations(pending, facts, links);
     let mut bases: HashMap<&TypeId, Vec<&TypeId>> = HashMap::new();
     for item in &implementations {
         let known = bases.entry(&item.implementor).or_default();
@@ -79,19 +85,57 @@ fn is_class_like(ty: &TypeFact) -> bool {
     )
 }
 
-fn implementations(pending: &Pending, facts: &LanguageFacts) -> Vec<ImplementationFact> {
-    let bases = pending.bases.iter();
-    bases
+fn implementations(
+    pending: &Pending,
+    facts: &LanguageFacts,
+    links: Option<&dyn SourceLinks>,
+) -> Vec<ImplementationFact> {
+    let classes: HashMap<_, _> = facts
+        .types
+        .iter()
+        .filter(|ty| links.is_some() && is_class_like(ty))
+        .map(|ty| (&pending.declarations[&ty.id], &ty.id))
+        .collect();
+    let mut seen = HashSet::new();
+    pending
+        .bases
+        .iter()
         .filter_map(|base| {
+            let indexed = || indexed_base(links?, pending, &classes, base);
+            let contract = lookup_with(facts, &base.site.file, &base.base, indexed)?;
+            if contract == base.implementor || !seen.insert((&base.implementor, contract.clone())) {
+                return None;
+            }
             Some(ImplementationFact {
                 implementor: base.implementor.clone(),
-                contract: lookup_type(facts, &base.file, &base.base)?,
-                file: base.file.clone(),
+                contract,
+                file: base.site.file.clone(),
                 line: base.line,
             })
         })
-        .filter(|item| item.contract != item.implementor)
         .collect()
+}
+
+fn indexed_base(
+    links: &dyn SourceLinks,
+    pending: &Pending,
+    classes: &HashMap<&Site, &TypeId>,
+    base: &PendingBase,
+) -> Option<TypeId> {
+    let class = pending.declarations.get(&base.implementor)?;
+    classes.get(class)?;
+    if let Some(target) = links.definition(&base.site).and_then(|s| classes.get(&s)) {
+        return Some((*target).clone());
+    }
+    // Through a using-alias the name leads to the alias. scip-clang also links
+    // the class to its actual base. Never guess between several bases.
+    let targets = links.implementation_targets(class);
+    let mut known = targets
+        .iter()
+        .filter_map(|site| classes.get(site).copied())
+        .filter(|id| *id != &base.implementor);
+    let first = known.next()?;
+    known.all(|other| other == first).then(|| first.clone())
 }
 
 /// Project classes with their project bases.
