@@ -4,7 +4,7 @@ use super::paths::{
     is_relative_specifier, looks_like_framework_alias, normalize_rel, package_name, parent_dir,
     slash_path,
 };
-use super::workspace::{vendor, Packages};
+use super::workspace::{project_path, vendor, Packages};
 use super::ConfigReader;
 use archmonitor_plugin_api::{
     EdgeFact, ExtractContext, LanguageFacts, LanguageId, PackageId, Site, SourceFile, SourceLinks,
@@ -107,13 +107,14 @@ fn resolve_specifier(
     links: Option<&dyn SourceLinks>,
     packages: Option<&Packages>,
 ) -> ResolveResult {
-    let missing = |fallback| {
+    let missing = |fallback, local| {
         links
             .zip(import.site.as_ref())
             .and_then(|(links, site)| {
-                let target = match fallback {
-                    ResolveResult::External => links.module_file(site),
-                    _ => links.project_module(site),
+                let target = if local {
+                    links.project_module(site)
+                } else {
+                    links.module_file(site)
                 }?;
                 index.checked_target(links, site, target)
             })
@@ -123,7 +124,10 @@ fn resolve_specifier(
         let joined = parent_dir(&import.from_file).join(&import.specifier);
         return match index.resolve_module(&joined) {
             Some(path) => ResolveResult::Project(path),
-            None => missing(ResolveResult::Unresolved),
+            None => missing(
+                ResolveResult::Unresolved,
+                project_path(&super::paths::without_dots(&joined)),
+            ),
         };
     }
 
@@ -136,25 +140,42 @@ fn resolve_specifier(
         return ResolveResult::Project(path);
     }
 
-    if aliases.defines(&import.specifier) {
-        return missing(ResolveResult::Unresolved);
+    let defined = aliases.defines(&import.specifier);
+    if defined && aliases.project_alias(&import.specifier) {
+        return missing(ResolveResult::Unresolved, true);
     }
-
-    // package.json can map a private subpath to a project file or to a library.
+    let fallback = if defined {
+        ResolveResult::Unresolved
+    } else {
+        ResolveResult::External
+    };
     if import.specifier.starts_with('#') {
-        return missing(ResolveResult::External);
+        let private = packages.and_then(|p| p.private_import(&import.from_file, &import.specifier));
+        return match private {
+            Some(false) => fallback,
+            _ => missing(fallback, private == Some(true)),
+        };
+    }
+    if defined {
+        if packages
+            .and_then(|p| p.local_package(&import.from_file, &import.specifier))
+            .is_some()
+        {
+            return local_package(index, packages, import, links)
+                .map_or(fallback, ResolveResult::Project);
+        }
+        return missing(fallback, false);
     }
 
-    if looks_like_framework_alias(&import.specifier)
-        || (!import.specifier.contains('/') && !import.specifier.starts_with('.'))
-        || import.specifier.starts_with('@')
-        || is_package_subpath(&import.specifier)
-    {
+    if looks_like_package(&import.specifier) {
         return local_package(index, packages, import, links)
             .map_or(ResolveResult::External, ResolveResult::Project);
     }
 
-    missing(ResolveResult::Unresolved)
+    missing(
+        ResolveResult::Unresolved,
+        project_path(Path::new(&import.specifier)),
+    )
 }
 
 fn local_package(
@@ -174,8 +195,8 @@ fn local_package(
     index.checked_target(links, site, target)
 }
 
-fn is_package_subpath(specifier: &str) -> bool {
-    specifier.contains('/') && !specifier.starts_with('.') && !specifier.starts_with('$')
+fn looks_like_package(specifier: &str) -> bool {
+    looks_like_framework_alias(specifier) || !specifier.starts_with('.')
 }
 /// Every discovered file and the language it was assigned to.
 #[derive(Clone, Debug)]

@@ -63,6 +63,14 @@ impl Aliases {
         found
     }
 
+    pub(super) fn project_alias(&self, specifier: &str) -> bool {
+        self.around
+            .iter()
+            .chain(&self.elsewhere)
+            .find(|options| options.names(specifier))
+            .is_some_and(|options| options.project_alias(specifier, &self.project_root))
+    }
+
     /// Whether a `paths` pattern of one of the configs matches the specifier.
     pub fn defines(&self, specifier: &str) -> bool {
         let mut configs = self.around.iter().chain(&self.elsewhere);

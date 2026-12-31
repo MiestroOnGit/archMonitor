@@ -173,3 +173,94 @@ fn package_self_imports_and_unique_workspace_members_need_matching_file_owners()
     cx.files.push(file("pkg/other/index.js", ""));
     assert_eq!(check(&cx).edges.len(), 2);
 }
+
+const PRIVATE: &str = "import '#common';
+import '#lib/pay';
+import '#external';
+import '#lib/external';
+import '#mixed';
+import '@src/missing';
+import 'another';
+import 'vendor';
+import './data.json';
+import '@shop/demo/common';";
+
+struct Private;
+
+impl SourceLinks for Private {
+    fn module_file(&self, site: &Site) -> Option<PathBuf> {
+        let name = &PRIVATE[site.bytes.clone()];
+        assert!(
+            matches!(
+                name,
+                "'#mixed'" | "'another'" | "'vendor'" | "'./data.json'"
+            ),
+            "unexpected advisory link for {name}"
+        );
+        None
+    }
+
+    fn project_module(&self, site: &Site) -> Option<PathBuf> {
+        match &PRIVATE[site.bytes.clone()] {
+            "'#common'" | "'#lib/pay'" | "'@src/missing'" | "'@shop/demo/common'" => {
+                Some("generated/common.js".into())
+            }
+            other => panic!("unexpected required link for {other}"),
+        }
+    }
+
+    fn definition(&self, _: &Site) -> Option<Site> {
+        None
+    }
+    fn implementation_targets(&self, _: &Site) -> Vec<Site> {
+        vec![]
+    }
+}
+
+#[test]
+fn private_and_specific_project_aliases_are_required_but_npm_and_assets_are_not() {
+    let p = TempProject::new();
+    p.write(
+        "package.json",
+        r##"{
+        "name":"@shop/demo",
+        "imports":{
+            "#common":"./generated/common.js",
+            "#lib/*":{"import":"./lib/*.js","default":"./src/*.js"},
+            "#external":"another",
+            "#lib/external":"another",
+            "#mixed":{"node":"another","default":"./src/pay.js"}
+        }
+    }"##,
+    );
+    p.write(
+        "jsconfig.json",
+        r#"{"compilerOptions":{"paths":{
+        "*":["./src/*"],
+        "vendor":["./node_modules/vendor/index.js"],
+        "@src/*":["./src/*"]
+    }}}"#,
+    );
+    let cx = ExtractContext {
+        project_root: p.root.clone(),
+        roots: vec![],
+        with_tests: false,
+        files: vec![
+            source_file(&p.root, "src/index.js", PRIVATE),
+            source_file(&p.root, "generated/common.js", ""),
+        ],
+    };
+    let facts = JavaScriptFrontend
+        .extract_with_links(&cx, &cx.files, &Private)
+        .unwrap();
+    let required = facts
+        .edges
+        .iter()
+        .map(|e| e.raw_target.as_str())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        required,
+        ["#common", "#lib/pay", "@src/missing", "@shop/demo/common"]
+    );
+    assert_eq!(facts.unresolved.len(), 6);
+}
