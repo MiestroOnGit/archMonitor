@@ -12,7 +12,7 @@ use crate::extract::{collect_file, collect_packages, PendingFacts};
 use crate::resolve::resolve_pending;
 use archmonitor_plugin_api::{
     ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
-    SourceComment, SourceFile, SourceToken, UsageFacts,
+    SourceComment, SourceFile, SourceLinks, SourceToken, UsageFacts,
 };
 use extract_common::ecma::{EcmaUsage, FUNCTION_SYNTAX};
 use extract_common::usage::usage_of;
@@ -39,13 +39,16 @@ impl LanguageFrontend for JavaScriptFrontend {
         cx: &ExtractContext,
         files: &[SourceFile],
     ) -> Result<LanguageFacts, FrontendError> {
-        let hooks = JavaScriptHooks {
-            pending: RefCell::new(PendingFacts {
-                packages: collect_packages(files, &LanguageId::javascript()),
-                ..PendingFacts::default()
-            }),
-        };
-        run_frontend_pipeline(&hooks, cx, files)
+        extract(cx, files, None)
+    }
+
+    fn extract_with_links(
+        &self,
+        cx: &ExtractContext,
+        files: &[SourceFile],
+        links: &dyn SourceLinks,
+    ) -> Result<LanguageFacts, FrontendError> {
+        extract(cx, files, Some(links))
     }
 
     fn file_metrics(&self, file: &SourceFile) -> FileMetrics {
@@ -78,11 +81,27 @@ impl LanguageFrontend for JavaScriptFrontend {
     }
 }
 
-struct JavaScriptHooks {
+fn extract(
+    cx: &ExtractContext,
+    files: &[SourceFile],
+    links: Option<&dyn SourceLinks>,
+) -> Result<LanguageFacts, FrontendError> {
+    let hooks = JavaScriptHooks {
+        links,
+        pending: RefCell::new(PendingFacts {
+            packages: collect_packages(files, &LanguageId::javascript()),
+            ..PendingFacts::default()
+        }),
+    };
+    run_frontend_pipeline(&hooks, cx, files)
+}
+
+struct JavaScriptHooks<'a> {
+    links: Option<&'a dyn SourceLinks>,
     pending: RefCell<PendingFacts>,
 }
 
-impl FrontendHooks for JavaScriptHooks {
+impl FrontendHooks for JavaScriptHooks<'_> {
     fn language_id(&self) -> LanguageId {
         LanguageId::javascript()
     }
@@ -114,7 +133,7 @@ impl FrontendHooks for JavaScriptHooks {
         facts: &mut LanguageFacts,
     ) -> Result<(), FrontendError> {
         let pending = self.pending.replace(PendingFacts::default());
-        resolve_pending(cx, &LanguageId::javascript(), pending, facts);
+        resolve_pending(cx, &LanguageId::javascript(), pending, facts, self.links);
         Ok(())
     }
 

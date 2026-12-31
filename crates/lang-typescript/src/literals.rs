@@ -1,6 +1,6 @@
 //! Object literals that code declares to be of a type: `const s: Store = { … }`.
 
-use crate::heritage::type_ref_name;
+use crate::heritage::type_ref;
 use crate::pending::{PendingFacts, PendingImpl, WalkCtx};
 use crate::syntax::{children, line_of, named_children};
 use archmonitor_plugin_api::{slash_path, LanguageId, TypeId};
@@ -18,7 +18,7 @@ pub(crate) fn collect_typed_literal(
     let Some((literal, ty)) = typed_literal(node) else {
         return;
     };
-    let Some(contract_name) = type_ref_name(ty, source) else {
+    let Some((contract_name, contract_site)) = type_ref(ty, source, ctx) else {
         return;
     };
     let line = line_of(literal);
@@ -26,6 +26,7 @@ pub(crate) fn collect_typed_literal(
     pending.implementations.push(PendingImpl {
         implementor: TypeId::new(language, &slash_path(&ctx.file), &name, line),
         contract_name,
+        contract_site,
         file: ctx.file.clone(),
         line,
     });
