@@ -3,8 +3,8 @@ use crate::lookup::{lookup_type, lookup_with};
 use crate::pending::{Pending, PendingCtor};
 use crate::plain::PLAIN_TYPES;
 use archmonitor_plugin_api::{
-    ExtractContext, InjectionFact, InjectionSite, LanguageFacts, LanguageId, Site, SourceFile,
-    SourceLinks, TypeId, TypeKind,
+    ExtractContext, InjectionFact, InjectionSite, LanguageFacts, LanguageId, LinkUse, Site,
+    SourceFile, SourceLinks, TypeId, TypeKind,
 };
 use extract_common::c_family::{build_directory_packages, resolve_includes};
 use extract_common::DataTypes;
@@ -26,6 +26,11 @@ pub(crate) fn resolve(
         links,
         facts,
     );
+    if let Some(links) = links {
+        for (alias, rhs) in &pending.aliases {
+            links.local_alias(alias, rhs);
+        }
+    }
     resolve_contracts(pending, facts, links);
     let sites = resolve_constructors(pending, facts, links);
     let mut data_types = DataTypes::default();
@@ -75,7 +80,7 @@ fn constructor_type_id(
     links: Option<&dyn SourceLinks>,
 ) -> Option<TypeId> {
     let owner = || {
-        let target = links?.definition(ctor.owner.as_ref()?)?;
+        let target = links?.reference(ctor.owner.as_ref()?, LinkUse::Injection, false)?;
         facts
             .types
             .iter()

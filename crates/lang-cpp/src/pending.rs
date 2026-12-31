@@ -20,6 +20,7 @@ pub(crate) struct PendingBase {
     pub(crate) site: Site,
     pub(crate) line: u32,
     pub(crate) base: String,
+    pub(crate) only_base: bool,
 }
 
 pub(crate) struct PendingCtor {

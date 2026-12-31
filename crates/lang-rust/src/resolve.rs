@@ -8,8 +8,8 @@ use crate::paths::raw_use_target;
 use crate::pending::{Collected, Parameter};
 use crate::uses::{crate_root_for_name, resolve_use, IndexedUses, ResolvedTarget};
 use archmonitor_plugin_api::{
-    slash_path, EdgeFact, InjectionFact, InjectionSite, LanguageFacts, LanguageId, PackageId,
-    SourceLinks, UnresolvedDependency,
+    slash_path, EdgeFact, InjectionFact, InjectionSite, LanguageFacts, LanguageId, LinkUse,
+    PackageId, SourceLinks, UnresolvedDependency,
 };
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -60,7 +60,12 @@ fn resolve_injections(
     for pending in &collected.injections {
         let linked_type = || {
             collected
-                .definition(links, pending.type_site.as_ref())
+                .definition(
+                    links,
+                    pending.type_site.as_ref(),
+                    LinkUse::Injection,
+                    Some(&pending.type_name),
+                )
                 .filter(|ty| ty.is_concrete)
         };
         let Some(type_id) = lookup_named_type(index, &facts.types, pending, linked_type) else {

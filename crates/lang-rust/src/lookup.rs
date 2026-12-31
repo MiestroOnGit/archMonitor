@@ -1,5 +1,5 @@
 use crate::index::ModuleIndex;
-use crate::paths::UseItem;
+use crate::paths::{join_module_path, UseItem};
 use crate::pending::{PendingImpl, PendingInjection};
 use crate::uses::{absolutize, longest_module_prefix};
 use archmonitor_plugin_api::{TypeFact, TypeId};
@@ -28,13 +28,15 @@ pub(crate) fn lookup_named_type<'a>(
     pending: &PendingInjection,
     indexed: impl FnOnce() -> Option<&'a TypeFact>,
 ) -> Option<TypeId> {
-    if let Some(found) = local_named_type(
-        types,
-        &pending.from_module,
-        &pending.file,
-        &pending.type_name,
-    ) {
-        return Some(found.id.clone());
+    if pending.type_path.len() == 1 {
+        if let Some(found) = local_named_type(
+            types,
+            &pending.from_module,
+            &pending.file,
+            &pending.type_name,
+        ) {
+            return Some(found.id.clone());
+        }
     }
     lookup_type_fact(
         index,
@@ -87,21 +89,23 @@ fn find_type_for_path<'a>(
     absolute: &[String],
     indexed: impl FnOnce() -> Option<&'a TypeFact>,
 ) -> Option<&'a TypeFact> {
-    let type_name = absolute.last()?.clone();
-    if let Some(found) = type_in_module_prefix(index, types, absolute, &type_name) {
-        return Some(found);
+    let type_name = absolute.last()?;
+    let qualified = type_in_module_prefix(index, types, absolute, type_name);
+    let local = type_in_module(types, from_module, type_name);
+    if absolute.len() == 1 && local.is_some() {
+        return local;
     }
-    if let Some(found) = type_in_module(types, from_module, &type_name) {
-        return Some(found);
+    let module = join_module_path(&absolute[..absolute.len() - 1]);
+    if qualified.is_some() && index.modules.contains_key(&module) {
+        return qualified;
     }
-    let mut guesses = types
-        .iter()
-        .filter(|ty| ty.name == type_name && !ty.is_nested);
-    let first = guesses.next();
-    if first.is_some() && guesses.next().is_none() {
-        return first;
-    }
-    indexed().or(first)
+    // A sole suffix, including one in our module for a qualified path, can
+    // name a different type from an alias or re-export in this build.
+    indexed().or(qualified).or(local).or_else(|| {
+        types
+            .iter()
+            .find(|ty| ty.name == *type_name && !ty.is_nested)
+    })
 }
 
 fn type_in_module_prefix<'a>(

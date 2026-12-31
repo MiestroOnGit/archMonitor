@@ -1,5 +1,5 @@
 use crate::paths::UseItem;
-use archmonitor_plugin_api::{Site, SourceLinks, TypeFact};
+use archmonitor_plugin_api::{LinkUse, Site, SourceLinks, TypeFact};
 use extract_common::DataTypes;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::PathBuf;
@@ -98,6 +98,9 @@ pub struct Collected {
 impl Collected {
     /// An alias is transparent only when every hop links to the next name.
     pub fn link_aliases(&mut self, links: &dyn SourceLinks) {
+        for (alias, rhs) in &self.aliases {
+            links.local_alias(alias, rhs);
+        }
         self.data_types.link_aliases(&self.aliases, links);
         DataTypes::include_aliases(&mut self.declarations, &self.aliases, links);
     }
@@ -107,8 +110,12 @@ impl Collected {
         &self,
         links: Option<&dyn SourceLinks>,
         site: Option<&Site>,
+        consumer: LinkUse,
+        name: Option<&String>,
     ) -> Option<&TypeFact> {
-        let target = links?.definition(site?)?;
+        let site = site?;
+        let local = name.is_some_and(|name| self.data_types.has_alias(&site.file, name));
+        let target = links?.reference(site, consumer, local)?;
         self.types.get(*self.declarations.get(&target)?)
     }
 }

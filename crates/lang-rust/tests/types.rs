@@ -351,3 +351,6 @@ pub mod inner {
     links.0[4].1 = declaration("Billing");
     assert_eq!(extract(&links).edges, plain.edges);
 }
+
+#[path = "types/indexed.rs"]
+mod indexed;

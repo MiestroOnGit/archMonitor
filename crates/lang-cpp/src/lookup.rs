@@ -20,7 +20,10 @@ pub(crate) fn lookup_with(
         .filter(|ty| ty.qualified_name == name || ty.name == simple)
         .collect();
     if let [only] = candidates.as_slice() {
-        return Some(only.id.clone());
+        if only.qualified_name == name {
+            return Some(only.id.clone());
+        }
+        return indexed().or_else(|| Some(only.id.clone()));
     }
     if let Some(target) = indexed() {
         // A fully qualified source reference already picks its declaration.

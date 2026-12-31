@@ -217,8 +217,11 @@ impl FileCollector<'_> {
             return;
         };
         let line = line_of(node);
-        for (base, token) in base_names(bases, self.source) {
+        let names = base_names(bases, self.source);
+        let only_base = names.len() == 1;
+        for (base, token) in names {
             self.pending.bases.push(PendingBase {
+                only_base,
                 implementor: id.clone(),
                 site: Site::new(&self.file.relative_path, token.byte_range()),
                 line,

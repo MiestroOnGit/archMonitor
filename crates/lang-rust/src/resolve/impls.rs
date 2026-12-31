@@ -4,7 +4,8 @@ use crate::index::ModuleIndex;
 use crate::lookup::{lookup_type, lookup_type_fact};
 use crate::pending::{Collected, Implementor, PendingImpl};
 use archmonitor_plugin_api::{
-    slash_path, ImplementationFact, LanguageFacts, LanguageId, SourceLinks, TypeFact, TypeId,
+    slash_path, ImplementationFact, LanguageFacts, LanguageId, LinkUse, SourceLinks, TypeFact,
+    TypeId,
 };
 use extract_common::keep_first_declarations;
 use std::collections::HashSet;
@@ -21,7 +22,12 @@ pub(crate) fn resolve_impls(
         let types = &facts.types;
         let linked_trait = || {
             collected
-                .definition(links, pending.trait_site.as_ref())
+                .definition(
+                    links,
+                    pending.trait_site.as_ref(),
+                    LinkUse::Type,
+                    pending.trait_path.last(),
+                )
                 .filter(|ty| ty.is_contract)
         };
         let Some(contract) = lookup_type(index, types, pending, &pending.trait_path, linked_trait)
@@ -35,7 +41,12 @@ pub(crate) fn resolve_impls(
         // `impl Port for dyn Other` is for the trait object, not for its types.
         let linked_type = || {
             collected
-                .definition(links, pending.type_site.as_ref())
+                .definition(
+                    links,
+                    pending.type_site.as_ref(),
+                    LinkUse::Type,
+                    path.last(),
+                )
                 .filter(|ty| ty.is_concrete)
         };
         let own = lookup_type(index, types, pending, path, linked_type).filter(|ty| ty.is_concrete);
