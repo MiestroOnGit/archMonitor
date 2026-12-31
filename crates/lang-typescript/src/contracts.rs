@@ -4,7 +4,7 @@ use crate::pending::{ImportBinding, InterfaceShape, PendingImpl};
 use archmonitor_plugin_api::{
     ImplementationFact, LanguageFacts, Site, SourceLinks, TypeFact, TypeId, TypeKind,
 };
-use extract_common::TypeLookup;
+use extract_common::{DataTypes, TypeLookup};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -14,6 +14,8 @@ pub(crate) struct ImplementationInputs<'a> {
     pub(crate) pending: &'a [PendingImpl],
     pub(crate) shapes: &'a HashMap<TypeId, InterfaceShape>,
     pub(crate) declarations: &'a [(Site, TypeId)],
+    pub(crate) aliases: &'a [(Site, Site)],
+    pub(crate) data_types: &'a DataTypes,
     pub(crate) links: Option<&'a dyn SourceLinks>,
 }
 
@@ -76,7 +78,8 @@ struct ContractFinder<'a> {
     types: &'a [TypeFact],
     lookup: TypeLookup<'a>,
     by_id: HashMap<&'a TypeId, &'a TypeFact>,
-    by_site: HashMap<&'a Site, &'a TypeId>,
+    by_site: HashMap<Site, &'a TypeId>,
+    data_types: &'a DataTypes,
     bindings: HashMap<(&'a Path, &'a str), &'a ImportBinding>,
     resolved_imports: &'a HashMap<(PathBuf, String), PathBuf>,
 }
@@ -88,15 +91,20 @@ impl<'a> ContractFinder<'a> {
             let key = (binding.file.as_path(), binding.local_name.as_str());
             bindings.entry(key).or_insert(binding);
         }
+        let mut by_site = inputs
+            .declarations
+            .iter()
+            .map(|(site, id)| (site.clone(), id))
+            .collect();
+        if let Some(links) = inputs.links {
+            DataTypes::include_aliases(&mut by_site, inputs.aliases, links);
+        }
         Self {
             types,
             lookup: TypeLookup::new(types),
             by_id: types.iter().map(|ty| (&ty.id, ty)).collect(),
-            by_site: inputs
-                .declarations
-                .iter()
-                .map(|(site, id)| (site, id))
-                .collect(),
+            by_site,
+            data_types: inputs.data_types,
             bindings,
             resolved_imports: inputs.resolved_imports,
         }
@@ -186,9 +194,24 @@ impl<'a> ContractFinder<'a> {
             {
                 return Some(found);
             }
-            let target = links.definition(site);
+            let local_alias = self.data_types.has_alias(&item.file, written);
+            let imported = self
+                .bindings
+                .get(&(item.file.as_path(), written))
+                .is_some_and(|binding| {
+                    self.resolved_imports
+                        .contains_key(&(item.file.clone(), binding.specifier.clone()))
+                });
+            let target = if local_alias || imported || named.len() > 1 {
+                links.project_definition(site)
+            } else {
+                links.definition(site)
+            };
             if let Some(id) = target.as_ref().and_then(|site| self.by_site.get(site)) {
                 return Some(self.by_id[id]);
+            }
+            if target.is_some() {
+                links.rejected(site);
             }
         }
         let package = item.file.parent();

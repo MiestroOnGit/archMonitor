@@ -5,6 +5,7 @@ use crate::injections::PLAIN_TYPES;
 use crate::pending::PendingFacts;
 use archmonitor_plugin_api::{ExtractContext, LanguageFacts, LanguageId, SourceLinks};
 use extract_common::ecma::resolve_imports;
+
 pub fn resolve_pending(
     cx: &ExtractContext,
     language: &LanguageId,
@@ -36,6 +37,8 @@ pub fn resolve_pending(
         pending: &pending.implementations,
         shapes: &pending.interfaces,
         declarations: &pending.declarations,
+        aliases: &pending.aliases,
+        data_types: &pending.data_types,
         links,
     };
     resolve_implementations(&inputs, facts);
