@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Full release version, for example 0.3.0. Cargo.toml must name the same version.
+        description: Version to commit on main and release, for example 0.9.0.
         required: true
         type: string
 
@@ -17,8 +17,7 @@ concurrency:
   group: release-${{ github.event_name }}
   cancel-in-progress: false
 
-# The jobs that build run the build scripts of every dependency, so they only
-# read. The two jobs that make a release ask for more.
+# Builds run dependency scripts. Only the publishing jobs need write access.
 permissions:
   contents: read
 
@@ -29,11 +28,37 @@ env:
 
 jobs:
   changes:
-    name: Look for changes since the last nightly
+    name: Check release access or look for nightly changes
     runs-on: ubuntu-latest
     outputs:
       build: ${{ steps.compare.outputs.build }}
     steps:
+      # A retry can start at any job and uses the original actor's privileges.
+      - &require-admin
+        name: Require a repository admin for full releases
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if [[ "${GITHUB_REF}" != refs/heads/main || "${DEFAULT_BRANCH}" != main ]]; then
+            echo "::error::Run Release from the default branch main"
+            exit 1
+          fi
+          require_admin() {
+            local permission
+            permission="$(gh api "repos/${GITHUB_REPOSITORY}/collaborators/$1/permission" --jq .permission)"
+            if [[ "${permission}" != admin ]]; then
+              echo "::error::$1 needs repository admin access to release"
+              exit 1
+            fi
+          }
+          require_admin "${GITHUB_ACTOR}"
+          if [[ "${GITHUB_TRIGGERING_ACTOR}" != "${GITHUB_ACTOR}" ]]; then
+            require_admin "${GITHUB_TRIGGERING_ACTOR}"
+          fi
+
       - name: Check out
         uses: actions/checkout@v7
 
@@ -50,44 +75,46 @@ jobs:
 
   # When this is skipped, every job below is skipped too.
   check:
-    name: Check formatting, Clippy, and tests
+    name: Prepare and check the release
     needs: changes
     if: needs.changes.outputs.build == 'true'
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.version.outputs.tag }}
+      sha: ${{ steps.version.outputs.sha || github.sha }}
     steps:
+      - *require-admin
       - name: Check out
         uses: actions/checkout@v7
-
-      - name: Resolve version
-        id: version
-        if: github.event_name == 'workflow_dispatch'
-        env:
-          INPUT_VERSION: ${{ inputs.version }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-        run: |
-          if [[ "${GITHUB_REF}" != "refs/heads/${DEFAULT_BRANCH}" ]]; then
-            echo "a full release is made from ${DEFAULT_BRANCH}, not from ${GITHUB_REF_NAME}" >&2
-            exit 1
-          fi
-          version="${INPUT_VERSION#v}"
-          if [[ ! "${version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
-            echo "version must look like 0.3.0 or v0.3.0" >&2
-            exit 1
-          fi
-          bash .github/scripts/check-version.sh "${version}"
-          tag="v${version}"
-          if git ls-remote --exit-code --tags origin "refs/tags/${tag}" >/dev/null; then
-            echo "tag ${tag} already exists" >&2
-            exit 1
-          fi
-          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+        with:
+          fetch-depth: 0
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
+
+      - name: Prepare the version commit
+        id: version
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 scripts/prepare-release.py --commit --skip-checks -- "${INPUT_VERSION}"
+          if [[ "$(git rev-parse origin/main)" != "${GITHUB_SHA}" ]]; then
+            echo "::error::main changed during preparation. Start a new release run."
+            exit 1
+          fi
+          version="${INPUT_VERSION#v}"
+          bash .github/scripts/check-version.sh "${version}"
+          sha="$(git rev-parse HEAD)"
+          if [[ "${sha}" != "${GITHUB_SHA}" ]]; then
+            git bundle create "${RUNNER_TEMP}/version.bundle" HEAD "^${GITHUB_SHA}"
+          fi
+          echo "sha=${sha}" >> "$GITHUB_OUTPUT"
+          echo "tag=v${version}" >> "$GITHUB_OUTPUT"
 
       - name: Cache Cargo
         uses: Swatinem/rust-cache@v2
@@ -100,6 +127,17 @@ jobs:
 
       - name: Run tests
         run: cargo test --workspace --locked
+
+      # Share the exact commit without pushing anything until all builds pass.
+      - name: Upload the version commit
+        if: github.event_name == 'workflow_dispatch' && steps.version.outputs.sha != github.sha
+        uses: actions/upload-artifact@v7
+        with:
+          name: version-commit
+          path: ${{ runner.temp }}/version.bundle
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
 
   package:
     name: Package ${{ matrix.target }}
@@ -127,8 +165,27 @@ jobs:
           - runner: windows-11-arm
             target: windows-aarch64
     steps:
+      - *require-admin
       - name: Check out
         uses: actions/checkout@v7
+
+      - &download-version
+        name: Download the version commit
+        if: needs.check.outputs.sha != github.sha
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: version-commit
+          path: ${{ runner.temp }}
+
+      - &checkout-version
+        name: Check out the version commit
+        if: needs.check.outputs.sha != github.sha
+        shell: bash
+        env:
+          RELEASE_SHA: ${{ needs.check.outputs.sha }}
+        run: |
+          git bundle unbundle "${RUNNER_TEMP}/version.bundle"
+          git switch --detach "${RELEASE_SHA}"
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
@@ -234,20 +291,90 @@ jobs:
             dist/archmonitor-windows-aarch64.zip
             dist/SHA256SUMS
 
+  push-version:
+    name: Push the tested version commit
+    if: github.event_name == 'workflow_dispatch'
+    needs: [check, package, verify-crates]
+    runs-on: ubuntu-latest
+    environment: release-main
+    permissions:
+      contents: read
+    steps:
+      - *require-admin
+      - *download-version
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
+      - *checkout-version
+      - name: Check the version commit
+        shell: bash
+        env:
+          RELEASE_SHA: ${{ needs.check.outputs.sha }}
+        run: |
+          if [[ "$(git rev-parse HEAD)" != "${RELEASE_SHA}" ]]; then
+            echo "::error::Wrong version commit"
+            exit 1
+          fi
+          if [[ "${RELEASE_SHA}" != "${GITHUB_SHA}" ]]; then
+            if [[ "$(git rev-list --parents -n 1 HEAD)" != "${RELEASE_SHA} ${GITHUB_SHA}" ]]; then
+              echo "::error::Expected one version commit on top of the original main"
+              exit 1
+            fi
+            git diff --quiet --no-renames "${GITHUB_SHA}" HEAD -- . \
+              ':(top,exclude,literal)CHANGELOG.md' \
+              ':(top,exclude,literal)Cargo.lock' \
+              ':(top,exclude,literal)Cargo.toml' \
+              ':(top,exclude,literal)README.md' \
+              ':(top,exclude,literal)docs-site/content/ci.html' \
+              ':(top,exclude,literal)docs-site/content/first-check.html' \
+              ':(top,exclude,literal)docs-site/content/integrations/github-actions.html' \
+              ':(top,exclude,literal)docs-site/content/integrations/maven.html' \
+              ':(top,exclude,literal)docs/getting-started.md' \
+              ':(top,exclude,literal)docs/integrations/github-actions.md' \
+              ':(top,exclude,literal)docs/integrations/maven.md' \
+              ':(top,exclude,literal)integrations/gradle/build.gradle' \
+              ':(top,exclude,literal)integrations/maven/fixture/pom.xml' \
+              ':(top,exclude,literal)integrations/maven/pom.xml' \
+              ':(top,exclude,literal)integrations/npm/package.json' || {
+                echo "::error::Unexpected files in the version commit"
+                exit 1
+              }
+          fi
+
+      - &check-tag
+        name: Check for an existing release tag
+        id: tag
+        shell: bash
+        env:
+          TAG: ${{ needs.check.outputs.tag }}
+        run: |
+          existing="$(git ls-remote origin "refs/tags/${TAG}" | cut -f 1)"
+          # An earlier attempt may have created the tag before an upload failed.
+          if [[ -z "${existing}" ]]; then
+            echo "create=true" >> "$GITHUB_OUTPUT"
+          elif [[ "${GITHUB_RUN_ATTEMPT}" -le 1 || "${existing}" != "$(git rev-parse HEAD)" ]]; then
+            echo "::error::Tag ${TAG} already exists"
+            exit 1
+          fi
+
+      - name: Push the tested version to main
+        if: steps.tag.outputs.create == 'true'
+        run: git push origin "HEAD:${GITHUB_REF}"
+
   full-release:
     name: Create full release
     if: github.event_name == 'workflow_dispatch'
-    # The tag cannot be taken back, so the crates have to package first.
-    needs: [check, package, verify-crates]
+    needs: [check, push-version]
     runs-on: ubuntu-latest
     permissions:
       contents: write
       pull-requests: read
     steps:
+      - *require-admin
       - name: Check out
         uses: actions/checkout@v7
         with:
-          fetch-depth: 0
+          ref: ${{ needs.check.outputs.sha }}
 
       - name: Download release artifacts
         uses: actions/download-artifact@v8
@@ -259,12 +386,13 @@ jobs:
       - name: Write checksums
         run: bash .github/scripts/write-checksums.sh dist
 
+      - *check-tag
+
       - name: Create full release
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ needs.check.outputs.tag }}
-          # Without this, the tag lands on whatever is on main by now.
-          target_commitish: ${{ github.sha }}
+          target_commitish: ${{ needs.check.outputs.sha }}
           name: ${{ needs.check.outputs.tag }}
           generate_release_notes: true
           # The install script and the action download the latest release.
@@ -301,10 +429,14 @@ jobs:
     permissions:
       contents: read
     steps:
+      - *require-admin
       - name: Check out
         uses: actions/checkout@v7
         with:
           persist-credentials: false
+
+      - *download-version
+      - *checkout-version
 
       - name: Package and build every crate
         run: |
@@ -324,8 +456,11 @@ jobs:
     env:
       TAG: ${{ needs.check.outputs.tag }}
     steps:
+      - *require-admin
       - name: Check out
         uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.check.outputs.sha }}
 
       # Trusted publishing needs Node 22.14, and staging needs npm 11.15.
       - name: Set up Node
@@ -357,8 +492,11 @@ jobs:
     env:
       TAG: ${{ needs.check.outputs.tag }}
     steps:
+      - *require-admin
       - name: Check out
         uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.check.outputs.sha }}
 
       - name: Look for the secret
         id: secret

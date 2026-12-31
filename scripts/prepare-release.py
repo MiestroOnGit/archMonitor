@@ -3,6 +3,7 @@
 
 Usage:
     python3 scripts/prepare-release.py 0.9.0
+    python3 scripts/prepare-release.py 0.9.0 --commit
     python3 scripts/prepare-release.py 0.9.0 --pr
 
 The first form makes the branch dev/release-0.9.0 from origin/main, sets the
@@ -11,8 +12,9 @@ changes uncommitted. It also lists what a person has to look at: merged changes
 without a changelog entry, other places that name the old version, and crates
 that crates.io does not have yet.
 
-Run it again on that branch after an edit. `--pr` also commits, pushes, and opens
-the pull request. Nothing here publishes a release, see docs/ci.md for that.
+Run it again on that branch after an edit. `--commit` makes a local commit for
+the release workflow to test. `--pr` also pushes and opens a pull request.
+Nothing here publishes a release. See docs/ci.md for that.
 """
 
 import argparse
@@ -99,7 +101,7 @@ def cargo_version(text):
 def start_branch(branch, version):
     """Switch to the branch of the release, and make it when it is missing."""
     run("git", "fetch", "--quiet", "origin", "main")
-    if succeeds("git", "ls-remote", "--exit-code", "--tags", "origin", f"refs/tags/v{version}"):
+    if output("git", "ls-remote", "--tags", "origin", f"refs/tags/v{version}"):
         fail(f"v{version} is released already")
     if output("git", "branch", "--show-current").strip() == branch:
         print(f"Going on with {branch}")
@@ -224,10 +226,12 @@ def check(version):
     run("cargo", "publish", "--workspace", "--locked", "--dry-run", "--allow-dirty", "--quiet")
 
 
-def open_pull_request(branch, version):
+def commit_version(branch, version, open_pr):
     title = f"Prepare release {version}"
     if output("git", "status", "--porcelain", "--untracked-files=no"):
         run("git", "commit", "--all", "--message", title)
+    if not open_pr:
+        return
     run("git", "push", "--set-upstream", "origin", branch)
     body = (
         f"Sets the version to {version} and names the section of the changelog.\n\n"
@@ -248,7 +252,9 @@ def main():
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument("version", help="version to release, such as 0.9.0")
-    parser.add_argument("--pr", action="store_true", help="commit, push, and open the pull request")
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--commit", action="store_true", help="commit the changes locally")
+    action.add_argument("--pr", action="store_true", help="commit, push, and open the pull request")
     parser.add_argument("--skip-checks", action="store_true", help="leave the checks to CI")
     args = parser.parse_args()
 
@@ -271,8 +277,8 @@ def main():
     report(f"Still name {tag[1:]}, change them if they should not:", other_mentions(tag[1:]))
     report("New on crates.io, so CARGO_REGISTRY_TOKEN must be allowed to publish new crates:", crates_that_are_new())
 
-    if args.pr:
-        open_pull_request(branch, version)
+    if args.commit or args.pr:
+        commit_version(branch, version, args.pr)
     else:
         print(f"\n{branch} is ready. Look at `git diff`, then run this again with --pr.")
 

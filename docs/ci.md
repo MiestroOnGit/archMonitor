@@ -4,6 +4,8 @@ GitHub Actions checks pull requests and merges, rebuilds the nightly release onc
 
 ## Pull requests
 
+Open a pull request from your fork against `main`. A [code owner](../.github/CODEOWNERS) has to approve it. If you push more changes, GitHub dismisses the approval. The repository owner can merge through a pull request without a review, including on their own changes.
+
 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs on every pull request. The Linux x86_64 job:
 
 - checks that the committed Gradle wrapper is a jar that Gradle released
@@ -72,12 +74,17 @@ The jobs pass the archives to each other as workflow artifacts, which GitHub del
 
 ## Full releases
 
-1. Run `python3 scripts/prepare-release.py 0.3.0` with the new version. It makes the branch `dev/release-0.3.0` from `origin/main`, sets the version, names the top section of `CHANGELOG.md`, and runs the checks.
-2. Look at the changes and at what the script lists: merged changes without a changelog entry, other places that name the old version, and crates that are new on crates.io.
-3. Run it again with `--pr`. It commits, pushes, and opens the pull request. This needs the [GitHub CLI](https://cli.github.com). Merge the pull request.
-4. In GitHub, open **Actions → Release → Run workflow**, leave the branch on the default branch, and enter the version, such as `0.3.0`.
+Check that `main` has everything you want to ship and that `## Unreleased` in [CHANGELOG.md](../CHANGELOG.md) lists the changes. Open **Actions → Release → Run workflow**, leave the branch on `main`, and enter the version, such as `0.9.0`.
 
-The workflow stops before building if it was started from another branch, or if the version is malformed, differs from `Cargo.toml`, or already has a tag. It then tests and builds again, checks that every crate packages, and publishes `v0.3.0` with GitHub's generated release notes and the same archives. Full releases are marked latest. A version with a suffix, such as `0.4.0-rc.1`, becomes a prerelease instead, so the install script and the action do not pick it up. npm gets it under the tag `next`, and the Homebrew tap does not get it.
+The Release workflow requires repository admin access. On a retry, it checks both the person who started the run and the person who retried it.
+
+The workflow runs [`scripts/prepare-release.py`](../scripts/prepare-release.py) to set the version and name the changelog section. It builds and tests that commit on all six platforms and checks that every crate packages. Once those checks pass, it pushes the commit directly to `main` and publishes `v0.9.0` with GitHub's generated release notes and the archives.
+
+Only the job that pushes the version uses the `release-main` environment. It accepts runs from the `main` branch and stores the write deploy key as `RELEASE_DEPLOY_KEY`. The job checks which files changed before it pushes. GitHub gives every write deploy key in the repository the same exception to the pull request rule.
+
+If `main` moves during the build, start a new run. If the version is already on `main` and has no tag, the workflow can release it without another commit. If an upload fails after GitHub creates the tag, use **Re-run failed jobs** on the same run.
+
+Full releases are marked latest. A version with a suffix, such as `0.4.0-rc.1`, becomes a prerelease instead, so the install script and the action do not pick it up. npm gets it under the tag `next`, and the Homebrew tap does not get it.
 
 ## Package registries
 
