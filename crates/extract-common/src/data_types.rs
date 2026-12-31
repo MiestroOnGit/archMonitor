@@ -33,6 +33,27 @@ impl DataTypes {
         self.declare(name, parts);
     }
 
+    /// Follow chains such as `using Opt = Plan; typedef Opt Settings;` in any
+    /// file order. Only a verified declaration gains the identity of its target.
+    pub fn link_aliases(&mut self, aliases: &[(Site, Site)], links: &dyn SourceLinks) {
+        let mut by_target: HashMap<Site, Vec<&Site>> = HashMap::new();
+        for (alias, name) in aliases {
+            if let Some(target) = links.definition(name) {
+                by_target.entry(target).or_default().push(alias);
+            }
+        }
+        let mut pending: Vec<_> = by_target
+            .keys()
+            .filter_map(|target| Some((target.clone(), *self.sites.get(target)?)))
+            .collect();
+        while let Some((target, index)) = pending.pop() {
+            for alias in by_target.remove(&target).into_iter().flatten() {
+                self.sites.insert(alias.clone(), index);
+                pending.push((alias.clone(), index));
+            }
+        }
+    }
+
     /// Leaves out the collaborators whose type carries data: `Status` or
     /// `List<Order>`, but not `Map<Status, Handler>`.
     pub fn drop_collaborators(&self, plain: &PlainTypes, facts: &mut LanguageFacts) {

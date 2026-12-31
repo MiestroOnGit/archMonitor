@@ -32,6 +32,9 @@ pub(crate) fn resolve(
     for ty in facts.types.iter().filter(|ty| ty.kind == TypeKind::Enum) {
         data_types.declare_at(&ty.name, Vec::new(), pending.declarations[&ty.id].clone());
     }
+    if let Some(links) = links {
+        data_types.link_aliases(&pending.aliases, links);
+    }
     data_types.drop_indexed(&PLAIN_TYPES, facts, links, &sites);
 }
 

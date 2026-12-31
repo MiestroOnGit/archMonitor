@@ -11,6 +11,8 @@ pub(crate) struct Pending {
     pub(crate) constructors: Vec<PendingCtor>,
     pub(crate) class_meta: HashMap<TypeId, ClassMeta>,
     pub(crate) declarations: HashMap<TypeId, Site>,
+    /// The alias declaration and the type token it names.
+    pub(crate) aliases: Vec<(Site, Site)>,
 }
 
 pub(crate) struct PendingBase {
