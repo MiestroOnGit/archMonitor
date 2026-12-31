@@ -171,7 +171,7 @@ impl DataTypes {
             let start = site.bytes.start + offset;
             let token = Site::new(&site.file, start..start + name.len());
             let found = if self.has_alias(&token.file, name) {
-                links.project_definition(&token)
+                links.project_data(&token)
             } else {
                 links.definition(&token)
             };

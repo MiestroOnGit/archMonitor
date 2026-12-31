@@ -7,6 +7,7 @@ mod raw;
 mod rule;
 mod schema;
 mod scip;
+pub(crate) use scip::IMPORT_RULES;
 mod unique_keys;
 mod validate;
 

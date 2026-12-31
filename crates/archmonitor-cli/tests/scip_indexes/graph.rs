@@ -373,3 +373,6 @@ fn a_partial_occurrence_cannot_rule_out_the_other_overload() {
     project.write("index.scip", &index("file:///code", &[partial]));
     project.check(&[]).success().stdout(contains(super::PASSED));
 }
+
+#[path = "strict.rs"]
+mod strict;

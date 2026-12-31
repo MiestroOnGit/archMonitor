@@ -28,20 +28,23 @@ pub struct ScipNeeds {
     pub required: bool,
 }
 
+pub(crate) const IMPORT_RULES: &[&str] = &[
+    "no_package_cycles",
+    "forbidden_dependencies",
+    "max_package_fan_out",
+    "package_dependency_direction",
+    "no_internal_imports",
+    "no_production_depends_on_test",
+];
+
 impl super::LoadedConfig {
     pub fn scip_needs(&self) -> ScipNeeds {
-        let graph = [
-            "min_interface_implementations",
-            "max_injected_dependencies",
-            "no_package_cycles",
-            "forbidden_dependencies",
-            "max_package_fan_out",
-            "package_dependency_direction",
-            "no_internal_imports",
-            "no_production_depends_on_test",
-        ];
+        let graph = ["min_interface_implementations", "max_injected_dependencies"];
         ScipNeeds {
-            graph: graph.iter().any(|rule| self.turns_on(rule)),
+            graph: graph
+                .iter()
+                .chain(IMPORT_RULES)
+                .any(|rule| self.turns_on(rule)),
             usage: self.turns_on("no_unused_code"),
             required: self
                 .raw

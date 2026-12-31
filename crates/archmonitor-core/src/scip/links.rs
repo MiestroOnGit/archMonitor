@@ -109,6 +109,16 @@ impl<'a> BoundScip<'a> {
             .filter(move |p| p.unique_root && p.end == end && start < end)
     }
 
+    pub(crate) fn declined(&self, site: &Site) -> &'static str {
+        if !self.allow_types {
+            "comparison fallback"
+        } else if self.at(site).next().is_none() {
+            "missing occurrence"
+        } else {
+            "unverified or conflicting target"
+        }
+    }
+
     fn site(&self, span: Span) -> Site {
         Site::new(&self.files[span.file].relative_path, span.start..span.end)
     }
