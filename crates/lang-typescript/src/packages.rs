@@ -1,7 +1,7 @@
 //! Directory packages for TypeScript source files.
 
-use crate::paths::{package_name, parent_dir};
 use archmonitor_plugin_api::{LanguageId, PackageFact, PackageId, SourceFile};
+use extract_common::ecma::{package_name, parent_dir};
 use std::collections::BTreeMap;
 use std::path::Path;
 

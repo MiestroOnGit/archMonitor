@@ -1,8 +1,8 @@
 //! Import, export, and require collection for the TypeScript frontend.
 
-use crate::paths::unquote;
-use crate::pending::{ImportBinding, PendingFacts, PendingImport, WalkCtx};
+use crate::pending::{ImportBinding, PendingFacts, WalkCtx};
 use crate::syntax::{children, line_of, named_children};
+use extract_common::ecma::{unquote, PendingImport};
 use extract_common::node_text;
 use tree_sitter::Node;
 

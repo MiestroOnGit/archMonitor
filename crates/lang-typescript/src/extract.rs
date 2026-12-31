@@ -6,13 +6,14 @@ use crate::imports::{
 };
 use crate::injections::{collect_injections, record_data_type};
 use crate::literals::collect_typed_literal;
-use crate::paths::{is_declaration_file, package_name, parent_dir};
 use crate::pending::{InterfaceShape, PendingFacts, WalkCtx};
 use crate::syntax::{children, line_of, qualify, type_name};
 use archmonitor_plugin_api::{
     slash_path, LanguageId, PackageId, SourceFile, SourceLinks, TypeFact, TypeId, TypeKind,
 };
+use extract_common::ecma::{package_name, parent_dir};
 use extract_common::node_text;
+use std::path::Path;
 use tree_sitter::{Node, Tree};
 
 pub fn collect_file(
@@ -301,4 +302,10 @@ fn nested_type_ctx<'a>(ctx: &WalkCtx<'a>, id: TypeId, qualified: String) -> Walk
 
 fn is_nested_type(ctx: &WalkCtx) -> bool {
     ctx.parent_type.is_some() || ctx.in_function || ctx.in_namespace
+}
+
+/// `env.d.ts`, `env.d.mts`, and `styles.d.css.ts` describe code that is elsewhere.
+fn is_declaration_file(path: &Path) -> bool {
+    let name = path.file_name().and_then(|name| name.to_str());
+    name.is_some_and(|name| name.ends_with("ts") && name.contains(".d."))
 }

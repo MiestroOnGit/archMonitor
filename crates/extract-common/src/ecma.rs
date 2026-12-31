@@ -2,6 +2,7 @@
 
 mod aliases;
 mod functions;
+mod modules;
 mod paths;
 mod references;
 mod tsconfig;
@@ -9,5 +10,9 @@ mod usage;
 
 pub use aliases::{Aliases, ConfigReader};
 pub use functions::FUNCTION_SYNTAX;
-pub use paths::{is_relative_specifier, looks_like_framework_alias, normalize_rel, parent_dir};
+pub use modules::{resolve_imports, PendingImport};
+pub use paths::{
+    is_relative_specifier, looks_like_framework_alias, normalize_rel, package_name, parent_dir,
+    unquote,
+};
 pub use usage::EcmaUsage;

@@ -60,3 +60,30 @@ pub fn looks_like_framework_alias(specifier: &str) -> bool {
 pub fn is_bare_specifier(specifier: &str) -> bool {
     !is_relative_specifier(specifier) && !specifier.starts_with('/')
 }
+
+pub fn slash_path(path: &Path) -> String {
+    path.to_string_lossy().replace('\\', "/")
+}
+
+pub fn package_name(dir: &Path) -> String {
+    let normalized = normalize_rel(dir);
+    let name = slash_path(&normalized);
+    if name.is_empty() {
+        ".".to_string()
+    } else {
+        name
+    }
+}
+
+pub fn unquote(text: &str) -> String {
+    let trimmed = text.trim();
+    let bytes = trimmed.as_bytes();
+    if trimmed.len() >= 2 {
+        let first = bytes[0];
+        let last = bytes[trimmed.len() - 1];
+        if (first == b'"' || first == b'\'' || first == b'`') && first == last {
+            return trimmed[1..trimmed.len() - 1].to_string();
+        }
+    }
+    trimmed.to_string()
+}

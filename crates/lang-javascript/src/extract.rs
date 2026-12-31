@@ -1,22 +1,14 @@
 //! Tree-sitter extraction of JavaScript packages, classes, imports, and injection.
 
-use crate::paths::{package_name, parent_dir, unquote};
 use archmonitor_plugin_api::{
     slash_path, InjectionFact, InjectionSite, LanguageId, PackageFact, PackageId, Site, SourceFile,
     TypeFact, TypeId, TypeKind,
 };
+use extract_common::ecma::{package_name, parent_dir, unquote, PendingImport};
 use extract_common::{is_plain_literal, node_text};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use tree_sitter::{Node, Tree};
-
-#[derive(Clone, Debug)]
-pub struct PendingImport {
-    pub site: Site,
-    pub from_package: PackageId,
-    pub line: u32,
-    pub specifier: String,
-}
 
 #[derive(Default)]
 pub struct PendingFacts {
@@ -288,7 +280,9 @@ fn first_argument(arguments: Node<'_>) -> Option<Node<'_>> {
 
 fn push_import(ctx: &WalkCtx, source_node: Node<'_>, source: &str, pending: &mut PendingFacts) {
     pending.imports.push(PendingImport {
-        site: Site::new(&ctx.file, source_node.byte_range()),
+        from_file: ctx.file.clone(),
+        type_only: false,
+        site: Some(Site::new(&ctx.file, source_node.byte_range())),
         from_package: ctx.package_id.clone(),
         line: line_of(source_node),
         specifier: unquote(node_text(source_node, source)),
