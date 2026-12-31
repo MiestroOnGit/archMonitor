@@ -4,11 +4,13 @@
 use crate::plain::PlainTypes;
 use archmonitor_plugin_api::{InjectionSite, LanguageFacts, Site, SourceLinks, TypeFact};
 use std::collections::{HashMap, HashSet};
+use std::path::{Path, PathBuf};
 
 #[derive(Default)]
 pub struct DataTypes {
     declared: Vec<DataType>,
     sites: HashMap<Site, usize>,
+    aliases: HashMap<PathBuf, HashSet<String>>,
 }
 
 #[derive(Default)]
@@ -68,9 +70,32 @@ impl DataTypes {
         });
     }
 
+    /// A reference to a local alias needs the declaration to classify its target.
+    pub fn note_alias(&mut self, file: &Path, name: &str) {
+        self.aliases
+            .entry(file.to_path_buf())
+            .or_default()
+            .insert(name.to_owned());
+    }
+
+    pub fn has_alias(&self, file: &Path, name: &str) -> bool {
+        self.aliases
+            .get(file)
+            .is_some_and(|names| names.contains(name))
+    }
+
     /// Follow chains such as `using Opt = Plan; typedef Opt Settings;` in any
     /// file order. Only a verified declaration gains the identity of its target.
     pub fn link_aliases(&mut self, aliases: &[(Site, Site)], links: &dyn SourceLinks) {
+        Self::include_aliases(&mut self.sites, aliases, links);
+    }
+
+    /// Use the same verified names for contract and data declarations.
+    pub fn include_aliases<T: Copy>(
+        sites: &mut HashMap<Site, T>,
+        aliases: &[(Site, Site)],
+        links: &dyn SourceLinks,
+    ) {
         let mut by_target: HashMap<Site, Vec<&Site>> = HashMap::new();
         for (alias, name) in aliases {
             if let Some(target) = links.definition(name) {
@@ -79,11 +104,11 @@ impl DataTypes {
         }
         let mut pending: Vec<_> = by_target
             .keys()
-            .filter_map(|target| Some((target.clone(), *self.sites.get(target)?)))
+            .filter_map(|target| Some((target.clone(), *sites.get(target)?)))
             .collect();
         while let Some((target, index)) = pending.pop() {
             for alias in by_target.remove(&target).into_iter().flatten() {
-                self.sites.insert(alias.clone(), index);
+                sites.insert(alias.clone(), index);
                 pending.push((alias.clone(), index));
             }
         }
@@ -119,7 +144,7 @@ impl DataTypes {
     }
 
     /// Compute the classification once for all injections of a language.
-    pub(crate) fn filter<'a>(
+    pub fn filter<'a>(
         &'a self,
         plain: &'a PlainTypes,
         types: &[TypeFact],
@@ -145,7 +170,12 @@ impl DataTypes {
         plain.holds_data_by(ty, false, |offset, name| {
             let start = site.bytes.start + offset;
             let token = Site::new(&site.file, start..start + name.len());
-            let Some(target) = links.definition(&token) else {
+            let found = if self.has_alias(&token.file, name) {
+                links.project_definition(&token)
+            } else {
+                links.definition(&token)
+            };
+            let Some(target) = found else {
                 return names.contains(name).then_some(true);
             };
             Some(self.sites.get(&target).is_some_and(|&at| data[at]))

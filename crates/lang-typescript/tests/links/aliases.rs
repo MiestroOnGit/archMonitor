@@ -1,0 +1,90 @@
+use super::*;
+
+fn occurrences(file: &SourceFile, name: &str) -> Vec<Site> {
+    file.contents
+        .match_indices(name)
+        .map(|(offset, _)| Site::new(&file.relative_path, offset..offset + name.len()))
+        .collect()
+}
+
+fn connect(links: &mut Links, app: &SourceFile, name: &str) {
+    let mut sites = occurrences(app, name).into_iter();
+    let target = sites.next().unwrap();
+    for site in sites {
+        links.definitions.insert(site, target.clone());
+    }
+}
+
+#[test]
+fn data_fields_and_parents_follow_their_own_aliases() {
+    let app = source(
+        "src/index.ts",
+        r#"
+import { Fee as Rate } from "../generated/config.js"
+export interface Options { cost: Rate }
+export type Alias = Rate;
+export interface More extends Rate { retries: number }
+export class Service {
+  constructor(a: Rate, b: Options, c: Alias, d: More) {}
+}"#,
+    );
+    for (field, expected) in [("amount: number", 0), ("charge(): void", 4)] {
+        let api = source(
+            "generated/config.ts",
+            &format!("export interface Fee {{ {field} }}"),
+        );
+        let mut links = Links::default();
+        for site in occurrences(&app, "Rate") {
+            links.definitions.insert(site, token(&api, "Fee"));
+        }
+        for name in ["Options", "Alias", "More"] {
+            connect(&mut links, &app, name);
+        }
+        let cx = project(vec![app.clone(), api]);
+        let original = TypeScriptFrontend.extract(&cx, &cx.files).unwrap();
+        assert_eq!(original.injections[0].collaborator_count, 4);
+        assert_eq!(indexed(&cx, &Links::default()), original);
+        assert_eq!(
+            indexed(&cx, &links).injections[0].collaborator_count,
+            expected
+        );
+    }
+}
+
+#[test]
+fn transparent_aliases_reach_a_contract_for_classes_and_object_literals() {
+    let api = source(
+        "generated/config.ts",
+        "export interface Payment { charge(): void }",
+    );
+    let app = source(
+        "src/index.ts",
+        r#"
+import { Payment as Contract } from "../generated/config.js"
+type Forward = Contract;
+type Port = Forward;
+type Combined = Contract | string;
+type Loop = Loop;
+export const service: Port = {charge() {}}
+export class Processor implements Port { charge() {} }
+export class Other implements Combined {}
+export class Last implements Loop {}"#,
+    );
+    let mut links = Links::default();
+    for site in occurrences(&app, "Contract") {
+        links.definitions.insert(site, token(&api, "Payment"));
+    }
+    for name in ["Forward", "Port", "Combined", "Loop"] {
+        connect(&mut links, &app, name);
+    }
+    let rhs = occurrences(&app, "Contract")[1].clone();
+    let cx = project(vec![app, api]);
+    let facts = indexed(&cx, &links);
+    let implementations = &facts.implementations;
+    assert_eq!(implementations.len(), 2);
+    assert!(implementations
+        .iter()
+        .all(|edge| edge.contract.as_str().contains("Payment")));
+    links.definitions.remove(&rhs);
+    assert!(indexed(&cx, &links).implementations.is_empty());
+}

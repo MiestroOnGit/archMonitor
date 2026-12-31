@@ -37,6 +37,8 @@ pub struct PendingFacts {
     pub packages: BTreeMap<String, PackageFact>,
     pub types: Vec<TypeFact>,
     pub declarations: Vec<(Site, TypeId)>,
+    /// Only transparent type aliases, with the original token on each side.
+    pub aliases: Vec<(Site, Site)>,
     pub injections: Vec<InjectionFact>,
     pub injection_sites: Vec<Vec<Option<Site>>>,
     pub imports: Vec<PendingImport>,

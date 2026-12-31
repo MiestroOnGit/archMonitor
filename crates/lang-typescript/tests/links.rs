@@ -1,3 +1,6 @@
+#[path = "links/aliases.rs"]
+mod aliases;
+
 use archmonitor_plugin_api::{
     ExtractContext, LanguageFacts, LanguageFrontend, LanguageId, Site, SourceFile, SourceLinks,
 };

@@ -1,5 +1,6 @@
 //! Collaborators that constructors take and that a container puts into fields.
 
+use crate::heritage::type_ref;
 use crate::pending::{PendingFacts, WalkCtx};
 use crate::syntax::{last_segment, line_of, named_children};
 use archmonitor_plugin_api::{InjectionFact, InjectionSite, Site, TypeId};
@@ -211,35 +212,97 @@ pub(crate) fn record_data_type(
     ctx: &WalkCtx,
     pending: &mut PendingFacts,
 ) {
-    let parts = match node.kind() {
-        "enum_declaration" => Some(Vec::new()),
-        "interface_declaration" => interface_members(node, source),
-        _ => node
-            .child_by_field_name("value")
-            .map(|value| vec![node_text(value, source).to_string()]),
+    let Some(name) = node.child_by_field_name("name") else {
+        return;
     };
-    let name = node.child_by_field_name("name");
-    if let Some((name, parts)) = name.zip(parts) {
-        let text = node_text(name, source);
-        if let Some(site) = ctx.site(name.byte_range()) {
-            pending.data_types.declare_at(text, parts, site);
-        } else {
-            pending.data_types.declare(text, parts);
+    let site = ctx.site(name.byte_range());
+    let mut parts = Vec::new();
+    let mut inherited = false;
+    match node.kind() {
+        "enum_declaration" => {}
+        "interface_declaration" => {
+            let Some(body) = node.child_by_field_name("body") else {
+                return;
+            };
+            parts.extend(
+                named_children(body)
+                    .into_iter()
+                    .filter(|n| n.kind() != "comment"),
+            );
+            if let Some(clause) = named_children(node)
+                .into_iter()
+                .find(|n| n.kind() == "extends_type_clause")
+            {
+                if !linked_bases(clause, source, ctx, &mut parts) {
+                    return;
+                }
+                inherited = true;
+            }
+            if parts.is_empty() {
+                return;
+            }
         }
+        _ => {
+            let Some(value) = node.child_by_field_name("value") else {
+                return;
+            };
+            parts.push(value);
+            if let Some(alias) = site
+                .as_ref()
+                .filter(|_| node.child_by_field_name("type_parameters").is_none())
+            {
+                if let Some(target) = simple_reference(value, source, ctx) {
+                    pending
+                        .data_types
+                        .note_alias(&ctx.file, node_text(name, source));
+                    pending.aliases.push((alias.clone(), target));
+                }
+            }
+        }
+    }
+    let text = node_text(name, source);
+    let parts = parts.into_iter().map(|node| {
+        (
+            node_text(node, source).to_string(),
+            ctx.site(node.byte_range()),
+        )
+    });
+    match site {
+        None => pending
+            .data_types
+            .declare(text, parts.map(|part| part.0).collect()),
+        Some(site) if inherited => pending.data_types.declare_inherited(parts.collect(), site),
+        Some(site) => pending
+            .data_types
+            .declare_with_parts(text, parts.collect(), site),
     }
 }
 
-/// `None` when the interface is empty or gets members from another one.
-fn interface_members(interface: Node<'_>, source: &str) -> Option<Vec<String>> {
-    let extends = |child: &Node<'_>| child.kind() == "extends_type_clause";
-    if named_children(interface).iter().any(extends) {
+fn simple_reference(node: Node<'_>, source: &str, ctx: &WalkCtx) -> Option<Site> {
+    if !matches!(node.kind(), "type_identifier" | "nested_type_identifier") {
         return None;
     }
-    let body = interface.child_by_field_name("body")?;
-    let members: Vec<String> = named_children(body)
-        .into_iter()
-        .filter(|member| member.kind() != "comment")
-        .map(|member| node_text(member, source).to_string())
-        .collect();
-    (!members.is_empty()).then_some(members)
+    type_ref(node, source, ctx)?.1
+}
+
+/// Preserve the current source-only decision when any parent is unknown.
+fn linked_bases<'a>(
+    clause: Node<'a>,
+    source: &str,
+    ctx: &WalkCtx,
+    parts: &mut Vec<Node<'a>>,
+) -> bool {
+    let Some(links) = ctx.links else { return false };
+    let bases = named_children(clause);
+    if bases.is_empty()
+        || bases.iter().any(|base| {
+            simple_reference(*base, source, ctx)
+                .and_then(|site| links.definition(&site))
+                .is_none()
+        })
+    {
+        return false;
+    }
+    parts.extend(bases);
+    true
 }
