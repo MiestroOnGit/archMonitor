@@ -29,6 +29,23 @@ The same workflow also tests, builds, self-checks, and packages these platforms:
 
 Two more jobs build with the oldest supported Rust version (`rust-version` in `Cargo.toml`) and run the [GitHub Action](integrations/github-actions.md) on Linux and Windows. The action installs release 0.2.0 there and on macOS, so do not delete that release.
 
+## SCIP in change checks
+
+To compare indexed calls across separate jobs, restore dependencies and run this in a trusted checkout of the merge base.
+
+```bash
+archmonitor index --export ../base-scip
+```
+
+Save the new directory as a build artifact. The export requires coverage of all checked files. Restore it beside the current checkout, install the current dependencies and run the following in a trusted build environment.
+
+```bash
+archmonitor index
+archmonitor check --base main --base-scip ../base-scip --verbose
+```
+
+Add `--require-scip-links` if missing project links should fail the job. An export includes source information and should come only from a trusted build. Its digests check consistency. The export grants no permission to run a build.
+
 ## Merges
 
 When a change lands on `main` or `master`, `ci.yml` runs again, and the Linux x86_64 job also builds and packages the static binaries. The macOS checks below run too. Merges that only touch documentation skip both. A merge does not publish a release.

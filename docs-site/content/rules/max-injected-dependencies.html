@@ -27,7 +27,7 @@
 	<li>Rust: enums whose variants hold nothing but data</li>
 	<li>Go: types such as <code>type Level int</code></li>
 </ul>
-<p>Other classes and structs count, because their declaration does not tell. So does a type that shares its simple name with one that is not data. A type of another language, such as a Java record in Kotlin code, counts, too.</p>
+<p>Other classes and structs count, because their declaration does not tell. So does a type that shares its simple name with one that is not data. A Java record in Kotlin code or a Kotlin data class in Java code counts unless a joint index identifies the data declaration.</p>
 
 <h2>Configuration</h2>
 <pre><code>rules:

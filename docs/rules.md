@@ -16,17 +16,17 @@ With [SCIP indexes](configuration.md#scip-indexes), eight rules can use the decl
 
 | Language | What an index can resolve |
 | --- | --- |
-| TypeScript | Module files, base classes, interfaces and injected types |
-| JavaScript | Module files |
-| Java, Kotlin | The file of an imported type, supertypes and injected types |
-| C# | Supertypes and injected types. Namespace imports still name packages. |
-| Python | Module files, base classes, initializer and dataclass annotations |
-| Go | Implementations, including promoted methods, and constructor parameters. Imports still name packages. |
-| Rust | Types in explicit `impl` blocks and constructors. Module paths still come from source. |
+| TypeScript | Module files, package self-references, workspace imports, aliases of contracts and nested data types |
+| JavaScript | Module files, package self-references and workspace imports. Untyped parameters and JSDoc without type occurrences still count. |
+| Java, Kotlin | Import owners, supertypes and injected types, including peers in a joint JVM index |
+| C# | Type aliases, static imports, partial types, supertypes and injected types. Namespace imports still name packages. |
+| Python | Individual module names, ABC registrations, base classes and quoted data annotations |
+| Go | Package imports across multiple files, implementations and constructor parameters. A package import names no single file. |
+| Rust | Direct module paths and simple type aliases in explicit implementations and constructors |
 | C | Included project headers |
-| C++ | Included project headers, base classes and constructor parameters |
+| C++ | Included project headers, aliased bases and out-of-line constructors |
 
-The index must point from the original token to a declaration in the checked files. A missing or conflicting link leaves the source result in place. This also applies to transformed code whose positions cannot be mapped back to the file, such as a script extracted from a Vue component.
+The index must point from the original token to a declaration in the checked files. A missing or conflicting link leaves the source result in place. Vue and Svelte scripts can use links where the original byte ranges survive extraction. Generated tokens use the source result.
 
 ## Rules
 
@@ -103,7 +103,7 @@ What carries data depends on the language:
 - Rust: enums whose variants hold nothing but data
 - Go: types such as `type Level int`
 
-Other classes and structs count, because their declaration does not tell. So does a type that shares its simple name with one that is not data. A type of another language, such as a Java record in Kotlin code, counts, too.
+Other classes and structs count, because their declaration does not tell. So does a type that shares its simple name with one that is not data. A Java record in Kotlin code or a Kotlin data class in Java code counts unless a joint index identifies the data declaration.
 
 A JavaScript, TypeScript, or Python parameter without a type may be anything, so it counts. It does not when its default value is a string, a number, or a boolean, as in `retries=3`. A destructured object counts as one. Python's `*args` and `**kwargs` count as one each.
 
@@ -347,6 +347,8 @@ In a trusted checkout, run `archmonitor index` to build indexes and enable autom
 
 The installers use npm for TypeScript and Python, Go for Go and the .NET SDK for C#. For the other tools archMonitor uses curl and checks the release download against a pinned SHA-256 digest. Rust also needs gzip. Downloads cover Linux x86-64 and macOS Arm64, plus Linux Arm64 and macOS x86-64 for Rust and Java. On other platforms put the indexer on `PATH` or supply your own index.
 
+In JavaScript and TypeScript, `import { pay as billing }` alone can leave `pay` unused when the index identifies the rename and its references. Passing `billing` as a callback counts as a use.
+
 If you have an index already, use `archmonitor check --scip build/index.scip`. See [SCIP indexes](configuration.md#scip-indexes) for automatic discovery, source fallback, and how to require coverage in CI.
 
 This rule takes more time and memory than most: see [Cost](#cost).
@@ -377,6 +379,8 @@ A finding says that a test
 - has no assertion left, or fewer that compare a value than before
 - only checks whether there is a value, where it compared one before
 - has nothing but assertions that cannot fail, such as `assert True`
+
+With a verified index for each revision, the rule follows a direct call to the helper it reaches. If two helpers are called `verify`, an assertion in one cannot cover the loss of an assertion in the other. When the comparison cannot identify a call on both sides, the rule uses the source names.
 
 A test keeps its identity when it moves to another file. When it gets another name, the rule recognizes it by its assertions or by what it calls. Assertions in helpers of the test code count for every test that calls them, and an assertion that moved to another test is not lost. Tests of files that the change leaves alone are not compared.
 

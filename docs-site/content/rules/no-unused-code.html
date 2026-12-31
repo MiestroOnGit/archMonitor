@@ -37,7 +37,8 @@
 
 <h2 id="scip">Use a SCIP index</h2>
 <p><a href="https://github.com/scip-code/scip">SCIP</a> is a file format for what a compiler knows about each name in the code. With an index, the rule tells overloads with the same number of arguments apart, and knows the types that the source does not show.</p>
-<p><a href="../config.html#scip-indexes">Eight other rules</a> use the same indexes for imports, implementations and injected types. You can turn this rule off and still use those links.</p>
+<p><a href="../config.html#scip-indexes">Eight architecture rules</a> use the same indexes for imports, implementations and injected types. You can turn this rule off and still use those links.</p>
+<p>In JavaScript and TypeScript, a verified import rename alone can leave a function unused. Passing the alias as a callback counts as a use.</p>
 <p>Run <code>archmonitor index</code> in a trusted checkout to build indexes and <a href="../config.html#scip-indexes">enable automatic refresh</a>. This can install tools and run project build scripts. Restore dependencies first. For Python, activate a Python environment that has pip installed. For C and C++ put <code>compile_commands.json</code> in the project or its <code>build/</code> directory.</p>
 <p>If your build writes the index, name it in the config.</p>
 <pre><code>scip:
