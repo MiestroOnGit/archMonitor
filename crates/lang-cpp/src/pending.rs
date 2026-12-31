@@ -23,6 +23,7 @@ pub(crate) struct PendingBase {
 }
 
 pub(crate) struct PendingCtor {
+    pub(crate) owner: Option<Site>,
     pub(crate) class_name: String,
     pub(crate) qualified_class: String,
     pub(crate) file: PathBuf,
@@ -32,6 +33,7 @@ pub(crate) struct PendingCtor {
 }
 
 pub(crate) struct Parameter {
+    pub(crate) plain: bool,
     pub(crate) label: String,
     pub(crate) span: Option<Range<usize>>,
 }

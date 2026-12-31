@@ -6,6 +6,7 @@ use tree_sitter::Node;
 
 pub(crate) struct FunctionInfo {
     pub(crate) name: String,
+    pub(crate) owner: Option<std::ops::Range<usize>>,
     pub(crate) class_name: Option<String>,
     pub(crate) qualified_class: Option<String>,
     pub(crate) collaborators: Vec<Parameter>,
@@ -31,6 +32,7 @@ pub(crate) fn function_info(node: Node<'_>, source: &str) -> Option<FunctionInfo
         .unwrap_or_default();
     Some(FunctionInfo {
         name: simple,
+        owner: owner_token(name_node).map(|n| n.byte_range()),
         class_name,
         qualified_class,
         collaborators: params,
@@ -39,6 +41,17 @@ pub(crate) fn function_info(node: Node<'_>, source: &str) -> Option<FunctionInfo
         is_constructor_out_of_line,
         pure_virtual: is_pure_virtual_member(node, source),
     })
+}
+
+/// The owner is the last qualifier in ns::Owner::Owner.
+fn owner_token(mut name: Node<'_>) -> Option<Node<'_>> {
+    while let Some(inner) = name.child_by_field_name("name") {
+        if inner.kind() != "qualified_identifier" {
+            break;
+        }
+        name = inner;
+    }
+    name.child_by_field_name("scope").map(type_token)
 }
 
 fn find_function_declarator(node: Node<'_>) -> Option<Node<'_>> {
@@ -105,7 +118,7 @@ fn parameter_types(list: Node<'_>, source: &str) -> Vec<Parameter> {
 }
 
 fn parameter_collaborator(child: Node<'_>, source: &str) -> Option<Parameter> {
-    if !is_parameter_declaration(child) || is_plain_parameter(child, source) {
+    if !is_parameter_declaration(child) {
         return None;
     }
     let ty = child.child_by_field_name("type");
@@ -115,11 +128,13 @@ fn parameter_collaborator(child: Node<'_>, source: &str) -> Option<Parameter> {
     }
     if type_text.is_empty() || is_function_pointer(child) {
         Some(Parameter {
+            plain: false,
             label: node_text(child, source).to_string(),
             span: None,
         })
     } else {
         Some(Parameter {
+            plain: is_plain_parameter(child, source),
             label: type_text.to_string(),
             span: ty.map(|n| n.byte_range()),
         })

@@ -1,5 +1,5 @@
 use crate::contracts::resolve_contracts;
-use crate::lookup::lookup_type;
+use crate::lookup::{lookup_type, lookup_with};
 use crate::pending::{Pending, PendingCtor};
 use crate::plain::PLAIN_TYPES;
 use archmonitor_plugin_api::{
@@ -27,7 +27,7 @@ pub(crate) fn resolve(
         facts,
     );
     resolve_contracts(pending, facts, links);
-    let sites = resolve_constructors(pending, facts, links.is_some());
+    let sites = resolve_constructors(pending, facts, links);
     let mut data_types = DataTypes::default();
     for ty in facts.types.iter().filter(|ty| ty.kind == TypeKind::Enum) {
         data_types.declare_at(&ty.name, Vec::new(), pending.declarations[&ty.id].clone());
@@ -43,13 +43,13 @@ pub(crate) fn resolve(
 fn resolve_constructors(
     pending: &Pending,
     facts: &mut LanguageFacts,
-    indexed: bool,
+    links: Option<&dyn SourceLinks>,
 ) -> Vec<Vec<Option<Site>>> {
     let mut sites = Vec::new();
     let constructors: Vec<(TypeId, &PendingCtor)> = pending
         .constructors
         .iter()
-        .filter_map(|ctor| Some((constructor_type_id(facts, ctor)?, ctor)))
+        .filter_map(|ctor| Some((constructor_type_id(pending, facts, ctor, links)?, ctor)))
         .collect();
     // The declarations of a class whose constructors have a body somewhere
     // would only repeat them.
@@ -60,33 +60,66 @@ fn resolve_constructors(
         .collect();
     for (type_id, ctor) in &constructors {
         if ctor.is_definition || !defined.contains(type_id) {
-            facts.injections.push(constructor_injection(type_id, ctor));
-            if indexed {
-                let site = |span| Site::new(&ctor.file, span);
-                sites.push(
-                    ctor.collaborators
-                        .iter()
-                        .map(|p| p.span.clone().map(site))
-                        .collect(),
-                );
-            }
+            let (injection, spans) = constructor_injection(type_id, ctor, links);
+            facts.injections.push(injection);
+            sites.push(spans);
         }
     }
     sites
 }
 
-fn constructor_type_id(facts: &LanguageFacts, ctor: &PendingCtor) -> Option<TypeId> {
-    lookup_type(facts, &ctor.file, &ctor.qualified_class)
+fn constructor_type_id(
+    pending: &Pending,
+    facts: &LanguageFacts,
+    ctor: &PendingCtor,
+    links: Option<&dyn SourceLinks>,
+) -> Option<TypeId> {
+    let owner = || {
+        let target = links?.definition(ctor.owner.as_ref()?)?;
+        facts
+            .types
+            .iter()
+            .find(|ty| {
+                ty.name == ctor.class_name && pending.declarations.get(&ty.id) == Some(&target)
+            })
+            .map(|ty| ty.id.clone())
+    };
+    lookup_with(facts, &ctor.file, &ctor.qualified_class, owner)
         .or_else(|| lookup_type(facts, &ctor.file, &ctor.class_name))
 }
 
-fn constructor_injection(type_id: &TypeId, ctor: &PendingCtor) -> InjectionFact {
-    InjectionFact {
-        type_id: type_id.clone(),
-        site: InjectionSite::Constructor,
-        collaborator_count: ctor.collaborators.len() as u32,
-        collaborators: ctor.collaborators.iter().map(|p| p.label.clone()).collect(),
-        file: ctor.file.clone(),
-        line: ctor.line,
-    }
+fn constructor_injection(
+    type_id: &TypeId,
+    ctor: &PendingCtor,
+    links: Option<&dyn SourceLinks>,
+) -> (InjectionFact, Vec<Option<Site>>) {
+    let (collaborators, spans): (Vec<_>, _) = ctor
+        .collaborators
+        .iter()
+        .filter_map(|parameter| {
+            let span = links
+                .and(parameter.span.clone())
+                .map(|span| Site::new(&ctor.file, span));
+            if parameter.plain
+                && !span
+                    .as_ref()
+                    .zip(links)
+                    .is_some_and(|(s, l)| PLAIN_TYPES.has_project_type(&parameter.label, s, l))
+            {
+                return None;
+            }
+            Some((parameter.label.clone(), span))
+        })
+        .unzip();
+    (
+        InjectionFact {
+            type_id: type_id.clone(),
+            site: InjectionSite::Constructor,
+            collaborator_count: collaborators.len() as u32,
+            collaborators,
+            file: ctor.file.clone(),
+            line: ctor.line,
+        },
+        spans,
+    )
 }

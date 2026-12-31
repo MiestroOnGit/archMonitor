@@ -152,3 +152,44 @@ fn using_and_typedef_can_refer_to_an_enum_or_a_service() {
         .unwrap();
     assert_eq!(facts.injections[0].collaborators, ["Remote"]);
 }
+
+#[test]
+fn each_alias_selects_its_base_and_the_constructor_uses_its_owner_token() {
+    const APP: &str = "struct string {}; using A = api::Port; using B = other::Port;
+struct Both : A, B {};
+namespace other { Port::Port(api::Plan p, string s) {} }";
+    let cx = project("app/main.cpp", APP);
+    struct Sites;
+    impl SourceLinks for Sites {
+        fn module_file(&self, _: &Site) -> Option<PathBuf> {
+            None
+        }
+        fn implementation_targets(&self, _: &Site) -> Vec<Site> {
+            vec![]
+        }
+        fn definition(&self, site: &Site) -> Option<Site> {
+            let text = &APP[site.bytes.clone()];
+            let left = &APP[..site.bytes.start];
+            match text {
+                "A" | "B" | "string" => Some(declaration("app/main.cpp", APP, text)),
+                "Port" if left.ends_with("api::") => Some(api(text)),
+                "Port" if left.ends_with("other::") || left.ends_with("other { ") => {
+                    Some(declaration("other/api.hpp", OTHER, text))
+                }
+                _ => None,
+            }
+        }
+    }
+    let facts = CppFrontend
+        .extract_with_links(&cx, &cx.files, &Sites)
+        .unwrap();
+    let owner = facts
+        .types
+        .iter()
+        .find(|ty| ty.qualified_name == "other::Port")
+        .unwrap();
+    assert_eq!(facts.implementations.len(), 2);
+    assert_eq!(facts.injections.len(), 1);
+    assert_eq!(facts.injections[0].type_id, owner.id);
+    assert_eq!(facts.injections[0].collaborators, ["api::Plan", "string"]);
+}
