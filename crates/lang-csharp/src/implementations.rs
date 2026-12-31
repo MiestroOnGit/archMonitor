@@ -1,6 +1,6 @@
 use crate::arity::{argument_count, WantedType};
-use crate::extract::Declared;
-use crate::imports::{file_usings, names_same, resolve_scoped_usings};
+use crate::extract::{file_namespaces, Declared};
+use crate::imports::{file_usings, names_same, resolve_usings};
 use crate::index::TypeIndex;
 use crate::names::resolve_type_name;
 use crate::references::ReferenceScan;
@@ -61,7 +61,13 @@ fn resolve_file_implementations(
 ) {
     let source = file.contents.as_str();
     let mut usings = file_usings(tree.root_node(), source);
-    resolve_scoped_usings(&mut usings, &file.relative_path, index, facts);
+    resolve_usings(
+        &mut usings,
+        &file.relative_path,
+        file_namespaces(tree.root_node(), source),
+        index,
+        facts,
+    );
     for item in &declared.global_usings {
         if !names_same(&usings, item) {
             usings.push(item.clone());

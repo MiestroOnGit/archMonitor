@@ -21,27 +21,6 @@ pub(crate) struct UsingDirective {
     pub rooted: bool,
 }
 
-pub(crate) fn collect_file_usings(
-    root: Node<'_>,
-    source: &str,
-    file: &Path,
-    facts: &mut LanguageFacts,
-    namespaces: &[String],
-) {
-    let compilation_usings = compilation_unit_usings(root, source);
-    let owners = if namespaces.is_empty() {
-        vec![String::new()]
-    } else {
-        namespaces.to_vec()
-    };
-    for namespace in &owners {
-        let package_id = PackageId::new(&LanguageId::csharp(), namespace);
-        for item in &compilation_usings {
-            push_unresolved(facts, &package_id, file, item);
-        }
-    }
-}
-
 /// Every `using` of a file, with the namespace that holds it.
 pub(crate) fn file_usings(root: Node<'_>, source: &str) -> Vec<UsingDirective> {
     let mut usings = Vec::new();
@@ -67,14 +46,6 @@ pub(crate) fn names_same(usings: &[UsingDirective], item: &UsingDirective) -> bo
     usings
         .iter()
         .any(|existing| existing.target == item.target && existing.alias == item.alias)
-}
-
-fn compilation_unit_usings(root: Node<'_>, source: &str) -> Vec<UsingDirective> {
-    named_children(root)
-        .into_iter()
-        .filter(|child| child.kind() == "using_directive")
-        .filter_map(|child| parse_using(child, source, ""))
-        .collect()
 }
 
 fn collect_all_usings(
@@ -147,17 +118,6 @@ fn using_has_keyword(node: Node<'_>, source: &str, keyword: &str) -> bool {
         .any(|child| node_text(child, source) == keyword)
 }
 
-fn push_unresolved(
-    facts: &mut LanguageFacts,
-    package_id: &PackageId,
-    file: &Path,
-    item: &UsingDirective,
-) {
-    facts
-        .unresolved
-        .push(pending_import(package_id, file, item));
-}
-
 /// A `using` as written, until the index tells what it names.
 fn pending_import(
     package_id: &PackageId,
@@ -174,32 +134,30 @@ fn pending_import(
     }
 }
 
-/// Resolve the usings at the top of each file, which name their targets in full.
-pub(crate) fn resolve_imports(facts: &mut LanguageFacts) {
-    let pending = std::mem::take(&mut facts.unresolved);
-    let index = TypeIndex::new(facts);
-
-    for item in pending {
-        let resolution = resolve_import_target(&item.target, &index);
-        record_import(facts, item, resolution);
-    }
-}
-
-/// A `using` inside a namespace may start its target at any namespace around
-/// it, as `using Api;` does for `Shop.Api` in `Shop.Web`. Only the index tells
-/// which one it means, so record the dependency here and give the directive
-/// its full target.
-pub(crate) fn resolve_scoped_usings(
+/// Top-level usings belong to every namespace in the file. A directive in
+/// a namespace only belongs to that scope and may use a relative target.
+pub(crate) fn resolve_usings(
     usings: &mut [UsingDirective],
     file: &Path,
+    mut namespaces: Vec<String>,
     index: &TypeIndex,
     facts: &mut LanguageFacts,
 ) {
-    for item in usings.iter_mut().filter(|item| !item.namespace.is_empty()) {
-        let package_id = PackageId::new(&LanguageId::csharp(), &item.namespace);
-        let pending = pending_import(&package_id, file, item);
+    if namespaces.is_empty() {
+        namespaces.push(String::new())
+    }
+    for item in usings {
+        let owners = if item.namespace.is_empty() {
+            namespaces.as_slice()
+        } else {
+            std::slice::from_ref(&item.namespace)
+        };
         let (target, resolution) = resolve_scoped_target(item, index);
-        record_import(facts, pending, resolution);
+        for namespace in owners {
+            let package_id = PackageId::new(&LanguageId::csharp(), namespace);
+            let pending = pending_import(&package_id, file, item);
+            record_import(facts, pending, resolution.clone());
+        }
         item.target = target;
     }
 }
@@ -237,6 +195,7 @@ fn record_import(
     }
 }
 
+#[derive(Clone)]
 enum ImportResolution {
     Package {
         package: String,

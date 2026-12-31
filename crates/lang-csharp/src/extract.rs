@@ -1,5 +1,5 @@
 use crate::arity::metadata_segment;
-use crate::imports::{add_global_usings, collect_file_usings, UsingDirective};
+use crate::imports::{add_global_usings, UsingDirective};
 use crate::injections::Injections;
 use crate::packages::ensure_package_chain;
 use crate::syntax::{
@@ -61,7 +61,6 @@ pub(crate) fn collect_file(
     if namespaces.is_empty() {
         ensure_package_chain(facts, "", &relative);
     }
-    collect_file_usings(root, source, &relative, facts, &namespaces);
     add_global_usings(root, source, &mut declared.global_usings);
 
     let mut ctx = CollectCtx {
@@ -76,7 +75,7 @@ pub(crate) fn collect_file(
     visit_compilation_unit(root, &mut ctx, facts);
 }
 
-fn file_namespaces(root: Node<'_>, source: &str) -> Vec<String> {
+pub(crate) fn file_namespaces(root: Node<'_>, source: &str) -> Vec<String> {
     let mut names = Vec::new();
     collect_namespace_names(root, source, "", &mut names);
     names.sort();
