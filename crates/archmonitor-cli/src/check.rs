@@ -1,3 +1,4 @@
+use crate::index::{prepare, Action};
 use crate::old_version::OldVersion;
 use crate::output::write_out;
 use crate::registry;
@@ -30,13 +31,22 @@ enum FailOn {
 }
 
 #[derive(Args, Debug)]
+pub struct ProjectArgs {
+    /// Explicit config path. The current directory stays the project root
+    #[arg(long)]
+    config: Option<PathBuf>,
+    /// Read an additional SCIP index relative to the current directory. Repeat for more files
+    #[arg(long, value_name = "FILE")]
+    scip: Vec<PathBuf>,
+}
+
+#[derive(Args, Debug)]
 pub struct CheckArgs {
     /// Report format
     #[arg(long, value_enum, default_value_t = ReportFormat::Text)]
     format: ReportFormat,
-    /// Explicit config path. The current directory stays the project root
-    #[arg(long)]
-    config: Option<PathBuf>,
+    #[command(flatten)]
+    project: ProjectArgs,
     /// Write the report to a file and print the text report as well
     #[arg(long, short)]
     output: Option<PathBuf>,
@@ -54,9 +64,6 @@ pub struct CheckArgs {
     /// and by the current ones
     #[arg(long, value_name = "COMMIT", conflicts_with = "no_baseline")]
     base: Option<String>,
-    /// SCIP index of the code for no_unused_code, besides those that the config names
-    #[arg(long, value_name = "FILE")]
-    scip: Vec<PathBuf>,
     /// With `--base`, accept findings that changed rules or new comments hide
     #[arg(long, requires = "base")]
     allow_loosened: bool,
@@ -64,8 +71,7 @@ pub struct CheckArgs {
 
 impl CheckArgs {
     pub fn run(self) -> Result<u8> {
-        let mut options = check_options(self.config.clone())?;
-        options.scip_indexes = scip_indexes(&self.scip)?;
+        let options = self.project.options()?;
         let report = match &self.base {
             Some(commit) => compare(&options, commit, self.allow_loosened)?,
             None => self.check(&options)?,
@@ -153,15 +159,14 @@ fn compare_project(
         allow_loosened,
     };
     let mut options = options.clone();
-    let prepared = crate::index::prepare(&mut options, &facade, false)?;
+    let prepared = prepare(&mut options, &facade, Action::Refresh)?;
     let mut report = facade.check_change(&options, &base)?;
     report.notes.extend(prepared.notes);
     Ok(report)
 }
 
-pub fn run_baseline(config: Option<PathBuf>, scip: &[PathBuf]) -> Result<u8> {
-    let mut options = check_options(config)?;
-    options.scip_indexes = scip_indexes(scip)?;
+pub fn run_baseline(project: ProjectArgs) -> Result<u8> {
+    let options = project.options()?;
     let report = run_facade(&options)?;
     for note in &report.notes {
         eprintln!("note {note}");
@@ -192,7 +197,7 @@ pub fn run_baseline(config: Option<PathBuf>, scip: &[PathBuf]) -> Result<u8> {
 fn run_facade(options: &CheckOptions) -> Result<CheckReport> {
     let mut options = options.clone();
     let facade = CheckFacade::new(registry::frontends());
-    let prepared = crate::index::prepare(&mut options, &facade, false)?;
+    let prepared = prepare(&mut options, &facade, Action::Refresh)?;
     let mut report = facade.check(&options)?;
     report.notes.extend(prepared.notes);
     Ok(report)
@@ -207,28 +212,31 @@ fn baseline_path(options: &CheckOptions) -> Result<PathBuf> {
     Ok(Baseline::path_for(&config))
 }
 
-/// The indexes that the command line names, relative to the current directory.
-fn scip_indexes(paths: &[PathBuf]) -> Result<Vec<PathBuf>> {
-    let current = env::current_dir().context("failed to read current directory")?;
-    Ok(paths.iter().map(|path| current.join(path)).collect())
+pub fn check_options(config: Option<PathBuf>) -> Result<CheckOptions> {
+    ProjectArgs {
+        config,
+        scip: Vec::new(),
+    }
+    .options()
 }
 
-/// Resolve the project root and config. Without `--config`, a subdirectory of
-/// the project works too. The check then looks for the config of the project
-/// root itself, and so names a TOML config that a YAML one hides.
-pub fn check_options(config: Option<PathBuf>) -> Result<CheckOptions> {
-    let current = env::current_dir().context("failed to read current directory")?;
-    let (project_root, config_path) = match config {
-        Some(config) => {
-            let config = current.join(config);
-            (current, Some(config))
-        }
-        None => (find_project_root(&current)?.0, None),
-    };
-    Ok(CheckOptions {
-        project_root,
-        config_path,
-        format: OutputFormat::Text,
-        scip_indexes: Vec::new(),
-    })
+impl ProjectArgs {
+    /// Resolve command-line paths before looking for a config above the current directory.
+    pub fn options(&self) -> Result<CheckOptions> {
+        let current = env::current_dir().context("failed to read current directory")?;
+        let scip_indexes = self.scip.iter().map(|path| current.join(path)).collect();
+        let (project_root, config_path) = match &self.config {
+            Some(config) => {
+                let config = current.join(config);
+                (current, Some(config))
+            }
+            None => (find_project_root(&current)?.0, None),
+        };
+        Ok(CheckOptions {
+            project_root,
+            config_path,
+            format: OutputFormat::Text,
+            scip_indexes,
+        })
+    }
 }

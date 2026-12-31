@@ -1,7 +1,9 @@
-//! What a SCIP index adds to `no_unused_code`.
+//! SCIP coverage, graph queries and unused code.
 
 #[path = "scip_indexes/index.rs"]
 mod index;
+#[path = "scip_indexes/queries.rs"]
+mod queries;
 
 use assert_cmd::assert::Assert;
 use assert_cmd::cargo::cargo_bin_cmd;

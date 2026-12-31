@@ -11,10 +11,10 @@ mod temporary;
 use agent::{run_active_rules, AllowsArgs, HookArgs, SetupArgs, TELL_THE_PERSON};
 use anyhow::{Context, Result};
 use archmonitor_core::{
-    config_schema, detect_languages, init_project, rule_summary, CheckFacade, ConfigFormat,
-    InitOptions, BUILTIN_RULE_IDS,
+    config_schema, detect_languages, init_project, rule_summary, ConfigFormat, InitOptions,
+    BUILTIN_RULE_IDS,
 };
-use check::{check_options, run_baseline, CheckArgs};
+use check::{check_options, run_baseline, CheckArgs, ProjectArgs};
 use clap::{Parser, Subcommand, ValueEnum};
 use output::write_out;
 use rayon::ThreadPoolBuilder;
@@ -60,24 +60,16 @@ enum Commands {
         config: Option<PathBuf>,
     },
     /// Accept the current findings, so later checks report only new ones
-    Baseline {
-        /// Explicit config path
-        #[arg(long)]
-        config: Option<PathBuf>,
-        /// SCIP index of the code for no_unused_code, besides those that the config names
-        #[arg(long, value_name = "FILE")]
-        scip: Vec<PathBuf>,
-    },
+    Baseline(ProjectArgs),
     /// Print the JSON Schema of the config file
     Schema,
-    /// Print the merged architecture graph
+    /// Print the merged architecture graph without refreshing SCIP indexes
     Graph {
         /// Graph format
         #[arg(long, value_enum, default_value_t = GraphFormat::Json)]
         format: GraphFormat,
-        /// Explicit config path
-        #[arg(long)]
-        config: Option<PathBuf>,
+        #[command(flatten)]
+        project: ProjectArgs,
         /// Add the tokens of each file to the JSON
         #[arg(long)]
         tokens: bool,
@@ -94,7 +86,7 @@ enum Commands {
         #[arg(long, requires = "active")]
         config: Option<PathBuf>,
     },
-    /// Say whether the rules allow a dependency that is not written yet
+    /// Ask about a proposed dependency without refreshing SCIP indexes
     Allows(AllowsArgs),
     /// Tell coding agents how to use archMonitor in this project
     AgentSetup(SetupArgs),
@@ -180,12 +172,12 @@ fn run_command(command: Commands) -> Result<u8> {
         Commands::Init { no_hooks, format } => run_init(!no_hooks, format.into()),
         Commands::Check(args) => args.run(),
         Commands::Index { config } => index::run(check_options(config)?),
-        Commands::Baseline { config, scip } => run_baseline(config, &scip),
+        Commands::Baseline(project) => run_baseline(project),
         Commands::Graph {
             format,
-            config,
+            project,
             tokens,
-        } => run_graph(format, config, tokens),
+        } => run_graph(format, project, tokens),
         Commands::Schema => {
             print!("{}", config_schema());
             Ok(0)
@@ -279,13 +271,11 @@ fn run_init(add_hooks: bool, format: ConfigFormat) -> Result<u8> {
     Ok(0)
 }
 
-fn run_graph(format: GraphFormat, config: Option<PathBuf>, tokens: bool) -> Result<u8> {
-    let options = check_options(config)?;
-    let facade = CheckFacade::new(registry::frontends());
-    let rendered = match format {
-        GraphFormat::Json => facade.graph_json(&options, tokens)?,
-        GraphFormat::Dot => facade.graph_dot(&options)?,
-    };
+fn run_graph(format: GraphFormat, project: ProjectArgs, tokens: bool) -> Result<u8> {
+    let rendered = index::query(project.options()?, |facade, options| match format {
+        GraphFormat::Json => facade.graph_json(options, tokens),
+        GraphFormat::Dot => facade.graph_dot(options),
+    })?;
     write_out(&format!("{rendered}\n"))?;
     Ok(0)
 }

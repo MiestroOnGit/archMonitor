@@ -7,7 +7,8 @@ mod setup;
 pub use hook::{HookArgs, TELL_THE_PERSON};
 pub use setup::SetupArgs;
 
-use crate::check::check_options;
+use crate::check::{check_options, ProjectArgs};
+use crate::index;
 use crate::output::write_out;
 use crate::registry;
 use anyhow::Result;
@@ -28,14 +29,13 @@ pub struct AllowsArgs {
     /// Ask about a library instead
     #[arg(long, value_name = "LIBRARY", conflicts_with = "to")]
     external: Option<String>,
-    /// Explicit config path
-    #[arg(long)]
-    config: Option<PathBuf>,
+    #[command(flatten)]
+    project: ProjectArgs,
 }
 
 impl AllowsArgs {
     pub fn run(self) -> Result<u8> {
-        let options = check_options(self.config)?;
+        let options = self.project.options()?;
         let target = match (self.to, self.external) {
             (_, Some(library)) => Target::Library(library),
             (to, None) => Target::Project(named(&options, &to.unwrap_or_default())),
@@ -44,7 +44,7 @@ impl AllowsArgs {
             from: named(&options, &self.from),
             target,
         };
-        let answer = CheckFacade::new(registry::frontends()).allows(&options, &question)?;
+        let answer = index::query(options, |facade, options| facade.allows(options, &question))?;
         if answer.findings.is_empty() {
             write_out(&format!("yes: {} may use {}\n", answer.from, answer.to))?;
             return Ok(0);
