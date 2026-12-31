@@ -53,10 +53,6 @@ impl<'a> TypeIndex<'a> {
         self.types.get(*self.declarations.get(site)?)
     }
 
-    pub(crate) fn definition(&self, site: &Site) -> Option<&TypeFact> {
-        self.declaration(&self.links?.definition(site)?)
-    }
-
     /// A duplicate source set can change the file but never the import route.
     pub(crate) fn indexed_copy(&self, ty: &TypeFact, sites: &[Site]) -> Option<&TypeFact> {
         if self.by_qualified.get(&ty.qualified_name)?.len() < 2 {

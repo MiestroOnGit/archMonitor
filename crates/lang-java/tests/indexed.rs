@@ -14,9 +14,18 @@ use std::path::{Path, PathBuf};
 struct Links {
     definitions: HashMap<Site, Site>,
     parents: HashMap<Site, Vec<Site>>,
+    required: std::sync::Mutex<Vec<Site>>,
 }
 
 impl SourceLinks for Links {
+    fn finish(&self, request: archmonitor_plugin_api::LinkRequest<'_>, accepted: bool) {
+        use archmonitor_plugin_api::{LinkQuestion, LinkUse};
+        if request.local && request.consumer == LinkUse::Type && !accepted {
+            assert_eq!(request.question, LinkQuestion::Definition);
+            self.required.lock().unwrap().push(request.token.clone());
+        }
+    }
+
     fn definition(&self, site: &Site) -> Option<Site> {
         self.definitions.get(site).cloned()
     }
@@ -59,6 +68,11 @@ fn imports_and_generic_parents_choose_a_copy_by_exact_token() {
     let mut links = Links::default();
     let plain = extract(files.to_vec());
     assert_eq!(plain, indexed(&files, &links));
+    assert_eq!(
+        links.required.lock().unwrap().as_slice(),
+        [at(app, "Port", 1)]
+    );
+    links.required.lock().unwrap().clear();
     assert_eq!(plain.implementations.len(), 2);
     assert_eq!(plain.edges[0].to_file, None);
     for occurrence in 0..2 {
@@ -91,6 +105,7 @@ fn imports_and_generic_parents_choose_a_copy_by_exact_token() {
     ];
     links.parents.insert(at(app, "App", 0), targets);
     assert_eq!(indexed(&files, &links), facts);
+    assert!(links.required.lock().unwrap().is_empty());
 }
 
 #[test]
@@ -254,6 +269,12 @@ fn a_verified_star_import_displaces_only_a_guess() {
         ),
     ];
     let mut links = Links::default();
+    let _ = indexed(&files, &links);
+    assert_eq!(
+        links.required.lock().unwrap().as_slice(),
+        [at(&files[2], "Port", 0)]
+    );
+    links.required.lock().unwrap().clear();
     for file in &files[2..] {
         let end = usize::from(file.relative_path.ends_with("Order.java"));
         links
@@ -261,6 +282,7 @@ fn a_verified_star_import_displaces_only_a_guess() {
             .insert(at(file, "Port", end), at(&files[1], "Port", 0));
     }
     let facts = indexed(&files, &links);
+    assert!(links.required.lock().unwrap().is_empty());
     assert!(facts.implementations[0]
         .contract
         .as_str()

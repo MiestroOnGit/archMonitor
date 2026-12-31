@@ -59,7 +59,7 @@ pub(crate) fn resolve(
                 .site
                 .as_ref()
                 .and_then(|site| types?.definition(site));
-            let (names, stars, own) = resolve_supertype(
+            let (names, stars, own, alias_copies) = resolve_supertype(
                 file,
                 supertype,
                 &index,
@@ -67,7 +67,14 @@ pub(crate) fn resolve(
                 alias_links.as_ref().zip(target.as_ref()),
             );
             let own = index
-                .parent(supertype, target.as_ref(), &names, &stars, own)
+                .parent(
+                    supertype,
+                    target.as_ref(),
+                    &names,
+                    &stars,
+                    own,
+                    alias_copies,
+                )
                 .or(own);
             let fact = SupertypeFact {
                 implementor: supertype.implementor.clone(),
@@ -252,7 +259,8 @@ fn resolve_supertype<'a>(
     index: &'a TypeIndex,
     aliases: &Aliases<'_>,
     linked: Option<(&AliasLinks, &Site)>,
-) -> (Vec<String>, Vec<String>, Option<&'a TypeFact>) {
+) -> (Vec<String>, Vec<String>, Option<&'a TypeFact>, bool) {
+    let mut alias_copies = false;
     let (mut file, mut scope) = (file, supertype.scope.as_str());
     let mut name = supertype.name.as_str();
     let mut names = Vec::new();
@@ -263,9 +271,10 @@ fn resolve_supertype<'a>(
         for candidate in choices {
             if let Some(ty) = index.get(&candidate) {
                 names.push(candidate);
-                return (names, stars, Some(ty));
+                return (names, stars, Some(ty), alias_copies);
             }
             alias = aliases.get(&candidate).and_then(|copies| {
+                alias_copies |= copies.len() > 1;
                 let selected =
                     linked.and_then(|(links, site)| links.select(copies, &candidate, site));
                 selected.or_else(|| copies.last())
@@ -276,11 +285,11 @@ fn resolve_supertype<'a>(
             names.push(candidate);
         }
         let Some((declaring, target)) = alias else {
-            return (names, stars, None);
+            return (names, stars, None, alias_copies);
         };
         (file, scope, name) = (declaring, declaring.package.as_str(), target);
     }
-    (names, Vec::new(), None)
+    (names, Vec::new(), None, alias_copies)
 }
 
 /// The qualified names that `name` can stand for, in the order Kotlin tries them:

@@ -181,9 +181,10 @@ impl<'a> TypeIndex<'a> {
         names: &[String],
         stars: &[String],
         own: Option<&TypeFact>,
+        alias_copies: bool,
     ) -> Option<&TypeFact> {
         let star = own.is_some_and(|ty| stars.contains(&ty.qualified_name));
-        if !star && own.is_some_and(|ty| !self.has_copies(ty)) {
+        if !star && !alias_copies && own.is_some_and(|ty| !self.has_copies(ty)) {
             return None;
         }
         let candidate = |ty: &&TypeFact| {
@@ -203,17 +204,37 @@ impl<'a> TypeIndex<'a> {
         {
             return Some(ty);
         }
-        let site = parent.declaration.as_ref()?;
-        if self.declaration(site)?.id != parent.implementor {
-            return None;
+        let links = self.links?;
+        let found = parent.declaration.as_ref().and_then(|site| {
+            if self.declaration(site)?.id != parent.implementor {
+                return None;
+            }
+            let targets = links.implementation_targets(site);
+            let mut matching = targets
+                .iter()
+                .filter_map(|site| self.declaration(site))
+                .filter(candidate);
+            let first = matching.next()?;
+            matching.all(|ty| ty.id == first.id).then_some(first)
+        });
+        let alternatives = star
+            && stars.iter().any(|name| {
+                own.is_some_and(|ty| ty.qualified_name != *name) && self.get(name).is_some()
+            });
+        // Mark the original lookup local only when the declaration and the
+        // implementation relationship both fail to disambiguate it.
+        if found.is_none()
+            && (alias_copies || own.is_some_and(|ty| self.has_copies(ty)) || alternatives)
+        {
+            let request = LinkRequest::new(
+                parent.site.as_ref()?,
+                LinkUse::Type,
+                LinkQuestion::Definition,
+                true,
+            );
+            links.finish(request, false);
         }
-        let targets = self.links?.implementation_targets(site);
-        let mut matching = targets
-            .iter()
-            .filter_map(|site| self.declaration(site))
-            .filter(candidate);
-        let first = matching.next()?;
-        matching.all(|ty| ty.id == first.id).then_some(first)
+        found
     }
 
     pub(crate) fn has_package(&self, name: &str) -> bool {
