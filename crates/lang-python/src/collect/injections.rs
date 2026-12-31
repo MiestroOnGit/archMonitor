@@ -3,11 +3,15 @@
 use super::{ClassIdentity, FileCollector};
 use crate::syntax::{
     decorator_names, decorators, definition_node, function_name, is_property_decorator,
-    keyword_argument, line_of, parameter_name, resolve_alias,
+    keyword_argument, line_of, parameter_name, resolve_alias, Base,
 };
-use archmonitor_plugin_api::{InjectionFact, InjectionSite, TypeId};
+use archmonitor_plugin_api::{InjectionFact, InjectionSite, Site, TypeId};
 use extract_common::{is_plain_literal, node_text, PlainTypes};
+use std::ops::Range;
 use tree_sitter::Node;
+
+/// A label with a span only when its type is a contiguous part of the source.
+type Collaborator = (String, Option<Range<usize>>);
 
 pub(crate) static PLAIN_TYPES: PlainTypes = PlainTypes {
     values: &[
@@ -100,20 +104,37 @@ impl FileCollector<'_> {
 
     /// Enums, named tuples, and a dataclass that only holds data. A dataclass with a
     /// method may be a service.
-    pub(super) fn record_data_type(&mut self, class: Node<'_>, name: &str, bases: &[String]) {
+    pub(super) fn record_data_type(
+        &mut self,
+        class: Node<'_>,
+        name: &str,
+        bases: &[Base],
+        site: Option<Site>,
+    ) {
         let aliases = self.file_aliases();
         let is_data =
-            |base: &String| DATA_BASES.contains(&simple_name(&resolve_alias(base, &aliases)));
-        if bases.iter().any(is_data) {
-            self.pending.data_types.declare(name, Vec::new());
+            |base: &Base| DATA_BASES.contains(&simple_name(&resolve_alias(&base.name, &aliases)));
+        let parts = if bases.iter().any(is_data) {
+            Vec::new()
         } else if self.dataclass_decorator(class).is_some() && !has_behavior(class, self.source) {
             let fields = annotated_fields(class, self.source);
-            let parts = fields.into_iter().map(|(_, ty)| ty).collect();
+            fields.into_iter().map(|(_, (ty, _))| ty).collect()
+        } else {
+            return;
+        };
+        if let Some(site) = site {
+            self.pending.data_types.declare_at(name, parts, site);
+        } else {
             self.pending.data_types.declare(name, parts);
         }
     }
 
-    fn push_initializer(&mut self, type_id: TypeId, collaborators: Vec<String>, line: u32) {
+    fn push_initializer(&mut self, type_id: TypeId, collaborators: Vec<Collaborator>, line: u32) {
+        let (collaborators, sites): (Vec<_>, _) = collaborators
+            .into_iter()
+            .map(|(label, range)| (label, range.and_then(|bytes| self.site(bytes))))
+            .unzip();
+        self.pending.injection_sites.push(sites);
         self.facts.injections.push(InjectionFact {
             type_id,
             site: InjectionSite::Initializer,
@@ -125,7 +146,7 @@ impl FileCollector<'_> {
     }
 }
 
-fn init_collaborators(params: Node<'_>, source: &str) -> Vec<String> {
+fn init_collaborators(params: Node<'_>, source: &str) -> Vec<Collaborator> {
     let mut cursor = params.walk();
     let collaborators = params
         .named_children(&mut cursor)
@@ -136,39 +157,38 @@ fn init_collaborators(params: Node<'_>, source: &str) -> Vec<String> {
 /// The type of a parameter, unless it is a plain value such as `str | None`. Without
 /// a type, the default value tells that, and a parameter that has neither may be
 /// anything, so its name stands for it.
-fn parameter_collaborator(parameter: Node<'_>, source: &str) -> Option<String> {
+fn parameter_collaborator(parameter: Node<'_>, source: &str) -> Option<Collaborator> {
     let name = parameter_name(parameter, source).filter(|name| name != "self" && name != "cls")?;
     if let Some(annotation) = parameter.child_by_field_name("type") {
-        let ty = written_type(node_text(annotation, source));
-        return (!PLAIN_TYPES.holds(&ty)).then_some(ty);
+        let (ty, range) = written_type(annotation, source);
+        return (!PLAIN_TYPES.holds(&ty)).then_some((ty, range));
     }
     let default = parameter.child_by_field_name("value");
-    (!default.is_some_and(is_plain_literal)).then_some(name)
+    (!default.is_some_and(is_plain_literal)).then_some((name, None))
 }
 
 /// The types of the fields that the generated `__init__` takes.
-fn dataclass_collaborators(class: Node<'_>, source: &str) -> Vec<String> {
+fn dataclass_collaborators(class: Node<'_>, source: &str) -> Vec<Collaborator> {
     let is_parameter = |assignment: &Node<'_>| {
         let value = assignment.child_by_field_name("right");
         !value.is_some_and(|value| is_init_disabled(value, source))
     };
     annotated_fields(class, source)
         .into_iter()
-        .filter(|(assignment, ty)| is_parameter(assignment) && !PLAIN_TYPES.holds(ty))
+        .filter(|(assignment, (ty, _))| is_parameter(assignment) && !PLAIN_TYPES.holds(ty))
         .map(|(_, ty)| ty)
         .collect()
 }
 
 /// The assignments that declare a field of a dataclass, with its type.
-fn annotated_fields<'a>(class: Node<'a>, source: &str) -> Vec<(Node<'a>, String)> {
+fn annotated_fields<'a>(class: Node<'a>, source: &str) -> Vec<(Node<'a>, Collaborator)> {
     class_statements(class)
         .into_iter()
         .filter(|statement| statement.kind() == "expression_statement")
         .filter_map(|statement| statement.named_child(0))
         .filter_map(|assignment| Some((assignment, assignment.child_by_field_name("type")?)))
-        .map(|(assignment, ty)| (assignment, node_text(ty, source)))
-        .filter(|(_, ty)| !matches!(outer_name(ty), "ClassVar" | "KW_ONLY"))
-        .map(|(assignment, ty)| (assignment, written_type(ty)))
+        .filter(|(_, ty)| !matches!(outer_name(node_text(*ty, source)), "ClassVar" | "KW_ONLY"))
+        .map(|(assignment, ty)| (assignment, written_type(ty, source)))
         .collect()
 }
 
@@ -208,21 +228,30 @@ fn class_statements(class: Node<'_>) -> Vec<Node<'_>> {
 
 /// An annotation without the quotes of `"Repo"`. Those in `Literal["on", "off"]` stay,
 /// because they hold values.
-fn written_type(annotation: &str) -> String {
-    let ty = annotated_type(annotation.trim_matches(['"', '\'']));
-    if ty.contains("Literal[") {
+fn written_type(annotation: Node<'_>, source: &str) -> Collaborator {
+    let text = node_text(annotation, source).trim_start_matches(['"', '\'']);
+    let (ty, offset) = annotated_type(text.trim_end_matches(['"', '\'']));
+    let label = if ty.contains("Literal[") {
         ty.to_string()
     } else {
         ty.replace(['"', '\''], "")
-    }
+    };
+    // Removing inner quotes as in list["Order"] moves offsets. Use the name
+    // fallback if the whole label no longer appears inside the annotation.
+    let bytes = ty.find(&label).filter(|_| !label.is_empty()).map(|at| {
+        let start = annotation.end_byte() - text.len() + offset + at;
+        start..start + label.len()
+    });
+    (label, bytes)
 }
 
-/// `str` in `Annotated[str, Header()]`.
-fn annotated_type(ty: &str) -> &str {
+/// `str` in `Annotated[str, Header()]`, and its offset in the annotation.
+fn annotated_type(ty: &str) -> (&str, usize) {
     if outer_name(ty) != "Annotated" {
-        return ty;
+        return (ty, 0);
     }
     let arguments = ty.split_once('[').map_or("", |(_, arguments)| arguments);
+    let arguments = arguments.trim_start();
     let mut depth = 0;
     let end = arguments.find(|ch| {
         match ch {
@@ -232,7 +261,8 @@ fn annotated_type(ty: &str) -> &str {
         }
         ch == ',' && depth == 0
     });
-    arguments[..end.unwrap_or(arguments.len())].trim()
+    let first = arguments[..end.unwrap_or(arguments.len())].trim_end();
+    (first, ty.len() - arguments.len())
 }
 
 /// `Optional` in `typing.Optional[str]`.

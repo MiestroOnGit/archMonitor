@@ -4,7 +4,7 @@ use crate::modules::ModuleIndex;
 use crate::packages::{build_directory_packages, package_id_for_file};
 use crate::pending::{Pending, PendingImport};
 use archmonitor_plugin_api::{
-    slash_path, EdgeFact, ExtractContext, LanguageFacts, LanguageId, SourceFile,
+    slash_path, EdgeFact, ExtractContext, LanguageFacts, LanguageId, SourceFile, SourceLinks,
     UnresolvedDependency,
 };
 use std::collections::HashSet;
@@ -15,11 +15,14 @@ pub(crate) fn resolve(
     files: &[SourceFile],
     pending: &Pending,
     facts: &mut LanguageFacts,
+    links: Option<&dyn SourceLinks>,
 ) {
     facts.packages = build_directory_packages(LanguageId::python(), files);
-    resolve_imports(cx, files, pending, facts);
-    resolve_contracts(pending, facts);
-    pending.data_types.drop_collaborators(&PLAIN_TYPES, facts);
+    resolve_imports(cx, files, pending, facts, links);
+    resolve_contracts(pending, facts, links);
+    pending
+        .data_types
+        .drop_indexed(&PLAIN_TYPES, facts, links, &pending.injection_sites);
 }
 
 fn resolve_imports(
@@ -27,11 +30,12 @@ fn resolve_imports(
     files: &[SourceFile],
     pending: &Pending,
     facts: &mut LanguageFacts,
+    links: Option<&dyn SourceLinks>,
 ) {
     let index = ModuleIndex::build(cx, files);
     let mut seen_edges: HashSet<(String, String, u32, String)> = HashSet::new();
     for import in &pending.imports {
-        record_import(&index, import, facts, &mut seen_edges);
+        record_import(&index, import, facts, &mut seen_edges, links);
     }
 }
 
@@ -40,8 +44,9 @@ fn record_import(
     import: &PendingImport,
     facts: &mut LanguageFacts,
     seen_edges: &mut HashSet<(String, String, u32, String)>,
+    links: Option<&dyn SourceLinks>,
 ) {
-    let resolved = index.resolve(import);
+    let resolved = index.resolve(import, links);
     if resolved.is_empty() {
         facts.unresolved.push(UnresolvedDependency {
             from_package: Some(import.from_package.clone()),

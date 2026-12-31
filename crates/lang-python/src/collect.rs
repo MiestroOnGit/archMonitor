@@ -7,10 +7,10 @@ use crate::pending::{ClassMeta, Pending, PendingBase, PendingImport};
 use crate::syntax::{
     attribute_names, collect_bases, decorator_names, definition_node, function_name,
     import_name_and_alias, is_contract_base, is_property_decorator, is_protocol_base, line_of,
-    parse_from_module,
+    parse_from_module, Base,
 };
 use archmonitor_plugin_api::{
-    slash_path, LanguageFacts, LanguageId, PackageId, SourceFile, TypeFact, TypeId, TypeKind,
+    slash_path, LanguageFacts, LanguageId, PackageId, Site, SourceFile, TypeFact, TypeId, TypeKind,
 };
 use extract_common::{node_text, walk_named};
 use std::collections::HashMap;
@@ -21,6 +21,7 @@ pub(crate) fn collect_file(
     tree: &Tree,
     facts: &mut LanguageFacts,
     pending: &mut Pending,
+    indexed: bool,
 ) {
     let package_id = package_id_for_file(&file.relative_path);
     let mut collector = FileCollector {
@@ -29,6 +30,7 @@ pub(crate) fn collect_file(
         package_id,
         facts,
         pending,
+        indexed,
         type_stack: Vec::new(),
         function_depth: 0,
     };
@@ -42,6 +44,7 @@ struct FileCollector<'a> {
     package_id: PackageId,
     facts: &'a mut LanguageFacts,
     pending: &'a mut Pending,
+    indexed: bool,
     type_stack: Vec<TypeFrame>,
     function_depth: u32,
 }
@@ -53,6 +56,11 @@ struct TypeFrame {
 }
 
 impl FileCollector<'_> {
+    fn site(&self, bytes: std::ops::Range<usize>) -> Option<Site> {
+        self.indexed
+            .then(|| Site::new(&self.file.relative_path, bytes))
+    }
+
     fn collect_imports(&mut self, root: Node<'_>) {
         walk_named(root, &mut |node| match node.kind() {
             "import_statement" => self.record_import_statement(node),
@@ -76,8 +84,10 @@ impl FileCollector<'_> {
                 .or_default()
                 .insert(alias.clone(), module.clone());
             let type_only = self.is_for_type_checks(node);
+            let name = child.child_by_field_name("name").unwrap_or(child);
             self.pending.imports.push(PendingImport {
                 from_file: self.file.relative_path.clone(),
+                site: self.site(name.byte_range()),
                 from_package: self.package_id.clone(),
                 line,
                 module,
@@ -101,6 +111,7 @@ impl FileCollector<'_> {
         let type_only = self.is_for_type_checks(node);
         self.pending.imports.push(PendingImport {
             from_file: self.file.relative_path.clone(),
+            site: self.site(module_node.byte_range()),
             from_package: self.package_id.clone(),
             line: line_of(node),
             module,
@@ -164,12 +175,18 @@ impl FileCollector<'_> {
             return;
         }
         let identity = self.class_identity(&name, line_of(node));
+        let site = self.site(name_node.byte_range());
+        if let Some(site) = &site {
+            self.pending
+                .declarations
+                .push((site.clone(), identity.id.clone()));
+        }
         let flags = self.class_flags(node);
         self.push_class_type(&identity, &flags);
         self.record_class_bases(&identity, &flags.bases);
         self.record_registering_decorators(node, &identity);
         self.emit_dataclass_injection(node, &identity);
-        self.record_data_type(node, &name, &flags.bases);
+        self.record_data_type(node, &name, &flags.bases, site);
         self.type_stack.push(TypeFrame {
             id: identity.id.clone(),
             qualified_name: identity.qualified_name.clone(),
@@ -211,10 +228,14 @@ impl FileCollector<'_> {
             collect_bases(supers, self.source, &mut bases, &mut metaclass_contract);
         }
         let aliases = self.file_aliases();
-        let protocol = bases.iter().any(|base| is_protocol_base(base, &aliases));
+        let protocol = bases
+            .iter()
+            .any(|base| is_protocol_base(&base.name, &aliases));
         let direct_contract = metaclass_contract
             || protocol
-            || bases.iter().any(|base| is_contract_base(base, &aliases));
+            || bases
+                .iter()
+                .any(|base| is_contract_base(&base.name, &aliases));
         ClassFlags {
             bases,
             protocol,
@@ -256,13 +277,14 @@ impl FileCollector<'_> {
         );
     }
 
-    fn record_class_bases(&mut self, identity: &ClassIdentity, bases: &[String]) {
+    fn record_class_bases(&mut self, identity: &ClassIdentity, bases: &[Base]) {
         for base in bases {
             self.pending.bases.push(PendingBase {
                 implementor: identity.id.clone(),
                 file: self.file.relative_path.clone(),
                 line: identity.line,
-                base: base.clone(),
+                base: base.name.clone(),
+                site: base.token.clone().and_then(|bytes| self.site(bytes)),
             });
         }
     }
@@ -340,7 +362,7 @@ struct ClassIdentity {
 }
 
 struct ClassFlags {
-    bases: Vec<String>,
+    bases: Vec<Base>,
     protocol: bool,
     direct_contract: bool,
 }
