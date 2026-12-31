@@ -24,7 +24,7 @@ mod walker;
 
 use archmonitor_plugin_api::{
     ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
-    SourceComment, SourceFile, SourceToken, UsageFacts,
+    SourceComment, SourceFile, SourceLinks, SourceToken, UsageFacts,
 };
 use extract::Declared;
 use extract_common::usage::usage_of;
@@ -54,6 +54,19 @@ impl LanguageFrontend for CSharpFrontend {
         run_frontend_pipeline(&CSharpHooks::default(), cx, files)
     }
 
+    fn extract_with_links(
+        &self,
+        cx: &ExtractContext,
+        files: &[SourceFile],
+        links: &dyn SourceLinks,
+    ) -> Result<LanguageFacts, FrontendError> {
+        let hooks = CSharpHooks {
+            links: Some(links),
+            ..Default::default()
+        };
+        run_frontend_pipeline(&hooks, cx, files)
+    }
+
     fn file_metrics(&self, file: &SourceFile) -> FileMetrics {
         metrics_for_parsed_file(tree_sitter_c_sharp::LANGUAGE.into(), &file.contents)
     }
@@ -78,11 +91,12 @@ impl LanguageFrontend for CSharpFrontend {
 }
 
 #[derive(Default)]
-struct CSharpHooks {
+struct CSharpHooks<'a> {
+    links: Option<&'a dyn SourceLinks>,
     declared: RefCell<Declared>,
 }
 
-impl FrontendHooks for CSharpHooks {
+impl FrontendHooks for CSharpHooks<'_> {
     fn language_id(&self) -> LanguageId {
         LanguageId::csharp()
     }
@@ -105,12 +119,12 @@ impl FrontendHooks for CSharpHooks {
 
     fn resolve(
         &self,
-        cx: &ExtractContext,
+        _cx: &ExtractContext,
         files: &[SourceFile],
         facts: &mut LanguageFacts,
     ) -> Result<(), FrontendError> {
         facts.whole_packages = true;
-        resolve::resolve(cx, files, &self.declared.borrow(), facts);
+        resolve::resolve(files, &self.declared.borrow(), facts, self.links);
         Ok(())
     }
 

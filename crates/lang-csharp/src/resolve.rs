@@ -4,26 +4,22 @@ use crate::imports::resolve_imports;
 use crate::packages::finalize_packages;
 use crate::partials::merge_partial_types;
 use crate::syntax::PLAIN_TYPES;
-use archmonitor_plugin_api::{ExtractContext, LanguageFacts, SourceFile};
+use archmonitor_plugin_api::{LanguageFacts, SourceFile, SourceLinks};
 
 pub(crate) fn resolve(
-    _cx: &ExtractContext,
     files: &[SourceFile],
     declared: &Declared,
     facts: &mut LanguageFacts,
+    links: Option<&dyn SourceLinks>,
 ) {
     finalize_packages(facts);
-    declared.data_types.drop_collaborators(&PLAIN_TYPES, facts);
+    declared
+        .data_types
+        .drop_indexed(&PLAIN_TYPES, facts, links, &declared.injections);
     let originals = facts.types.clone();
     merge_partial_types(facts);
     resolve_imports(facts);
-    resolve_implementations(
-        files,
-        facts,
-        &originals,
-        &declared.members,
-        &declared.global_usings,
-    );
+    resolve_implementations(files, facts, &originals, declared, links);
     sort_facts(facts);
 }
 

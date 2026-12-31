@@ -1,6 +1,6 @@
 use crate::arity::metadata_segment;
 use crate::imports::{add_global_usings, collect_file_usings, UsingDirective};
-use crate::injections::collect_injections;
+use crate::injections::Injections;
 use crate::packages::ensure_package_chain;
 use crate::syntax::{
     attribute_names, declaration_name, has_modifier, is_data_type, is_function_boundary,
@@ -8,10 +8,11 @@ use crate::syntax::{
 };
 use crate::values::MemberNames;
 use archmonitor_plugin_api::{
-    slash_path, ExtractContext, LanguageFacts, LanguageId, PackageId, SourceFile, TypeFact, TypeId,
-    TypeKind,
+    slash_path, ExtractContext, LanguageFacts, LanguageId, PackageId, Site, SourceFile, TypeFact,
+    TypeId, TypeKind,
 };
 use extract_common::DataTypes;
+use std::collections::HashMap;
 use std::path::PathBuf;
 use tree_sitter::{Node, Tree};
 
@@ -19,6 +20,9 @@ use tree_sitter::{Node, Tree};
 #[derive(Default)]
 pub(crate) struct Declared {
     pub(crate) data_types: DataTypes,
+    pub(crate) injections: Vec<Vec<Option<Site>>>,
+    /// Declaration sites before partial types are merged.
+    pub(crate) types: HashMap<Site, String>,
     pub(crate) members: MemberNames,
     pub(crate) global_usings: Vec<UsingDirective>,
 }
@@ -170,11 +174,24 @@ fn visit_type_declaration(node: Node<'_>, ctx: &mut CollectCtx<'_>, facts: &mut 
     let fact = named_type_fact(node, name, &metadata_name, ctx);
     let id = fact.id.clone();
     facts.types.push(fact.clone());
-    if is_data_type(node) {
-        ctx.declared.data_types.declare(name, Vec::new());
+    if let Some(token) = node.child_by_field_name("name") {
+        let site = Site::new(&ctx.file, token.byte_range());
+        ctx.declared
+            .types
+            .insert(site.clone(), metadata_name.clone());
+        if is_data_type(node) {
+            ctx.declared.data_types.declare_at(name, Vec::new(), site);
+        }
     }
     ctx.declared.members.declare(node, name, ctx.source);
-    collect_injections(node, &id, ctx.source, &ctx.file, facts);
+    Injections {
+        source: ctx.source,
+        file: &ctx.file,
+        type_id: &id,
+        facts,
+        sites: &mut ctx.declared.injections,
+    }
+    .collect(node);
 
     ctx.types.push(TypeFrame {
         id,

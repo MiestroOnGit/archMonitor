@@ -1,15 +1,18 @@
-use crate::arity::{argument_count, metadata_name, WantedType};
-use crate::imports::{file_usings, names_same, resolve_scoped_usings, UsingDirective};
+use crate::arity::{argument_count, WantedType};
+use crate::extract::Declared;
+use crate::imports::{file_usings, names_same, resolve_scoped_usings};
 use crate::index::TypeIndex;
 use crate::names::resolve_type_name;
 use crate::references::ReferenceScan;
 use crate::syntax::{
-    declaration_name, dotted_name, is_skipped_base, is_type_declaration, line_of, named_children,
+    child_of_kind, dotted_name, is_skipped_base, is_type_declaration, line_of, named_children,
     type_node_name,
 };
-use crate::values::{MemberNames, ValueNames};
-use crate::walker::ImplWalker;
-use archmonitor_plugin_api::{ImplementationFact, LanguageFacts, LanguageId, SourceFile, TypeFact};
+use crate::values::ValueNames;
+use crate::walker::{ImplWalker, TypeSites};
+use archmonitor_plugin_api::{
+    ImplementationFact, LanguageFacts, LanguageId, Site, SourceFile, SourceLinks, TypeFact,
+};
 use extract_common::{for_each_read, TypeLookup};
 use tree_sitter::{Node, Tree};
 
@@ -17,12 +20,13 @@ pub(crate) fn resolve_implementations(
     files: &[SourceFile],
     facts: &mut LanguageFacts,
     originals: &[TypeFact],
-    members: &MemberNames,
-    global_usings: &[UsingDirective],
+    declared: &Declared,
+    links: Option<&dyn SourceLinks>,
 ) {
     let language: tree_sitter::Language = tree_sitter_c_sharp::LANGUAGE.into();
     let types = facts.types.clone();
     let index_types = TypeLookup::new(&types);
+    let sites = TypeSites::new(&declared.types, &types, links);
     let index = TypeIndex::new(facts);
     let originals = TypeLookup::new(originals);
     let read = |file: &SourceFile, tree: &Tree| {
@@ -31,9 +35,9 @@ pub(crate) fn resolve_implementations(
             file,
             tree,
             &index_types,
-            (&index, members),
+            (&index, declared),
             &originals,
-            global_usings,
+            &sites,
             &mut found,
         );
         found
@@ -50,15 +54,15 @@ fn resolve_file_implementations(
     file: &SourceFile,
     tree: &Tree,
     index_types: &TypeLookup<'_>,
-    (index, members): (&TypeIndex, &MemberNames),
+    (index, declared): (&TypeIndex, &Declared),
     originals: &TypeLookup<'_>,
-    global_usings: &[UsingDirective],
+    sites: &TypeSites<'_>,
     facts: &mut LanguageFacts,
 ) {
     let source = file.contents.as_str();
     let mut usings = file_usings(tree.root_node(), source);
     resolve_scoped_usings(&mut usings, &file.relative_path, index, facts);
-    for item in global_usings {
+    for item in &declared.global_usings {
         if !names_same(&usings, item) {
             usings.push(item.clone());
         }
@@ -67,7 +71,7 @@ fn resolve_file_implementations(
         source,
         file: &file.relative_path,
         index,
-        values: &ValueNames::new(members, source),
+        values: &ValueNames::new(&declared.members, source),
     }
     .collect(tree.root_node(), facts);
     let mut walker = ImplWalker {
@@ -77,6 +81,7 @@ fn resolve_file_implementations(
         usings: &usings,
         types: index_types,
         originals,
+        sites,
         stack: Vec::new(),
         facts,
     };
@@ -125,12 +130,17 @@ fn walk_namespace(node: Node<'_>, walker: &mut ImplWalker<'_>, namespace: &str) 
 }
 
 fn walk_named_type(node: Node<'_>, walker: &mut ImplWalker<'_>, namespace: &str) {
-    let Some(fact) = find_type_fact(walker, node) else {
+    let found = node.child_by_field_name("name").and_then(|name| {
+        let site = Site::new(walker.file, name.byte_range());
+        let fact = walker.sites.declaration(&site)?;
+        Some((site, fact))
+    });
+    let Some((site, fact)) = found else {
         walk_child_nodes(node, walker, namespace);
         return;
     };
-    emit_contracts(node, &fact, walker);
-    walker.stack.push(fact);
+    emit_contracts(node, fact, &site, walker);
+    walker.stack.push(fact.clone());
     if let Some(body) = node.child_by_field_name("body") {
         walk_child_nodes(body, walker, namespace);
     }
@@ -143,77 +153,53 @@ fn walk_child_nodes(node: Node<'_>, walker: &mut ImplWalker<'_>, namespace: &str
     }
 }
 
-fn find_type_fact(walker: &ImplWalker<'_>, node: Node<'_>) -> Option<TypeFact> {
-    let name = declaration_name(node, walker.source)?;
-    let line = line_of(node);
-    let original = walker
-        .originals
-        .named(name)
-        .iter()
-        .find(|ty| ty.file == walker.file && ty.line == line)?;
-    walker
-        .types
-        .qualified(&original.qualified_name)
-        .iter()
-        .find(|ty| metadata_name(ty) == metadata_name(original))
-        .map(|ty| (*ty).clone())
-}
-
-fn emit_contracts(node: Node<'_>, implementor: &TypeFact, walker: &mut ImplWalker<'_>) {
-    let mut contracts = Vec::new();
-    if let Some(bases) = crate::syntax::child_of_kind(node, "base_list") {
-        collect_base_names(bases, walker.source, &mut contracts);
-    }
-    record_resolved_contracts(implementor, contracts, walker);
-}
-
-/// A name in a base list, with its number of type arguments.
-struct BaseName {
-    name: String,
-    arity: usize,
-    line: u32,
-}
-
-fn collect_base_names(node: Node<'_>, source: &str, out: &mut Vec<BaseName>) {
-    for child in named_children(node) {
-        // `Base(id)` hands its arguments to the constructor of the base.
-        let ty = child.child_by_field_name("type").unwrap_or(child);
-        let name = dotted_name(ty, source).or_else(|| type_node_name(ty, source));
-        out.extend(name.map(|name| BaseName {
-            name: name.trim_start_matches("global::").to_string(),
-            arity: argument_count(ty),
-            line: line_of(child),
-        }));
-    }
-}
-
-fn record_resolved_contracts(
+fn emit_contracts(
+    node: Node<'_>,
     implementor: &TypeFact,
-    contracts: Vec<BaseName>,
+    declaration: &Site,
     walker: &mut ImplWalker<'_>,
 ) {
-    for base in contracts {
-        if !is_skipped_base(&base.name) {
-            push_resolved_contract(implementor, &base, walker);
+    let Some(bases) = child_of_kind(node, "base_list") else {
+        return;
+    };
+    for child in named_children(bases) {
+        // `Base(id)` hands its arguments to the constructor of the base.
+        let ty = child.child_by_field_name("type").unwrap_or(child);
+        let Some(name) =
+            dotted_name(ty, walker.source).or_else(|| type_node_name(ty, walker.source))
+        else {
+            continue;
+        };
+        let wanted = WantedType {
+            name: name.trim_start_matches("global::"),
+            arity: Some(argument_count(ty)),
+        };
+        if is_skipped_base(wanted.name) {
+            continue;
+        }
+        let source = resolve_type_name(wanted, implementor, walker);
+        let contract = source.as_ref().or_else(|| {
+            let site = Site::new(walker.file, base_name(ty)?.byte_range());
+            walker.sites.parent(declaration, &site, wanted)
+        });
+        if let Some(contract) = contract.filter(|ty| ty.id != implementor.id) {
+            walker.facts.implementations.push(ImplementationFact {
+                implementor: implementor.id.clone(),
+                contract: contract.id.clone(),
+                file: walker.file.to_path_buf(),
+                line: line_of(child),
+            });
         }
     }
 }
 
-fn push_resolved_contract(implementor: &TypeFact, base: &BaseName, walker: &mut ImplWalker<'_>) {
-    let wanted = WantedType {
-        name: &base.name,
-        arity: Some(base.arity),
-    };
-    if let Some(contract) = resolve_type_name(wanted, implementor, walker) {
-        if contract.id == implementor.id {
-            return;
-        }
-        walker.facts.implementations.push(ImplementationFact {
-            implementor: implementor.id.clone(),
-            contract: contract.id,
-            file: walker.file.to_path_buf(),
-            line: base.line,
-        });
+/// The reference for `API.Port<int>` is on `Port`.
+fn base_name(ty: Node<'_>) -> Option<Node<'_>> {
+    match ty.kind() {
+        "identifier" => Some(ty),
+        "generic_name" => child_of_kind(ty, "identifier"),
+        "qualified_name" | "alias_qualified_name" => base_name(ty.child_by_field_name("name")?),
+        _ => None,
     }
 }
 
