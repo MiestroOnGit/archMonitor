@@ -316,3 +316,6 @@ fn an_alias_inside_a_data_field_keeps_its_identity() {
     let facts = indexed(&cx, &links);
     assert_eq!(facts.injections[1].collaborator_count, 0);
 }
+
+#[path = "links/aliases.rs"]
+mod aliases;

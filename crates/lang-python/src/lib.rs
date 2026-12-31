@@ -11,7 +11,7 @@
 //! - Dynamic bases (`class C(factory()):`) are not treated as contracts.
 //! - `ABC`/`Protocol` imported under an alias is recognized only when the
 //!   import is visible in the same file.
-//! - `importlib` and other runtime imports stay unresolved.
+//! - Runtime imports need an unshadowed built-in, a literal and a unique local module.
 
 mod collect;
 mod contracts;
@@ -140,7 +140,7 @@ impl FrontendHooks for PythonHooks<'_> {
         files: &[SourceFile],
         facts: &mut LanguageFacts,
     ) -> Result<(), FrontendError> {
-        resolve::resolve(cx, files, &self.pending.borrow(), facts, self.links);
+        resolve::resolve(cx, files, &mut self.pending.borrow_mut(), facts, self.links);
         Ok(())
     }
 

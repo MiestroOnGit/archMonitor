@@ -1,19 +1,20 @@
+mod bindings;
+mod imports;
 pub(crate) mod injections;
 mod registrations;
 mod type_checking;
 
 use crate::packages::package_id_for_file;
-use crate::pending::{ClassMeta, Pending, PendingBase, PendingImport};
+use crate::pending::{ClassMeta, Pending, PendingBase};
 use crate::syntax::{
     attribute_names, collect_bases, decorator_names, definition_node, function_name,
-    import_name_and_alias, is_contract_base, is_property_decorator, is_protocol_base, line_of,
-    parse_from_module, Base,
+    is_contract_base, is_property_decorator, is_protocol_base, line_of, Base,
 };
 use archmonitor_plugin_api::{
     slash_path, LanguageFacts, LanguageId, PackageId, Site, SourceFile, SourceLinks, TypeFact,
     TypeId, TypeKind,
 };
-use extract_common::{node_text, walk_named};
+use extract_common::node_text;
 use std::collections::HashMap;
 use tree_sitter::{Node, Tree};
 
@@ -61,92 +62,6 @@ impl FileCollector<'_> {
         self.links
             .is_some()
             .then(|| Site::new(&self.file.relative_path, bytes))
-    }
-
-    fn collect_imports(&mut self, root: Node<'_>) {
-        walk_named(root, &mut |node| match node.kind() {
-            "import_statement" => self.record_import_statement(node),
-            "import_from_statement" => self.record_import_from(node),
-            "future_import_statement" => {}
-            _ => {}
-        });
-    }
-
-    fn record_import_statement(&mut self, node: Node<'_>) {
-        let line = line_of(node);
-        let mut cursor = node.walk();
-        for child in node.children_by_field_name("name", &mut cursor) {
-            let (module, alias) = import_name_and_alias(child, self.source);
-            if module.is_empty() {
-                continue;
-            }
-            self.pending
-                .aliases
-                .entry(self.file.relative_path.clone())
-                .or_default()
-                .insert(alias.clone(), module.clone());
-            let type_only = self.is_for_type_checks(node);
-            let name = child.child_by_field_name("name").unwrap_or(child);
-            self.pending.imports.push(PendingImport {
-                from_file: self.file.relative_path.clone(),
-                site: self.site(name.byte_range()),
-                from_package: self.package_id.clone(),
-                line,
-                module,
-                names: Vec::new(),
-                relative_level: 0,
-                type_only,
-            });
-        }
-    }
-
-    fn record_import_from(&mut self, node: Node<'_>) {
-        let Some(module_node) = node.child_by_field_name("module_name") else {
-            return;
-        };
-        let (relative_level, module) = parse_from_module(module_node, self.source);
-        if module == "__future__" {
-            return;
-        }
-        let names = self.collect_from_names(node, &module);
-        let type_only = self.is_for_type_checks(node);
-        self.pending.imports.push(PendingImport {
-            from_file: self.file.relative_path.clone(),
-            site: self.site(module_node.byte_range()),
-            from_package: self.package_id.clone(),
-            line: line_of(node),
-            module,
-            names,
-            relative_level,
-            type_only,
-        });
-    }
-
-    fn collect_from_names(&mut self, node: Node<'_>, module: &str) -> Vec<(String, Option<Site>)> {
-        let mut names = Vec::new();
-        let mut cursor = node.walk();
-        for child in node.children_by_field_name("name", &mut cursor) {
-            let (imported, alias) = import_name_and_alias(child, self.source);
-            if imported.is_empty() {
-                continue;
-            }
-            let qualified = if module.is_empty() {
-                imported.clone()
-            } else {
-                format!("{module}.{imported}")
-            };
-            self.pending
-                .aliases
-                .entry(self.file.relative_path.clone())
-                .or_default()
-                .insert(alias, qualified);
-            let token = child.child_by_field_name("name").unwrap_or(child);
-            names.push((imported, self.site(token.byte_range())));
-        }
-        if names.is_empty() && has_wildcard_import(node) {
-            names.push(("*".to_string(), None));
-        }
-        names
     }
 
     fn walk(&mut self, node: Node<'_>) {
@@ -376,12 +291,4 @@ fn class_kind(protocol: bool, direct_contract: bool) -> TypeKind {
     } else {
         TypeKind::Class
     }
-}
-
-fn has_wildcard_import(node: Node<'_>) -> bool {
-    let mut cursor = node.walk();
-    let found = node
-        .children(&mut cursor)
-        .any(|child| child.kind() == "wildcard_import");
-    found
 }

@@ -205,3 +205,82 @@ fn a_relative_import_above_the_project_root_stays_unresolved() {
     );
     assert!(facts.unresolved.iter().all(|import| !import.external));
 }
+
+#[test]
+fn literal_runtime_imports_need_a_stable_callee_and_a_unique_project_module() {
+    let code = r#"import importlib
+importlib.import_module("cart.pay")
+__import__('cart.pay')
+if TYPE_CHECKING:
+    __import__('cart.pay')
+def fake(importlib, __import__):
+    importlib.import_module("cart.pay")
+    __import__('cart.pay')
+importlib.import_module(path)
+importlib.import_module(".pay", package="cart")
+importlib.import_module(f"cart.pay")
+__import__('elsewhere')
+__import__('shared')
+__import__('sys')
+"#;
+    let facts = extract(
+        &["src", "other"],
+        vec![
+            source("src/app.py", code),
+            source("src/cart/pay.py", ""),
+            source("src/shared.py", ""),
+            source("other/shared.py", ""),
+            source("src/sys.py", ""),
+        ],
+    );
+    assert_eq!(
+        imports(&facts),
+        [
+            "src/app.py:2 -> src/cart/pay.py",
+            "src/app.py:3 -> src/cart/pay.py",
+            "src/app.py:5 -> src/cart/pay.py",
+        ]
+    );
+    assert!(facts.edges[2].type_only);
+    assert_eq!(unresolved(&facts), ["src/app.py:1"]);
+}
+
+#[test]
+fn local_import_hooks_and_rebindings_do_not_create_runtime_edges() {
+    for code in [
+        "import importlib\nimportlib = fake\nimportlib.import_module('pay')",
+        "import importlib\nimportlib.import_module = fake\nimportlib.import_module('pay')",
+        "import importlib as other\nimportlib.import_module('pay')",
+        "from custom import __import__\n__import__('pay')",
+        "def __import__(name): pass\n__import__('pay')",
+        "def load():\n    __import__('pay')\n    __import__ = fake",
+        "from custom import *\n__import__('pay')",
+        "def patch():\n    global __import__\n    __import__ = fake\npatch()\n__import__('pay')",
+        "match hook:\n    case __import__:\n        __import__('pay')",
+        "importlib.import_module('pay')",
+    ] {
+        let facts = extract(
+            &["src"],
+            vec![source("src/app.py", code), source("src/pay.py", "")],
+        );
+        assert!(facts.edges.is_empty(), "{code}");
+    }
+}
+
+#[test]
+fn importlib_needs_a_real_binding_in_its_scope() {
+    let code = "def load():\n    import importlib\n    importlib.import_module('pay')\nimportlib.import_module('pay')\n__import__('pay')";
+    let mut files = vec![source("src/app.py", code), source("src/pay.py", "")];
+    assert_eq!(
+        imports(&extract(&["src"], files.clone())),
+        ["src/app.py:3 -> src/pay.py", "src/app.py:5 -> src/pay.py"]
+    );
+    files.push(source("src/importlib.py", ""));
+    assert_eq!(
+        imports(&extract(&["src"], files)),
+        [
+            "src/app.py:2 -> src/importlib.py",
+            "src/app.py:5 -> src/pay.py"
+        ]
+    );
+}
