@@ -326,7 +326,7 @@ impl SourceLinks for Modules {
     fn module_file(&self, site: &Site) -> Option<PathBuf> {
         assert_eq!(site.file, Path::new("src/orders.js"));
         match &APP[site.bytes.clone()] {
-            "\"./common\"" | "'./common'" => Some("generated/common/index.js".into()),
+            "\"./common\"" | "'./common'" | "'#common'" => Some("generated/common/index.js".into()),
             "'./missing'" => Some("other/missing.js".into()),
             "'./unknown'" => None,
             _ => panic!("only unresolved project specifiers need links"),
@@ -348,6 +348,7 @@ const action = require('./common');
 import 'react';
 import './missing';
 import './unknown';
+import '#common';
 "#;
 
 #[test]
@@ -376,7 +377,12 @@ fn only_a_quoted_specifier_with_a_discovered_target_repairs_a_project_import() {
         .collect();
     assert_eq!(
         edges,
-        [(1, "./common"), (2, "../generated/common"), (3, "./common")]
+        [
+            (1, "./common"),
+            (2, "../generated/common"),
+            (3, "./common"),
+            (7, "#common")
+        ]
     );
     assert!(facts
         .edges

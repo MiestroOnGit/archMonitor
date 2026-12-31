@@ -180,7 +180,10 @@ impl<'a> ContractFinder<'a> {
             let exact = local
                 .clone()
                 .filter(|ty| written == name || ty.qualified_name == written);
-            if let Some(found) = self.only(exact).or_else(|| self.imported(item, written)) {
+            if let Some(found) = self
+                .only(exact)
+                .or_else(|| self.imported(item, written, true))
+            {
                 return Some(found);
             }
             let target = links.definition(site);
@@ -192,12 +195,12 @@ impl<'a> ContractFinder<'a> {
         let same_package = named.iter().filter(|ty| ty.file.parent() == package);
         local
             .next()
-            .or_else(|| self.imported(item, name))
+            .or_else(|| self.imported(item, name, false))
             .or_else(|| self.only(same_package.copied()))
             .or_else(|| self.only(named.iter().copied()))
     }
 
-    fn imported(&self, item: &PendingImpl, name: &str) -> Option<&TypeFact> {
+    fn imported(&self, item: &PendingImpl, name: &str, exact: bool) -> Option<&TypeFact> {
         let binding = self.bindings.get(&(item.file.as_path(), name))?;
         let key = (item.file.clone(), binding.specifier.clone());
         let target = self.resolved_imports.get(&key)?;
@@ -205,7 +208,13 @@ impl<'a> ContractFinder<'a> {
             let mut named = self.lookup.named(name).iter();
             named.find(|ty| ty.file == *target).copied()
         };
-        in_target(&binding.imported_name).or_else(|| in_target(name))
+        // A local alias may also name an unrelated declaration in the exporting file.
+        let declared = in_target(&binding.imported_name);
+        if exact {
+            declared
+        } else {
+            declared.or_else(|| in_target(name))
+        }
     }
 
     /// The type, when all candidates are declarations of the same one.
