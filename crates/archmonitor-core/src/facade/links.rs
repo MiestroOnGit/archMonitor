@@ -9,7 +9,10 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 
 #[derive(Default)]
-pub(super) struct Decisions(Mutex<HashMap<(Site, Kind), Decision>>);
+pub(super) struct Decisions {
+    queries: Mutex<HashMap<(Site, Kind), Decision>>,
+    aliases: Mutex<HashMap<Site, Site>>,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 enum Kind {
@@ -59,9 +62,26 @@ pub(super) struct Traced<'a, 'data> {
 }
 
 impl Traced<'_, '_> {
+    fn project_target(&self, site: &Site, kind: Kind) -> Option<Site> {
+        let answer = self.bound.definition(site);
+        self.record(site, kind, true, answer.is_some());
+        let aliases = self.decisions.aliases.lock().unwrap();
+        let mut seen = std::collections::HashSet::new();
+        let mut current = answer.clone();
+        while let Some(next) = current.as_ref().and_then(|s| aliases.get(s)) {
+            if !seen.insert(next) {
+                self.rejected(next);
+                break;
+            }
+            current = self.bound.definition(next);
+            self.record(next, kind, true, current.is_some());
+        }
+        answer
+    }
+
     fn record(&self, site: &Site, kind: Kind, local: bool, found: bool) {
         let reason = (!found).then(|| self.bound.declined(site));
-        let mut all = self.decisions.0.lock().unwrap();
+        let mut all = self.decisions.queries.lock().unwrap();
         let decision = all
             .entry((site.clone(), kind))
             .or_insert(Decision { local, reason });
@@ -75,20 +95,23 @@ impl SourceLinks for Traced<'_, '_> {
         self.record(site, Kind::Type, false, result.is_some());
         result
     }
+    fn local_alias(&self, declaration: &Site, target: &Site) {
+        self.decisions
+            .aliases
+            .lock()
+            .unwrap()
+            .insert(declaration.clone(), target.clone());
+    }
     fn test_target(&self, site: &Site, local: bool) -> Option<Site> {
         let result = self.bound.definition(site).filter(|_| self.paired);
         self.record(site, Kind::Test, local, result.is_some());
         result
     }
     fn project_definition(&self, site: &Site) -> Option<Site> {
-        let result = self.bound.definition(site);
-        self.record(site, Kind::Type, true, result.is_some());
-        result
+        self.project_target(site, Kind::Type)
     }
     fn project_data(&self, site: &Site) -> Option<Site> {
-        let result = self.bound.definition(site);
-        self.record(site, Kind::Injection, true, result.is_some());
-        result
+        self.project_target(site, Kind::Injection)
     }
     fn declarations(&self, site: &Site) -> Vec<Site> {
         let result = self.bound.declarations(site);
@@ -116,7 +139,7 @@ impl SourceLinks for Traced<'_, '_> {
         result
     }
     fn rejected(&self, site: &Site) {
-        let mut all = self.decisions.0.lock().unwrap();
+        let mut all = self.decisions.queries.lock().unwrap();
         for kind in [Kind::Import, Kind::Type, Kind::Injection, Kind::Test] {
             if let Some(answer) = all.get_mut(&(site.clone(), kind)) {
                 answer.reason = Some("rejected by frontend");
@@ -144,7 +167,7 @@ impl Decisions {
         let by_path: HashMap<_, _> = files.iter().map(|f| (&f.relative_path, f)).collect();
         let mut summaries = BTreeMap::new();
         let mut failures = Vec::new();
-        let mut all: Vec<_> = self.0.into_inner().unwrap().into_iter().collect();
+        let mut all: Vec<_> = self.queries.into_inner().unwrap().into_iter().collect();
         all.sort_by(|((a, _), _), ((b, _), _)| {
             (&a.file, a.bytes.start, a.bytes.end).cmp(&(&b.file, b.bytes.start, b.bytes.end))
         });

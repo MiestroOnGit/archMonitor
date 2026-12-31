@@ -9,19 +9,15 @@ use extract_common::ecma::resolve_imports;
 pub fn resolve_pending(
     cx: &ExtractContext,
     language: &LanguageId,
-    pending: PendingFacts,
+    mut pending: PendingFacts,
     facts: &mut LanguageFacts,
     links: Option<&dyn SourceLinks>,
 ) {
     facts.packages = pending.packages.into_values().collect();
     facts.types = pending.types;
     facts.injections = pending.injections;
-    pending
-        .data_types
-        .drop_indexed(&PLAIN_TYPES, facts, links, &pending.injection_sites);
-
     resolve_imports(cx, language, pending.imports, links, facts);
-    let resolved_imports = facts
+    let resolved_imports: std::collections::HashMap<_, _> = facts
         .edges
         .iter()
         .filter_map(|edge| {
@@ -31,6 +27,27 @@ pub fn resolve_pending(
             ))
         })
         .collect();
+    if let Some(links) = links {
+        for binding in &pending.bindings {
+            let key = (binding.file.clone(), binding.specifier.clone());
+            if binding.local_name != binding.imported_name && resolved_imports.contains_key(&key) {
+                pending
+                    .data_types
+                    .note_alias(&binding.file, &binding.local_name);
+            }
+        }
+        if !pending.aliases.is_empty() {
+            let files = cx
+                .files
+                .iter()
+                .map(|f| (&f.relative_path, &f.contents))
+                .collect();
+            register_aliases(&pending.aliases, &pending.data_types, files, links);
+        }
+    }
+    pending
+        .data_types
+        .drop_indexed(&PLAIN_TYPES, facts, links, &pending.injection_sites);
     let inputs = ImplementationInputs {
         bindings: &pending.bindings,
         resolved_imports: &resolved_imports,
@@ -42,4 +59,20 @@ pub fn resolve_pending(
         links,
     };
     resolve_implementations(&inputs, facts);
+}
+
+fn register_aliases(
+    aliases: &[(archmonitor_plugin_api::Site, archmonitor_plugin_api::Site)],
+    data: &extract_common::DataTypes,
+    files: std::collections::HashMap<&std::path::PathBuf, &String>,
+    links: &dyn SourceLinks,
+) {
+    for (alias, reference) in aliases {
+        let name = files
+            .get(&reference.file)
+            .and_then(|text| text.get(reference.bytes.clone()));
+        if name.is_some_and(|name| data.has_alias(&reference.file, name)) {
+            links.local_alias(alias, reference);
+        }
+    }
 }
