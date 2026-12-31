@@ -1,3 +1,6 @@
+#[path = "extract/links.rs"]
+mod links;
+
 use archmonitor_plugin_api::{ExtractContext, LanguageFrontend, LanguageId, SourceFile, TypeKind};
 use lang_cpp::CppFrontend;
 use std::fs;

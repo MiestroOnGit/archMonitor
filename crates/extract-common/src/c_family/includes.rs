@@ -1,11 +1,14 @@
 use crate::c_family::commands::{lexical_normalize, CompileCommands};
 use crate::c_family::system_headers::is_system_header;
+use crate::node_text;
 use archmonitor_plugin_api::{
-    slash_path, EdgeFact, ExtractContext, LanguageFacts, LanguageId, PackageId, SourceFile,
-    UnresolvedDependency,
+    slash_path, EdgeFact, ExtractContext, LanguageFacts, LanguageId, PackageId, Site, SourceFile,
+    SourceLinks, UnresolvedDependency,
 };
 use std::collections::{HashMap, HashSet};
+use std::ops::Range;
 use std::path::{Path, PathBuf};
+use tree_sitter::Node;
 
 #[derive(Clone, Debug)]
 pub struct PendingInclude {
@@ -14,6 +17,35 @@ pub struct PendingInclude {
     pub line: u32,
     pub raw: String,
     pub angled: bool,
+    literal: Option<Range<usize>>,
+}
+
+impl PendingInclude {
+    pub fn new(file: &SourceFile, package: &PackageId, line: u32, path: Node<'_>) -> Self {
+        let text = node_text(path, &file.contents);
+        let parsed = parse_include_path(text);
+        let literal = parsed.as_ref().map(|_| path.byte_range());
+        let (raw, angled) = parsed.unwrap_or_else(|| (text.to_string(), false));
+        Self {
+            from_file: file.relative_path.clone(),
+            from_package: package.clone(),
+            line,
+            raw,
+            angled,
+            literal,
+        }
+    }
+
+    fn indexed_header(&self, index: &FileIndex, links: &dyn SourceLinks) -> Option<PathBuf> {
+        if self.raw.is_empty() || (self.angled && is_system_header(&self.raw)) {
+            return None;
+        }
+        // scip-clang spans the quotes or brackets too. A macro has no literal here.
+        let site = Site::new(&self.from_file, self.literal.clone()?);
+        let target = links.module_file(&site)?;
+        let language = index.language_of(&target)?;
+        (target != self.from_file && matches!(language.as_str(), "c" | "cpp")).then_some(target)
+    }
 }
 
 pub fn parse_include_path(text: &str) -> Option<(String, bool)> {
@@ -32,12 +64,13 @@ pub fn resolve_includes(
     cx: &ExtractContext,
     files: &[SourceFile],
     includes: &[PendingInclude],
+    links: Option<&dyn SourceLinks>,
     facts: &mut LanguageFacts,
 ) {
     let index = FileIndex::build(cx, files);
     let commands = CompileCommands::load(cx);
     for include in includes {
-        record_include_resolution(language, &index, commands.as_ref(), include, facts);
+        record_include_resolution(language, &index, commands.as_ref(), include, links, facts);
     }
 }
 
@@ -46,9 +79,12 @@ fn record_include_resolution(
     index: &FileIndex,
     commands: Option<&CompileCommands>,
     include: &PendingInclude,
+    links: Option<&dyn SourceLinks>,
     facts: &mut LanguageFacts,
 ) {
-    match resolve_one(index, commands, include) {
+    let target =
+        resolve_one(index, commands, include).or_else(|| include.indexed_header(index, links?));
+    match target {
         Some(target) => {
             // Headers go to C++ when the project has any, and package ids name the
             // language, so an edge must point at the language of the target file.

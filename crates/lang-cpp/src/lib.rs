@@ -7,9 +7,9 @@
 //!
 //! Include resolution matches the C frontend: relative first, then
 //! `compile_commands.json` include paths, otherwise a unique project-header
-//! suffix match. Macros are not expanded. A macro before the name of a type,
-//! as in `class MYLIB_EXPORT Sink`, is blanked out before the file is parsed,
-//! and so is an `#if`, `#else`, or `#endif` line between the elements of an
+//! suffix match, then an indexed project header. Macros are not expanded.
+//! A macro before a type name, as in `class MYLIB_EXPORT Sink`, is blanked out
+//! before parsing, and so is an `#if`, `#else`, or `#endif` line between the elements of an
 //! initializer. A macro in place of a declaration or a statement, such as
 //! `Q_OBJECT` or `TEST_CASE("adds")`, is read by its form.
 
@@ -25,7 +25,7 @@ mod syntax;
 use crate::pending::Pending;
 use archmonitor_plugin_api::{
     ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
-    SourceComment, SourceFile, SourceToken, TestFact, UsageFacts,
+    SourceComment, SourceFile, SourceLinks, SourceToken, TestFact, UsageFacts,
 };
 use extract_common::c_family::{self, readable, readable_cpp};
 use extract_common::usage::usage_of;
@@ -52,11 +52,16 @@ impl LanguageFrontend for CppFrontend {
         cx: &ExtractContext,
         files: &[SourceFile],
     ) -> Result<LanguageFacts, FrontendError> {
-        let (read, names) = readable_cpp(files, &tree_sitter_cpp::LANGUAGE.into());
-        let mut facts = run_frontend_pipeline(&CppHooks::default(), cx, &read)?;
-        names.apply(&mut facts.functions);
-        facts.tests = cx.with_tests.then(|| tests_in(files));
-        Ok(facts)
+        extract(cx, files, None)
+    }
+
+    fn extract_with_links(
+        &self,
+        cx: &ExtractContext,
+        files: &[SourceFile],
+        links: &dyn SourceLinks,
+    ) -> Result<LanguageFacts, FrontendError> {
+        extract(cx, files, Some(links))
     }
 
     fn file_metrics(&self, file: &SourceFile) -> FileMetrics {
@@ -79,12 +84,28 @@ impl LanguageFrontend for CppFrontend {
     }
 }
 
-#[derive(Default)]
-struct CppHooks {
-    pending: RefCell<Pending>,
+fn extract(
+    cx: &ExtractContext,
+    files: &[SourceFile],
+    links: Option<&dyn SourceLinks>,
+) -> Result<LanguageFacts, FrontendError> {
+    let (read, names) = readable_cpp(files, &tree_sitter_cpp::LANGUAGE.into());
+    let hooks = CppHooks {
+        pending: RefCell::default(),
+        links,
+    };
+    let mut facts = run_frontend_pipeline(&hooks, cx, &read)?;
+    names.apply(&mut facts.functions);
+    facts.tests = cx.with_tests.then(|| tests_in(files));
+    Ok(facts)
 }
 
-impl FrontendHooks for CppHooks {
+struct CppHooks<'a> {
+    pending: RefCell<Pending>,
+    links: Option<&'a dyn SourceLinks>,
+}
+
+impl FrontendHooks for CppHooks<'_> {
     fn language_id(&self) -> LanguageId {
         LanguageId::cpp()
     }
@@ -110,7 +131,7 @@ impl FrontendHooks for CppHooks {
         files: &[SourceFile],
         facts: &mut LanguageFacts,
     ) -> Result<(), FrontendError> {
-        resolve::resolve(cx, files, &self.pending.borrow(), facts);
+        resolve::resolve(cx, files, &self.pending.borrow(), self.links, facts);
         Ok(())
     }
 

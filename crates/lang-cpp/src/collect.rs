@@ -2,12 +2,12 @@ use crate::contracts::class_meta;
 use crate::pending::{Pending, PendingBase, PendingCtor};
 use crate::syntax::{
     base_names, find_base_clause, function_info, is_type_specifier, line_of, type_kind, type_name,
-    FunctionInfo,
+    type_token, FunctionInfo,
 };
 use archmonitor_plugin_api::{
-    slash_path, LanguageFacts, LanguageId, PackageId, SourceFile, TypeFact, TypeId, TypeKind,
+    slash_path, LanguageFacts, LanguageId, PackageId, Site, SourceFile, TypeFact, TypeId, TypeKind,
 };
-use extract_common::c_family::{package_name_for_file, parse_include_path, PendingInclude};
+use extract_common::c_family::{package_name_for_file, PendingInclude};
 use extract_common::node_text;
 use tree_sitter::{Node, Tree};
 
@@ -80,15 +80,12 @@ impl FileCollector<'_> {
         let Some(path) = node.child_by_field_name("path") else {
             return;
         };
-        let text = node_text(path, self.source);
-        let (raw, angled) = parse_include_path(text).unwrap_or_else(|| (text.to_string(), false));
-        self.pending.includes.push(PendingInclude {
-            from_file: self.file.relative_path.clone(),
-            from_package: self.package_id.clone(),
-            line: line_of(node),
-            raw,
-            angled,
-        });
+        self.pending.includes.push(PendingInclude::new(
+            self.file,
+            &self.package_id,
+            line_of(node),
+            path,
+        ));
     }
 
     fn collect_namespace(&mut self, node: Node<'_>) {
@@ -119,6 +116,8 @@ impl FileCollector<'_> {
             return;
         }
         let frame = self.emit_type(node, &name, kind, body);
+        let site = Site::new(&self.file.relative_path, type_token(node).byte_range());
+        self.pending.declarations.insert(frame.id.clone(), site);
         self.record_bases(node, &frame.id);
         self.type_stack.push(frame);
         if let Some(body) = body {
@@ -183,10 +182,10 @@ impl FileCollector<'_> {
             return;
         };
         let line = line_of(node);
-        for base in base_names(bases, self.source) {
+        for (base, token) in base_names(bases, self.source) {
             self.pending.bases.push(PendingBase {
                 implementor: id.clone(),
-                file: self.file.relative_path.clone(),
+                site: Site::new(&self.file.relative_path, token.byte_range()),
                 line,
                 base,
             });

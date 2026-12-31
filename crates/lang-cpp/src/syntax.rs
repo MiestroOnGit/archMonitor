@@ -1,3 +1,4 @@
+use crate::pending::Parameter;
 use crate::plain::{is_function_pointer, is_plain_parameter};
 use archmonitor_plugin_api::TypeKind;
 use extract_common::node_text;
@@ -7,7 +8,7 @@ pub(crate) struct FunctionInfo {
     pub(crate) name: String,
     pub(crate) class_name: Option<String>,
     pub(crate) qualified_class: Option<String>,
-    pub(crate) collaborators: Vec<String>,
+    pub(crate) collaborators: Vec<Parameter>,
     pub(crate) has_return_type: bool,
     pub(crate) is_destructor: bool,
     pub(crate) is_constructor_out_of_line: bool,
@@ -92,7 +93,7 @@ fn split_function_name(raw: &str) -> (Option<String>, Option<String>, String) {
     }
 }
 
-fn parameter_types(list: Node<'_>, source: &str) -> Vec<String> {
+fn parameter_types(list: Node<'_>, source: &str) -> Vec<Parameter> {
     let mut names = Vec::new();
     let mut cursor = list.walk();
     for child in list.named_children(&mut cursor) {
@@ -103,21 +104,25 @@ fn parameter_types(list: Node<'_>, source: &str) -> Vec<String> {
     names
 }
 
-fn parameter_collaborator(child: Node<'_>, source: &str) -> Option<String> {
+fn parameter_collaborator(child: Node<'_>, source: &str) -> Option<Parameter> {
     if !is_parameter_declaration(child) || is_plain_parameter(child, source) {
         return None;
     }
-    let type_text = child
-        .child_by_field_name("type")
-        .map(|n| node_text(n, source).trim().to_string())
-        .unwrap_or_default();
+    let ty = child.child_by_field_name("type");
+    let type_text = ty.map(|n| node_text(n, source).trim()).unwrap_or_default();
     if type_text == "void" && child.child_by_field_name("declarator").is_none() {
         return None;
     }
     if type_text.is_empty() || is_function_pointer(child) {
-        Some(node_text(child, source).to_string())
+        Some(Parameter {
+            label: node_text(child, source).to_string(),
+            span: None,
+        })
     } else {
-        Some(type_text)
+        Some(Parameter {
+            label: type_text.to_string(),
+            span: ty.map(|n| n.byte_range()),
+        })
     }
 }
 
@@ -171,15 +176,23 @@ pub(crate) fn find_base_clause(node: Node<'_>) -> Option<Node<'_>> {
     found
 }
 
-pub(crate) fn base_names(clause: Node<'_>, source: &str) -> Vec<String> {
+pub(crate) fn base_names<'a>(clause: Node<'a>, source: &str) -> Vec<(String, Node<'a>)> {
     let mut names = Vec::new();
     let mut cursor = clause.walk();
     for child in clause.named_children(&mut cursor) {
         if let Some(name) = base_name(child, source) {
-            names.push(name);
+            names.push((name, type_token(child)));
         }
     }
     names
+}
+
+/// The identifier in a declaration, a qualified name or a template use.
+pub(crate) fn type_token(mut node: Node<'_>) -> Node<'_> {
+    while let Some(name) = node.child_by_field_name("name") {
+        node = name;
+    }
+    node
 }
 
 fn base_name(child: Node<'_>, source: &str) -> Option<String> {

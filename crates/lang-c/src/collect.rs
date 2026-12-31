@@ -1,7 +1,7 @@
 use archmonitor_plugin_api::{
     slash_path, LanguageFacts, LanguageId, PackageId, SourceFile, TypeFact, TypeId, TypeKind,
 };
-use extract_common::c_family::{package_name_for_file, parse_include_path, PendingInclude};
+use extract_common::c_family::{package_name_for_file, PendingInclude};
 use extract_common::node_text;
 use tree_sitter::{Node, Tree};
 
@@ -70,11 +70,12 @@ impl FileCollector<'_> {
     }
 
     fn record_include(&mut self, node: Node<'_>) {
-        self.includes.push(pending_include(
+        let path = node.child_by_field_name("path").unwrap_or(node);
+        self.includes.push(PendingInclude::new(
             self.file,
             &self.package_id,
-            node,
-            self.source,
+            line_of(node),
+            path,
         ));
     }
 
@@ -167,30 +168,6 @@ impl FileCollector<'_> {
             is_static_nested: is_nested,
         });
     }
-}
-
-fn pending_include(
-    file: &SourceFile,
-    package_id: &PackageId,
-    node: Node<'_>,
-    source: &str,
-) -> PendingInclude {
-    let (raw, angled) = include_path_text(node, source);
-    PendingInclude {
-        from_file: file.relative_path.clone(),
-        from_package: package_id.clone(),
-        line: line_of(node),
-        raw,
-        angled,
-    }
-}
-
-fn include_path_text(node: Node<'_>, source: &str) -> (String, bool) {
-    let Some(path) = node.child_by_field_name("path") else {
-        return (node_text(node, source).to_string(), false);
-    };
-    let text = node_text(path, source);
-    parse_include_path(text).unwrap_or_else(|| (text.to_string(), false))
 }
 
 fn specifier_kind(node: Node<'_>) -> TypeKind {
