@@ -1,5 +1,6 @@
 //! Types and packages of the project's Kotlin files, by name.
 
+use crate::aliases::AliasLinks;
 use crate::collect::PendingFile;
 use crate::syntax::qualify;
 use crate::types::Supertype;
@@ -15,6 +16,8 @@ pub(crate) struct TypeIndex<'a> {
     packages: HashSet<String>,
     /// Top-level functions and properties.
     members: HashSet<String>,
+    member_sites: HashMap<Site, String>,
+    expanded: HashMap<(String, Site), Option<std::path::PathBuf>>,
 }
 
 impl<'a> TypeIndex<'a> {
@@ -24,6 +27,7 @@ impl<'a> TypeIndex<'a> {
         files: &mut [PendingFile],
         joined: &HashSet<TypeId>,
         links: Option<&'a dyn SourceLinks>,
+        aliases: Option<&AliasLinks>,
     ) -> Self {
         let mut by_name: HashMap<String, Vec<usize>> = HashMap::new();
         for (at, ty) in facts.types.iter().enumerate() {
@@ -41,10 +45,24 @@ impl<'a> TypeIndex<'a> {
             .collect();
         let members = files.iter().flat_map(|file| {
             let names = file.top_level.iter();
-            names.map(|name| qualify(&file.package, name))
+            names.map(|(name, site)| (site.clone(), qualify(&file.package, name)))
         });
+        let member_sites: HashMap<_, _> = members.collect();
+        // scip-java can expand an imported alias to its target. Match its
+        // declaration only when both the import and the RHS identify that type.
+        let mut expanded = HashMap::new();
+        for (site, name) in &member_sites {
+            if let Some(target) = aliases.and_then(|aliases| aliases.expanded(site)) {
+                expanded
+                    .entry((name.clone(), target.clone()))
+                    .and_modify(|file| *file = None)
+                    .or_insert_with(|| Some(site.file.clone()));
+            }
+        }
         Self {
-            members: members.collect(),
+            expanded,
+            members: member_sites.values().cloned().collect(),
+            member_sites,
             types: facts.types.clone(),
             by_name,
             declarations,
@@ -71,6 +89,31 @@ impl<'a> TypeIndex<'a> {
         None
     }
 
+    pub(crate) fn has_member(&self, name: &str) -> bool {
+        self.members.contains(name)
+    }
+
+    pub(crate) fn member_file(&self, name: &str, sites: &[Site]) -> Option<std::path::PathBuf> {
+        if !self.members.contains(name) {
+            return None;
+        }
+        let site = sites.get(name.matches('.').count())?;
+        let links = self.links?;
+        let target = links.project_definition(site)?;
+        if self
+            .member_sites
+            .get(&target)
+            .is_some_and(|declared| declared == name)
+        {
+            Some(target.file)
+        } else if let Some(Some(file)) = self.expanded.get(&(name.to_string(), target)) {
+            Some(file.clone())
+        } else {
+            links.rejected(site);
+            None
+        }
+    }
+
     pub(crate) fn get(&self, qualified: &str) -> Option<&TypeFact> {
         // Keep the source-only choice when an index cannot select a copy.
         self.types.get(*self.by_name.get(qualified)?.last()?)
@@ -78,10 +121,6 @@ impl<'a> TypeIndex<'a> {
 
     fn declaration(&self, site: &Site) -> Option<&TypeFact> {
         self.types.get(*self.declarations.get(site)?)
-    }
-
-    fn definition(&self, site: Option<&Site>) -> Option<&TypeFact> {
-        self.declaration(&self.links?.definition(site?)?)
     }
 
     fn has_copies(&self, ty: &TypeFact) -> bool {
@@ -94,14 +133,22 @@ impl<'a> TypeIndex<'a> {
         if !self.has_copies(ty) {
             return None;
         }
-        self.definition(site).filter(|other| {
+        let site = site?;
+        let links = self.links?;
+        let target = links.project_definition(site)?;
+        let found = self.declaration(&target).filter(|other| {
             other.qualified_name == ty.qualified_name && other.package_id == ty.package_id
-        })
+        });
+        if found.is_none() {
+            links.rejected(site);
+        }
+        found
     }
 
     pub(crate) fn parent(
         &self,
         parent: &Supertype,
+        target: Option<&Site>,
         names: &[String],
         own: Option<&TypeFact>,
     ) -> Option<&TypeFact> {
@@ -118,7 +165,10 @@ impl<'a> TypeIndex<'a> {
                     },
                 )
         };
-        if let Some(ty) = self.definition(parent.site.as_ref()).filter(candidate) {
+        if let Some(ty) = target
+            .and_then(|site| self.declaration(site))
+            .filter(candidate)
+        {
             return Some(ty);
         }
         let site = parent.declaration.as_ref()?;

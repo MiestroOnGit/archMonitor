@@ -3,6 +3,7 @@
 //! Packages come from `package` headers. Imports resolve against the Kotlin
 //! files of the project first and against its Java files second.
 
+mod aliases;
 mod collect;
 mod functions;
 mod index;

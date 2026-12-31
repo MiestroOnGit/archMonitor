@@ -242,11 +242,6 @@ pub fn type_node_name<'a>(node: Node<'a>, source: &str) -> Option<(String, Node<
     }
 }
 
-/// A type as written, unless it carries a value, as `int` and `List<String>` do.
-pub fn collaborator_type<'a>(ty: Node<'a>, source: &str) -> Option<Node<'a>> {
-    (!PLAIN_TYPES.holds(node_text(ty, source))).then_some(ty)
-}
-
 /// Whether a declaration lists the parts of a value instead of collaborators. `@Data`
 /// and `@Value` are Lombok's records.
 pub fn is_data_type(node: Node<'_>, source: &str) -> bool {

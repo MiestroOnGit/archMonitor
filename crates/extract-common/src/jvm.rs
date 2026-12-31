@@ -1,8 +1,9 @@
 //! Names that Java and Kotlin files of one project offer each other.
 
+mod sites;
 use archmonitor_plugin_api::{
-    EdgeFact, ImplementationFact, LanguageFacts, LanguageId, PackageId, SourceFile, SupertypeFact,
-    TypeFact, UnresolvedDependency,
+    EdgeFact, ImplementationFact, LanguageFacts, LanguageId, PackageId, Site, SourceFile,
+    SourceLinks, SupertypeFact, TypeFact, UnresolvedDependency,
 };
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -73,6 +74,8 @@ impl JvmPeers {
         &self,
         mut supertype: SupertypeFact,
         own: impl IntoIterator<Item = &'a TypeFact>,
+        target: Option<Site>,
+        origin: Option<(&dyn SourceLinks, &Site)>,
         facts: &mut LanguageFacts,
     ) {
         let own: Vec<&TypeFact> = own.into_iter().collect();
@@ -85,6 +88,18 @@ impl JvmPeers {
         }
         if supertype.names.iter().any(|name| self.may_declare(name)) {
             supertype.names.extend(own_name.cloned());
+            let targets = match (target, origin) {
+                (Some(target), _) => vec![target],
+                (None, Some((links, site)))
+                    if facts.sites.declarations.get(site) == Some(&supertype.implementor) =>
+                {
+                    links.implementation_targets(site)
+                }
+                _ => Vec::new(),
+            };
+            if !targets.is_empty() {
+                facts.sites.parents.insert(facts.supertypes.len(), targets);
+            }
             facts.supertypes.push(supertype);
             return;
         }

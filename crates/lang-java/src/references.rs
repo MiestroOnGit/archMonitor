@@ -1,6 +1,6 @@
 //! Fully qualified names used in code without an `import`.
 
-use crate::index::{package_of_type, TypeIndex};
+use crate::index::TypeIndex;
 use crate::syntax::{line_of, named_children, qualified_name};
 use archmonitor_plugin_api::{EdgeFact, LanguageFacts, LanguageId, PackageId};
 use extract_common::JvmPeers;
@@ -34,10 +34,16 @@ impl ReferenceScan<'_> {
             }
             return;
         }
-        if let Some(edge) = self.edge(node) {
-            if seen.insert((edge.line, edge.raw_target.clone())) {
-                facts.edges.push(edge);
+        if let Some(edge) = self
+            .edge(node)
+            .filter(|edge| seen.insert((edge.line, edge.raw_target.clone())))
+        {
+            if edge.to_package.as_str().starts_with("kotlin:") {
+                let sites = JvmPeers::segments(node, self.source, self.file, &edge.raw_target);
+                self.kotlin
+                    .record_import(&edge, &sites, self.index.links, facts);
             }
+            facts.edges.push(edge);
         }
         self.visit_name_parts(node, seen, facts);
     }
@@ -63,11 +69,15 @@ impl ReferenceScan<'_> {
     fn edge(&self, node: Node<'_>) -> Option<EdgeFact> {
         let name = qualified_name(node, self.source)?;
         let (to_package, to_file, raw_target) = match self.index.longest_qualified_prefix(&name) {
-            Some(ty) => (
-                PackageId::new(&LanguageId::java(), package_of_type(ty)),
-                Some(ty.file.clone()),
-                ty.qualified_name.clone(),
-            ),
+            Some(ty) => {
+                let sites = JvmPeers::segments(node, self.source, self.file, &name);
+                let ty = self.index.indexed_copy(ty, &sites).unwrap_or(ty);
+                (
+                    ty.package_id.clone(),
+                    Some(ty.file.clone()),
+                    ty.qualified_name.clone(),
+                )
+            }
             None => {
                 let (package, file) = self.kotlin.named_in_code(&name)?;
                 (package, file, name)

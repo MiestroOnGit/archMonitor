@@ -188,13 +188,11 @@ fn is_injected(member: Node<'_>, source: &str) -> bool {
         .any(|name| INJECT_ANNOTATIONS.contains(&name.as_str()))
 }
 
-/// The declared type as written, unless it carries a value, as `Int` and
-/// `List<String>` do.
+/// Retain the written type until project declarations can be checked.
 fn collaborator_type<'a>(node: Node<'a>, source: &str) -> Option<Node<'a>> {
     named_children(node)
         .into_iter()
         .find(|child| type_name(*child, source).is_some())
-        .filter(|ty| !PLAIN_TYPES.holds(node_text(*ty, source)))
 }
 
 fn push(

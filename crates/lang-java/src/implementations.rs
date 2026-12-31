@@ -215,7 +215,17 @@ fn push_resolved_contract(
         file: walker.file.to_path_buf(),
         line: contract.line,
     };
-    walker.kotlin.record_supertype(fact, &own, walker.facts);
+    let target = contract
+        .site
+        .as_ref()
+        .and_then(|site| walker.index.links?.definition(site));
+    walker.kotlin.record_supertype(
+        fact,
+        &own,
+        target,
+        walker.index.links.zip(site),
+        walker.facts,
+    );
 }
 
 /// Only a type declaration can settle a missing parent or select a copy.

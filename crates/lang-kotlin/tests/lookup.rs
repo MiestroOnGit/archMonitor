@@ -297,3 +297,100 @@ fn explicit_import_cannot_be_redirected_to_another_package() {
         .insert(at(files[2], "App", 0), vec![at(files[1], "Cache", 0)]);
     assert_eq!(extract_with(&files, Some(&links)), extract(&files));
 }
+
+#[test]
+fn object_imports_use_the_owner_and_top_level_members_keep_their_own_file() {
+    let api = "package shop.api\nobject Tools { fun start() {} }\nfun invoke() {}\n";
+    let files = [
+        ("one/Services.kt",api),
+        ("two/Services.kt",api),
+        ("app/App.kt","package app\nimport shop.api.Tools.start as run\nimport shop.api.invoke\nimport shop.api.*\nfun use() = shop.api.invoke()\n"),
+    ];
+    let mut links = Links::default();
+    let app = files[2];
+    links
+        .definitions
+        .insert(at(app, "Tools", 0), at(files[0], "Tools", 0));
+    links
+        .definitions
+        .insert(at(app, "start", 0), at(files[1], "start", 0));
+    for ordinal in 0..2 {
+        links
+            .definitions
+            .insert(at(app, "invoke", ordinal), at(files[0], "invoke", 0));
+    }
+    let facts = extract_with(&files, Some(&links));
+    let targets: Vec<_> = facts
+        .edges
+        .iter()
+        .map(|edge| edge.to_file.as_deref())
+        .collect();
+    let file = Some(Path::new(files[0].0));
+    assert_eq!(targets, [file, file, None, file]);
+}
+
+#[test]
+fn transparent_aliases_select_one_copy_for_data_and_contracts() {
+    let files = [
+        ("one/A.kt","package api\ninterface Port\ndata class Value(val x: Int)\nclass Duration\n"),
+        ("two/B.kt","package api\ninterface Port\nclass Value\n"),
+        ("app/App.kt","package app\ntypealias Config = api.Value\ntypealias Settings = Config\ntypealias Client = api.Port\nclass App(a: List<Settings>, b: Duration) : Client\n"),
+    ];
+    let app = files[2];
+    let mut links = Links::default();
+    for name in ["Value", "Port", "Duration"] {
+        links
+            .definitions
+            .insert(at(app, name, 0), at(files[0], name, 0));
+    }
+    for alias in ["Config", "Settings", "Client"] {
+        links
+            .definitions
+            .insert(at(app, alias, 1), at(app, alias, 0));
+    }
+    let facts = extract_with(&files, Some(&links));
+    assert_eq!(facts.injections[0].collaborators, ["Duration"]);
+    assert_eq!(facts.implementations[0].contract, facts.types[0].id);
+    links
+        .definitions
+        .insert(at(app, "Config", 1), at(app, "Settings", 0));
+    let facts = extract_with(&files, Some(&links));
+    assert_eq!(
+        facts.injections[0].collaborators,
+        ["List<Settings>", "Duration"]
+    );
+}
+
+#[test]
+fn an_expanded_type_alias_import_points_at_the_file_declaring_the_alias() {
+    let files = [
+        (
+            "api/Models.kt",
+            "package api\ndata class Plan(val id: Int)\n",
+        ),
+        (
+            "facade/Store.kt",
+            "package facade\ntypealias Goods = api.Plan\n",
+        ),
+        (
+            "app/App.kt",
+            "package app\nimport facade.Goods\nclass App(x: Goods)\n",
+        ),
+    ];
+    let mut links = Links::default();
+    let plan = at(files[0], "Plan", 0);
+    links
+        .definitions
+        .insert(at(files[2], "Goods", 0), plan.clone());
+    let edge = |links: &Links| {
+        extract_with(&files, Some(links))
+            .edges
+            .into_iter()
+            .find(|edge| edge.raw_target == "facade.Goods")
+            .unwrap()
+            .to_file
+    };
+    assert_eq!(edge(&links), None);
+    links.definitions.insert(at(files[1], "Plan", 0), plan);
+    assert_eq!(edge(&links), Some(files[1].0.into()));
+}

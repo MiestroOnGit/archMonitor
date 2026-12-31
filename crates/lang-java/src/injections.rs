@@ -1,11 +1,14 @@
 use crate::lombok::generated_constructors;
-use crate::syntax::{collaborator_type, is_data_type, is_injected, line_of, named_children};
-use archmonitor_plugin_api::{InjectionFact, InjectionSite, LanguageFacts, Site, TypeId};
+use crate::syntax::{is_data_type, is_injected, line_of, named_children, PLAIN_TYPES};
+use archmonitor_plugin_api::{
+    InjectionFact, InjectionSite, LanguageFacts, Site, SourceLinks, TypeId,
+};
 use extract_common::node_text;
 use std::path::Path;
 use tree_sitter::Node;
 
 pub(crate) struct Injections<'a> {
+    pub(crate) links: Option<&'a dyn SourceLinks>,
     pub(crate) type_id: &'a TypeId,
     pub(crate) source: &'a str,
     pub(crate) file: &'a Path,
@@ -16,9 +19,7 @@ pub(crate) struct Injections<'a> {
 impl Injections<'_> {
     pub(crate) fn collect(&mut self, node: Node<'_>) {
         if !is_data_type(node, self.source) {
-            for types in generated_constructors(node, self.source) {
-                self.push(InjectionSite::Constructor, node, types);
-            }
+            self.generated(node);
             let members = node.child_by_field_name("body").map(named_children);
             let constructors = members
                 .unwrap_or_default()
@@ -30,6 +31,28 @@ impl Injections<'_> {
         }
         if let Some(body) = node.child_by_field_name("body") {
             self.collect_body(body);
+        }
+    }
+
+    /// Lombok only contributes constructors with collaborator fields.
+    fn generated(&mut self, node: Node<'_>) {
+        let is_service = |ty: &Node<'_>| {
+            let label = node_text(*ty, self.source);
+            !PLAIN_TYPES.holds(label)
+                || self.links.is_some_and(|links| {
+                    PLAIN_TYPES.has_project_type(
+                        label,
+                        &Site::new(self.file, ty.byte_range()),
+                        links,
+                    )
+                })
+        };
+        let mut constructors = generated_constructors(node, self.source);
+        for types in &mut constructors {
+            types.retain(is_service);
+        }
+        for types in constructors.into_iter().filter(|types| !types.is_empty()) {
+            self.push(InjectionSite::Constructor, node, types);
         }
     }
 
@@ -54,7 +77,7 @@ impl Injections<'_> {
         let types: Vec<_> = named_children(parameters)
             .into_iter()
             .filter(|child| matches!(child.kind(), "formal_parameter" | "spread_parameter"))
-            .filter_map(|parameter| parameter_collaborator(parameter, self.source))
+            .filter_map(parameter_collaborator)
             .collect();
         if !types.is_empty() || site == InjectionSite::Constructor {
             self.push(site, member, types);
@@ -64,7 +87,6 @@ impl Injections<'_> {
     fn field(&mut self, field: Node<'_>) {
         let Some(ty) = field
             .child_by_field_name("type")
-            .and_then(|ty| collaborator_type(ty, self.source))
             .filter(|ty| !node_text(*ty, self.source).is_empty())
         else {
             return;
@@ -98,13 +120,12 @@ impl Injections<'_> {
     }
 }
 
-fn parameter_collaborator<'a>(parameter: Node<'a>, source: &str) -> Option<Node<'a>> {
-    let ty = parameter.child_by_field_name("type").or_else(|| {
+fn parameter_collaborator(parameter: Node<'_>) -> Option<Node<'_>> {
+    parameter.child_by_field_name("type").or_else(|| {
         named_children(parameter)
             .into_iter()
             .find(|child| is_parameter_type_node(child.kind()))
-    })?;
-    collaborator_type(ty, source)
+    })
 }
 
 fn is_parameter_type_node(kind: &str) -> bool {

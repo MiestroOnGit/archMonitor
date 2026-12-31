@@ -7,7 +7,7 @@ use crate::syntax::{
 };
 use crate::Pending;
 use archmonitor_plugin_api::{
-    slash_path, ExtractContext, LanguageFacts, LanguageId, PackageId, Site, SourceFile, TypeFact,
+    slash_path, LanguageFacts, LanguageId, PackageId, Site, SourceFile, SourceLinks, TypeFact,
     TypeId, TypeKind,
 };
 use std::path::PathBuf;
@@ -20,6 +20,7 @@ struct TypeFrame {
 }
 
 struct CollectCtx<'a> {
+    links: Option<&'a dyn SourceLinks>,
     package: String,
     package_id: PackageId,
     file: PathBuf,
@@ -30,7 +31,7 @@ struct CollectCtx<'a> {
 }
 
 pub fn collect_file(
-    _cx: &ExtractContext,
+    links: Option<&dyn SourceLinks>,
     file: &SourceFile,
     tree: &Tree,
     facts: &mut LanguageFacts,
@@ -46,6 +47,7 @@ pub fn collect_file(
     collect_imports(root, source, &package_id, &relative, pending);
 
     let mut ctx = CollectCtx {
+        links,
         package,
         package_id,
         file: relative,
@@ -107,11 +109,15 @@ fn visit_type_declaration(node: Node<'_>, ctx: &mut CollectCtx<'_>, facts: &mut 
             .declarations
             .insert(site.clone(), facts.types.len());
         if is_data_type(node, ctx.source) {
+            if ctx.links.is_some() {
+                facts.sites.data.insert(site.clone());
+            }
             ctx.pending.data_types.declare_at(name, Vec::new(), site);
         }
     }
     facts.types.push(fact.clone());
     Injections {
+        links: ctx.links,
         source: ctx.source,
         file: &ctx.file,
         type_id: &id,
@@ -213,6 +219,7 @@ fn emit_anonymous(
     let id = fact.id.clone();
     facts.types.push(fact.clone());
     Injections {
+        links: ctx.links,
         source: ctx.source,
         file: &ctx.file,
         type_id: &id,

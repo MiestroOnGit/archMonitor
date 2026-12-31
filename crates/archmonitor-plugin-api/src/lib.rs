@@ -12,9 +12,9 @@ mod protocol;
 
 pub use context::{physical_line_count, slash_path, ExtractContext, FileMetrics, SourceFile};
 pub use facts::{
-    AssertionFact, EdgeFact, FunctionDeclaration, FunctionFact, ImplementationFact, InjectionFact,
-    InjectionSite, LanguageFacts, NameUse, PackageFact, ParseDiagnostic, Strength, SupertypeFact,
-    TestFact, TypeFact, TypeKind, UnresolvedDependency, UsageFacts, UseTarget,
+    AssertionFact, EdgeFact, FactSites, FunctionDeclaration, FunctionFact, ImplementationFact,
+    InjectionFact, InjectionSite, LanguageFacts, NameUse, PackageFact, ParseDiagnostic, Strength,
+    SupertypeFact, TestFact, TypeFact, TypeKind, UnresolvedDependency, UsageFacts, UseTarget,
 };
 pub use frontend::{
     FrontendError, LanguageFrontend, Site, SourceComment, SourceLinks, SourceToken, TokenKind,
