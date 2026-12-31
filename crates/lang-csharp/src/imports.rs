@@ -5,7 +5,7 @@ use crate::syntax::{
     base_name, children, enclosing_namespaces, line_of, named_children, qualify, type_node_name,
 };
 use archmonitor_plugin_api::{
-    EdgeFact, LanguageFacts, LanguageId, PackageId, Site, TypeFact, UnresolvedDependency,
+    EdgeFact, LanguageFacts, LanguageId, LinkUse, PackageId, Site, TypeFact, UnresolvedDependency,
 };
 use extract_common::node_text;
 use std::path::{Path, PathBuf};
@@ -214,11 +214,11 @@ impl UsingDirective {
         {
             return None;
         }
-        let found = sites.referenced(site, source.is_some())?;
+        let found = sites.referenced(site, LinkUse::Import, source.is_some(), wanted)?;
         if found.qualified_name == target && wanted.matches(found) {
             return Some(found);
         }
-        sites.reject(site);
+        sites.reject(site, LinkUse::Import, source.is_some());
         None
     }
 }

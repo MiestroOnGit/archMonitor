@@ -260,3 +260,94 @@ fn indexed_project_service_named_datetime_is_counted_in_each_position() {
     assert_eq!(facts.injections[0].collaborators, ["Model.DateTime"]);
     assert_eq!(facts.injections[1].collaborators, ["List<Model.DateTime>"]);
 }
+
+#[test]
+fn declarations_colliding_by_arity_are_filtered_before_merging() {
+    let files = [
+        source("A.cs", "namespace Model; public static class Tools {} public interface Port {}"),
+        source("B.cs", "namespace Model; public static class Tools<T> {} public interface Port<T> {}"),
+        source("App.cs", "using API = Model; using static Model.Tools<int>; namespace App; class Shop : API.Port<string> {}"),
+    ];
+    let mut links = Links::default();
+    for name in ["Tools", "Port"] {
+        links.declarations.insert(
+            at(&files[2], name, 0),
+            vec![at(&files[0], name, 0), at(&files[1], name, 0)],
+        );
+    }
+    let facts = indexed(&files, &links);
+    assert_eq!(
+        facts.edges[1].to_file.as_ref(),
+        Some(&files[1].relative_path)
+    );
+    assert!(facts.implementations[0]
+        .contract
+        .as_str()
+        .contains("Port`1"));
+    links
+        .declarations
+        .get_mut(&at(&files[2], "Port", 0))
+        .unwrap()
+        .push(at(&files[2], "Shop", 0));
+    assert!(indexed(&files, &links).implementations.is_empty());
+}
+
+#[test]
+fn partial_records_and_partial_services_have_one_identity_per_injection() {
+    let files = [
+        source("A.cs","namespace Model; public partial record Price(int N); public partial class Clock {}"),
+        source("B.cs","namespace Model; public partial record Price {} public partial class Clock {}"),
+        source("App.cs","using Fee = Model.Price; using Time = Model.Clock; namespace App; class Shop(List<Fee> fees, Fee fee, Time clock) {}"),
+    ];
+    let mut links = Links::default();
+    for (name, target, use_at) in [
+        ("Fee", "Price", 1),
+        ("Fee", "Price", 2),
+        ("Time", "Clock", 1),
+    ] {
+        links.declarations.insert(
+            at(&files[2], name, use_at),
+            vec![at(&files[0], target, 0), at(&files[1], target, 0)],
+        );
+    }
+    assert_eq!(
+        indexed(&files, &links).injections[0].collaborators,
+        ["Time"]
+    );
+    links
+        .declarations
+        .get_mut(&at(&files[2], "Fee", 2))
+        .unwrap()
+        .push(at(&files[1], "Clock", 0));
+    assert_eq!(
+        indexed(&files, &links).injections[0].collaborators,
+        ["Fee", "Time"]
+    );
+}
+
+#[test]
+fn a_verified_base_disambiguates_usings_without_overriding_a_qualified_parent() {
+    let files = [
+        source("A.cs", "namespace A; public interface Port {}"),
+        source("B.cs", "namespace B; public interface Port {}"),
+        source(
+            "App.cs",
+            "using A; using B; namespace App; class Shop : Port {} class Order : A.Port {}",
+        ),
+    ];
+    let mut links = Links::default();
+    for pos in [0, 1] {
+        links
+            .definitions
+            .insert(at(&files[2], "Port", pos), at(&files[1], "Port", 0));
+    }
+    let facts = indexed(&files, &links);
+    assert!(facts.implementations[0]
+        .contract
+        .as_str()
+        .contains("A.Port"));
+    assert!(facts.implementations[1]
+        .contract
+        .as_str()
+        .contains("B.Port"));
+}

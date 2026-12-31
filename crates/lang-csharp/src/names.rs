@@ -145,3 +145,41 @@ fn resolve_nested_or_qualified(
     enclosing_namespaces(&walker.package)
         .find_map(|namespace| wanted.qualified(&qualify(namespace, wanted.name), walker.types))
 }
+
+/// A same-file name outside this namespace and the first matching using are
+/// guesses. Only compare against types visible in the first applicable scope.
+pub(crate) fn alternatives(
+    wanted: WantedType<'_>,
+    current: &TypeFact,
+    source: &TypeFact,
+    walker: &ImplWalker<'_>,
+) -> Vec<TypeFact> {
+    if wanted.name.contains('.')
+        || source.name != wanted.name
+        || resolve_enclosing_nested(wanted, current, walker).is_some()
+    {
+        return Vec::new();
+    }
+    for namespace in enclosing_namespaces(&walker.package) {
+        if let Some(local) = unique_in_namespace(wanted, namespace, walker) {
+            return vec![local];
+        }
+        let imports = walker
+            .usings
+            .iter()
+            .filter(|item| item.namespace == namespace);
+        let mut candidates = Vec::new();
+        for item in imports {
+            if item.alias.as_deref() == Some(wanted.name) {
+                return Vec::new();
+            }
+            if let Some(ty) = resolve_using_candidate(item, wanted, walker) {
+                candidates.push(ty);
+            }
+        }
+        if !candidates.is_empty() {
+            return candidates;
+        }
+    }
+    Vec::new()
+}

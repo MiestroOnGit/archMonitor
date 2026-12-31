@@ -238,3 +238,35 @@ fn a_project_service_overrides_a_plain_name_before_lombok_or_field_filtering() {
         .collect();
     assert_eq!(labels, ["Duration", "Duration", "List<Duration>"]);
 }
+
+#[test]
+fn a_verified_star_import_displaces_only_a_guess() {
+    let files = [
+        source("one/Port.java", "package one; public interface Port {}"),
+        source("two/Port.java", "package two; public interface Port {}"),
+        source(
+            "App.java",
+            "package app; import one.*; import two.*; class App implements Port {}",
+        ),
+        source(
+            "Order.java",
+            "package app; import one.Port; import two.*; class Order implements Port {}",
+        ),
+    ];
+    let mut links = Links::default();
+    for file in &files[2..] {
+        let end = usize::from(file.relative_path.ends_with("Order.java"));
+        links
+            .definitions
+            .insert(at(file, "Port", end), at(&files[1], "Port", 0));
+    }
+    let facts = indexed(&files, &links);
+    assert!(facts.implementations[0]
+        .contract
+        .as_str()
+        .contains("two.Port"));
+    assert!(facts.implementations[1]
+        .contract
+        .as_str()
+        .contains("one.Port"));
+}

@@ -75,6 +75,7 @@ impl JvmPeers {
         mut supertype: SupertypeFact,
         own: impl IntoIterator<Item = &'a TypeFact>,
         target: Option<Site>,
+        wildcards: Vec<String>,
         origin: Option<(&dyn SourceLinks, &Site)>,
         facts: &mut LanguageFacts,
     ) {
@@ -86,7 +87,11 @@ impl JvmPeers {
             let known = names.iter().position(|name| name == own_name);
             names.truncate(known.unwrap_or(0));
         }
-        if supertype.names.iter().any(|name| self.may_declare(name)) {
+        let peer_star = !wildcards.is_empty()
+            && target.is_some()
+            && own_name.is_some_and(|name| wildcards.contains(name))
+            && wildcards.iter().any(|name| self.may_declare(name));
+        if peer_star || supertype.names.iter().any(|name| self.may_declare(name)) {
             supertype.names.extend(own_name.cloned());
             let targets = match (target, origin) {
                 (Some(target), _) => vec![target],
@@ -97,8 +102,12 @@ impl JvmPeers {
                 }
                 _ => Vec::new(),
             };
+            let at = facts.supertypes.len();
+            if !targets.is_empty() && wildcards.len() > 1 {
+                facts.sites.wildcard_parents.insert(at, wildcards);
+            }
             if !targets.is_empty() {
-                facts.sites.parents.insert(facts.supertypes.len(), targets);
+                facts.sites.parents.insert(at, targets);
             }
             facts.supertypes.push(supertype);
             return;

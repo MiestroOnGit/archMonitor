@@ -163,3 +163,32 @@ fn type_relationships_select_a_peer_without_counting_a_method_override() {
         format!("kotlin:{API}:api.Port:2")
     );
 }
+
+#[test]
+fn a_peer_from_the_second_star_import_can_be_the_verified_parent() {
+    let p = project();
+    p.write(
+        "src/other/Port.java",
+        b"package other; public interface Port {}",
+    );
+    p.write(
+        APP,
+        b"package app;\nimport other.*;\nimport api.*;\nclass App implements Port {}\n",
+    );
+    let app = Document::new(APP, &[token(3, 21, 25, PORT, false)]);
+    let result = graph(&p, &[api(), app]);
+    assert_eq!(
+        result["implementations"][0]["contract"],
+        format!("kotlin:{API}:api.Port:2")
+    );
+    p.write(
+        APP,
+        b"package app;\nimport other.Port;\nimport api.*;\nclass App implements Port {}\n",
+    );
+    let app = Document::new(APP, &[token(3, 21, 25, PORT, false)]);
+    let result = graph(&p, &[api(), app]);
+    assert_eq!(
+        result["implementations"][0]["contract"],
+        "java:src/other/Port.java:other.Port:1"
+    );
+}

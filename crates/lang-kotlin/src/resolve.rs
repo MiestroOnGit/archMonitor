@@ -27,14 +27,15 @@ pub(crate) fn resolve(
     let types = alias_links.as_ref().map(|links| links as &dyn SourceLinks);
     resolve_injections(&mut files, facts, &java, types, &joined);
     let index = TypeIndex::new(facts, &mut files, &joined, links, alias_links.as_ref());
-    let aliases: Aliases<'_> = files
-        .iter()
-        .flat_map(|file| {
-            let aliases = file.type_aliases.iter();
+    let mut aliases = Aliases::new();
+    for file in &files {
+        for (name, target) in &file.type_aliases {
             aliases
-                .map(move |(name, target)| (qualify(&file.package, name), (file, target.as_str())))
-        })
-        .collect();
+                .entry(qualify(&file.package, name))
+                .or_default()
+                .push((file, target));
+        }
+    }
     for file in &files {
         for import in &file.imports {
             resolve_import(file, import, &index, &java, links, facts);
@@ -54,13 +55,19 @@ pub(crate) fn resolve(
             facts.edges.push(edge);
         }
         for supertype in &file.supertypes {
-            let (names, own) = resolve_supertype(file, supertype, &index, &aliases);
             let target = supertype
                 .site
                 .as_ref()
                 .and_then(|site| types?.definition(site));
+            let (names, stars, own) = resolve_supertype(
+                file,
+                supertype,
+                &index,
+                &aliases,
+                alias_links.as_ref().zip(target.as_ref()),
+            );
             let own = index
-                .parent(supertype, target.as_ref(), &names, own)
+                .parent(supertype, target.as_ref(), &names, &stars, own)
                 .or(own);
             let fact = SupertypeFact {
                 implementor: supertype.implementor.clone(),
@@ -72,6 +79,7 @@ pub(crate) fn resolve(
                 fact,
                 own,
                 target,
+                stars,
                 links.zip(supertype.declaration.as_ref()),
                 facts,
             );
@@ -112,7 +120,7 @@ fn resolve_injections(
 
 /// Type aliases by qualified name, with the file that declares each and the type
 /// as written there.
-type Aliases<'a> = HashMap<String, (&'a PendingFile, &'a str)>;
+type Aliases<'a> = HashMap<String, Vec<(&'a PendingFile, &'a str)>>;
 
 struct Target {
     package: PackageId,
@@ -243,36 +251,42 @@ fn resolve_supertype<'a>(
     supertype: &Supertype,
     index: &'a TypeIndex,
     aliases: &Aliases<'_>,
-) -> (Vec<String>, Option<&'a TypeFact>) {
+    linked: Option<(&AliasLinks, &Site)>,
+) -> (Vec<String>, Vec<String>, Option<&'a TypeFact>) {
     let (mut file, mut scope) = (file, supertype.scope.as_str());
     let mut name = supertype.name.as_str();
     let mut names = Vec::new();
     // Aliases that name each other in a circle do not compile.
     for _ in 0..=aliases.len() {
         let mut alias = None;
-        for candidate in names_in_scope(file, scope, name) {
+        let (choices, stars) = names_in_scope(file, scope, name);
+        for candidate in choices {
             if let Some(ty) = index.get(&candidate) {
                 names.push(candidate);
-                return (names, Some(ty));
+                return (names, stars, Some(ty));
             }
-            alias = aliases.get(&candidate);
+            alias = aliases.get(&candidate).and_then(|copies| {
+                let selected =
+                    linked.and_then(|(links, site)| links.select(copies, &candidate, site));
+                selected.or_else(|| copies.last())
+            });
             if alias.is_some() {
                 break;
             }
             names.push(candidate);
         }
         let Some((declaring, target)) = alias else {
-            break;
+            return (names, stars, None);
         };
         (file, scope, name) = (declaring, declaring.package.as_str(), target);
     }
-    (names, None)
+    (names, Vec::new(), None)
 }
 
 /// The qualified names that `name` can stand for, in the order Kotlin tries them:
 /// enclosing types, explicit imports, the package, then wildcard imports. An
 /// explicit import hides what comes after it, also when it names a library.
-fn names_in_scope(file: &PendingFile, scope: &str, name: &str) -> Vec<String> {
+fn names_in_scope(file: &PendingFile, scope: &str, name: &str) -> (Vec<String>, Vec<String>) {
     let mut names = Vec::new();
     let mut enclosing = scope;
     while enclosing.len() > file.package.len() {
@@ -288,11 +302,15 @@ fn names_in_scope(file: &PendingFile, scope: &str, name: &str) -> Vec<String> {
         .collect();
     if !imported.is_empty() {
         names.extend(imported);
-        return names;
+        return (names, Vec::new());
     }
     names.push(qualify(&file.package, name));
     let wildcards = file.imports.iter().filter(|import| import.wildcard);
-    names.extend(wildcards.map(|import| qualify(&import.path, name)));
+    let mut stars: Vec<_> = wildcards
+        .map(|import| qualify(&import.path, name))
+        .collect();
+    stars.retain(|candidate| !names.contains(candidate));
+    names.extend(stars.iter().cloned());
     names.push(name.to_string());
-    names
+    (names, stars)
 }

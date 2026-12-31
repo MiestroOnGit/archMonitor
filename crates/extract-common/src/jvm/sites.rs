@@ -2,7 +2,7 @@
 
 use super::JvmPeers;
 use crate::{node_text, DataTypes, PlainTypes};
-use archmonitor_plugin_api::{EdgeFact, InjectionSite, LanguageFacts, Site, SourceLinks};
+use archmonitor_plugin_api::{EdgeFact, InjectionSite, LanguageFacts, LinkUse, Site, SourceLinks};
 use std::collections::HashMap;
 use std::path::Path;
 use tree_sitter::Node;
@@ -47,7 +47,8 @@ impl JvmPeers {
         let Some(owner) = sites.get(package.split('.').count()) else {
             return;
         };
-        if let Some(target) = links.and_then(|links| links.definition(owner)) {
+        if let Some(target) = links.and_then(|links| links.reference(owner, LinkUse::Import, false))
+        {
             let key = (edge.from_file.clone(), edge.line, edge.raw_target.clone());
             facts.sites.imports.insert(key, target);
         }
@@ -115,7 +116,7 @@ fn parameter_targets(
     let can_be_data = plain.holds_data_by(ty, false, |offset, name| {
         let start = site.bytes.start + offset;
         let token = Site::new(&site.file, start..start + name.len());
-        targets.push(links.definition(&token)?);
+        targets.push(links.reference(&token, LinkUse::Injection, false)?);
         Some(true)
     });
     can_be_data.then_some(targets)

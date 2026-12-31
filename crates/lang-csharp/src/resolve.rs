@@ -3,7 +3,10 @@ use crate::implementations::resolve_implementations;
 use crate::packages::finalize_packages;
 use crate::partials::merge_partial_types;
 use crate::syntax::PLAIN_TYPES;
-use archmonitor_plugin_api::{LanguageFacts, SourceFile, SourceLinks};
+use archmonitor_plugin_api::{
+    Candidates, LanguageFacts, LinkQuestion, LinkRequest, LinkUse, Site, SourceFile, SourceLinks,
+};
+use std::path::PathBuf;
 
 pub(crate) fn resolve(
     files: &[SourceFile],
@@ -12,9 +15,11 @@ pub(crate) fn resolve(
     links: Option<&dyn SourceLinks>,
 ) {
     finalize_packages(facts);
+    let data_links = links.map(|links| DataLinks { declared, links });
+    let data = data_links.as_ref().map(|l| l as &dyn SourceLinks);
     declared
         .data_types
-        .drop_indexed(&PLAIN_TYPES, facts, links, &declared.injections);
+        .drop_indexed(&PLAIN_TYPES, facts, data, &declared.injections);
     let originals = facts.types.clone();
     merge_partial_types(facts);
     resolve_implementations(files, facts, &originals, declared, links);
@@ -54,4 +59,43 @@ fn sort_facts(facts: &mut LanguageFacts) {
             .then(a.line.cmp(&b.line))
             .then(a.target.cmp(&b.target))
     });
+}
+
+/// Partial records and partial services each have one metadata name. The data
+/// filter indexes every original declaration, before their type ids are merged.
+struct DataLinks<'a> {
+    declared: &'a Declared,
+    links: &'a dyn SourceLinks,
+}
+
+impl SourceLinks for DataLinks<'_> {
+    fn definition(&self, site: &Site) -> Option<Site> {
+        self.reference(site, LinkUse::Injection, false)
+    }
+
+    fn probe(&self, mut request: LinkRequest<'_>) -> Candidates {
+        if request.question != LinkQuestion::Definition {
+            return self.links.probe(request);
+        }
+        request.question = LinkQuestion::Declarations;
+        let mut targets = self.links.probe(request);
+        let names = &self.declared.types;
+        if let Some(first) = targets.sites.first() {
+            let name = names.get(first);
+            if name.is_none() || targets.sites.iter().any(|part| names.get(part) != name) {
+                self.links.finish(request, false);
+                return Candidates::default();
+            }
+            targets.sites.truncate(1);
+        }
+        targets
+    }
+
+    fn module_file(&self, site: &Site) -> Option<PathBuf> {
+        self.links.module_file(site)
+    }
+
+    fn implementation_targets(&self, site: &Site) -> Vec<Site> {
+        self.links.implementation_targets(site)
+    }
 }
