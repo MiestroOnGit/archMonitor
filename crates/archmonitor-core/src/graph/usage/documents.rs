@@ -1,6 +1,7 @@
 //! The documents of SCIP indexes as places in the files of the project.
 
 use crate::scip::{Document, Occurrence, Scip};
+use crate::scope::path_inside;
 use archmonitor_plugin_api::{slash_path, SourceFile};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -106,11 +107,9 @@ fn best_way(
     let above = endings(&slash_path(root)).into_iter().map(Way::Above);
     // Two builds often have the same relative path, such as src/index.ts.
     // On this machine the full build root settles a tie.
-    let exact = Path::new(indexed_root)
-        .strip_prefix(root)
-        .ok()
-        .filter(|dir| !dir.as_os_str().is_empty())
-        .map(|dir| Way::Below(format!("{}/", slash_path(dir))));
+    let exact = path_inside(Path::new(indexed_root), root)
+        .filter(|dir| !dir.is_empty())
+        .map(|dir| Way::Below(format!("{dir}/")));
     let ways = exact
         .into_iter()
         .chain([Way::Below(String::new())])

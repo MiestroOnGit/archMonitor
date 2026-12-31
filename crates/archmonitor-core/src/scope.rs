@@ -24,6 +24,19 @@ impl<T> Scoped<T> {
     }
 }
 
+/// The part of an absolute path inside `directory`. Keep the spelling of source
+/// roots that are links, but allow two names for the project itself.
+pub(crate) fn path_inside(path: &Path, directory: &Path) -> Option<String> {
+    if !path.is_absolute() {
+        return None;
+    }
+    if let Ok(inside) = path.strip_prefix(directory) {
+        return Some(slash_path(inside));
+    }
+    let (path, directory) = (path.canonicalize().ok()?, directory.canonicalize().ok()?);
+    path.strip_prefix(directory).ok().map(slash_path)
+}
+
 /// `path` as seen from `directory`. Both are relative to the project root.
 pub(crate) fn relative_to<'a>(directory: &Path, path: &'a Path) -> Cow<'a, Path> {
     // A source root outside the project has absolute paths.
