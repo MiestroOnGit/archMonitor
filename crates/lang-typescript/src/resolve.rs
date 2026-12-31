@@ -98,18 +98,18 @@ fn resolve_specifier(
     import: &PendingImport,
     links: Option<&dyn SourceLinks>,
 ) -> ResolveResult {
-    let missing = || {
+    let missing = |fallback| {
         links
             .zip(import.site.as_ref())
             .and_then(|(links, site)| links.module_file(site))
             .filter(|path| index.contains(path))
-            .map_or(ResolveResult::Unresolved, ResolveResult::Project)
+            .map_or(fallback, ResolveResult::Project)
     };
     if is_relative_specifier(&import.specifier) {
         let joined = parent_dir(&import.from_file).join(&import.specifier);
         return match index.resolve_module(&normalize_rel(&joined), TS_EXTENSIONS, TS_INDEX_FILES) {
             Some(path) => ResolveResult::Project(path),
-            None => missing(),
+            None => missing(ResolveResult::Unresolved),
         };
     }
 
@@ -119,7 +119,12 @@ fn resolve_specifier(
     }
 
     if aliases.defines(&import.specifier) {
-        return missing();
+        return missing(ResolveResult::Unresolved);
+    }
+
+    // package.json can map a private subpath to a project file or to a library.
+    if import.specifier.starts_with('#') {
+        return missing(ResolveResult::External);
     }
 
     if looks_like_framework_alias(&import.specifier)
@@ -130,7 +135,7 @@ fn resolve_specifier(
         return ResolveResult::External;
     }
 
-    missing()
+    missing(ResolveResult::Unresolved)
 }
 
 fn resolve_alias(specifier: &str, aliases: &Aliases, index: &FileIndex) -> Option<PathBuf> {
