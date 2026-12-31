@@ -32,7 +32,9 @@ impl PlainTypes {
             let offset = name.as_ptr() as usize - ty.as_ptr() as usize;
             let start = site.bytes.start + offset;
             let token = Site::new(&site.file, start..start + name.len());
-            links.definition(&token).is_some()
+            links
+                .reference(&token, archmonitor_plugin_api::LinkUse::Injection, false)
+                .is_some()
         })
     }
 

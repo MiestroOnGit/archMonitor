@@ -119,7 +119,14 @@ impl<'a> TestCalls<'a> {
             if self.accept(language, &target) {
                 call.target = Some(target);
             } else {
-                self.links.rejected(&site);
+                use archmonitor_plugin_api::{LinkQuestion, LinkRequest, LinkUse};
+                let req = LinkRequest::new(
+                    &site,
+                    LinkUse::Test,
+                    LinkQuestion::Definition,
+                    local || self.declarations.contains_key(&target),
+                );
+                self.links.finish(req, false);
             }
         }
     }

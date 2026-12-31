@@ -51,6 +51,7 @@ const VIEW: &str = "<template>😀</template><script src='./controller'></script
 
 fn assert_original(site: &Site) {
     let text = match site.file.to_str().unwrap() {
+        "client.js" => return,
         "src/Page.svelte" => PAGE,
         "src/View.vue" => VIEW,
         _ => {

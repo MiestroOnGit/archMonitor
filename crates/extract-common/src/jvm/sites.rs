@@ -47,10 +47,9 @@ impl JvmPeers {
         let Some(owner) = sites.get(package.split('.').count()) else {
             return;
         };
-        if let Some(target) = links.and_then(|links| links.reference(owner, LinkUse::Import, false))
-        {
+        if links.is_some() {
             let key = (edge.from_file.clone(), edge.line, edge.raw_target.clone());
-            facts.sites.imports.insert(key, target);
+            facts.sites.imports.insert(key, owner.clone());
         }
     }
 

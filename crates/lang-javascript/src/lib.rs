@@ -88,6 +88,7 @@ impl LanguageFrontend for JavaScriptFrontend {
 
 fn usage(files: &[SourceFile], links: Option<&dyn SourceLinks>) -> UsageFacts {
     let syntax = EcmaUsage {
+        routes: extract_common::ecma::AliasRoutes::new(files),
         links,
         language: LanguageId::javascript(),
         peers: &["typescript"],

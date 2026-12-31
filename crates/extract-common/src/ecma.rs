@@ -16,7 +16,7 @@ pub use paths::{
     is_relative_specifier, looks_like_framework_alias, normalize_rel, package_name, parent_dir,
     unquote,
 };
-pub use usage::EcmaUsage;
+pub use usage::{AliasRoutes, EcmaUsage};
 
 /// The literal argument of `import()` or `require()`, including its delimiters.
 /// A webpack comment can precede it. Interpolation needs runtime values.

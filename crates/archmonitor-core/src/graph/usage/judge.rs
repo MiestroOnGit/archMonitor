@@ -14,6 +14,7 @@ pub(super) struct Judge<'a> {
     facts: &'a UsageFacts,
     scip: &'a Scip,
     fallback_files: &'a HashSet<usize>,
+    fallback_uses: &'a HashSet<(usize, usize, usize)>,
     record: Option<super::RecordUse<'a>>,
     places: &'a HashMap<usize, Vec<Place>>,
     by_name: HashMap<&'a str, Vec<usize>>,
@@ -76,6 +77,7 @@ impl<'a> Judge<'a> {
             facts,
             scip,
             fallback_files: &bound.fallback_files,
+            fallback_uses: &bound.fallback_uses,
             record,
             places,
             by_name,
@@ -280,24 +282,14 @@ impl<'a> Judge<'a> {
             UseTarget::Declarations(found) => found.iter().map(|it| *it as usize).collect(),
             _ => self.by_name.get(text).cloned().unwrap_or_default(),
         };
-        if let Some(record) = self
-            .record
-            .filter(|_| !named.is_empty() && name.target != UseTarget::Outside)
-        {
-            let start = name.start as usize;
-            let site = archmonitor_plugin_api::Site::new(
-                &self.files[file].relative_path,
-                start..start + text.len(),
-            );
-            record(
-                &site,
-                named.len() > 1 && matches!(name.target, UseTarget::Declarations(_)),
-                is_known,
-            );
-        }
+        self.record_use(file, name, text, named.len(), is_known);
         // An ambiguous call in a build using source fallback cannot establish
         // uses of namesakes in a different, independently verified build.
-        let scoped = self.fallback_files.contains(&file)
+        let start = name.start as usize;
+        let scoped = (self.fallback_files.contains(&file)
+            || self
+                .fallback_uses
+                .contains(&(file, start, start + text.len())))
             && name.target == UseTarget::Unknown
             && named
                 .iter()
@@ -312,6 +304,31 @@ impl<'a> Judge<'a> {
             if is_open && may_reach && declaration.takes(name.arguments) {
                 self.use_member(index, around);
             }
+        }
+    }
+
+    fn record_use(
+        &self,
+        file: usize,
+        name: &NameUse,
+        text: &str,
+        candidates: usize,
+        is_known: bool,
+    ) {
+        if let Some(record) = self
+            .record
+            .filter(|_| candidates > 0 && name.target != UseTarget::Outside)
+        {
+            let start = name.start as usize;
+            let site = archmonitor_plugin_api::Site::new(
+                &self.files[file].relative_path,
+                start..start + text.len(),
+            );
+            record(
+                &site,
+                candidates > 1 && matches!(name.target, UseTarget::Declarations(_)),
+                is_known,
+            );
         }
     }
 

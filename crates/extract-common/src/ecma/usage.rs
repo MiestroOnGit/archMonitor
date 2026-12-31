@@ -1,6 +1,8 @@
 //! Functions and their uses in JavaScript and TypeScript.
 
+mod aliases;
 mod functions;
+pub use aliases::AliasRoutes;
 mod imports;
 mod variables;
 
@@ -9,7 +11,7 @@ use crate::usage::{
     bound_in, last_named, module_of_file, Import, Named, Naming, OutsideTypes, Place, Traits,
     TypeDeclaration, UsageSyntax, Value, Variable, Written,
 };
-use archmonitor_plugin_api::{LanguageId, Site, SourceFile, SourceLinks};
+use archmonitor_plugin_api::{LanguageId, SourceFile, SourceLinks};
 use std::borrow::Cow;
 use tree_sitter::{Language, Node, Tree};
 
@@ -22,6 +24,7 @@ const FUNCTIONS: &[&str] = &[
 /// The files of one of the languages.
 pub struct EcmaUsage<'a> {
     pub links: Option<&'a dyn SourceLinks>,
+    pub routes: AliasRoutes<'a>,
     pub language: LanguageId,
     pub peers: &'static [&'static str],
     /// Whether a variable keeps the type of its first value.
@@ -110,7 +113,7 @@ impl UsageSyntax for EcmaUsage<'_> {
         };
         let has_alias = parent.child_by_field_name("alias").is_some();
         match (place.node.kind(), parent.kind()) {
-            ("identifier", "import_specifier")
+            ("identifier", "import_specifier" | "export_specifier")
                 if has_alias && self.indexed_alias(parent, place) =>
             {
                 Naming::Mention
@@ -216,57 +219,6 @@ impl UsageSyntax for EcmaUsage<'_> {
 }
 
 impl EcmaUsage<'_> {
-    /// A rename does not call the function. Keep the conservative source
-    /// decision if the index could have missed a use of the new name.
-    fn indexed_alias(&self, import: Node<'_>, place: &Place<'_, '_>) -> bool {
-        let Some(links) = self.links else {
-            return false;
-        };
-        let Some(name) = import.child_by_field_name("name") else {
-            return false;
-        };
-        let Some(alias) = import.child_by_field_name("alias") else {
-            return false;
-        };
-        let file = &place.file.relative_path;
-        let Some(target) = links.definition(&Site::new(file, name.byte_range())) else {
-            return false;
-        };
-        let local = Site::new(file, alias.byte_range());
-        let Some(renamed) = links.project_definition(&local) else {
-            return false;
-        };
-        if renamed != target {
-            links.rejected(&local);
-            return false;
-        }
-        let Some(root) = place.around.first() else {
-            return false;
-        };
-        let text = node_text(alias, place.source);
-        let source = &place.file.contents;
-        source.match_indices(text).all(|(start, _)| {
-            let span = start..start + text.len();
-            if span == alias.byte_range() {
-                return true;
-            }
-            // Keep the fallback for template code outside a component's script.
-            if place.source.get(span.clone()) != Some(text) {
-                return links.definition(&Site::new(file, span)).is_some();
-            }
-            let Some(node) = root.named_descendant_for_byte_range(span.start, span.end) else {
-                return false;
-            };
-            if node.is_error() {
-                return false;
-            }
-            node.byte_range() != span
-                || !matches!(node.kind(), "identifier" | "shorthand_property_identifier")
-                || shadowed(node, text, place.source)
-                || links.definition(&Site::new(file, span)).is_some()
-        })
-    }
-
     /// The names behind `extends` and `implements`. An empty one stands for an expression.
     fn supertypes(&self, clause: Node<'_>, source: &str) -> Vec<String> {
         let mut found = Vec::new();

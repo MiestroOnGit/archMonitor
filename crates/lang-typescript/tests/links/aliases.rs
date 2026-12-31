@@ -209,3 +209,117 @@ class Stripe implements Legacy { charge() {} }"##,
     assert_eq!(facts.implementations.len(), 1);
     assert_eq!(facts.implementations[0].contract, facts.types[0].id);
 }
+
+#[test]
+fn re_exports_require_proof_for_the_public_name_and_relevant_consumers() {
+    use archmonitor_plugin_api::UseTarget;
+    for (text, tracked, mention) in [
+        ("", false, true),
+        ("// billing", false, true),
+        (
+            "import { billing } from './barrel'; billing()",
+            false,
+            false,
+        ),
+        ("import { billing } from './barrel'; billing()", true, true),
+        (
+            "import { billing } from './barrel'; onClick(billing)",
+            true,
+            true,
+        ),
+        (
+            "import * as api from './barrel'; api.billing()",
+            false,
+            false,
+        ),
+        ("import * as api from './barrel'; api.billing()", true, true),
+        (
+            "import {billing as sale} from './barrel'; sale()",
+            false,
+            false,
+        ),
+    ] {
+        let api = source("api.ts", "export function pay() {}");
+        let barrel = source("barrel.ts", "export { pay as billing } from './api';");
+        let mut consumer = source("client.js", text);
+        consumer.language = LanguageId::javascript();
+        let mut links = Links::default();
+        for site in [token(&barrel, "pay"), token(&barrel, "billing")] {
+            links.definitions.insert(site, token(&api, "pay"));
+        }
+        if tracked {
+            for site in occurrences(&consumer, "billing") {
+                links.definitions.insert(site, token(&api, "pay"));
+            }
+        }
+        let facts = TypeScriptFrontend
+            .usage_with_links(&[api, barrel, consumer], &links)
+            .unwrap();
+        let names = &facts.uses.iter().find(|(i, _)| *i == 1).unwrap().1;
+        for start in [9, 16] {
+            let found = names
+                .iter()
+                .any(|name| name.start == start && name.target == UseTarget::Mention);
+            assert_eq!(found, mention, "{text} at {start}");
+        }
+    }
+}
+
+#[test]
+fn an_unshadowed_use_of_an_imported_alias_must_reach_the_same_declaration() {
+    use archmonitor_plugin_api::UseTarget;
+    let api = source(
+        "api.ts",
+        "export function pay() {} export function ship() {}",
+    );
+    let app = source(
+        "app.ts",
+        "import { pay as billing } from './api'; billing();",
+    );
+    let mut links = Links::default();
+    for site in [token(&app, "pay"), occurrences(&app, "billing")[0].clone()] {
+        links.definitions.insert(site, token(&api, "pay"));
+    }
+    links
+        .definitions
+        .insert(token(&app, "billing"), token(&api, "ship"));
+    let facts = TypeScriptFrontend
+        .usage_with_links(&[api, app], &links)
+        .unwrap();
+    let uses = &facts.uses.iter().find(|(i, _)| *i == 1).unwrap().1;
+    assert!(uses
+        .iter()
+        .any(|name| name.start == 9 && name.target != UseTarget::Mention));
+}
+
+#[test]
+fn a_peer_re_export_can_identify_a_rename_with_no_direct_symbol() {
+    use archmonitor_plugin_api::UseTarget;
+    let api = source("api.ts", "export function pay() {}");
+    let mut peer = source("client.js", "export { pay as billing } from './api';");
+    peer.language = LanguageId::javascript();
+    let app = source("app.ts", "import { billing as charge } from './client.js';");
+    let mut links = Links::default();
+    for site in [
+        token(&peer, "pay"),
+        token(&peer, "billing"),
+        token(&app, "charge"),
+    ] {
+        links.definitions.insert(site, token(&api, "pay"));
+    }
+    let path = token(&app, "'./client.js'");
+    let files = [api, peer, app];
+    for linked in [false, true] {
+        if linked {
+            links.modules.insert(path.clone(), "client.js".into());
+        }
+        let facts = TypeScriptFrontend.usage_with_links(&files, &links).unwrap();
+        let names = &facts.uses.iter().find(|(i, _)| *i == 2).unwrap().1;
+        assert_eq!(
+            names
+                .iter()
+                .any(|name| name.start == 9 && name.target == UseTarget::Mention),
+            linked
+        );
+    }
+}

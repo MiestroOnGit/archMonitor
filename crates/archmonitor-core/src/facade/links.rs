@@ -47,7 +47,7 @@ impl Policy for Kind {
     fn name(self) -> &'static str {
         match self {
             Self::Alias => "import aliases",
-            Self::Usage => "ambiguous uses",
+            Self::Usage => "uses",
             Self::Import => "imports",
             Self::Test => "test calls",
             Self::Type => "types",
@@ -173,6 +173,7 @@ impl SourceLinks for Traced<'_, '_> {
         }
         let mut all = self.decisions.queries.lock().unwrap();
         if let Some(d) = all.get_mut(&request.into()) {
+            d.local |= request.local;
             d.reason.get_or_insert("rejected by frontend");
         }
     }
