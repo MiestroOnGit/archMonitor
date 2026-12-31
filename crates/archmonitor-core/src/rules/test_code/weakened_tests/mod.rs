@@ -1,6 +1,8 @@
 //! Compare the tests of two versions, and report those that check less than before.
 
 mod facts;
+#[cfg(test)]
+mod tests;
 
 use crate::config::Severity;
 use crate::graph::ArchGraph;
