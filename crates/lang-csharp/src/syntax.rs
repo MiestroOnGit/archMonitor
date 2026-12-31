@@ -253,9 +253,8 @@ pub fn enclosing_namespaces(namespace: &str) -> impl Iterator<Item = &str> {
 }
 
 /// A type as written, unless it carries a value, as `int` and `List<string>` do.
-pub fn collaborator_type(ty: Node<'_>, source: &str) -> Option<String> {
-    let text = node_text(ty, source);
-    (!PLAIN_TYPES.holds(text)).then(|| text.to_string())
+pub fn collaborator_type<'a>(ty: Node<'a>, source: &str) -> Option<Node<'a>> {
+    (!PLAIN_TYPES.holds(node_text(ty, source))).then_some(ty)
 }
 
 /// Whether a declaration lists the parts of a value instead of collaborators.

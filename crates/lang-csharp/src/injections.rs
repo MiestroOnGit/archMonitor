@@ -2,172 +2,100 @@ use crate::syntax::{
     attribute_names, child_of_kind, collaborator_type, is_data_type, is_inject_attribute, line_of,
     named_children,
 };
-use archmonitor_plugin_api::{InjectionFact, InjectionSite, LanguageFacts, TypeId};
+use archmonitor_plugin_api::{InjectionFact, InjectionSite, LanguageFacts, Site, TypeId};
+use extract_common::node_text;
 use std::path::Path;
 use tree_sitter::Node;
 
-pub(crate) fn collect_injections(
-    node: Node<'_>,
-    type_id: &TypeId,
-    source: &str,
-    file: &Path,
-    facts: &mut LanguageFacts,
-) {
-    let is_data = is_data_type(node);
-    if let Some(parameters) = type_parameter_list(node).filter(|_| !is_data) {
-        emit_constructor_injection(parameters, type_id, source, file, facts, line_of(node));
-    }
-    let members = node.child_by_field_name("body").map(named_children);
-    for child in members.unwrap_or_default() {
-        match child.kind() {
-            "constructor_declaration" if !is_data => {
-                emit_constructor_from_member(child, type_id, source, file, facts);
+pub(crate) struct Injections<'a> {
+    pub(crate) type_id: &'a TypeId,
+    pub(crate) source: &'a str,
+    pub(crate) file: &'a Path,
+    pub(crate) facts: &'a mut LanguageFacts,
+    pub(crate) sites: &'a mut Vec<Vec<Option<Site>>>,
+}
+
+impl Injections<'_> {
+    pub(crate) fn collect(&mut self, node: Node<'_>) {
+        let is_data = is_data_type(node);
+        if let Some(parameters) = child_of_kind(node, "parameter_list").filter(|_| !is_data) {
+            self.parameters(node, parameters, InjectionSite::Constructor);
+        }
+        let members = node.child_by_field_name("body").map(named_children);
+        for child in members.unwrap_or_default() {
+            if child.kind() == "constructor_declaration" && !is_data {
+                self.callable(child, InjectionSite::Constructor);
+            } else if has_inject(child, self.source) {
+                self.injected_member(child);
             }
-            "field_declaration" => emit_field_injections(child, type_id, source, file, facts),
-            "property_declaration" => emit_property_injection(child, type_id, source, file, facts),
-            "method_declaration" => emit_method_injection(child, type_id, source, file, facts),
+        }
+    }
+
+    fn injected_member(&mut self, member: Node<'_>) {
+        match member.kind() {
+            "field_declaration" => {
+                if let Some(declaration) = child_of_kind(member, "variable_declaration") {
+                    let count = named_children(declaration)
+                        .into_iter()
+                        .filter(|child| child.kind() == "variable_declarator")
+                        .count();
+                    self.field(member, declaration, count.max(1));
+                }
+            }
+            "property_declaration" => self.field(member, member, 1),
+            "method_declaration" => self.callable(member, InjectionSite::Field),
             _ => {}
         }
     }
-}
 
-fn type_parameter_list(node: Node<'_>) -> Option<Node<'_>> {
-    named_children(node)
-        .into_iter()
-        .find(|child| child.kind() == "parameter_list")
-}
-
-fn emit_constructor_from_member(
-    child: Node<'_>,
-    type_id: &TypeId,
-    source: &str,
-    file: &Path,
-    facts: &mut LanguageFacts,
-) {
-    if let Some(parameters) = child.child_by_field_name("parameters") {
-        emit_constructor_injection(parameters, type_id, source, file, facts, line_of(child));
+    fn callable(&mut self, node: Node<'_>, site: InjectionSite) {
+        if let Some(parameters) = node.child_by_field_name("parameters") {
+            self.parameters(node, parameters, site);
+        }
     }
-}
 
-fn emit_constructor_injection(
-    parameters: Node<'_>,
-    type_id: &TypeId,
-    source: &str,
-    file: &Path,
-    facts: &mut LanguageFacts,
-    line: u32,
-) {
-    let collaborators = parameter_collaborators(parameters, source);
-    facts.injections.push(InjectionFact {
-        type_id: type_id.clone(),
-        site: InjectionSite::Constructor,
-        collaborator_count: collaborators.len() as u32,
-        collaborators,
-        file: file.to_path_buf(),
-        line,
-    });
-}
+    fn parameters(&mut self, node: Node<'_>, parameters: Node<'_>, site: InjectionSite) {
+        let types: Vec<_> = named_children(parameters)
+            .into_iter()
+            .filter(|child| child.kind() == "parameter")
+            .filter_map(|parameter| parameter.child_by_field_name("type"))
+            .filter_map(|ty| collaborator_type(ty, self.source))
+            .collect();
+        if !types.is_empty() || site == InjectionSite::Constructor {
+            self.push(site, node, types);
+        }
+    }
 
-fn parameter_collaborators(parameters: Node<'_>, source: &str) -> Vec<String> {
-    named_children(parameters)
-        .into_iter()
-        .filter(|child| child.kind() == "parameter")
-        .filter_map(|parameter| parameter.child_by_field_name("type"))
-        .filter_map(|ty| collaborator_type(ty, source))
-        .collect()
-}
+    fn field(&mut self, member: Node<'_>, declaration: Node<'_>, count: usize) {
+        let Some(ty) = declaration
+            .child_by_field_name("type")
+            .and_then(|ty| collaborator_type(ty, self.source))
+            .filter(|ty| !node_text(*ty, self.source).is_empty())
+        else {
+            return;
+        };
+        for _ in 0..count {
+            self.push(InjectionSite::Field, member, vec![ty]);
+        }
+    }
 
-/// A method such as `[Inject] void Construct(Repo repo)`. Its parameters add to
-/// the type like injected fields do.
-fn emit_method_injection(
-    method: Node<'_>,
-    type_id: &TypeId,
-    source: &str,
-    file: &Path,
-    facts: &mut LanguageFacts,
-) {
-    if !has_inject(method, source) {
-        return;
-    }
-    let collaborators = method
-        .child_by_field_name("parameters")
-        .map(|parameters| parameter_collaborators(parameters, source))
-        .unwrap_or_default();
-    if collaborators.is_empty() {
-        return;
-    }
-    facts.injections.push(InjectionFact {
-        type_id: type_id.clone(),
-        site: InjectionSite::Field,
-        collaborator_count: collaborators.len() as u32,
-        collaborators,
-        file: file.to_path_buf(),
-        line: line_of(method),
-    });
-}
-
-fn emit_field_injections(
-    field: Node<'_>,
-    type_id: &TypeId,
-    source: &str,
-    file: &Path,
-    facts: &mut LanguageFacts,
-) {
-    if !has_inject(field, source) {
-        return;
-    }
-    let Some(declaration) = child_of_kind(field, "variable_declaration") else {
-        return;
-    };
-    let type_name = declaration
-        .child_by_field_name("type")
-        .and_then(|ty| collaborator_type(ty, source))
-        .unwrap_or_default();
-    if type_name.is_empty() {
-        return;
-    }
-    let declarators = named_children(declaration)
-        .into_iter()
-        .filter(|child| child.kind() == "variable_declarator")
-        .count()
-        .max(1);
-    for _ in 0..declarators {
-        facts.injections.push(InjectionFact {
-            type_id: type_id.clone(),
-            site: InjectionSite::Field,
-            collaborator_count: 1,
-            collaborators: vec![type_name.clone()],
-            file: file.to_path_buf(),
-            line: line_of(field),
+    fn push(&mut self, site: InjectionSite, member: Node<'_>, types: Vec<Node<'_>>) {
+        let sites = types
+            .iter()
+            .map(|ty| Some(Site::new(self.file, ty.byte_range())));
+        self.sites.push(sites.collect());
+        self.facts.injections.push(InjectionFact {
+            type_id: self.type_id.clone(),
+            site,
+            collaborator_count: types.len() as u32,
+            collaborators: types
+                .into_iter()
+                .map(|ty| node_text(ty, self.source).to_string())
+                .collect(),
+            file: self.file.to_path_buf(),
+            line: line_of(member),
         });
     }
-}
-
-fn emit_property_injection(
-    property: Node<'_>,
-    type_id: &TypeId,
-    source: &str,
-    file: &Path,
-    facts: &mut LanguageFacts,
-) {
-    if !has_inject(property, source) {
-        return;
-    }
-    let type_name = property
-        .child_by_field_name("type")
-        .and_then(|ty| collaborator_type(ty, source))
-        .unwrap_or_default();
-    if type_name.is_empty() {
-        return;
-    }
-    facts.injections.push(InjectionFact {
-        type_id: type_id.clone(),
-        site: InjectionSite::Field,
-        collaborator_count: 1,
-        collaborators: vec![type_name],
-        file: file.to_path_buf(),
-        line: line_of(property),
-    });
 }
 
 fn has_inject(node: Node<'_>, source: &str) -> bool {
