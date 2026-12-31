@@ -207,7 +207,8 @@ fn compare_project(
         allow_loosened,
     };
     let mut options = options.clone();
-    let mut prepared = prepare(&mut options, &facade, Action::Compare)?;
+    let action = crate::index::comparison_action(&facade, &base)?;
+    let mut prepared = prepare(&mut options, &facade, action)?;
     let facade = prepared.comparison(facade, &options, &base, snapshot)?;
     let mut report = facade.check_change(&options, &base)?;
     report.notes.extend(prepared.notes);

@@ -121,6 +121,21 @@ impl<'a> BoundScip<'a> {
         })
     }
 
+    pub(crate) fn retain_current_uses(&mut self) {
+        if self.stale_indexes.is_empty() {
+            return;
+        }
+        self.places.retain(|_, places| {
+            places.retain(|p| {
+                !self
+                    .stale_indexes
+                    .contains(&self.scip.documents[p.document].index)
+            });
+            !places.is_empty()
+        });
+        self.lookup.take();
+    }
+
     pub(crate) fn indexed(&self) -> usize {
         self.indexed
     }

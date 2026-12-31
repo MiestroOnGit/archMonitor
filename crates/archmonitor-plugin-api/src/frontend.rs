@@ -25,6 +25,9 @@ impl Site {
 /// The frontend decides which source tokens may express a dependency.
 pub trait SourceLinks: Sync {
     fn definition(&self, use_site: &Site) -> Option<Site>;
+    fn test_target(&self, site: &Site, _local: bool) -> Option<Site> {
+        self.definition(site)
+    }
     /// All declarations of one symbol, for package names and partial types.
     fn declarations(&self, site: &Site) -> Vec<Site> {
         self.definition(site).into_iter().collect()

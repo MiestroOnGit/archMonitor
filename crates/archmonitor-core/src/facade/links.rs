@@ -17,12 +17,14 @@ enum Kind {
     Type,
     Injection,
     Implementation,
+    Test,
 }
 
 impl Kind {
     fn name(self) -> &'static str {
         match self {
             Self::Import => "imports",
+            Self::Test => "test calls",
             Self::Type => "types",
             Self::Injection => "injections",
             Self::Implementation => "implementations",
@@ -31,10 +33,15 @@ impl Kind {
 
     fn active(self, policies: &PolicyIndex, file: &SourceFile) -> bool {
         let policy = policies.for_language_path(&file.language, &file.relative_path);
-        let active = |id: &str| policy.rule(id).is_some_and(|r| r.enabled);
+        let active = |id: &str| {
+            policy.rule(id).is_some_and(|r| {
+                r.enabled && !crate::rules::path_excluded(&file.relative_path, &r.params.exclude)
+            })
+        };
         match self {
             Self::Import => crate::config::IMPORT_RULES.iter().any(|id| active(id)),
             Self::Type | Self::Implementation => active("min_interface_implementations"),
+            Self::Test => active("weakened_tests"),
             Self::Injection => active("max_injected_dependencies"),
         }
     }
@@ -65,6 +72,11 @@ impl SourceLinks for Traced<'_, '_> {
     fn definition(&self, site: &Site) -> Option<Site> {
         let result = self.bound.definition(site);
         self.record(site, Kind::Type, false, result.is_some());
+        result
+    }
+    fn test_target(&self, site: &Site, local: bool) -> Option<Site> {
+        let result = self.bound.definition(site);
+        self.record(site, Kind::Test, local, result.is_some());
         result
     }
     fn project_definition(&self, site: &Site) -> Option<Site> {
@@ -104,7 +116,7 @@ impl SourceLinks for Traced<'_, '_> {
     }
     fn rejected(&self, site: &Site) {
         let mut all = self.decisions.0.lock().unwrap();
-        for kind in [Kind::Import, Kind::Type, Kind::Injection] {
+        for kind in [Kind::Import, Kind::Type, Kind::Injection, Kind::Test] {
             if let Some(answer) = all.get_mut(&(site.clone(), kind)) {
                 answer.reason = Some("rejected by frontend");
             }
@@ -133,7 +145,7 @@ impl Decisions {
         let mut failures = Vec::new();
         let mut all: Vec<_> = self.0.into_inner().unwrap().into_iter().collect();
         all.sort_by(|((a, _), _), ((b, _), _)| {
-            (&a.file, a.bytes.start).cmp(&(&b.file, b.bytes.start))
+            (&a.file, a.bytes.start, a.bytes.end).cmp(&(&b.file, b.bytes.start, b.bytes.end))
         });
         for ((site, kind), answer) in all {
             let Some(file) = by_path.get(&site.file) else {

@@ -28,7 +28,8 @@ impl ComparisonIndexes {
         let b = BoundScip::bind(&new, after.0, after.1, |_| true);
         let covered_a = a.coverage();
         let covered_b = b.coverage();
-        if !a.stale.is_empty()
+        if old.producers != new.producers
+            || !a.stale.is_empty()
             || !b.stale.is_empty()
             || covered_a.covered.len() != before.1.len()
             || covered_b.covered.len() != after.1.len()

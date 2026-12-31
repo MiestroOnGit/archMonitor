@@ -75,7 +75,7 @@ impl CheckFacade {
             shared,
             paired,
         } = plan;
-        let trace = self.verbose_links || self.strict_links;
+        let trace = self.tracing(config);
         if !shared {
             bound.places.clear();
         }
@@ -124,6 +124,19 @@ impl CheckFacade {
         self
     }
 
+    fn tracing(&self, config: &LoadedConfig) -> bool {
+        let enabled = config
+            .raw
+            .scip
+            .as_ref()
+            .is_none_or(|c| c.mode != ScipMode::Off);
+        enabled && (self.verbose_links || self.strict_links)
+    }
+
+    pub fn requires_links(&self) -> bool {
+        self.strict_links
+    }
+
     fn paired(
         &self,
         code: &Code,
@@ -157,6 +170,7 @@ impl CheckFacade {
         if !shared || !bound.allow_types {
             bound.places.clear();
         }
+        bound.retain_current_uses();
         let usage = find_unused(files, &self.frontends, bound);
         graph.unused_functions = usage.unused;
         notes.extend(usage.without.iter().map(|language| {
