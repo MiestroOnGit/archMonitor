@@ -1,7 +1,7 @@
 //! The old code where the change puts it. A file that moves gets other settings, and what
 //! it had before under those is not new.
 
-use super::{Base, Comparison};
+use super::{Base, Comparison, IndexCache, Purpose};
 use crate::baseline::Baseline;
 use crate::facade::code::Code;
 use crate::facade::{CheckFacade, CheckOptions, Checked, FacadeError};
@@ -18,9 +18,10 @@ impl CheckFacade {
         rules: &mut Comparison,
         options: &CheckOptions,
         base: &Base,
+        indexes: &IndexCache,
     ) -> Result<(), FacadeError> {
         if !base.renames.is_empty() {
-            let moved = self.old_code_at_new_places(&rules.after, options, base)?;
+            let moved = self.old_code_at_new_places(&rules.after, options, base, indexes)?;
             rules.before.add_missing(moved);
         }
         Ok(())
@@ -32,6 +33,7 @@ impl CheckFacade {
         after: &Checked,
         options: &CheckOptions,
         base: &Base,
+        indexes: &IndexCache,
     ) -> Result<Checked, FacadeError> {
         let root = &options.project_root;
         let renames = base.renames.iter();
@@ -50,12 +52,17 @@ impl CheckFacade {
                 contents: String::from_utf8_lossy(&contents).into_owned(),
             })
         });
-        let mut pipeline = self.extract(root, after.config.clone(), files.collect(), false)?;
         let code = Code {
-            compared_with: Some(root),
-            ..Code::current(options)
+            is_changed: true,
+            ..Code::compared(options, root, indexes)
         };
-        self.add_unused_functions(&mut pipeline, &code, options)?;
+        let pipeline = self.pipeline(
+            &code,
+            options,
+            after.config.clone(),
+            files.collect(),
+            Purpose::Check,
+        )?;
         Ok(self.judge(pipeline, None))
     }
 }
