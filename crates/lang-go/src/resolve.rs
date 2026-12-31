@@ -1,13 +1,14 @@
 //! Turn pending declarations into facts once every file is known.
 
 use crate::collect::{Import, Pending, PendingFile, PLAIN_TYPES};
-use crate::methods::{library_methods, EmbeddedType, Method, MethodSets, TypeKey, TypeShape};
+use crate::methods::{library_methods, EmbeddedType, Method, MethodSets, TypeShape};
 use crate::modules::{ImportTarget, Modules, PackageSites};
 use crate::packages::package_id;
-use crate::syntax::TypeRef;
+use crate::signatures::{Alias, Identities};
+use crate::syntax::{TypeKey, TypeRef};
 use archmonitor_plugin_api::{
-    EdgeFact, ExtractContext, ImplementationFact, LanguageFacts, Site, SourceLinks, TypeFact,
-    UnresolvedDependency,
+    EdgeFact, ExtractContext, ImplementationFact, LanguageFacts, LinkUse, Site, SourceLinks,
+    TypeFact, UnresolvedDependency,
 };
 use extract_common::{DataTypes, PlainTypes};
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -29,6 +30,7 @@ pub(crate) fn resolve(
         packages,
         clauses,
         mut files,
+        mut aliases,
         ..
     } = pending;
     let resolver = ImportResolver { clauses: &clauses };
@@ -36,11 +38,22 @@ pub(crate) fn resolve(
     for file in &mut files {
         resolver.add_imports(file, facts, &modules, &packages_by_site, links);
     }
-    let shapes = resolver.shapes(&files);
+    let mut types = links.map(|links| {
+        let sites = files
+            .iter()
+            .flat_map(|file| file.types.iter().map(move |ty| (file, ty)))
+            .filter(|(_, ty)| !ty.fact.is_nested)
+            .map(|(file, ty)| (file.key(&ty.fact.name), ty.site.clone()));
+        let owners: HashMap<_, _> = files.iter().map(|file| (&file.path, file)).collect();
+        let local_key =
+            |alias: &Alias| resolver.project_type(owners[&alias.site.file], &alias.target);
+        Identities::new(sites, &mut aliases, local_key, links)
+    });
+    let shapes = resolver.shapes(&files, types.as_mut());
     let sets = MethodSets { shapes: &shapes };
     let asserted = resolver.asserted(&files);
     mark_contracts(&mut files, &sets, &asserted);
-    add_implementations(&files, &sets, &asserted, facts, links);
+    add_implementations(&files, &sets, &asserted, facts, links, types.as_ref());
     let sites = add_constructors(&mut files, facts, links);
     let mut data_types = DataTypes::default();
     for ty in files.into_iter().flat_map(|file| file.types) {
@@ -48,6 +61,12 @@ pub(crate) fn resolve(
             data_types.declare_at(&ty.fact.name, Vec::new(), ty.site);
         }
         facts.types.push(ty.fact);
+    }
+    if let Some(types) = types {
+        let with_methods = shapes
+            .iter()
+            .filter_map(|(key, shape)| (!shape.methods.is_empty()).then_some(key));
+        types.link_data(&mut data_types, aliases, with_methods);
     }
     data_types.drop_indexed(&SINGLE_NAMES, facts, links, &sites);
     facts.packages = packages.into_facts();
@@ -102,23 +121,33 @@ impl ImportResolver<'_> {
         }
     }
 
-    fn shapes(&self, files: &[PendingFile]) -> HashMap<TypeKey, TypeShape> {
+    fn shapes(
+        &self,
+        files: &[PendingFile],
+        mut types: Option<&mut Identities>,
+    ) -> HashMap<TypeKey, TypeShape> {
         let mut shapes: HashMap<TypeKey, TypeShape> = HashMap::new();
         for file in files {
+            let project = |ty: &TypeRef| self.project_type(file, ty);
+            let mut bind = |method: &Method| {
+                let mut bound = method.declared_in(&file.package);
+                bound
+                    .signature
+                    .bind(&file.path, types.as_deref_mut(), project);
+                bound
+            };
             for ty in file.types.iter().filter(|ty| !ty.fact.is_nested) {
                 let entry = shapes.entry(file.key(&ty.fact.name)).or_default();
                 let shape = &ty.shape;
                 let methods = shape.methods.iter();
-                entry
-                    .methods
-                    .extend(methods.map(|method| method.declared_in(&file.package)));
+                entry.methods.extend(methods.map(&mut bind));
                 let embedded = shape.embedded.iter();
                 embedded.for_each(|item| self.embed(file, item, entry));
                 entry.has_type_set |= shape.has_type_set;
             }
             for (receiver, method) in &file.methods {
                 let entry = shapes.entry(file.key(receiver)).or_default();
-                entry.methods.insert(method.declared_in(&file.package));
+                entry.methods.insert(bind(method));
             }
         }
         shapes
@@ -207,23 +236,34 @@ struct Candidate<'a> {
     ty: &'a TypeFact,
     site: &'a Site,
     targets: Vec<Site>,
+    types: Option<&'a Identities<'a>>,
     methods: BTreeSet<Method>,
     embeds_library: bool,
 }
 
 impl Candidate<'_> {
+    fn supplies(&self, need: &Method) -> bool {
+        if need.signature.is_empty() {
+            return self.methods.contains(need);
+        }
+        self.methods.iter().any(|own| own.fits(need, self.types))
+    }
+
     fn implements(&self, contract: &Candidate<'_>, asserted: Option<&BTreeSet<TypeKey>>) -> bool {
         self.ty.is_concrete
-            && (self.methods.is_superset(&contract.methods)
-                || self.targets.contains(contract.site)
-                || asserted.is_some_and(|types| types.contains(&self.key)))
+            && (self.targets.contains(contract.site)
+                || asserted.is_some_and(|types| types.contains(&self.key))
+                || contract.methods.iter().all(|need| self.supplies(need)))
     }
 
     /// Whether an embedded library type may give this type the methods of
     /// `contract` that it lacks. A library has no unexported method of the
     /// project, and a method of the type hides one of the same name.
     fn may_implement(&self, contract: &Candidate<'_>) -> bool {
-        let mut missing = contract.methods.difference(&self.methods);
+        let mut missing = contract
+            .methods
+            .iter()
+            .filter(|needed| !self.supplies(needed));
         self.ty.is_concrete
             && self.embeds_library
             && missing.all(|method| {
@@ -239,6 +279,7 @@ fn add_implementations(
     asserted: &Assertions,
     facts: &mut LanguageFacts,
     links: Option<&dyn SourceLinks>,
+    types: Option<&Identities>,
 ) {
     let candidates: Vec<Candidate<'_>> = files
         .iter()
@@ -257,6 +298,7 @@ fn add_implementations(
                 ty: &ty.fact,
                 site: &ty.site,
                 targets,
+                types,
             }
         })
         .collect();
@@ -318,7 +360,7 @@ fn add_constructors(
         let name = label.rsplit('.').next().unwrap_or(label);
         let bytes = site.bytes.end - name.len()..site.bytes.end;
         links
-            .definition(&Site::new(&site.file, bytes))
+            .reference(&Site::new(&site.file, bytes), LinkUse::Injection, false)
             .is_some_and(|target| services.contains(&target))
     };
     for file in files {
