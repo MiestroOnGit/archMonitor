@@ -63,6 +63,9 @@ pub struct CheckOptions {
 pub struct CheckFacade {
     frontends: Vec<Box<dyn LanguageFrontend>>,
     note: fn(&str),
+    indexes: Option<crate::ComparisonIndexes>,
+    strict_links: bool,
+    verbose_links: bool,
 }
 
 impl CheckFacade {
@@ -70,6 +73,9 @@ impl CheckFacade {
         Self {
             frontends,
             note: |_| {},
+            indexes: None,
+            strict_links: false,
+            verbose_links: false,
         }
     }
 

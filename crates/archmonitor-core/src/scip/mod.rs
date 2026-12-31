@@ -4,6 +4,8 @@
 //! <https://github.com/scip-code/scip>.
 
 mod bound;
+mod comparison;
+pub use comparison::ComparisonIndexes;
 mod documents;
 mod inputs;
 mod links;

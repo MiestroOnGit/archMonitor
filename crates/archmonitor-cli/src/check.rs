@@ -10,7 +10,7 @@ use archmonitor_core::{
 use clap::{Args, ValueEnum};
 use std::env;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, ValueEnum)]
 enum ReportFormat {
@@ -65,6 +65,9 @@ pub struct CheckArgs {
     /// and by the current ones
     #[arg(long, value_name = "COMMIT", conflicts_with = "no_baseline")]
     base: Option<String>,
+    /// Read the merge base snapshot written by archmonitor index --export
+    #[arg(long, requires = "base", value_name = "DIR")]
+    base_scip: Option<PathBuf>,
     /// With `--base`, accept findings that changed rules or new comments hide
     #[arg(long, requires = "base")]
     allow_loosened: bool,
@@ -74,7 +77,12 @@ impl CheckArgs {
     pub fn run(self) -> Result<u8> {
         let options = self.project.options()?;
         let report = match &self.base {
-            Some(commit) => compare(&options, commit, self.allow_loosened)?,
+            Some(commit) => compare(
+                &options,
+                commit,
+                self.allow_loosened,
+                self.base_scip.as_deref(),
+            )?,
             None => self.check(&options)?,
         };
         self.print(&report)?;
@@ -124,22 +132,30 @@ impl CheckArgs {
 
 /// Compare the project in the current directory with an old version of it.
 pub fn compare_with(commit: &str) -> Result<CheckReport> {
-    compare(&check_options(None)?, commit, false)
+    compare(&check_options(None)?, commit, false, None)
 }
 
-fn compare(options: &CheckOptions, commit: &str, allow_loosened: bool) -> Result<CheckReport> {
+fn compare(
+    options: &CheckOptions,
+    commit: &str,
+    allow_loosened: bool,
+    snapshot: Option<&Path>,
+) -> Result<CheckReport> {
     let old = OldVersion::unpack(options, commit)?;
     let Some(around) = old.project_around(options)? else {
-        return compare_project(options, old, allow_loosened);
+        return compare_project(options, old, allow_loosened, snapshot);
     };
     let old_around = OldVersion::unpack(&around.options, commit)?;
-    let mut report = compare_project(&around.options, old_around, allow_loosened)?;
+    let mut report = compare_project(&around.options, old_around, allow_loosened, snapshot)?;
     report.notes.push(format!(
         "the base has its config in {}, so the check covers that project",
         around.options.project_root.display()
     ));
     if !around.covers_all() {
-        around.add_uncovered(&mut report, compare_project(options, old, allow_loosened)?);
+        around.add_uncovered(
+            &mut report,
+            compare_project(options, old, allow_loosened, None)?,
+        );
     }
     Ok(report)
 }
@@ -148,6 +164,7 @@ fn compare_project(
     options: &CheckOptions,
     mut old: OldVersion,
     allow_loosened: bool,
+    snapshot: Option<&Path>,
 ) -> Result<CheckReport> {
     let facade = CheckFacade::new(registry::frontends());
     old.apply_filters(options, facade.frontends())?;
@@ -160,7 +177,8 @@ fn compare_project(
         allow_loosened,
     };
     let mut options = options.clone();
-    let prepared = prepare(&mut options, &facade, Action::Refresh)?;
+    let mut prepared = prepare(&mut options, &facade, Action::Compare)?;
+    let facade = prepared.comparison(facade, &options, &base, snapshot)?;
     let mut report = facade.check_change(&options, &base)?;
     report.notes.extend(prepared.notes);
     Ok(report)

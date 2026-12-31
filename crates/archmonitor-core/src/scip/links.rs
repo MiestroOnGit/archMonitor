@@ -203,3 +203,27 @@ impl SourceLinks for BoundScip<'_> {
             .collect()
     }
 }
+
+impl BoundScip<'_> {
+    /// Compare what each build can answer, without comparing symbol numbers.
+    pub(super) fn evidence(&self, file: usize) -> Vec<(usize, usize, bool, bool, bool)> {
+        let mut sites: Vec<_> = self
+            .places
+            .get(&file)
+            .into_iter()
+            .flatten()
+            .map(|p| {
+                let key = (self.scip.documents[p.document].index, p.symbol);
+                let resolved = self.lookup().definitions.contains_key(&key);
+                let relation = self
+                    .lookup()
+                    .implementations
+                    .contains_key(&(p.document, p.symbol));
+                (p.start, p.end, p.is_definition, resolved, relation)
+            })
+            .collect();
+        sites.sort_unstable();
+        sites.dedup();
+        sites
+    }
+}
