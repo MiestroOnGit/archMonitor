@@ -4,6 +4,9 @@
 
 - Run `archmonitor index` in a trusted checkout to build SCIP indexes. Subsequent checks refresh them when inputs change. Set `scip.mode` to `required` to fail on incomplete coverage, or `off` to use only source.
 - Eight [architecture rules](docs/rules.md#scip-and-the-architecture-graph) can use SCIP even with `no_unused_code` off. `graph` and `allows` accept `--scip` and read current indexes without starting a build.
+- `check --base` keeps links for unrelated calls and independent builds when a SCIP snapshot loses a link or adds a build. `weakened_tests` follows calls through helpers that lose their last assertion.
+- In CI, `--require-scip-links` now also checks supported local aliases, imported types and calls for active rules. A missing required link exits with code `2` even with full file coverage.
+- Literal Python runtime imports and JavaScript or TypeScript template imports without substitutions can add dependencies. TypeScript type queries respect `skip_type_imports`.
 - When two builds have a file at the same relative path, a SCIP index now selects the right file even if it names the project through a symlink.
 - In `archmonitor-core`, `ScipConfig` has a new `mode` field. Its default is `ScipMode::Auto`.
 

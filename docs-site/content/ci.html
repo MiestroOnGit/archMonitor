@@ -15,6 +15,12 @@ archmonitor check</code></pre>
 <h2>Fail on warnings when you need a hard gate</h2>
 <p>The default top-level severity is <code>warn</code>. Warnings appear in the report and leave the exit code at <code>0</code>. Set <code>severity: error</code> on the rules that should fail CI. To fail on every warning and parse diagnostic, run <code>archmonitor check --fail-on warn</code>. Only the warnings of <a href="rules/weakened-tests.html"><code>weakened_tests</code></a> and <a href="rules/missed-edits.html"><code>missed_edits</code></a> never fail it. A check in which no source file matched fails then as well, so a wrong root does not pass for clean code.</p>
 
+<h2>Compare SCIP indexes</h2>
+<p>In a trusted checkout of the merge base, run <code>archmonitor index --export ../base-scip</code>. Save the directory as a build artifact and restore it beside the current checkout. Install the project dependencies there and run the following commands.</p>
+<pre><code>archmonitor index
+archmonitor check --base main --base-scip ../base-scip --verbose</code></pre>
+<p>If only one revision has a new build, independent builds common to both keep their links. Add <code>--require-scip-links</code> to exit <code>2</code> when an active rule needs a supported local link that either revision lacks. See <a href="config.html#scip-indexes">SCIP indexes</a>.</p>
+
 <h2>Publish SARIF</h2>
 <pre><code>archmonitor check --format sarif --output archmonitor.sarif</code></pre>
 <p>See <a href="integrations/github-actions.html#show-findings-on-the-pull-request">GitHub Actions</a> for the upload step.</p>

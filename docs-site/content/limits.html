@@ -1,18 +1,18 @@
 <p>archMonitor reads source so you can run a check before compiling the project.</p>
 
 <h2>What a SCIP index changes</h2>
-<p>The limits below still apply with a <a href="config.html#scip-indexes">SCIP index</a>. An index can tell archMonitor which file an import names, which interface a class implements or which overload a call uses. It cannot tell which class a program will load from a name supplied at runtime.</p>
-<p>Even an index that covers every file can lack a link for a particular name. If the link is missing or ambiguous, archMonitor uses what it can tell from source. An import that archMonitor skips when it reads the source stays out of the dependency graph.</p>
+<p>A <a href="config.html#scip-indexes">SCIP index</a> helps resolve names in code that archMonitor reads. The limits below still apply. An index can tell archMonitor which file an import names, which interface a class implements or which overload a call uses. It cannot tell which class a program will load from a name supplied at runtime.</p>
+<p>Even an index that covers every file can lack a link for a particular name. If the link is missing or ambiguous, archMonitor uses what it can tell from source. An import the source reader skips stays out of the dependency graph. With <code>--require-scip-links</code>, a missing link for a supported local reference that an active rule needs fails the check with exit code <code>2</code>.</p>
 
 <h2>Reflection</h2>
 <p>Reflective lookups in Java, C#, and Kotlin, and similar runtime wiring, are not resolved. A class loaded by name, a service locator, <code>Class.forName</code>, or C# <code>Type.GetType</code> does not become a graph edge.</p>
 <p><a href="rules/no-unused-code.html"><code>no_unused_code</code></a> takes a string that holds only a name for a use of each function with that name. It does not see a name that the code puts together, or one in a file that is no source file, such as an HTML template or a config file. In C and C++, it does see <a href="#c-macros">what macros do with names</a>.</p>
 
 <h2>Dynamic import</h2>
-<p>In TypeScript and JavaScript, <code>import('./About')</code> counts as an import, even with a comment before the string, as in <code>import(/* webpackChunkName: &quot;about&quot; */ './About')</code>. A template string with no substitutions, such as <code>import(&#96;./About&#96;)</code>, also counts. archMonitor skips computed names such as <code>import(path)</code> and templates with substitutions.</p>
+<p>In TypeScript and JavaScript, <code>import('./About')</code> counts as an import, even with a comment before the string, as in <code>import(/* webpackChunkName: &quot;about&quot; */ './About')</code>. A template string with no substitutions, such as <code>import(&#96;./About&#96;)</code>, also counts. A type query such as <code>type Price = import('./config').Fee</code> counts as a type import. archMonitor skips computed names such as <code>import(path)</code> and templates with substitutions.</p>
 
 <h2>Python importlib</h2>
-<p><code>importlib.import_module</code>, <code>__import__</code>, and other runtime imports do not become graph edges, even when the module name is a literal.</p>
+<p>archMonitor follows <code>importlib.import_module('cart.pay')</code> and <code>__import__('cart.pay')</code> when the call has one absolute module name as a string literal and only one checked module matches. This works from source. A computed name, a relative name or a local replacement for the importer is skipped.</p>
 
 <h2 id="c-macros">C and C++ macros</h2>
 <p>A SCIP index can identify the project header named in a literal <code>#include</code>. archMonitor does not expand macros, so it misses include paths, declarations, bases, and constructors that a macro produces.</p>
