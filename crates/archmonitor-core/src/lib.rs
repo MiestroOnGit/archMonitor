@@ -27,8 +27,8 @@ pub use baseline::{Baseline, BaselineError};
 pub use config::{
     config_schema, find_project_root, load_config, BaselineConfig, ChangeCheckConfig, ConfigError,
     ConfigFormat, EncapsulationConfig, Growth, LoadedConfig, NestedConfig, OverrideConfig,
-    RawConfig, Response, RuleTable, RuleValue, ScipConfig, ScipMode, Severity, CONFIG_FILES,
-    SCHEMA_URL,
+    RawConfig, Response, RuleTable, RuleValue, ScipConfig, ScipMode, ScipNeeds, Severity,
+    CONFIG_FILES, SCHEMA_URL,
 };
 pub use discovery::{discover_files, DiscoveryResult, Excluded};
 pub use encapsulation::{classify_visibility, ResolvedEncapsulation, Visibility};

@@ -20,3 +20,57 @@ pub struct ScipConfig {
     #[serde(default)]
     pub indexes: Vec<String>,
 }
+
+/// Work requested by rules in any part of the project, after discovery.
+#[derive(Clone, Copy, Debug)]
+pub struct ScipNeeds {
+    pub graph: bool,
+    pub usage: bool,
+    pub required: bool,
+}
+
+impl super::LoadedConfig {
+    pub fn scip_needs(&self) -> ScipNeeds {
+        let graph = [
+            "min_interface_implementations",
+            "max_injected_dependencies",
+            "no_package_cycles",
+            "forbidden_dependencies",
+            "max_package_fan_out",
+            "package_dependency_direction",
+            "no_internal_imports",
+            "no_production_depends_on_test",
+        ];
+        ScipNeeds {
+            graph: graph.iter().any(|rule| self.turns_on(rule)),
+            usage: self.turns_on("no_unused_code"),
+            required: self
+                .raw
+                .scip
+                .as_ref()
+                .is_some_and(|s| s.mode == ScipMode::Required),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::config::{load_config, ScipMode};
+
+    #[test]
+    fn graph_rules_and_coverage_can_each_request_indexes_alone() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("archmonitor.yaml");
+        std::fs::write(&path, "version: 1\nrules: {no_package_cycles: true}\n").unwrap();
+        let mut config = load_config(dir.path(), None).unwrap();
+        let needs = config.scip_needs();
+        assert!(needs.graph && !needs.usage && !needs.required);
+        config.raw.rules.clear();
+        config.raw.scip = Some(super::ScipConfig {
+            mode: ScipMode::Required,
+            ..Default::default()
+        });
+        let needs = config.scip_needs();
+        assert!(!needs.graph && !needs.usage && needs.required);
+    }
+}

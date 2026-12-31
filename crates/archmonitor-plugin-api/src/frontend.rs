@@ -1,7 +1,35 @@
 use crate::context::{ExtractContext, FileMetrics, SourceFile};
 use crate::facts::{LanguageFacts, UsageFacts};
 use crate::ids::LanguageId;
+use std::ops::Range;
+use std::path::{Path, PathBuf};
 use thiserror::Error;
+
+/// A token in the original file, in UTF-8 bytes from the start of the file.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct Site {
+    pub file: PathBuf,
+    pub bytes: Range<usize>,
+}
+
+impl Site {
+    pub fn new(file: &Path, bytes: Range<usize>) -> Self {
+        Self {
+            file: file.to_path_buf(),
+            bytes,
+        }
+    }
+}
+
+/// Project declarations that an index can identify without guessing.
+/// The frontend decides which source tokens may express a dependency.
+pub trait SourceLinks: Sync {
+    fn definition(&self, use_site: &Site) -> Option<Site>;
+    /// The file directly imported at the module specifier, including any quotes.
+    fn module_file(&self, specifier: &Site) -> Option<PathBuf>;
+    /// Each distinct declaration the type at this site implements.
+    fn implementation_targets(&self, implementor: &Site) -> Vec<Site>;
+}
 
 /// Language strategy. Core iterates frontends and never switches on syntax.
 pub trait LanguageFrontend: Send + Sync {
@@ -12,6 +40,16 @@ pub trait LanguageFrontend: Send + Sync {
         cx: &ExtractContext,
         files: &[SourceFile],
     ) -> Result<LanguageFacts, FrontendError>;
+
+    /// Use project links where the language can resolve a source construct more precisely.
+    fn extract_with_links(
+        &self,
+        cx: &ExtractContext,
+        files: &[SourceFile],
+        _links: &dyn SourceLinks,
+    ) -> Result<LanguageFacts, FrontendError> {
+        self.extract(cx, files)
+    }
 
     /// Line counts used by `max_lines_per_file`.
     ///
