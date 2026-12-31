@@ -6,6 +6,28 @@ Each rule has `severity: error|warn|off` and optional path excludes. If a rule o
 
 `archmonitor rules` lists the built-in rule ids.
 
+## SCIP and the architecture graph
+
+With [SCIP indexes](configuration.md#scip-indexes), eight rules can use the declaration behind a name even when `no_unused_code` is off.
+
+- `no_package_cycles`, `forbidden_dependencies`, `max_package_fan_out`, `package_dependency_direction`, `no_internal_imports` and `no_production_depends_on_test` use the file an import names. If `orders` imports `common` and `common` re-exports a type from `api`, a ban on `orders` importing `api` needs `indirect: true`.
+- `min_interface_implementations` can count a class that implements a contract under another name. An override of a method adds no class.
+- `max_injected_dependencies` can recognize a data type behind an alias. Two parameters of the same service type still count twice.
+
+| Language | What an index can resolve |
+| --- | --- |
+| TypeScript | Module files, base classes, interfaces and injected types |
+| JavaScript | Module files |
+| Java, Kotlin | The file of an imported type, supertypes and injected types |
+| C# | Supertypes and injected types. Namespace imports still name packages. |
+| Python | Module files, base classes, initializer and dataclass annotations |
+| Go | Implementations, including promoted methods, and constructor parameters. Imports still name packages. |
+| Rust | Types in explicit `impl` blocks and constructors. Module paths still come from source. |
+| C | Included project headers |
+| C++ | Included project headers, base classes and constructor parameters |
+
+The index must point from the original token to a declaration in the checked files. A missing or conflicting link leaves the source result in place. This also applies to transformed code whose positions cannot be mapped back to the file, such as a script extracted from a Vue component.
+
 ## Rules
 
 ### `min_interface_implementations`

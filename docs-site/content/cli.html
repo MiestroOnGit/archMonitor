@@ -35,7 +35,7 @@
 		<tr><td><code>--fail-on</code></td><td><code>error</code>, <code>warn</code>, or <code>never</code>. Default is <code>error</code>. <code>warn</code> also fails a check in which no source file matched. Findings of <a href="rules/weakened-tests.html"><code>weakened_tests</code></a> and <a href="rules/missed-edits.html"><code>missed_edits</code></a> never fail it.</td></tr>
 		<tr><td><code>--no-baseline</code></td><td>Report findings that the baseline accepts.</td></tr>
 		<tr><td><code>--base</code></td><td>A branch, tag, or commit. Report only what <a href="check-change.html">got worse since the branch left it</a>, by its rules and by the current ones.</td></tr>
-		<tr><td><code>--scip</code></td><td>A <a href="rules/no-unused-code.html#scip">SCIP index</a> of the code for <code>no_unused_code</code>, besides those that the config names. Repeat it for more indexes. <code>archmonitor baseline</code> has it, too.</td></tr>
+		<tr><td><code>--scip</code></td><td>Add a <a href="config.html#scip-indexes">SCIP index</a> for imports, implementations, injected types and unused code. Paths are relative to the current directory. Repeat for more indexes. Also available on <code>baseline</code>, <code>graph</code> and <code>allows</code>.</td></tr>
 		<tr><td><code>--allow-loosened</code></td><td>With <code>--base</code>, accept findings that changed rules or new comments hide.</td></tr>
 		<tr><td><code>--verbose</code></td><td>List every unresolved and external import, and every excluded directory and source file, in the text report.</td></tr>
 	</tbody>
@@ -49,6 +49,7 @@
 	<tbody>
 		<tr><td><code>--format</code></td><td><code>json</code> or <code>dot</code>. Default is <code>json</code>.</td></tr>
 		<tr><td><code>--config</code></td><td>Explicit config path.</td></tr>
+		<tr><td><code>--scip</code></td><td>Read an additional index. Neither <code>graph</code> nor <code>allows</code> runs an indexer.</td></tr>
 	</tbody>
 </table>
 

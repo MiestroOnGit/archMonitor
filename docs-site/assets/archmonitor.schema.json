@@ -2398,7 +2398,7 @@
       "additionalProperties": false,
       "properties": {
         "indexes": {
-          "description": "SCIP indexes of the code, relative to the project root. no_unused_code reads them.",
+          "description": "SCIP indexes for imports, implementations, injected types and unused code. Paths are relative to the project root.",
           "items": {
             "type": "string"
           },

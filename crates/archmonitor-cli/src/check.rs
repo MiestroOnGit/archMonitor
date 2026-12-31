@@ -35,7 +35,8 @@ pub struct ProjectArgs {
     /// Explicit config path. The current directory stays the project root
     #[arg(long)]
     config: Option<PathBuf>,
-    /// Read an additional SCIP index relative to the current directory. Repeat for more files
+    /// Read a SCIP index for imports, implementations, injected types and unused code.
+    /// Paths are relative to the current directory. Repeat for more indexes.
     #[arg(long, value_name = "FILE")]
     scip: Vec<PathBuf>,
 }

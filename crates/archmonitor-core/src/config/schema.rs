@@ -97,7 +97,7 @@ fn scip_schema() -> Value {
             ),
             "indexes": described(
                 strings(),
-                "SCIP indexes of the code, relative to the project root. no_unused_code reads them.",
+                "SCIP indexes for imports, implementations, injected types and unused code. Paths are relative to the project root.",
             ),
         },
     })
