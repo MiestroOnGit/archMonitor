@@ -70,6 +70,8 @@ impl Project {
 fn commit(project: &Project) {
     for args in [
         &["init", "-q", "-b", "main"][..],
+        // The base must have the same line endings as the files this fixture wrote.
+        &["config", "--local", "core.autocrlf", "false"],
         &["add", "-A"],
         &["commit", "-q", "-m", "state"],
     ] {
