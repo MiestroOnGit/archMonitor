@@ -14,4 +14,7 @@ pub struct FunctionFact {
     pub line_count: u32,
     pub nesting_depth: u32,
     pub cyclomatic_complexity: u32,
+    /// Original declaration token and parameter signature for test comparisons.
+    #[serde(skip)]
+    pub declaration: Option<(std::ops::Range<usize>, String)>,
 }
