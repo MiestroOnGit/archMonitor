@@ -22,13 +22,18 @@ impl Document {
     }
 }
 
+fn width(symbol: &str) -> u32 {
+    let name = symbol.trim_end_matches(['#', '.', '(', ')']);
+    name.rsplit(['#', '/']).next().unwrap().len() as u32
+}
+
 /// The name of a declaration. Lines and columns start at 0.
 pub(crate) fn definition(line: u32, column: u32, symbol: &str) -> Vec<u8> {
-    token(line, column, column + 1, symbol, true)
+    token(line, column, column + width(symbol), symbol, true)
 }
 
 pub(crate) fn use_of(line: u32, column: u32, symbol: &str) -> Vec<u8> {
-    token(line, column, column + 1, symbol, false)
+    token(line, column, column + width(symbol), symbol, false)
 }
 
 pub(crate) fn file(symbol: &str) -> Vec<u8> {

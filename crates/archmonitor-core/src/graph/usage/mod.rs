@@ -42,7 +42,11 @@ pub(crate) fn find_unused(
     frontends: &[Box<dyn LanguageFrontend>],
     bound: &BoundScip<'_>,
 ) -> Usage {
-    let (facts, without) = read(files, frontends);
-    let unused = Judge::new(files, &facts, bound.scip, &bound.places).unused();
+    let (facts, without) = read(
+        files,
+        frontends,
+        (!bound.places.is_empty()).then_some(bound),
+    );
+    let unused = Judge::new(files, &facts, bound).unused();
     Usage { without, unused }
 }

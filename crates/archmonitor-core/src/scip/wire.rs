@@ -89,6 +89,39 @@ fn take_number(rest: &mut &[u8]) -> Option<u64> {
     None
 }
 
+/// The root in the metadata of an index, without `file://`.
+pub(super) fn root_in(metadata: Value<'_>) -> Option<String> {
+    let mut root = String::new();
+    for field in fields(metadata.bytes()) {
+        if let (3, uri) = field? {
+            let uri = uri.text();
+            let path = uri.strip_prefix("file://").map(decode_uri).unwrap_or(uri);
+            root = path.replace('\\', "/");
+        }
+    }
+    Some(root)
+}
+
+/// Project roots are file URIs, but document paths are already file names.
+fn decode_uri(path: &str) -> String {
+    let mut bytes = Vec::with_capacity(path.len());
+    let mut rest = path.as_bytes();
+    while let Some((&first, tail)) = rest.split_first() {
+        let hex = tail
+            .get(..2)
+            .and_then(|pair| std::str::from_utf8(pair).ok());
+        let byte = hex.and_then(|pair| u8::from_str_radix(pair, 16).ok());
+        if let Some(value) = byte.filter(|_| first == b'%') {
+            bytes.push(value);
+            rest = &tail[2..];
+        } else {
+            bytes.push(first);
+            rest = tail;
+        }
+    }
+    String::from_utf8_lossy(&bytes).into_owned()
+}
+
 #[cfg(test)]
 mod tests {
     use super::{fields, Value};

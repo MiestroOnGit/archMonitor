@@ -10,7 +10,7 @@ use std::path::Path;
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Place {
     pub(crate) start: usize,
-    pub(super) end: usize,
+    pub(crate) end: usize,
     pub(super) document: usize,
     pub(super) roles: u32,
     pub(super) unique_root: bool,
@@ -56,6 +56,9 @@ pub(super) fn places(
         let Some((way, unique)) = best_way(paths.collect(), indexed_root, root, &by_path) else {
             continue;
         };
+        if !unique {
+            continue;
+        }
         for (id, document) in documents {
             let file = way
                 .follow(&document.path)

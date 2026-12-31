@@ -1,5 +1,34 @@
 //! Names of symbols, such as `scip-java maven shop 1.0 com/shop/Cart#total(+1).`
 
+use super::{Symbol, METHOD_KINDS};
+
+impl Symbol {
+    pub(super) fn describe(&mut self, kind: u32, display: Option<String>) {
+        if kind != 0 {
+            self.kind = if self.kind == 0 || self.kind == kind {
+                kind
+            } else {
+                u32::MAX
+            };
+        }
+        // A package descriptor holds the import path. Its clause can use another name.
+        if kind == 35 {
+            if let Some(name) = display.filter(|s| !s.is_empty()) {
+                self.last = Some(LastPart {
+                    name,
+                    is_method: false,
+                });
+            }
+        }
+        // The name of one in a Go interface looks like that of a variable.
+        if METHOD_KINDS.contains(&kind) {
+            if let Some(last) = &mut self.last {
+                last.is_method = true;
+            }
+        }
+    }
+}
+
 /// The last part of a symbol.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct LastPart {

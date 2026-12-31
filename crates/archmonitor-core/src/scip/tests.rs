@@ -205,3 +205,31 @@ fn a_new_module_can_shadow_an_unchanged_entry_point() {
     assert!(!old.shared_module(0, 1));
     assert!(!new.shared_module(0, 1));
 }
+
+#[test]
+fn declarations_preserve_parts_without_picking_one() {
+    let mut index = type_index();
+    index.documents.push(Document {
+        path: "part".into(),
+        occurrences: vec![token(1, 0, 1, 1)],
+        ..Document::default()
+    });
+    let files = [file("main", "A T"), file("part", "B"), file("base", "B")];
+    let bound = bind(&index, &files);
+    let name = site("main", 2, 3);
+    assert_eq!(bound.definition(&name), None);
+    assert_eq!(
+        bound.declarations(&name),
+        [site("part", 0, 1), site("base", 0, 1)]
+    );
+}
+
+#[test]
+fn a_tie_between_two_foreign_roots_gives_no_coverage() {
+    let mut index = type_index();
+    index.roots[0] = "/elsewhere/code".into();
+    let files = [file("main", "A T"), file("code/main", "A T")];
+    let bound = bind(&index, &files);
+    assert!(bound.coverage().covered.is_empty());
+    assert!(bound.places.is_empty());
+}

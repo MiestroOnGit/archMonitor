@@ -29,6 +29,9 @@ pub trait SourceLinks: Sync {
     fn declarations(&self, site: &Site) -> Vec<Site> {
         self.definition(site).into_iter().collect()
     }
+    fn project_declarations(&self, site: &Site) -> Vec<Site> {
+        self.declarations(site)
+    }
     /// A local reference that needs the index to identify its declaration.
     fn project_definition(&self, site: &Site) -> Option<Site> {
         self.definition(site)
@@ -87,6 +90,15 @@ pub trait LanguageFrontend: Send + Sync {
     /// `None` means that the frontend has no tokens. The rule then skips the file.
     fn tokens(&self, _file: &SourceFile) -> Option<Vec<SourceToken>> {
         None
+    }
+
+    /// Disambiguate uses when the index identifies an imported name.
+    fn usage_with_links(
+        &self,
+        files: &[SourceFile],
+        _links: &dyn SourceLinks,
+    ) -> Option<UsageFacts> {
+        self.usage(files)
     }
 
     /// The functions of this language, and every name that may stand for one.

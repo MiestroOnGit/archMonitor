@@ -57,6 +57,7 @@ fn build_files(dir: &Path) -> Vec<PathBuf> {
                 | "package-lock.json"
                 | "yarn.lock"
                 | "pnpm-lock.yaml"
+                | "pnpm-workspace.yaml"
                 | "jsconfig.json"
                 | "pyproject.toml"
                 | "setup.py"

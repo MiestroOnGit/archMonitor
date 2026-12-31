@@ -5,7 +5,7 @@
 
 use super::families::Families;
 use super::UnusedFunction;
-use crate::scip::{Place, Scip};
+use crate::scip::{BoundScip, Place, Scip};
 use archmonitor_plugin_api::{FunctionDeclaration, NameUse, SourceFile, UsageFacts, UseTarget};
 use std::collections::{HashMap, HashSet};
 
@@ -50,9 +50,10 @@ impl<'a> Judge<'a> {
     pub(super) fn new(
         files: &'a [SourceFile],
         facts: &'a UsageFacts,
-        scip: &'a Scip,
-        places: &'a HashMap<usize, Vec<Place>>,
+        bound: &'a BoundScip<'_>,
     ) -> Self {
+        let scip = bound.scip;
+        let places = &bound.places;
         let mut by_name: HashMap<&str, Vec<usize>> = HashMap::new();
         let mut in_file: HashMap<usize, Vec<usize>> = HashMap::new();
         let count = facts.declarations.len();
@@ -78,7 +79,7 @@ impl<'a> Judge<'a> {
             is_indexed: vec![false; count],
             origins: vec![Origin::default(); scip.symbols.len()],
         };
-        judge.link_symbols();
+        judge.link_symbols(bound);
         judge
     }
 
@@ -146,22 +147,27 @@ impl<'a> Judge<'a> {
     }
 
     /// Join each symbol with its declaration and with the symbols that it implements.
-    fn link_symbols(&mut self) {
+    fn link_symbols(&mut self, bound: &BoundScip<'_>) {
         let facts = self.facts;
         let known = facts.declarations.iter().enumerate();
-        let by_place: HashMap<(usize, usize), usize> = known
-            .map(|(index, it)| ((it.file, it.name_start), index))
+        let by_place: HashMap<(usize, usize, usize), usize> = known
+            .map(|(index, it)| {
+                (
+                    (it.file, it.name_start, it.name_start + it.name.len()),
+                    index,
+                )
+            })
             .collect();
         for (file, places) in self.places {
             for place in places.iter().filter(|place| place.is_definition) {
-                let declaration = by_place.get(&(*file, place.start));
+                let declaration = by_place.get(&(*file, place.start, place.end));
                 self.define(place, declaration.filter(|_| place.has_name).copied());
             }
         }
-        for link in self.scip.relations.iter().filter(|r| r.joins_uses()) {
-            let (symbol, above) = (self.member(link.from), self.member(link.to));
+        for (from, to) in bound.usage_relations() {
+            let (symbol, above) = (self.member(from), self.member(to));
             self.families.join(symbol, above);
-            if self.origins[link.to] == Origin::Outside {
+            if self.origins[to] == Origin::Outside {
                 // A library that knows the other one may call it.
                 self.families.mark_used(symbol);
             }
@@ -214,11 +220,8 @@ impl<'a> Judge<'a> {
             let here = places[first..]
                 .iter()
                 .take_while(|place| place.start == start);
-            let here = here.filter(|place| place.has_name && !place.is_definition);
-            let mut is_known = false;
-            for place in here {
-                is_known |= self.is_decided_by(place.symbol);
-            }
+            let here = here.filter(|place| !place.is_definition && place.end == start + text.len());
+            let is_known = self.agreed_target(here);
             self.use_by_source(name, text, is_known, &around.open);
         }
 
@@ -229,6 +232,20 @@ impl<'a> Judge<'a> {
             let member = self.member(place.symbol);
             self.use_member(member, &around.open);
         }
+    }
+
+    fn agreed_target<'b>(&mut self, mut places: impl Iterator<Item = &'b Place>) -> bool {
+        let Some(first) = places.next() else {
+            return false;
+        };
+        let target = self.families.find(self.member(first.symbol));
+        first.has_name
+            && self.is_decided_by(first.symbol)
+            && places.all(|p| {
+                p.has_name
+                    && self.is_decided_by(p.symbol)
+                    && self.families.find(self.member(p.symbol)) == target
+            })
     }
 
     /// Whether the index says all about a use of this symbol, so that the source can add
