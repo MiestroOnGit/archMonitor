@@ -283,3 +283,52 @@ class Stripe implements Legacy { charge() {} }"##,
     assert_eq!(facts.implementations.len(), 1);
     assert_eq!(facts.implementations[0].contract, facts.types[0].id);
 }
+
+#[test]
+fn a_project_service_can_have_the_name_of_a_plain_type_or_wrapper() {
+    let api = source(
+        "src/api.ts",
+        "export interface InteractiveMap { draw(): void; zoom(): void; }
+export class Calendar {}
+export interface Options { retries: number }",
+    );
+    let app = source(
+        "src/app.ts",
+        r#"import { Map, Date, Options } from "../common";
+class Dashboard {
+    constructor(primary: Map, backup: Map, raw, attempts = 2) {}
+    @Inject() calendar: Date;
+    @Inject() maps: ReadonlyArray<Map>;
+    @Inject() mixed: Record<Options, Map>;
+    shown: Map = inject(View);
+    @Inject() plain: ReadonlyArray<string>;
+    @Inject() data: ReadonlyArray<Options>;
+}"#,
+    );
+    let mut links = Links::default();
+    for (offset, _) in app.contents.match_indices("Map") {
+        let site = Site::new(&app.relative_path, offset..offset + 3);
+        links
+            .definitions
+            .insert(site, token(&api, "InteractiveMap"));
+    }
+    links
+        .definitions
+        .insert(token(&app, "Date"), token(&api, "Calendar"));
+    let cx = project(vec![app, api]);
+    let original = TypeScriptFrontend.extract(&cx, &cx.files).unwrap();
+    assert_eq!(original.injections.len(), 1);
+    assert_eq!(original.injections[0].collaborators, ["raw"]);
+    assert_eq!(indexed(&cx, &Links::default()), original);
+    let facts = indexed(&cx, &links);
+    assert_eq!(facts.injections[0].collaborators, ["Map", "Map", "raw"]);
+    assert_eq!(facts.injections[0].collaborator_count, 3);
+    let fields: Vec<_> = facts.injections[1..]
+        .iter()
+        .flat_map(|field| &field.collaborators)
+        .collect();
+    assert_eq!(
+        fields,
+        ["Date", "ReadonlyArray<Map>", "Record<Options, Map>", "View"]
+    );
+}

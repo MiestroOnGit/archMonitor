@@ -1,6 +1,8 @@
 //! Pending TypeScript facts collected before import and implementation resolution.
 
-use archmonitor_plugin_api::{InjectionFact, PackageFact, PackageId, Site, TypeFact, TypeId};
+use archmonitor_plugin_api::{
+    InjectionFact, PackageFact, PackageId, Site, SourceLinks, TypeFact, TypeId,
+};
 use extract_common::DataTypes;
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
@@ -56,9 +58,9 @@ pub struct PendingFacts {
 }
 
 #[derive(Clone)]
-pub(crate) struct WalkCtx {
+pub(crate) struct WalkCtx<'a> {
     pub(crate) package_id: PackageId,
-    pub(crate) can_link: bool,
+    pub(crate) links: Option<&'a dyn SourceLinks>,
     pub(crate) file: PathBuf,
     pub(crate) name_prefix: String,
     pub(crate) parent_type: Option<TypeId>,
@@ -68,8 +70,8 @@ pub(crate) struct WalkCtx {
     pub(crate) is_ambient: bool,
 }
 
-impl WalkCtx {
+impl WalkCtx<'_> {
     pub(crate) fn site(&self, bytes: std::ops::Range<usize>) -> Option<Site> {
-        self.can_link.then(|| Site::new(&self.file, bytes))
+        self.links.map(|_| Site::new(&self.file, bytes))
     }
 }

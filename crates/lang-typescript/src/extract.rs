@@ -10,7 +10,7 @@ use crate::paths::{is_declaration_file, package_name, parent_dir};
 use crate::pending::{InterfaceShape, PendingFacts, WalkCtx};
 use crate::syntax::{children, line_of, qualify, type_name};
 use archmonitor_plugin_api::{
-    slash_path, LanguageId, PackageId, SourceFile, TypeFact, TypeId, TypeKind,
+    slash_path, LanguageId, PackageId, SourceFile, SourceLinks, TypeFact, TypeId, TypeKind,
 };
 use extract_common::node_text;
 use tree_sitter::{Node, Tree};
@@ -20,12 +20,12 @@ pub fn collect_file(
     tree: &Tree,
     language: &LanguageId,
     pending: &mut PendingFacts,
-    can_link: bool,
+    links: Option<&dyn SourceLinks>,
 ) {
     let dir = parent_dir(&file.relative_path);
     let package_id = PackageId::new(language, &package_name(&dir));
     let ctx = WalkCtx {
-        can_link,
+        links,
         package_id,
         file: file.relative_path.clone(),
         name_prefix: String::new(),
@@ -292,7 +292,7 @@ fn visit_interface_body(
     visit_children(node, source, language, &next, pending);
 }
 
-fn nested_type_ctx(ctx: &WalkCtx, id: TypeId, qualified: String) -> WalkCtx {
+fn nested_type_ctx<'a>(ctx: &WalkCtx<'a>, id: TypeId, qualified: String) -> WalkCtx<'a> {
     let mut next = ctx.clone();
     next.parent_type = Some(id);
     next.name_prefix = qualified;

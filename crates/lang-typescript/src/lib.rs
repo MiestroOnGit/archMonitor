@@ -151,7 +151,7 @@ impl FrontendHooks for TypeScriptHooks<'_> {
             tree,
             &LanguageId::typescript(),
             &mut self.pending.borrow_mut(),
-            self.links.is_some() && !component::is_component(file),
+            self.links.filter(|_| !component::is_component(file)),
         );
         Ok(())
     }
