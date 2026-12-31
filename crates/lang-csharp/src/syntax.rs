@@ -252,9 +252,14 @@ pub fn enclosing_namespaces(namespace: &str) -> impl Iterator<Item = &str> {
     })
 }
 
-/// A type as written, unless it carries a value, as `int` and `List<string>` do.
-pub fn collaborator_type<'a>(ty: Node<'a>, source: &str) -> Option<Node<'a>> {
-    (!PLAIN_TYPES.holds(node_text(ty, source))).then_some(ty)
+/// The reference for `API.Port<int>` is on `Port`.
+pub(crate) fn base_name(ty: Node<'_>) -> Option<Node<'_>> {
+    match ty.kind() {
+        "identifier" => Some(ty),
+        "generic_name" => child_of_kind(ty, "identifier"),
+        "qualified_name" | "alias_qualified_name" => base_name(ty.child_by_field_name("name")?),
+        _ => None,
+    }
 }
 
 /// Whether a declaration lists the parts of a value instead of collaborators.

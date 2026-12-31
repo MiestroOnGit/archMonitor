@@ -1,5 +1,6 @@
+use crate::arity::{metadata_name, WantedType};
 use crate::syntax::is_bcl_or_external_prefix;
-use archmonitor_plugin_api::{LanguageFacts, TypeFact};
+use archmonitor_plugin_api::{LanguageFacts, Site, SourceLinks, TypeFact};
 use std::collections::{HashMap, HashSet};
 
 pub(crate) struct TypeIndex {
@@ -38,6 +39,10 @@ impl TypeIndex {
     pub(crate) fn qualified(&self, name: &str) -> Option<&TypeFact> {
         let first = self.by_qualified.get(name)?.first()?;
         Some(&self.types[*first])
+    }
+
+    pub(crate) fn ambiguous(&self, name: &str) -> bool {
+        self.by_qualified.get(name).is_some_and(|all| all.len() > 1)
     }
 
     /// The project type named by the longest leading part of a dotted name.
@@ -95,4 +100,84 @@ pub(crate) fn package_of_type(ty: &TypeFact) -> &str {
         .as_str()
         .strip_prefix("csharp:")
         .unwrap_or(ty.package_id.as_str())
+}
+
+/// Every part of a partial declaration names the same canonical type.
+pub(crate) struct TypeSites<'a> {
+    names: &'a HashMap<Site, String>,
+    multipart: HashSet<&'a str>,
+    types: HashMap<&'a str, &'a TypeFact>,
+    links: Option<&'a dyn SourceLinks>,
+}
+
+impl<'a> TypeSites<'a> {
+    pub(crate) fn new(
+        names: &'a HashMap<Site, String>,
+        types: &'a [TypeFact],
+        links: Option<&'a dyn SourceLinks>,
+    ) -> Self {
+        let mut seen = HashSet::new();
+        let multipart = names
+            .values()
+            .map(String::as_str)
+            .filter(|name| !seen.insert(*name))
+            .collect();
+        let types = types.iter().map(|ty| (metadata_name(ty), ty)).collect();
+        Self {
+            names,
+            multipart,
+            types,
+            links,
+        }
+    }
+
+    pub(crate) fn declaration(&self, site: &Site) -> Option<&'a TypeFact> {
+        self.types.get(self.names.get(site)?.as_str()).copied()
+    }
+
+    pub(crate) fn several_files(&self, ty: &TypeFact) -> bool {
+        self.multipart.contains(metadata_name(ty))
+    }
+
+    /// A partial declaration can have several sites but only one type.
+    pub(crate) fn referenced(&self, site: &Site, local: bool) -> Option<&'a TypeFact> {
+        let links = self.links?;
+        let targets = if local {
+            links.project_declarations(site)
+        } else {
+            links.declarations(site)
+        };
+        let first = self.declaration(targets.first()?);
+        if first.is_some() && targets.iter().all(|other| self.declaration(other) == first) {
+            return first;
+        }
+        links.rejected(site);
+        None
+    }
+
+    pub(crate) fn reject(&self, site: &Site) {
+        if let Some(links) = self.links {
+            links.rejected(site)
+        }
+    }
+
+    pub(crate) fn parent(
+        &self,
+        implementor: &Site,
+        base: &Site,
+        wanted: WantedType<'_>,
+    ) -> Option<&'a TypeFact> {
+        let links = self.links?;
+        if let Some(target) = self.referenced(base, false) {
+            return Some(target);
+        }
+        let targets = links.implementation_targets(implementor);
+        let name = wanted.name.rsplit('.').next()?;
+        let mut matches = targets
+            .iter()
+            .filter_map(|site| self.declaration(site))
+            .filter(|ty| ty.name == name && wanted.matches(ty));
+        let first = matches.next()?;
+        matches.all(|other| other.id == first.id).then_some(first)
+    }
 }

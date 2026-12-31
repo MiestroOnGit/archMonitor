@@ -4,7 +4,6 @@ use crate::index::package_of_type;
 use crate::syntax::{enclosing_namespaces, qualify};
 use crate::walker::ImplWalker;
 use archmonitor_plugin_api::TypeFact;
-use extract_common::TypeLookup;
 
 pub(crate) fn resolve_type_name(
     wanted: WantedType<'_>,
@@ -105,17 +104,21 @@ fn resolve_from_usings(
 ) -> Option<TypeFact> {
     let held = walker.usings.iter();
     held.filter(|item| item.namespace == namespace)
-        .find_map(|item| resolve_using_candidate(item, wanted, walker.types))
+        .find_map(|item| resolve_using_candidate(item, wanted, walker))
 }
 
 fn resolve_using_candidate(
     item: &UsingDirective,
     wanted: WantedType<'_>,
-    types: &TypeLookup<'_>,
+    walker: &ImplWalker<'_>,
 ) -> Option<TypeFact> {
+    let types = walker.types;
     if item.alias.as_deref() == Some(wanted.name) {
         // `using Ids = Shop.Repo<int>;` names one arity, but the alias has none.
-        return types.first_qualified(&item.target).cloned();
+        return item
+            .linked_type(&item.target, walker.index, walker.sites)
+            .or_else(|| types.first_qualified(&item.target))
+            .cloned();
     }
     if item.target.rsplit('.').next() == Some(wanted.name) {
         return wanted.qualified(&item.target, types);

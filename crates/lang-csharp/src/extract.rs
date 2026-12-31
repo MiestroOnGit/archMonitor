@@ -8,8 +8,8 @@ use crate::syntax::{
 };
 use crate::values::MemberNames;
 use archmonitor_plugin_api::{
-    slash_path, ExtractContext, LanguageFacts, LanguageId, PackageId, Site, SourceFile, TypeFact,
-    TypeId, TypeKind,
+    slash_path, ExtractContext, LanguageFacts, LanguageId, PackageId, Site, SourceFile,
+    SourceLinks, TypeFact, TypeId, TypeKind,
 };
 use extract_common::DataTypes;
 use std::collections::HashMap;
@@ -40,6 +40,7 @@ struct CollectCtx<'a> {
     file: PathBuf,
     source: &'a str,
     declared: &'a mut Declared,
+    links: Option<&'a dyn SourceLinks>,
     types: Vec<TypeFrame>,
     in_function: bool,
 }
@@ -50,6 +51,7 @@ pub(crate) fn collect_file(
     tree: &Tree,
     facts: &mut LanguageFacts,
     declared: &mut Declared,
+    links: Option<&dyn SourceLinks>,
 ) {
     let source = file.contents.as_str();
     let root = tree.root_node();
@@ -61,7 +63,7 @@ pub(crate) fn collect_file(
     if namespaces.is_empty() {
         ensure_package_chain(facts, "", &relative);
     }
-    add_global_usings(root, source, &mut declared.global_usings);
+    add_global_usings(root, source, &relative, &mut declared.global_usings);
 
     let mut ctx = CollectCtx {
         package: String::new(),
@@ -69,6 +71,7 @@ pub(crate) fn collect_file(
         file: relative,
         source,
         declared,
+        links,
         types: Vec::new(),
         in_function: false,
     };
@@ -184,6 +187,7 @@ fn visit_type_declaration(node: Node<'_>, ctx: &mut CollectCtx<'_>, facts: &mut 
     }
     ctx.declared.members.declare(node, name, ctx.source);
     Injections {
+        links: ctx.links,
         source: ctx.source,
         file: &ctx.file,
         type_id: &id,

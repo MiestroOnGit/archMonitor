@@ -1,9 +1,11 @@
+use crate::arity::{argument_count, WantedType};
+use crate::index::TypeSites;
 use crate::index::{is_external_import, package_of_type, TypeIndex};
 use crate::syntax::{
-    children, enclosing_namespaces, line_of, named_children, qualify, type_node_name,
+    base_name, children, enclosing_namespaces, line_of, named_children, qualify, type_node_name,
 };
 use archmonitor_plugin_api::{
-    EdgeFact, LanguageFacts, LanguageId, PackageId, UnresolvedDependency,
+    EdgeFact, LanguageFacts, LanguageId, PackageId, Site, TypeFact, UnresolvedDependency,
 };
 use extract_common::node_text;
 use std::path::{Path, PathBuf};
@@ -12,6 +14,7 @@ use tree_sitter::Node;
 #[derive(Clone, Debug)]
 pub(crate) struct UsingDirective {
     pub target: String,
+    type_site: Option<(Site, usize)>,
     pub alias: Option<String>,
     pub global: bool,
     pub line: u32,
@@ -22,19 +25,24 @@ pub(crate) struct UsingDirective {
 }
 
 /// Every `using` of a file, with the namespace that holds it.
-pub(crate) fn file_usings(root: Node<'_>, source: &str) -> Vec<UsingDirective> {
+pub(crate) fn file_usings(root: Node<'_>, source: &str, file: &Path) -> Vec<UsingDirective> {
     let mut usings = Vec::new();
-    collect_all_usings(root, source, "", &mut usings);
+    collect_all_usings(root, source, file, "", &mut usings);
     usings
 }
 
 /// Add the `global using` directives of a file that are not known yet.
-pub(crate) fn add_global_usings(root: Node<'_>, source: &str, known: &mut Vec<UsingDirective>) {
+pub(crate) fn add_global_usings(
+    root: Node<'_>,
+    source: &str,
+    file: &Path,
+    known: &mut Vec<UsingDirective>,
+) {
     // Few files have any, and only those need the walk.
     if !source.contains("global") {
         return;
     }
-    for item in file_usings(root, source) {
+    for item in file_usings(root, source, file) {
         if item.global && !names_same(known, &item) {
             known.push(item);
         }
@@ -51,27 +59,34 @@ pub(crate) fn names_same(usings: &[UsingDirective], item: &UsingDirective) -> bo
 fn collect_all_usings(
     node: Node<'_>,
     source: &str,
+    file: &Path,
     namespace: &str,
     out: &mut Vec<UsingDirective>,
 ) {
     for child in named_children(node) {
         match child.kind() {
-            "using_directive" => out.extend(parse_using(child, source, namespace)),
+            "using_directive" => out.extend(parse_using(child, source, file, namespace)),
             "namespace_declaration" | "file_scoped_namespace_declaration" => {
                 let name = crate::syntax::namespace_name(child, source);
                 let nested = join_namespace(namespace, &name);
-                collect_all_usings(child, source, &nested, out);
+                collect_all_usings(child, source, file, &nested, out);
             }
-            _ => collect_all_usings(child, source, namespace, out),
+            _ => collect_all_usings(child, source, file, namespace, out),
         }
     }
 }
 
-fn parse_using(node: Node<'_>, source: &str, namespace: &str) -> Option<UsingDirective> {
+fn parse_using(
+    node: Node<'_>,
+    source: &str,
+    file: &Path,
+    namespace: &str,
+) -> Option<UsingDirective> {
     let alias_node = node.child_by_field_name("name");
-    let target = named_children(node)
+    let operand = named_children(node)
         .into_iter()
-        .find(|child| alias_node != Some(*child))
+        .find(|child| alias_node != Some(*child));
+    let target = operand
         .and_then(|child| type_node_name(child, source))
         .or_else(|| using_target_from_text(node, source))?;
     if target.is_empty() {
@@ -79,7 +94,16 @@ fn parse_using(node: Node<'_>, source: &str, namespace: &str) -> Option<UsingDir
     }
     // `global::` only says that the name starts at the top.
     let rooted = target.strip_prefix("global::");
+    let type_site = operand
+        .filter(|_| alias_node.is_some() || using_has_keyword(node, source, "static"))
+        .and_then(|ty| {
+            Some((
+                Site::new(file, base_name(ty)?.byte_range()),
+                argument_count(ty),
+            ))
+        });
     Some(UsingDirective {
+        type_site,
         target: rooted.unwrap_or(&target).to_string(),
         alias: alias_node
             .map(|name| node_text(name, source).to_string())
@@ -141,6 +165,7 @@ pub(crate) fn resolve_usings(
     file: &Path,
     mut namespaces: Vec<String>,
     index: &TypeIndex,
+    sites: &TypeSites,
     facts: &mut LanguageFacts,
 ) {
     if namespaces.is_empty() {
@@ -152,13 +177,49 @@ pub(crate) fn resolve_usings(
         } else {
             std::slice::from_ref(&item.namespace)
         };
-        let (target, resolution) = resolve_scoped_target(item, index);
+        let (target, mut resolution) = resolve_scoped_target(item, index);
+        if let Some(ty) = item.linked_type(&target, index, sites) {
+            resolution = ImportResolution::Package {
+                package: package_of_type(ty).to_string(),
+                file: (!sites.several_files(ty)).then(|| ty.file.clone()),
+            };
+        }
         for namespace in owners {
             let package_id = PackageId::new(&LanguageId::csharp(), namespace);
             let pending = pending_import(&package_id, file, item);
             record_import(facts, pending, resolution.clone());
         }
         item.target = target;
+    }
+}
+
+impl UsingDirective {
+    /// A namespace import never selects one of its files. Static imports
+    /// and aliases can point to a particular generic or partial type.
+    pub(crate) fn linked_type<'a>(
+        &self,
+        target: &str,
+        index: &TypeIndex,
+        sites: &TypeSites<'a>,
+    ) -> Option<&'a TypeFact> {
+        let (site, arity) = self.type_site.as_ref()?;
+        let wanted = WantedType {
+            name: target,
+            arity: Some(*arity),
+        };
+        let source = index.qualified(target);
+        if source.is_some_and(|ty| {
+            !index.ambiguous(target) && wanted.matches(ty) && !sites.several_files(ty)
+        }) || index.packages.contains(target)
+        {
+            return None;
+        }
+        let found = sites.referenced(site, source.is_some())?;
+        if found.qualified_name == target && wanted.matches(found) {
+            return Some(found);
+        }
+        sites.reject(site);
+        None
     }
 }
 

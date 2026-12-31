@@ -1,8 +1,10 @@
 use crate::syntax::{
-    attribute_names, child_of_kind, collaborator_type, is_data_type, is_inject_attribute, line_of,
-    named_children,
+    attribute_names, child_of_kind, is_data_type, is_inject_attribute, line_of, named_children,
+    PLAIN_TYPES,
 };
-use archmonitor_plugin_api::{InjectionFact, InjectionSite, LanguageFacts, Site, TypeId};
+use archmonitor_plugin_api::{
+    InjectionFact, InjectionSite, LanguageFacts, Site, SourceLinks, TypeId,
+};
 use extract_common::node_text;
 use std::path::Path;
 use tree_sitter::Node;
@@ -10,6 +12,7 @@ use tree_sitter::Node;
 pub(crate) struct Injections<'a> {
     pub(crate) type_id: &'a TypeId,
     pub(crate) source: &'a str,
+    pub(crate) links: Option<&'a dyn SourceLinks>,
     pub(crate) file: &'a Path,
     pub(crate) facts: &'a mut LanguageFacts,
     pub(crate) sites: &'a mut Vec<Vec<Option<Site>>>,
@@ -54,12 +57,20 @@ impl Injections<'_> {
         }
     }
 
+    fn collaborator(&self, ty: Node<'_>) -> bool {
+        let label = node_text(ty, self.source);
+        !PLAIN_TYPES.holds(label)
+            || self.links.is_some_and(|links| {
+                PLAIN_TYPES.has_project_type(label, &Site::new(self.file, ty.byte_range()), links)
+            })
+    }
+
     fn parameters(&mut self, node: Node<'_>, parameters: Node<'_>, site: InjectionSite) {
         let types: Vec<_> = named_children(parameters)
             .into_iter()
             .filter(|child| child.kind() == "parameter")
             .filter_map(|parameter| parameter.child_by_field_name("type"))
-            .filter_map(|ty| collaborator_type(ty, self.source))
+            .filter(|ty| self.collaborator(*ty))
             .collect();
         if !types.is_empty() || site == InjectionSite::Constructor {
             self.push(site, node, types);
@@ -69,7 +80,7 @@ impl Injections<'_> {
     fn field(&mut self, member: Node<'_>, declaration: Node<'_>, count: usize) {
         let Some(ty) = declaration
             .child_by_field_name("type")
-            .and_then(|ty| collaborator_type(ty, self.source))
+            .filter(|ty| self.collaborator(*ty))
             .filter(|ty| !node_text(*ty, self.source).is_empty())
         else {
             return;
