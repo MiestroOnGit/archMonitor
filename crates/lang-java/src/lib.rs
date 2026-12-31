@@ -93,7 +93,7 @@ struct JavaHooks<'a> {
 struct Pending {
     data_types: DataTypes,
     declarations: HashMap<Site, usize>,
-    imports: Vec<(UnresolvedDependency, Option<Site>)>,
+    imports: Vec<(UnresolvedDependency, Vec<Site>)>,
     injections: Vec<Vec<Option<Site>>>,
 }
 
@@ -109,12 +109,18 @@ impl FrontendHooks for JavaHooks<'_> {
 
     fn collect_file(
         &self,
-        cx: &ExtractContext,
+        _cx: &ExtractContext,
         file: &SourceFile,
         tree: &Tree,
         facts: &mut LanguageFacts,
     ) -> Result<(), FrontendError> {
-        extract::collect_file(cx, file, tree, facts, &mut self.pending.borrow_mut());
+        extract::collect_file(
+            self.links,
+            file,
+            tree,
+            facts,
+            &mut self.pending.borrow_mut(),
+        );
         Ok(())
     }
 

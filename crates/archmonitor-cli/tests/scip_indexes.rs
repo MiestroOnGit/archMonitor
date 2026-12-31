@@ -4,14 +4,14 @@
 mod graph;
 #[path = "scip_indexes/index.rs"]
 mod index;
+#[path = "scip_indexes/jvm.rs"]
+mod jvm;
 #[path = "scip_indexes/queries.rs"]
 mod queries;
 
-use assert_cmd::assert::Assert;
-use assert_cmd::cargo::cargo_bin_cmd;
+use assert_cmd::{assert::Assert, cargo::cargo_bin_cmd};
 use index::{definition, index, relation, use_of, Document};
-use predicates::prelude::*;
-use predicates::str::contains;
+use predicates::{prelude::*, str::contains};
 use std::fs;
 use std::process::Command;
 use tempfile::TempDir;

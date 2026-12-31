@@ -179,3 +179,62 @@ fn the_type_behind_an_inherited_nested_interface() {
     assert_eq!(facts.implementations.len(), 2);
     assert_eq!(facts.implementations[1].contract, port.id);
 }
+
+#[test]
+fn static_import_and_qualified_reference_use_the_written_owner() {
+    let api = "package api; class Factory extends Parent { static class Inner {} }";
+    let files = [
+        source("one/Factory.java", api),
+        source("two/Factory.java", api),
+        source("api/Parent.java", "package api; class Parent { static void open() {} }"),
+        source("app/App.java", "package app; import static api.Factory.open;\nimport api.Factory.*;\nclass App { api.Factory.Inner field; }"),
+    ];
+    let app = &files[3];
+    let mut links = Links::default();
+    links
+        .definitions
+        .insert(at(app, "open", 0), at(&files[2], "Parent", 0));
+    links
+        .definitions
+        .insert(at(app, "Factory", 1), at(&files[1], "Factory", 0));
+    assert_eq!(indexed(&files, &links), extract(files.to_vec()));
+    links
+        .definitions
+        .insert(at(app, "Factory", 0), at(&files[1], "Factory", 0));
+    links
+        .definitions
+        .insert(at(app, "Inner", 0), at(&files[1], "Inner", 0));
+    let facts = indexed(&files, &links);
+    let files: Vec<_> = facts
+        .edges
+        .iter()
+        .map(|edge| edge.to_file.as_deref())
+        .collect();
+    let expected = Some(Path::new("two/Factory.java"));
+    assert_eq!(files, [expected, None, expected]);
+}
+
+#[test]
+fn a_project_service_overrides_a_plain_name_before_lombok_or_field_filtering() {
+    let files = [
+        source("api/Duration.java","package api; public class Duration {}"),
+        source("app/App.java","package app; @RequiredArgsConstructor class App { final Duration timer; @Inject List<Duration> clocks; App(Duration value, String title) {} }"),
+    ];
+    let mut links = Links::default();
+    for at_use in 0..3 {
+        links.definitions.insert(
+            at(&files[1], "Duration", at_use),
+            at(&files[0], "Duration", 0),
+        );
+    }
+    let plain = extract(files.to_vec());
+    assert_eq!(plain.injections.len(), 1);
+    assert_eq!(plain.injections[0].collaborator_count, 0);
+    let facts = indexed(&files, &links);
+    let labels: Vec<_> = facts
+        .injections
+        .iter()
+        .flat_map(|i| &i.collaborators)
+        .collect();
+    assert_eq!(labels, ["Duration", "Duration", "List<Duration>"]);
+}

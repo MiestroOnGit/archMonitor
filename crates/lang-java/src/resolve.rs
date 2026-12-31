@@ -15,11 +15,25 @@ pub fn resolve(
     facts: &mut LanguageFacts,
 ) {
     finalize_packages(facts);
-    pending
-        .data_types
-        .drop_indexed(&PLAIN_TYPES, facts, links, &pending.injections);
-    let index = TypeIndex::new(facts, pending.declarations, links);
     let kotlin = JvmPeers::new(&cx.files, LanguageId::kotlin());
+    if kotlin.present() && links.is_some() {
+        facts.sites.declarations.extend(
+            pending
+                .declarations
+                .iter()
+                .map(|(site, &at)| (site.clone(), facts.types[at].id.clone())),
+        );
+    } else {
+        facts.sites.data.clear();
+    }
+    kotlin.filter_injections(
+        &pending.data_types,
+        &PLAIN_TYPES,
+        facts,
+        links,
+        &pending.injections,
+    );
+    let index = TypeIndex::new(facts, pending.declarations, links);
     resolve_imports(&kotlin, facts, &index, pending.imports);
     resolve_implementations(files, &kotlin, &index, facts);
     sort_facts(facts);

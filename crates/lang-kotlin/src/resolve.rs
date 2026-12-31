@@ -1,5 +1,6 @@
 //! Resolve imports, supertypes, and qualified names once every file is known.
 
+use crate::aliases::AliasLinks;
 use crate::collect::{Import, PendingFile};
 use crate::index::TypeIndex;
 use crate::injections::PLAIN_TYPES;
@@ -7,8 +8,8 @@ use crate::multiplatform::join_halves;
 use crate::syntax::qualify;
 use crate::types::Supertype;
 use archmonitor_plugin_api::{
-    EdgeFact, ExtractContext, LanguageFacts, LanguageId, PackageId, SourceLinks, SupertypeFact,
-    TypeFact, UnresolvedDependency,
+    EdgeFact, ExtractContext, LanguageFacts, LanguageId, PackageId, Site, SourceLinks,
+    SupertypeFact, TypeFact, UnresolvedDependency,
 };
 use extract_common::{DataTypes, JvmPeers};
 use std::collections::HashMap;
@@ -20,18 +21,12 @@ pub(crate) fn resolve(
     facts: &mut LanguageFacts,
     links: Option<&dyn SourceLinks>,
 ) {
-    let mut data_types = DataTypes::default();
-    let mut sites = Vec::new();
-    for file in &mut files {
-        for (name, site) in file.data_types.drain(..) {
-            data_types.declare_at(&name, Vec::new(), site);
-        }
-        sites.append(&mut file.injections);
-    }
-    data_types.drop_indexed(&PLAIN_TYPES, facts, links, &sites);
-    let joined = join_halves(&mut files, facts);
-    let index = TypeIndex::new(facts, &mut files, &joined, links);
     let java = JvmPeers::new(&cx.files, LanguageId::java());
+    let joined = join_halves(&mut files, facts);
+    let alias_links = links.map(|links| AliasLinks::new(&files, links));
+    let types = alias_links.as_ref().map(|links| links as &dyn SourceLinks);
+    resolve_injections(&mut files, facts, &java, types, &joined);
+    let index = TypeIndex::new(facts, &mut files, &joined, links, alias_links.as_ref());
     let aliases: Aliases<'_> = files
         .iter()
         .flat_map(|file| {
@@ -42,25 +37,77 @@ pub(crate) fn resolve(
         .collect();
     for file in &files {
         for import in &file.imports {
-            resolve_import(file, import, &index, &java, facts);
+            resolve_import(file, import, &index, &java, links, facts);
         }
         for reference in &file.references {
-            if let Some((target, name)) = reference_target(&reference.name, &index, &java) {
-                push_edge(file, target, reference.line, &name, facts);
+            let Some((target, name)) =
+                reference_target(&reference.name, &reference.sites, &index, &java)
+            else {
+                continue;
+            };
+            let Some(edge) = edge(file, target, reference.line, &name) else {
+                continue;
+            };
+            if edge.to_package.as_str().starts_with("java:") {
+                java.record_import(&edge, &reference.sites, links, facts);
             }
+            facts.edges.push(edge);
         }
         for supertype in &file.supertypes {
             let (names, own) = resolve_supertype(file, supertype, &index, &aliases);
-            let own = index.parent(supertype, &names, own).or(own);
+            let target = supertype
+                .site
+                .as_ref()
+                .and_then(|site| types?.definition(site));
+            let own = index
+                .parent(supertype, target.as_ref(), &names, own)
+                .or(own);
             let fact = SupertypeFact {
                 implementor: supertype.implementor.clone(),
                 names,
                 file: file.path.clone(),
                 line: supertype.line,
             };
-            java.record_supertype(fact, own, facts);
+            java.record_supertype(
+                fact,
+                own,
+                target,
+                links.zip(supertype.declaration.as_ref()),
+                facts,
+            );
         }
     }
+}
+
+fn resolve_injections(
+    files: &mut [PendingFile],
+    facts: &mut LanguageFacts,
+    java: &JvmPeers,
+    types: Option<&dyn SourceLinks>,
+    joined: &std::collections::HashSet<archmonitor_plugin_api::TypeId>,
+) {
+    let mut data_types = DataTypes::default();
+    let mut sites = Vec::new();
+    for file in files {
+        if java.present() && types.is_some() {
+            facts
+                .sites
+                .declarations
+                .extend(file.declarations.iter().filter_map(|(site, at)| {
+                    let id = &facts.types[*at].id;
+                    (!joined.contains(id)).then(|| (site.clone(), id.clone()))
+                }));
+            facts
+                .sites
+                .data
+                .extend(file.data_types.iter().map(|(_, site)| site.clone()));
+        }
+        for (name, site) in file.data_types.drain(..) {
+            data_types.declare_at(&name, Vec::new(), site);
+        }
+        sites.append(&mut file.injections);
+    }
+    java.filter_injections(&data_types, &PLAIN_TYPES, facts, types, &sites);
 }
 
 /// Type aliases by qualified name, with the file that declares each and the type
@@ -83,14 +130,21 @@ impl Target {
 
 /// What a dotted name in code stands for: a type, a top-level function or
 /// property, or a Java class.
-fn reference_target(name: &str, index: &TypeIndex, java: &JvmPeers) -> Option<(Target, String)> {
+fn reference_target(
+    name: &str,
+    sites: &[Site],
+    index: &TypeIndex,
+    java: &JvmPeers,
+) -> Option<(Target, String)> {
     if let Some(ty) = index.longest_prefix(name) {
+        let site = sites.get(ty.qualified_name.matches('.').count());
+        let ty = index.imported_copy(ty, site).unwrap_or(ty);
         return Some((Target::of(ty), ty.qualified_name.clone()));
     }
     if let Some((package, member)) = index.top_level_member(name) {
         let target = Target {
             package: crate::packages::package_id(package),
-            file: None,
+            file: index.member_file(&qualify(package, member), sites),
         };
         return Some((target, qualify(package, member)));
     }
@@ -103,11 +157,18 @@ fn resolve_import(
     import: &Import,
     index: &TypeIndex,
     java: &JvmPeers,
+    links: Option<&dyn SourceLinks>,
     facts: &mut LanguageFacts,
 ) {
     let target = import.target();
     if let Some(found) = import_target(import, index) {
-        push_edge(file, found, import.line, &target, facts);
+        if let Some(edge) = edge(file, found, import.line, &target) {
+            // An otherwise unresolved member of a shared package may be Java.
+            if edge.to_file.is_none() && !index.has_member(&import.path) {
+                java.record_import(&edge, &import.sites, links, facts);
+            }
+            facts.edges.push(edge);
+        }
         return;
     }
     let item = UnresolvedDependency {
@@ -119,7 +180,11 @@ fn resolve_import(
         in_test: false,
     };
     match java.resolve(&item) {
-        Some(edge) => facts.edges.extend(edge),
+        Some(Some(edge)) => {
+            java.record_import(&edge, &import.sites, links, facts);
+            facts.edges.push(edge);
+        }
+        Some(None) => {}
         None => facts.unresolved.push(item),
     }
 }
@@ -127,9 +192,9 @@ fn resolve_import(
 fn import_target(import: &Import, index: &TypeIndex) -> Option<Target> {
     if let Some(ty) = index.longest_prefix(&import.path) {
         let site = import
-            .site
-            .as_ref()
-            .filter(|_| !import.wildcard && import.path == ty.qualified_name);
+            .sites
+            .get(ty.qualified_name.matches('.').count())
+            .filter(|_| !import.wildcard);
         let ty = index.imported_copy(ty, site).unwrap_or(ty);
         return Some(Target::of(ty));
     }
@@ -141,7 +206,11 @@ fn import_target(import: &Import, index: &TypeIndex) -> Option<Target> {
     };
     index.has_package(package).then(|| Target {
         package: crate::packages::package_id(package),
-        file: None,
+        file: if import.wildcard {
+            None
+        } else {
+            index.member_file(&import.path, &import.sites)
+        },
     })
 }
 
@@ -150,18 +219,12 @@ fn package_name(id: &PackageId) -> &str {
     id.as_str().split_once(':').map_or("", |(_, name)| name)
 }
 
-fn push_edge(
-    file: &PendingFile,
-    target: Target,
-    line: u32,
-    raw_target: &str,
-    facts: &mut LanguageFacts,
-) {
+fn edge(file: &PendingFile, target: Target, line: u32, raw_target: &str) -> Option<EdgeFact> {
     let from_package = file.package_id();
     if package_name(&target.package) == file.package {
-        return;
+        return None;
     }
-    facts.edges.push(EdgeFact {
+    Some(EdgeFact {
         from_package,
         from_file: file.path.clone(),
         to_package: target.package,
@@ -170,7 +233,7 @@ fn push_edge(
         raw_target: raw_target.to_string(),
         in_test: false,
         type_only: false,
-    });
+    })
 }
 
 /// Look a supertype up, through any type aliases. The names are all that it can

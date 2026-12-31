@@ -1,8 +1,7 @@
 //! Constructors that Lombok generates from the fields of a class.
 
 use crate::syntax::{
-    annotation_names, collaborator_type, has_modifier, is_injected, named_children,
-    simple_annotation_name,
+    annotation_names, has_modifier, is_injected, named_children, simple_annotation_name,
 };
 use tree_sitter::Node;
 
@@ -41,7 +40,7 @@ fn field_collaborators<'a>(
     is_parameter: FieldFilter,
 ) -> Vec<Node<'a>> {
     let ty = field.child_by_field_name("type");
-    let Some(name) = ty.and_then(|ty| collaborator_type(ty, source)) else {
+    let Some(name) = ty else {
         return Vec::new();
     };
     named_children(field)

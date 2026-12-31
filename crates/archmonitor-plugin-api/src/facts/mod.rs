@@ -6,6 +6,7 @@ mod functions;
 mod implementations;
 mod injections;
 mod packages;
+mod sites;
 mod tests;
 mod types;
 mod usage;
@@ -16,6 +17,7 @@ pub use functions::FunctionFact;
 pub use implementations::{ImplementationFact, SupertypeFact};
 pub use injections::{InjectionFact, InjectionSite};
 pub use packages::PackageFact;
+pub use sites::FactSites;
 pub use tests::{AssertionFact, Strength, TestFact};
 pub use types::{TypeFact, TypeKind};
 pub use usage::{FunctionDeclaration, NameUse, UsageFacts, UseTarget};
@@ -28,6 +30,8 @@ use std::path::PathBuf;
 /// Facts emitted by one language frontend after extraction and resolution.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LanguageFacts {
+    #[serde(skip)]
+    pub sites: FactSites,
     pub language: LanguageId,
     pub packages: Vec<PackageFact>,
     pub types: Vec<TypeFact>,

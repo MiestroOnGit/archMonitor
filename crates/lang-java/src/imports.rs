@@ -20,9 +20,9 @@ pub(crate) fn collect_imports(
             continue;
         }
         if let Some(target) = import_target(child, source) {
-            let site = child_of_kind(child, "scoped_identifier")
-                .and_then(|name| name.child_by_field_name("name"))
-                .map(|name| Site::new(file, name.byte_range()));
+            let sites = child_of_kind(child, "scoped_identifier")
+                .map(|name| JvmPeers::segments(name, source, file, &target))
+                .unwrap_or_default();
             let item = UnresolvedDependency {
                 from_package: Some(package_id.clone()),
                 from_file: file.to_path_buf(),
@@ -31,7 +31,7 @@ pub(crate) fn collect_imports(
                 external: false,
                 in_test: false,
             };
-            pending.imports.push((item, site));
+            pending.imports.push((item, sites));
         }
     }
 }
@@ -71,20 +71,25 @@ pub(crate) fn resolve_imports(
     kotlin: &JvmPeers,
     facts: &mut LanguageFacts,
     index: &TypeIndex,
-    pending: Vec<(UnresolvedDependency, Option<Site>)>,
+    pending: Vec<(UnresolvedDependency, Vec<Site>)>,
 ) {
-    for (item, site) in pending {
+    for (item, sites) in pending {
         match resolve_import_target(&item.target, index) {
             ImportResolution::Package { package, file } => {
                 let file = file.or_else(|| {
-                    let ty = index.definition(site.as_ref()?)?;
-                    (ty.qualified_name == item.target && package_of_type(ty) == package)
-                        .then(|| ty.file.clone())
+                    (!item.target.ends_with(".*")).then_some(())?;
+                    let owner = index.longest_qualified_prefix(&item.target)?;
+                    let ty = index.indexed_copy(owner, &sites)?;
+                    (package_of_type(ty) == package).then(|| ty.file.clone())
                 });
                 push_resolved_import(facts, item, package, file);
             }
             ImportResolution::Unresolved { external } => match kotlin.resolve(&item) {
-                Some(edge) => facts.edges.extend(edge),
+                Some(Some(edge)) => {
+                    kotlin.record_import(&edge, &sites, index.links, facts);
+                    facts.edges.push(edge);
+                }
+                Some(None) => {}
                 None => facts
                     .unresolved
                     .push(UnresolvedDependency { external, ..item }),

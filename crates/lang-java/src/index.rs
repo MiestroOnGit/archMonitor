@@ -6,7 +6,7 @@ use std::collections::{HashMap, HashSet};
 pub(crate) struct TypeIndex<'a> {
     pub(crate) types: Vec<TypeFact>,
     declarations: HashMap<Site, usize>,
-    links: Option<&'a dyn SourceLinks>,
+    pub(crate) links: Option<&'a dyn SourceLinks>,
     by_qualified: HashMap<String, Vec<usize>>,
     pub(crate) packages: HashSet<String>,
     /// Packages that hold types, unlike `com` above `com.example`.
@@ -53,6 +53,23 @@ impl<'a> TypeIndex<'a> {
 
     pub(crate) fn definition(&self, site: &Site) -> Option<&TypeFact> {
         self.declaration(&self.links?.definition(site)?)
+    }
+
+    /// A duplicate source set can change the file but never the import route.
+    pub(crate) fn indexed_copy(&self, ty: &TypeFact, sites: &[Site]) -> Option<&TypeFact> {
+        if self.by_qualified.get(&ty.qualified_name)?.len() < 2 {
+            return None;
+        }
+        let links = self.links?;
+        let site = sites.get(ty.qualified_name.matches('.').count())?;
+        let target = links.project_definition(site)?;
+        let found = self.declaration(&target).filter(|candidate| {
+            candidate.package_id == ty.package_id && candidate.qualified_name == ty.qualified_name
+        });
+        if found.is_none() {
+            links.rejected(site);
+        }
+        found
     }
 
     pub(crate) fn parents(&self, implementor: &Site) -> Vec<&TypeFact> {
