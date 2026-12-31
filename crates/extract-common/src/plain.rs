@@ -1,5 +1,6 @@
 //! Types that carry a value instead of a collaborator.
 
+use archmonitor_plugin_api::{Site, SourceLinks};
 use std::collections::HashSet;
 use tree_sitter::Node;
 
@@ -18,6 +19,21 @@ impl PlainTypes {
     pub fn holds(&self, ty: &str) -> bool {
         let words = words(ty);
         !is_function(ty) && !words.is_empty() && words.iter().all(|word| self.is_plain(word))
+    }
+
+    /// A service can have the same name as a built-in type, even inside a wrapper.
+    /// Only pass the original type text and its exact source span.
+    pub fn has_project_type(&self, ty: &str, site: &Site, links: &dyn SourceLinks) -> bool {
+        if ty.len() != site.bytes.len() {
+            return false;
+        }
+        words(ty).into_iter().any(|word| {
+            let Word::Name(name) = word else { return false };
+            let offset = name.as_ptr() as usize - ty.as_ptr() as usize;
+            let start = site.bytes.start + offset;
+            let token = Site::new(&site.file, start..start + name.len());
+            links.definition(&token).is_some()
+        })
     }
 
     /// Whether a type names one of the `data` types and nothing else but plain values.
