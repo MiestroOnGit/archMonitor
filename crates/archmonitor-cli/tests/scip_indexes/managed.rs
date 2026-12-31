@@ -369,3 +369,27 @@ fn an_added_file_during_a_build_cannot_poison_the_cache() {
         .stdout(contains("inputs changed while indexing"));
     assert_eq!(fs::read(path).unwrap(), before);
 }
+
+#[test]
+fn exported_indexes_have_a_manifest_but_no_build_permission() {
+    let project = Project::managed();
+    let dir = project.1.path().join("export");
+    project
+        .command("index")
+        .arg("--export")
+        .arg(&dir)
+        .assert()
+        .success();
+    let manifest = fs::read(dir.join("snapshot.json")).unwrap();
+    assert!(dir
+        .read_dir()
+        .unwrap()
+        .all(|f| f.unwrap().file_name() != "receipt"));
+    project
+        .command("index")
+        .arg("--export")
+        .arg(&dir)
+        .assert()
+        .code(2);
+    assert_eq!(fs::read(dir.join("snapshot.json")).unwrap(), manifest);
+}

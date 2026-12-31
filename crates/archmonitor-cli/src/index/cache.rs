@@ -84,6 +84,12 @@ pub(super) fn fingerprint(files: &[SourceFile], plan: &Plan) -> Result<String> {
         add(path.as_os_str().as_encoded_bytes());
         add(&fs::read(path).with_context(|| format!("reading {}", path.display()))?);
     }
+    hash.update(build_profile().as_bytes());
+    Ok(format!("{:x}", hash.finalize()))
+}
+
+pub(super) fn build_profile() -> String {
+    let mut hash = Sha256::new();
     for name in [
         "RUSTFLAGS",
         "RUSTUP_TOOLCHAIN",
@@ -93,12 +99,14 @@ pub(super) fn fingerprint(files: &[SourceFile], plan: &Plan) -> Result<String> {
         "VIRTUAL_ENV",
         "JAVA_HOME",
     ] {
-        add(env::var_os(name).unwrap_or_default().as_encoded_bytes());
+        let value = env::var_os(name).unwrap_or_default();
+        hash.update((value.len() as u64).to_le_bytes());
+        hash.update(value.as_encoded_bytes());
     }
-    Ok(format!("{:x}", hash.finalize()))
+    format!("{:x}", hash.finalize())
 }
 
-fn digest(path: &Path) -> Result<String> {
+pub(super) fn digest(path: &Path) -> Result<String> {
     let mut hash = Sha256::new();
     io::copy(&mut File::open(path)?, &mut hash)?;
     Ok(format!("{:x}", hash.finalize()))

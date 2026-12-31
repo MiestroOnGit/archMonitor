@@ -55,6 +55,9 @@ enum Commands {
     /// Build SCIP indexes and enable automatic refresh in this trusted checkout.
     /// May install tools and run project build scripts.
     Index {
+        /// Write a portable SCIP snapshot into a new directory for check --base-scip
+        #[arg(long, value_name = "DIR")]
+        export: Option<PathBuf>,
         /// Explicit config path
         #[arg(long)]
         config: Option<PathBuf>,
@@ -171,7 +174,7 @@ fn run_command(command: Commands) -> Result<u8> {
     match command {
         Commands::Init { no_hooks, format } => run_init(!no_hooks, format.into()),
         Commands::Check(args) => args.run(),
-        Commands::Index { config } => index::run(check_options(config)?),
+        Commands::Index { config, export } => index::run(check_options(config)?, export),
         Commands::Baseline(project) => run_baseline(project),
         Commands::Graph {
             format,
