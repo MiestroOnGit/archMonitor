@@ -19,6 +19,20 @@ impl ScipCoverage {
         Ok(Self::of(&Scip::read(paths)?, root, files))
     }
 
+    pub fn with_roots(
+        paths: &[PathBuf],
+        root: &Path,
+        files: &[SourceFile],
+    ) -> Result<(Self, Vec<Option<PathBuf>>), ScipError> {
+        let scip = Scip::read(paths)?;
+        let roots = scip
+            .roots
+            .iter()
+            .map(|r| Path::new(r).strip_prefix(root).ok().map(Path::to_path_buf))
+            .collect();
+        Ok((Self::of(&scip, root, files), roots))
+    }
+
     pub(crate) fn of(scip: &Scip, root: &Path, files: &[SourceFile]) -> Self {
         BoundScip::bind(scip, root, files, |_| true).coverage()
     }
@@ -119,6 +133,13 @@ impl<'a> BoundScip<'a> {
                 && !self.stale_indexes.contains(&index))
             .then_some((r.from, r.to))
         })
+    }
+
+    pub(crate) fn skip_unpaired(&mut self) {
+        if !self.scip.skipped.is_empty() {
+            self.stale_indexes.extend(&self.scip.skipped);
+            self.retain_current_uses();
+        }
     }
 
     pub(crate) fn retain_current_uses(&mut self) {

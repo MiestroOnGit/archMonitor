@@ -55,6 +55,7 @@ pub(crate) struct Scip {
     pub(crate) symbols: Vec<Symbol>,
     pub(crate) documents: Vec<Document>,
     pub(crate) relations: Vec<Relation>,
+    pub(crate) skipped: std::collections::BTreeSet<usize>,
     producers: Vec<(String, String)>,
     by_name: HashMap<String, usize>,
 }

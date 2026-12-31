@@ -35,6 +35,7 @@ pub(crate) struct Prepared {
     // A second check may replace the indexes once this one has read them.
     lock: Option<File>,
     managed: bool,
+    recorded: bool,
 }
 
 pub(crate) fn run(mut options: CheckOptions, export: Option<PathBuf>) -> Result<u8> {
@@ -48,6 +49,7 @@ pub(crate) fn run(mut options: CheckOptions, export: Option<PathBuf>) -> Result<
         "no SCIP index was generated"
     );
     if let Some(dir) = export {
+        ensure!(prepared.recorded, "cannot export incomplete SCIP build");
         let cache = Cache::for_root(&options.project_root).context("no cache directory")?;
         cache.export(&env::current_dir()?.join(dir), &options.scip_indexes)?;
     }
@@ -85,9 +87,11 @@ pub(crate) fn prepare(
     if !explicit && cache.is_none() && !root.join("index.scip").is_file() {
         return Ok(prepared);
     }
-    let mut config = load_config(root, options.config_path.as_deref())?;
-    let scip = config.raw.scip.clone().unwrap_or_default();
-    if scip.mode == ScipMode::Off {
+    if load_config(root, options.config_path.as_deref())?
+        .raw
+        .scip
+        .is_some_and(|s| s.mode == ScipMode::Off)
+    {
         ensure!(!explicit, "scip.mode is off");
         return Ok(prepared);
     }
@@ -104,6 +108,12 @@ pub(crate) fn prepare(
                     .push(format!("cannot lock SCIP indexes: {error:#}"));
             }
         }
+    }
+    let mut config = load_config(root, options.config_path.as_deref())?;
+    let scip = config.raw.scip.clone().unwrap_or_default();
+    if scip.mode == ScipMode::Off {
+        ensure!(!explicit, "scip.mode is off");
+        return Ok(prepared);
     }
     let frontends: Vec<_> = facade.frontends().iter().map(|f| f.as_ref()).collect();
     let discovery = discover_files(root, &config, &frontends)?;
@@ -171,12 +181,14 @@ impl Prepared {
         if explicit || (required && (changed || !self.notes.is_empty())) {
             self.validate(options, scip, files, &indexes)?;
         }
+        let published = indexes
+            .into_iter()
+            .map(Index::publish)
+            .collect::<Result<Vec<_>>>()?;
         if let Some(cache) = cache.filter(|_| changed) {
-            cache.remember(&options.project_root, files, &indexes)?;
+            self.recorded = cache.remember(&options.project_root, files, &published)?;
         }
-        for index in indexes {
-            options.scip_indexes.push(index.publish()?);
-        }
+        options.scip_indexes.extend(published);
         Ok(())
     }
 

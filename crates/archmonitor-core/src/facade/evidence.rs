@@ -35,6 +35,7 @@ impl CheckFacade {
         if needs.required && purpose != Purpose::Settings {
             require_coverage(code, &bound, &files)?;
         }
+        bound.skip_unpaired();
         describe(&bound, code, &mut notes);
         let shared = paired || self.shared_inputs(code, &config, &files, &mut bound);
         let plan = Extraction {
