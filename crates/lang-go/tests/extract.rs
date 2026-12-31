@@ -397,3 +397,6 @@ func AsPort(p Pay) m.Port { return p }
     );
     assert_eq!(linked.injections[0].collaborator_count, 2);
 }
+
+#[path = "extract/indexed.rs"]
+mod indexed;
