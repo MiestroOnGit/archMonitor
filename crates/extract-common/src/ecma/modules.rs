@@ -4,6 +4,7 @@ use super::paths::{
     is_relative_specifier, looks_like_framework_alias, normalize_rel, package_name, parent_dir,
     slash_path,
 };
+use super::workspace::{vendor, Packages};
 use super::ConfigReader;
 use archmonitor_plugin_api::{
     EdgeFact, ExtractContext, LanguageFacts, LanguageId, PackageId, Site, SourceFile, SourceLinks,
@@ -65,8 +66,9 @@ pub fn resolve_imports(
     };
     let mut configs = ConfigReader::new(&cx.project_root, configs);
     let index = FileIndex::new(&cx.files, extensions, index_files);
+    let packages = links.map(|_| Packages::load(cx));
     for import in imports {
-        match resolve_specifier(&index, &mut configs, &import, links) {
+        match resolve_specifier(&index, &mut configs, &import, links, packages.as_ref()) {
             ResolveResult::Project(target) => facts.edges.push(EdgeFact {
                 from_package: import.from_package,
                 from_file: import.from_file,
@@ -103,12 +105,18 @@ fn resolve_specifier(
     configs: &mut ConfigReader,
     import: &PendingImport,
     links: Option<&dyn SourceLinks>,
+    packages: Option<&Packages>,
 ) -> ResolveResult {
     let missing = |fallback| {
         links
             .zip(import.site.as_ref())
-            .and_then(|(links, site)| links.module_file(site))
-            .filter(|path| index.contains(path))
+            .and_then(|(links, site)| {
+                let target = match fallback {
+                    ResolveResult::External => links.module_file(site),
+                    _ => links.project_module(site),
+                }?;
+                index.checked_target(links, site, target)
+            })
             .map_or(fallback, ResolveResult::Project)
     };
     if is_relative_specifier(&import.specifier) {
@@ -142,10 +150,28 @@ fn resolve_specifier(
         || import.specifier.starts_with('@')
         || is_package_subpath(&import.specifier)
     {
-        return ResolveResult::External;
+        return local_package(index, packages, import, links)
+            .map_or(ResolveResult::External, ResolveResult::Project);
     }
 
     missing(ResolveResult::Unresolved)
+}
+
+fn local_package(
+    index: &FileIndex,
+    packages: Option<&Packages>,
+    import: &PendingImport,
+    links: Option<&dyn SourceLinks>,
+) -> Option<PathBuf> {
+    let (links, site) = links.zip(import.site.as_ref())?;
+    let packages = packages?;
+    let owner = packages.local_package(&import.from_file, &import.specifier)?;
+    let target = links.project_module(site)?;
+    if packages.owner(&target) != Some(owner) {
+        links.rejected(site);
+        return None;
+    }
+    index.checked_target(links, site, target)
 }
 
 fn is_package_subpath(specifier: &str) -> bool {
@@ -172,6 +198,21 @@ impl FileIndex {
                 .iter()
                 .map(|file| (slash_path(&file.relative_path), file.language.clone()))
                 .collect(),
+        }
+    }
+
+    fn checked_target(
+        &self,
+        links: &dyn SourceLinks,
+        site: &Site,
+        target: PathBuf,
+    ) -> Option<PathBuf> {
+        let language = self.language_of(&target).map(LanguageId::as_str);
+        if !vendor(&target) && matches!(language, Some("typescript" | "javascript")) {
+            Some(target)
+        } else {
+            links.rejected(site);
+            None
         }
     }
 

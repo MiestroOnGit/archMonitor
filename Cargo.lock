@@ -119,8 +119,10 @@ name = "archmonitor-extract-common"
 version = "0.8.0"
 dependencies = [
  "archmonitor-plugin-api",
+ "globset",
  "rayon",
  "serde_json",
+ "serde_yaml_ng",
  "thiserror",
  "tree-sitter",
  "tree-sitter-python",

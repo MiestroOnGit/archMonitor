@@ -7,6 +7,7 @@ mod paths;
 mod references;
 mod tsconfig;
 mod usage;
+mod workspace;
 
 pub use aliases::{Aliases, ConfigReader};
 pub use functions::FUNCTION_SYNTAX;
