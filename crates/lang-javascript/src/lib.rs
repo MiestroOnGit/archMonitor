@@ -69,15 +69,28 @@ impl LanguageFrontend for JavaScriptFrontend {
     }
 
     fn usage(&self, files: &[SourceFile]) -> Option<UsageFacts> {
-        let syntax = EcmaUsage {
-            language: LanguageId::javascript(),
-            peers: &["typescript"],
-            is_typed: false,
-            grammar: |_| tree_sitter_javascript::LANGUAGE.into(),
-            script: |_| None,
-        };
-        Some(usage_of(&syntax, files))
+        Some(usage(files, None))
     }
+
+    fn usage_with_links(
+        &self,
+        files: &[SourceFile],
+        links: &dyn SourceLinks,
+    ) -> Option<UsageFacts> {
+        Some(usage(files, Some(links)))
+    }
+}
+
+fn usage(files: &[SourceFile], links: Option<&dyn SourceLinks>) -> UsageFacts {
+    let syntax = EcmaUsage {
+        links,
+        language: LanguageId::javascript(),
+        peers: &["typescript"],
+        is_typed: false,
+        grammar: |_| tree_sitter_javascript::LANGUAGE.into(),
+        script: |_| None,
+    };
+    usage_of(&syntax, files)
 }
 
 fn extract(

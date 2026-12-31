@@ -86,15 +86,28 @@ impl LanguageFrontend for TypeScriptFrontend {
     }
 
     fn usage(&self, files: &[SourceFile]) -> Option<UsageFacts> {
-        let syntax = EcmaUsage {
-            language: LanguageId::typescript(),
-            peers: &["javascript"],
-            is_typed: true,
-            grammar: typescript_language,
-            script: component::script_in_place,
-        };
-        Some(usage_of(&syntax, files))
+        Some(usage(files, None))
     }
+
+    fn usage_with_links(
+        &self,
+        files: &[SourceFile],
+        links: &dyn SourceLinks,
+    ) -> Option<UsageFacts> {
+        Some(usage(files, Some(links)))
+    }
+}
+
+fn usage(files: &[SourceFile], links: Option<&dyn SourceLinks>) -> UsageFacts {
+    let syntax = EcmaUsage {
+        links,
+        language: LanguageId::typescript(),
+        peers: &["javascript"],
+        is_typed: true,
+        grammar: typescript_language,
+        script: component::script_in_place,
+    };
+    usage_of(&syntax, files)
 }
 
 fn typescript_language(file: &SourceFile) -> Language {

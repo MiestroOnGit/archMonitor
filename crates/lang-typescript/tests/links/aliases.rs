@@ -88,3 +88,57 @@ export class Last implements Loop {}"#,
     links.definitions.remove(&rhs);
     assert!(indexed(&cx, &links).implementations.is_empty());
 }
+
+#[test]
+fn a_rename_alone_is_not_a_use_when_both_names_refer_to_one_declaration() {
+    use archmonitor_plugin_api::UseTarget;
+    for tail in ["", "billing();", "onClick(billing);"] {
+        let api = source("api.ts", "export function pay() {}");
+        let app = source(
+            "app.ts",
+            &format!("import {{ pay as billing }} from './api'; {tail}"),
+        );
+        let alias = occurrences(&app, "billing");
+        let import = token(&app, "pay");
+        let mut links = Links::default();
+        let files = [api.clone(), app];
+        let usage = |links: &Links| {
+            let facts = TypeScriptFrontend.usage_with_links(&files, links).unwrap();
+            facts
+                .uses
+                .into_iter()
+                .find(|(file, _)| *file == 1)
+                .unwrap()
+                .1
+        };
+        let target = token(&api, "pay");
+        for site in [&import, &alias[0]] {
+            links.definitions.insert(site.clone(), target.clone());
+        }
+        if let Some(call) = alias.get(1) {
+            assert!(usage(&links)
+                .iter()
+                .any(|usage| usage.start as usize == import.bytes.start
+                    && usage.target != UseTarget::Mention));
+            links.definitions.insert(call.clone(), target.clone());
+        }
+        let uses = usage(&links);
+        for site in [&import, &alias[0]] {
+            assert!(uses
+                .iter()
+                .any(|name| name.start as usize == site.bytes.start
+                    && name.target == UseTarget::Mention));
+        }
+        if let Some(call) = alias.get(1) {
+            assert!(uses
+                .iter()
+                .any(|name| name.start as usize == call.bytes.start
+                    && name.target != UseTarget::Mention));
+        }
+        links.definitions.remove(&alias[0]);
+        assert!(usage(&links)
+            .iter()
+            .any(|name| name.start as usize == import.bytes.start
+                && name.target != UseTarget::Mention));
+    }
+}
