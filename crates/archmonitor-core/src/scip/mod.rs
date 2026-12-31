@@ -22,7 +22,7 @@ use std::path::PathBuf;
 use symbol::last_part;
 pub(crate) use symbol::LastPart;
 use thiserror::Error;
-use wire::{fields, Value};
+use wire::{fields, root_in, Value};
 
 /// Bits of the roles of an occurrence.
 const DEFINITION: u32 = 1;
@@ -134,6 +134,8 @@ impl Scip {
     }
 
     fn add_index(&mut self, bytes: &[u8]) -> Option<()> {
+        // A symbol spelling only identifies a declaration within this build.
+        self.by_name.clear();
         // Each index has metadata, so a file without them is another one.
         let mut root = None;
         let mut documents = Vec::new();
@@ -225,11 +227,13 @@ impl Scip {
         let mut symbol = String::new();
         let mut related = Vec::new();
         let mut kind = 0;
+        let mut display = None;
         for field in fields(information.bytes()) {
             match field? {
                 (1, name) => symbol = name.text(),
                 (4, relation) => related.extend(related_symbol(relation)?),
                 (5, number) => kind = number.number(),
+                (6, name) => display = Some(name.text().to_string()),
                 _ => {}
             }
         }
@@ -237,20 +241,7 @@ impl Scip {
             return Some(());
         }
         let from = self.symbol(symbol, scope);
-        let info = &mut self.symbols[from];
-        if kind != 0 {
-            info.kind = if info.kind == 0 || info.kind == kind {
-                kind
-            } else {
-                u32::MAX
-            };
-        }
-        // The name of one in a Go interface looks like that of a variable.
-        if METHOD_KINDS.contains(&kind) {
-            if let Some(last) = &mut info.last {
-                last.is_method = true;
-            }
-        }
+        self.symbols[from].describe(kind, display);
         for (other, flags) in related {
             let to = self.symbol(other, scope);
             self.relations.push(Relation {
@@ -320,39 +311,6 @@ impl Encoding {
         }
         (passed == column).then_some(line.len())
     }
-}
-
-/// The root in the metadata of an index, without `file://`.
-fn root_in(metadata: Value<'_>) -> Option<String> {
-    let mut root = String::new();
-    for field in fields(metadata.bytes()) {
-        if let (3, uri) = field? {
-            let uri = uri.text();
-            let path = uri.strip_prefix("file://").map(decode_uri).unwrap_or(uri);
-            root = path.replace('\\', "/");
-        }
-    }
-    Some(root)
-}
-
-/// Project roots are file URIs, but document paths are already file names.
-fn decode_uri(path: &str) -> String {
-    let mut bytes = Vec::with_capacity(path.len());
-    let mut rest = path.as_bytes();
-    while let Some((&first, tail)) = rest.split_first() {
-        let hex = tail
-            .get(..2)
-            .and_then(|pair| std::str::from_utf8(pair).ok());
-        let byte = hex.and_then(|pair| u8::from_str_radix(pair, 16).ok());
-        if let Some(value) = byte.filter(|_| first == b'%') {
-            bytes.push(value);
-            rest = &tail[2..];
-        } else {
-            bytes.push(first);
-            rest = tail;
-        }
-    }
-    String::from_utf8_lossy(&bytes).into_owned()
 }
 
 /// Omitted coordinates in a typed range are zero.

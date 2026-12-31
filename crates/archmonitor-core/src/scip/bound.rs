@@ -30,7 +30,7 @@ pub(crate) struct BoundScip<'a> {
     pub(crate) places: HashMap<usize, Vec<Place>>,
     pub(crate) stale: Vec<PathBuf>,
     /// A changed re-export can change a type without editing either endpoint.
-    pub(super) allow_types: bool,
+    pub(crate) allow_types: bool,
     changed_modules: HashSet<OsString>,
     unshared: HashSet<usize>,
     pub(super) stale_indexes: HashSet<usize>,
@@ -99,6 +99,26 @@ impl<'a> BoundScip<'a> {
             && !self
                 .changed_modules
                 .contains(module_name(&self.files[to].relative_path))
+    }
+
+    /// Ignore relations in other projects and in stale builds. Their targets
+    /// can be library symbols, but their source must belong to this view.
+    pub(crate) fn usage_relations(&self) -> impl Iterator<Item = (usize, usize)> + use<'_, 'a> {
+        let here: HashSet<_> = self
+            .places
+            .values()
+            .flatten()
+            .filter(|p| p.is_definition)
+            .map(|p| (p.document, p.symbol))
+            .collect();
+        self.scip.relations.iter().filter_map(move |r| {
+            let doc = r.document?;
+            let index = self.scip.documents[doc].index;
+            (r.joins_uses()
+                && here.contains(&(doc, r.from))
+                && !self.stale_indexes.contains(&index))
+            .then_some((r.from, r.to))
+        })
     }
 
     pub(crate) fn indexed(&self) -> usize {

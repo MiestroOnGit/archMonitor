@@ -19,7 +19,7 @@ type Key = (usize, usize);
 #[derive(Default)]
 pub(super) struct Lookup<'a> {
     files: HashMap<&'a Path, usize>,
-    definitions: HashMap<Key, Option<Span>>,
+    definitions: HashMap<Key, Vec<Span>>,
     implementations: HashMap<Key, Vec<Span>>,
 }
 
@@ -36,6 +36,10 @@ impl<'a> Lookup<'a> {
                 lookup.define(bound.scip, file, place);
             }
         }
+        for sites in lookup.definitions.values_mut() {
+            sites.sort_unstable();
+            sites.dedup();
+        }
         let relations = bound
             .scip
             .relations
@@ -46,7 +50,7 @@ impl<'a> Lookup<'a> {
                 continue;
             };
             let index = bound.scip.documents[doc].index;
-            let Some(&Some(target)) = lookup.definitions.get(&(index, relation.to)) else {
+            let Some(target) = lookup.single((index, relation.to)) else {
                 continue;
             };
             lookup
@@ -74,10 +78,14 @@ impl<'a> Lookup<'a> {
             start: place.start,
             end: place.end,
         };
-        let stored = self.definitions.entry(key).or_insert(Some(span));
-        if *stored != Some(span) {
-            *stored = None;
-        }
+        self.definitions.entry(key).or_default().push(span);
+    }
+
+    fn single(&self, key: Key) -> Option<Span> {
+        let [only] = self.definitions.get(&key)?.as_slice() else {
+            return None;
+        };
+        Some(*only)
     }
 }
 
@@ -112,7 +120,7 @@ impl<'a> BoundScip<'a> {
             .contains(&self.scip.documents[place.document].index)
     }
 
-    fn target(&self, site: &Site, module: bool) -> Option<Span> {
+    fn candidates(&self, site: &Site, module: bool) -> Option<&[Span]> {
         let mut answer = None;
         for place in self
             .at(site)
@@ -123,13 +131,20 @@ impl<'a> BoundScip<'a> {
                 return None;
             }
             let key = (self.scip.documents[place.document].index, place.symbol);
-            let target = (*self.lookup().definitions.get(&key)?)?;
+            let target = self.lookup().definitions.get(&key)?.as_slice();
             if answer.is_some_and(|other| other != target) {
                 return None;
             }
             answer = Some(target);
         }
         answer
+    }
+
+    fn target(&self, site: &Site, module: bool) -> Option<Span> {
+        let [only] = self.candidates(site, module)? else {
+            return None;
+        };
+        Some(*only)
     }
 
     fn targets(&self, site: &Site) -> Option<&[Span]> {
@@ -139,10 +154,7 @@ impl<'a> BoundScip<'a> {
             .filter(|p| p.roles & DEFINITION != 0 && p.has_name && self.current(p));
         for place in definitions {
             let index = self.scip.documents[place.document].index;
-            let own = self.lookup().definitions.get(&(index, place.symbol))?;
-            if own.is_none() {
-                return None;
-            }
+            self.lookup().single((index, place.symbol))?;
             let key = (place.document, place.symbol);
             let targets = self.lookup().implementations.get(&key)?;
             if answer.is_some_and(|other| other != targets.as_slice()) {
@@ -160,6 +172,17 @@ impl SourceLinks for BoundScip<'_> {
             return None;
         }
         self.target(site, false).map(|span| self.site(span))
+    }
+
+    fn declarations(&self, site: &Site) -> Vec<Site> {
+        if !self.allow_types {
+            return Vec::new();
+        }
+        self.candidates(site, false)
+            .unwrap_or_default()
+            .iter()
+            .map(|s| self.site(*s))
+            .collect()
     }
 
     fn module_file(&self, site: &Site) -> Option<PathBuf> {

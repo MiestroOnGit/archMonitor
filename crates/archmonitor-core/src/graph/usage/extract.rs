@@ -1,7 +1,7 @@
 //! What the frontends say about declarations and uses.
 
 use archmonitor_plugin_api::{
-    LanguageFrontend, LanguageId, NameUse, SourceFile, UsageFacts, UseTarget,
+    LanguageFrontend, LanguageId, NameUse, SourceFile, SourceLinks, UsageFacts, UseTarget,
 };
 use rayon::prelude::*;
 use std::collections::BTreeSet;
@@ -11,13 +11,20 @@ use std::collections::BTreeSet;
 pub(super) fn read(
     files: &[SourceFile],
     frontends: &[Box<dyn LanguageFrontend>],
+    links: Option<&dyn SourceLinks>,
 ) -> (UsageFacts, BTreeSet<LanguageId>) {
     let mut without: BTreeSet<LanguageId> = files.iter().map(|it| it.language.clone()).collect();
     let present = frontends.iter().filter(|it| without.contains(&it.id()));
     let read: Vec<_> = present
         .collect::<Vec<_>>()
         .into_par_iter()
-        .filter_map(|frontend| Some((frontend.id(), frontend.usage(files)?)))
+        .filter_map(|frontend| {
+            let facts = match links {
+                Some(index) => frontend.usage_with_links(files, index),
+                None => frontend.usage(files),
+            };
+            Some((frontend.id(), facts?))
+        })
         .collect();
     let mut all = UsageFacts::default();
     for (language, facts) in read {

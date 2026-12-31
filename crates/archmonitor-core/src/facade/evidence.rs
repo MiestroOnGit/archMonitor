@@ -20,13 +20,8 @@ impl CheckFacade {
         purpose: Purpose,
     ) -> Result<Pipeline, FacadeError> {
         let mut notes = Vec::new();
-        let query = matches!(purpose, Purpose::Snapshot | Purpose::Query);
-        let mut needs = config.scip_needs();
-        needs.graph |= query;
-        needs.usage &= !query;
-        needs.required &= code.root == code.named_root && !code.is_changed;
+        let needs = requested(&config, purpose, code);
         let scip = if purpose == Purpose::Settings {
-            needs.usage = false;
             Rc::default()
         } else {
             load(&config, code, options, needs, &mut notes)?
@@ -37,21 +32,14 @@ impl CheckFacade {
             require_coverage(code, &bound, &files)?;
         }
         describe(&bound, code, &mut notes);
-        let with_tests = purpose == Purpose::Snapshot
-            || (purpose == Purpose::Change && config.turns_on("weakened_tests"));
-        let graph_links = needs.graph
-            && !bound.places.is_empty()
-            && self.shared_inputs(code, &config, &files, &mut bound);
-        let links = graph_links.then_some(&bound as &dyn SourceLinks);
+        let with_tests = needs_tests(&config, purpose);
+        let shared = self.shared_inputs(code, &config, &files, &mut bound);
+        let links = (shared && needs.graph).then_some(&bound as &dyn SourceLinks);
         let mut graph = self.extract(code.root, &config, &files, with_tests, links)?;
         if needs.usage {
-            let usage = find_unused(&files, &self.frontends, &bound);
-            graph.unused_functions = usage.unused;
-            notes.extend(usage.without.iter().map(|language| {
-                format!("no_unused_code skips {language}, because its plugin reports no uses")
-            }));
+            self.add_usage(&files, &mut graph, &mut bound, shared, &mut notes);
         }
-        if query {
+        if matches!(purpose, Purpose::Snapshot | Purpose::Query) {
             for note in &notes {
                 (self.note)(note);
             }
@@ -65,6 +53,24 @@ impl CheckFacade {
         })
     }
 
+    fn add_usage(
+        &self,
+        files: &[SourceFile],
+        graph: &mut crate::ArchGraph,
+        bound: &mut BoundScip<'_>,
+        shared: bool,
+        notes: &mut Vec<String>,
+    ) {
+        if !shared || !bound.allow_types {
+            bound.places.clear();
+        }
+        let usage = find_unused(files, &self.frontends, bound);
+        graph.unused_functions = usage.unused;
+        notes.extend(usage.without.iter().map(|language| {
+            format!("no_unused_code skips {language}, because its plugin reports no uses")
+        }));
+    }
+
     /// Module links connect a literal directly to a file. Type names can pass
     /// through any number of re-exports, which SCIP need not describe.
     fn shared_inputs(
@@ -74,6 +80,9 @@ impl CheckFacade {
         files: &[SourceFile],
         bound: &mut BoundScip<'_>,
     ) -> bool {
+        if bound.places.is_empty() {
+            return false;
+        }
         let Some((other, _)) = code.compared_with else {
             return true;
         };
@@ -240,4 +249,18 @@ fn is_same_in_other_version(code: &Code, file: &SourceFile) -> bool {
         let other = fs::read(other.join(&file.relative_path));
         other.is_ok_and(|contents| contents == file.contents.as_bytes())
     })
+}
+
+fn requested(config: &LoadedConfig, purpose: Purpose, code: &Code) -> ScipNeeds {
+    let query = matches!(purpose, Purpose::Snapshot | Purpose::Query);
+    let mut needs = config.scip_needs();
+    needs.graph |= query;
+    needs.usage &= !query && purpose != Purpose::Settings;
+    needs.required &= code.root == code.named_root && !code.is_changed;
+    needs
+}
+
+fn needs_tests(config: &LoadedConfig, purpose: Purpose) -> bool {
+    purpose == Purpose::Snapshot
+        || (purpose == Purpose::Change && config.turns_on("weakened_tests"))
 }

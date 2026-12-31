@@ -358,3 +358,18 @@ fn adding_an_unrelated_file_does_not_hide_a_new_cycle() {
         .stdout(contains("no_package_cycles"))
         .stdout(contains("src/orders/stripe.ts:1"));
 }
+
+#[test]
+fn a_partial_occurrence_cannot_rule_out_the_other_overload() {
+    let project = super::Project::new(super::RULE);
+    let partial = Document::new(
+        "src/shop.js",
+        &[
+            super::definition(0, 13, super::CART_TOTAL),
+            super::definition(1, 14, super::ORDER_TOTAL),
+            token(2, 29, 30, super::ORDER_TOTAL, false),
+        ],
+    );
+    project.write("index.scip", &index("file:///code", &[partial]));
+    project.check(&[]).success().stdout(contains(super::PASSED));
+}
