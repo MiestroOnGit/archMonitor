@@ -83,30 +83,27 @@ impl CheckFacade {
         let traced = Traced {
             bound,
             decisions: &decisions,
+            paired,
         };
         let resolver: &dyn SourceLinks = if trace { &traced } else { bound };
         let links = ((shared || trace) && needs.graph).then_some(resolver);
+        let testing = purpose == Purpose::Change && needs_tests(config, purpose);
         let mut graph = self.extract(
             code.root,
             config,
             files,
             needs_tests(config, purpose),
             links,
+            (testing && (paired || trace)).then_some(resolver),
         )?;
-        if trace && needs.graph {
-            let side = if code.root == code.named_root {
-                "current"
-            } else {
-                "base"
-            };
+        if trace {
+            let side = plan.side();
             let counts = decisions.report(files, config, self.strict_links, side)?;
             if self.verbose_links {
                 notes.extend(counts);
             }
         }
-        if paired && self.verbose_links {
-            notes.push("SCIP comparison uses separate snapshots".into());
-        }
+
         if needs.usage {
             self.add_usage(files, &mut graph, bound, shared, notes);
         }
@@ -365,6 +362,16 @@ struct Extraction<'a> {
     needs: ScipNeeds,
     shared: bool,
     paired: bool,
+}
+
+impl Extraction<'_> {
+    fn side(&self) -> &'static str {
+        if self.code.root == self.code.named_root {
+            "current"
+        } else {
+            "base"
+        }
+    }
 }
 
 fn requested(

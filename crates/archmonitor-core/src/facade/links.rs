@@ -54,6 +54,7 @@ struct Decision {
 
 pub(super) struct Traced<'a, 'data> {
     pub(super) bound: &'a BoundScip<'data>,
+    pub(super) paired: bool,
     pub(super) decisions: &'a Decisions,
 }
 
@@ -75,7 +76,7 @@ impl SourceLinks for Traced<'_, '_> {
         result
     }
     fn test_target(&self, site: &Site, local: bool) -> Option<Site> {
-        let result = self.bound.definition(site);
+        let result = self.bound.definition(site).filter(|_| self.paired);
         self.record(site, Kind::Test, local, result.is_some());
         result
     }

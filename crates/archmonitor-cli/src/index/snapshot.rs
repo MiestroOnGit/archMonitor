@@ -243,7 +243,11 @@ impl super::Prepared {
             return Ok(facade);
         }
         match self.load_pair(&facade, options, base, dir) {
-            Ok(pair) => Ok(facade.with_comparison_indexes(pair)),
+            Ok(pair) => {
+                self.notes
+                    .push("SCIP comparison uses separate snapshots".into());
+                Ok(facade.with_comparison_indexes(pair))
+            }
             Err(e) if dir.is_some() => Err(e.context("cannot use --base-scip")),
             Err(e) => {
                 self.notes.push(format!(
