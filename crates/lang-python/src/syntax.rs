@@ -126,10 +126,15 @@ fn splat_name(node: Node<'_>, source: &str) -> Option<String> {
     name
 }
 
+pub(crate) struct Base {
+    pub(crate) name: String,
+    pub(crate) token: Option<std::ops::Range<usize>>,
+}
+
 pub(crate) fn collect_bases(
     supers: Node<'_>,
     source: &str,
-    bases: &mut Vec<String>,
+    bases: &mut Vec<Base>,
     metaclass_contract: &mut bool,
 ) {
     let mut cursor = supers.walk();
@@ -140,8 +145,21 @@ pub(crate) fn collect_bases(
         }
         let text = base_text(child, source);
         if !text.is_empty() {
-            bases.push(text);
+            bases.push(Base {
+                name: text,
+                token: base_token(child).map(|token| token.byte_range()),
+            });
         }
+    }
+}
+
+/// Only `Port` refers to a class in `model.Port[T]`. A call can return any class.
+fn base_token(base: Node<'_>) -> Option<Node<'_>> {
+    match base.kind() {
+        "identifier" => Some(base),
+        "attribute" => base.child_by_field_name("attribute"),
+        "subscript" => base_token(base.child_by_field_name("value")?),
+        _ => None,
     }
 }
 

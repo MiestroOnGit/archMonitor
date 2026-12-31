@@ -5,7 +5,7 @@
 
 use crate::pending::Pending;
 use crate::syntax::resolve_alias;
-use archmonitor_plugin_api::{EdgeFact, LanguageFacts, TypeFact, TypeId};
+use archmonitor_plugin_api::{EdgeFact, LanguageFacts, Site, SourceLinks, TypeFact, TypeId};
 use std::collections::HashMap;
 use std::path::Path;
 
@@ -15,6 +15,7 @@ pub(crate) struct TypeLookup<'a> {
     /// Positions in `types`, in rising order.
     by_name: HashMap<&'a str, Vec<usize>>,
     by_qualified_name: HashMap<&'a str, Vec<usize>>,
+    by_site: HashMap<&'a Site, &'a TypeId>,
     /// The imports of each file, in the order of the file.
     edges_from: HashMap<&'a Path, Vec<&'a EdgeFact>>,
 }
@@ -26,6 +27,11 @@ impl<'a> TypeLookup<'a> {
             pending,
             by_name: HashMap::new(),
             by_qualified_name: HashMap::new(),
+            by_site: pending
+                .declarations
+                .iter()
+                .map(|(site, id)| (site, id))
+                .collect(),
             edges_from: HashMap::new(),
         };
         for (position, ty) in facts.types.iter().enumerate() {
@@ -41,13 +47,27 @@ impl<'a> TypeLookup<'a> {
         lookup
     }
 
-    pub(crate) fn lookup_type(&self, file: &Path, base: &str) -> Option<TypeId> {
+    pub(crate) fn declaration(&self, site: &Site) -> Option<&TypeId> {
+        self.by_site.get(site).copied()
+    }
+
+    pub(crate) fn lookup_type(
+        &self,
+        file: &Path,
+        base: &str,
+        reference: Option<(&dyn SourceLinks, &Site)>,
+    ) -> Option<TypeId> {
         let aliases = self.pending.aliases.get(file);
         let resolved = aliases
             .map(|map| resolve_alias(base, map))
             .unwrap_or_else(|| base.to_string());
         let simple = resolved.rsplit('.').next().unwrap_or(&resolved);
         let candidates = self.matching_types(simple, &resolved, base);
+        let target = reference.and_then(|(links, site)| links.definition(site));
+        if let Some(id) = target.as_ref().and_then(|site| self.declaration(site)) {
+            let exact = self.exact_binding(file, &resolved, &candidates);
+            return Some(exact.map_or(id, |ty| &ty.id).clone());
+        }
         if candidates.is_empty() {
             return None;
         }
@@ -63,6 +83,32 @@ impl<'a> TypeLookup<'a> {
             return Some(id);
         }
         unique_or_same_dir(candidates, file)
+    }
+
+    /// A matching last name in an unrelated import or the current file is only a
+    /// fallback. A declaration in the named module has priority over the index.
+    fn exact_binding(
+        &self,
+        file: &Path,
+        resolved: &str,
+        candidates: &[&'a TypeFact],
+    ) -> Option<&'a TypeFact> {
+        let local = candidates
+            .iter()
+            .find(|ty| ty.file == file && ty.qualified_name == resolved);
+        if let Some(ty) = local {
+            return Some(ty);
+        }
+        let (module, name) = resolved.rsplit_once('.')?;
+        let imports = self.edges_from.get(file)?;
+        let edge = imports
+            .iter()
+            .find(|edge| edge.raw_target.trim_start_matches('.') == module)?;
+        let target = edge.to_file.as_deref()?;
+        candidates
+            .iter()
+            .copied()
+            .find(|ty| ty.file == target && ty.qualified_name == name)
     }
 
     /// The classes with this name, in the order of their declarations.

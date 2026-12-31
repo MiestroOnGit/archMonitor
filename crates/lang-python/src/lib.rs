@@ -27,7 +27,7 @@ mod usage;
 use crate::pending::Pending;
 use archmonitor_plugin_api::{
     ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
-    SourceComment, SourceFile, SourceToken, UsageFacts,
+    SourceComment, SourceFile, SourceLinks, SourceToken, UsageFacts,
 };
 use extract_common::usage::usage_of;
 use extract_common::{
@@ -56,6 +56,19 @@ impl LanguageFrontend for PythonFrontend {
         run_frontend_pipeline(&PythonHooks::default(), cx, files)
     }
 
+    fn extract_with_links(
+        &self,
+        cx: &ExtractContext,
+        files: &[SourceFile],
+        links: &dyn SourceLinks,
+    ) -> Result<LanguageFacts, FrontendError> {
+        let hooks = PythonHooks {
+            links: Some(links),
+            ..PythonHooks::default()
+        };
+        run_frontend_pipeline(&hooks, cx, files)
+    }
+
     fn file_metrics(&self, file: &SourceFile) -> FileMetrics {
         metrics_for_parsed_file(tree_sitter_python::LANGUAGE.into(), &file.contents)
     }
@@ -80,11 +93,12 @@ impl LanguageFrontend for PythonFrontend {
 }
 
 #[derive(Default)]
-struct PythonHooks {
+struct PythonHooks<'a> {
     pending: RefCell<Pending>,
+    links: Option<&'a dyn SourceLinks>,
 }
 
-impl FrontendHooks for PythonHooks {
+impl FrontendHooks for PythonHooks<'_> {
     fn language_id(&self) -> LanguageId {
         LanguageId::python()
     }
@@ -100,7 +114,13 @@ impl FrontendHooks for PythonHooks {
         tree: &Tree,
         facts: &mut LanguageFacts,
     ) -> Result<(), FrontendError> {
-        collect::collect_file(file, tree, facts, &mut self.pending.borrow_mut());
+        collect::collect_file(
+            file,
+            tree,
+            facts,
+            &mut self.pending.borrow_mut(),
+            self.links.is_some(),
+        );
         Ok(())
     }
 
@@ -110,7 +130,7 @@ impl FrontendHooks for PythonHooks {
         files: &[SourceFile],
         facts: &mut LanguageFacts,
     ) -> Result<(), FrontendError> {
-        resolve::resolve(cx, files, &self.pending.borrow(), facts);
+        resolve::resolve(cx, files, &self.pending.borrow(), facts, self.links);
         Ok(())
     }
 

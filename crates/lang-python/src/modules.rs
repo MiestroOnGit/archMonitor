@@ -4,7 +4,7 @@
 //! lookups however many files the project has.
 
 use crate::pending::PendingImport;
-use archmonitor_plugin_api::{slash_path, ExtractContext, SourceFile};
+use archmonitor_plugin_api::{slash_path, ExtractContext, SourceFile, SourceLinks};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -72,16 +72,44 @@ impl ModuleIndex {
     }
 
     /// The files that an import names, in the order of the names, each once.
-    pub(crate) fn resolve(&self, import: &PendingImport) -> Vec<&Path> {
+    pub(crate) fn resolve(
+        &self,
+        import: &PendingImport,
+        links: Option<&dyn SourceLinks>,
+    ) -> Vec<&Path> {
+        let mut found = if import.relative_level > 0 {
+            self.resolve_relative(import)
+        } else if import.from_import {
+            self.resolve_from_import(import)
+        } else {
+            self.lookup_module(&import.module, &import.from_file)
+                .into_iter()
+                .collect()
+        };
+        if found.is_empty() {
+            found.extend(self.linked_module(import, links));
+        }
+        found
+    }
+
+    /// Only the module in an import can name the file, never an imported class.
+    fn linked_module(
+        &self,
+        import: &PendingImport,
+        links: Option<&dyn SourceLinks>,
+    ) -> Option<&Path> {
+        let links = links?;
+        if import.module.is_empty() || self.is_external(import) {
+            return None;
+        }
         if import.relative_level > 0 {
-            return self.resolve_relative(import);
+            relative_dir(&import.from_file, import.relative_level)?;
         }
-        if import.from_import {
-            return self.resolve_from_import(import);
-        }
-        self.lookup_module(&import.module, &import.from_file)
-            .into_iter()
-            .collect()
+        let path = links.module_file(import.site.as_ref()?)?;
+        self.paths
+            .get(&path)
+            .filter(|file| **file != import.from_file)
+            .map(PathBuf::as_path)
     }
 
     fn resolve_relative(&self, import: &PendingImport) -> Vec<&Path> {
