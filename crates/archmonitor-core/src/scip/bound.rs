@@ -43,6 +43,7 @@ pub(crate) struct BoundScip<'a> {
     pub(crate) scip: &'a Scip,
     pub(crate) places: HashMap<usize, Vec<Place>>,
     pub(crate) stale: Vec<PathBuf>,
+    pub(crate) fallback_files: HashSet<usize>,
     /// A changed re-export can change a type without editing either endpoint.
     pub(crate) allow_types: bool,
     changed_modules: HashSet<OsString>,
@@ -81,6 +82,7 @@ impl<'a> BoundScip<'a> {
             scip,
             indexed: matched.places.len() + stale_only,
             places: matched.places,
+            fallback_files: HashSet::new(),
             stale_indexes: matched.stale_indexes,
             stale,
         }
@@ -137,8 +139,11 @@ impl<'a> BoundScip<'a> {
 
     pub(crate) fn skip_unpaired(&mut self) {
         if !self.scip.skipped.is_empty() {
+            self.fallback_files.extend(self.places.keys().copied());
             self.stale_indexes.extend(&self.scip.skipped);
             self.retain_current_uses();
+            self.fallback_files
+                .retain(|file| !self.places.contains_key(file));
         }
     }
 

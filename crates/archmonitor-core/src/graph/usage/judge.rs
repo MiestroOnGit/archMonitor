@@ -13,6 +13,8 @@ pub(super) struct Judge<'a> {
     files: &'a [SourceFile],
     facts: &'a UsageFacts,
     scip: &'a Scip,
+    fallback_files: &'a HashSet<usize>,
+    record: Option<super::RecordUse<'a>>,
     places: &'a HashMap<usize, Vec<Place>>,
     by_name: HashMap<&'a str, Vec<usize>>,
     /// The declarations in each file, by where they start.
@@ -51,6 +53,7 @@ impl<'a> Judge<'a> {
         files: &'a [SourceFile],
         facts: &'a UsageFacts,
         bound: &'a BoundScip<'_>,
+        record: Option<super::RecordUse<'a>>,
     ) -> Self {
         let scip = bound.scip;
         let places = &bound.places;
@@ -72,6 +75,8 @@ impl<'a> Judge<'a> {
             files,
             facts,
             scip,
+            fallback_files: &bound.fallback_files,
+            record,
             places,
             by_name,
             in_file,
@@ -222,7 +227,7 @@ impl<'a> Judge<'a> {
                 .take_while(|place| place.start == start);
             let here = here.filter(|place| !place.is_definition && place.end == start + text.len());
             let is_known = self.agreed_target(here);
-            self.use_by_source(name, text, is_known, &around.open);
+            self.use_by_source(file, name, text, is_known, &around.open);
         }
 
         let mut around = Around::new(&self.facts.declarations, &declared);
@@ -262,12 +267,44 @@ impl<'a> Judge<'a> {
 
     /// Count what the source tells about a name. If the index knows the name, that is only
     /// of interest for the declarations that the index does not know.
-    fn use_by_source(&mut self, name: &NameUse, text: &str, is_known: bool, around: &[usize]) {
+    fn use_by_source(
+        &mut self,
+        file: usize,
+        name: &NameUse,
+        text: &str,
+        is_known: bool,
+        around: &[usize],
+    ) {
         let named = match &name.target {
             UseTarget::Declarations(found) => found.iter().map(|it| *it as usize).collect(),
             _ => self.by_name.get(text).cloned().unwrap_or_default(),
         };
+        if let Some(record) = self
+            .record
+            .filter(|_| named.len() > 1 && name.target != UseTarget::Outside)
+        {
+            let start = name.start as usize;
+            let site = archmonitor_plugin_api::Site::new(
+                &self.files[file].relative_path,
+                start..start + text.len(),
+            );
+            record(
+                &site,
+                matches!(name.target, UseTarget::Declarations(_)),
+                is_known,
+            );
+        }
+        // An ambiguous call in a build using source fallback cannot establish
+        // uses of namesakes in a different, independently verified build.
+        let scoped = self.fallback_files.contains(&file)
+            && name.target == UseTarget::Unknown
+            && named
+                .iter()
+                .any(|&i| self.facts.declarations[i].file == file);
         for index in named {
+            if scoped && self.is_indexed[index] {
+                continue;
+            }
             let declaration = &self.facts.declarations[index];
             let may_reach = declaration.fits_outside_types || name.target != UseTarget::Outside;
             let is_open = !(is_known && self.is_indexed[index]);

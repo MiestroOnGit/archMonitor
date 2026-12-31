@@ -141,3 +141,52 @@ fn a_failed_publish_keeps_the_previous_generation() {
     p.write("src/shop.js", SHOP.as_bytes());
     compare(&p, None).code(1).stdout(only_cart());
 }
+
+#[test]
+fn a_gap_in_an_independent_build_does_not_hide_an_unused_overload() {
+    let p = initial();
+    p.write(
+        "archmonitor.yaml",
+        super::RULE.replace("[src]", "[.]").as_bytes(),
+    );
+    p.write("client/package.json", b"{}");
+    p.write("client/src/shop.js", SHOP.as_bytes());
+    let root = format!("file://{}", p.0.path().display());
+    let client = format!("{root}/client");
+    let full = Document::new(
+        "src/shop.js",
+        &[
+            definition(0, 13, CART_TOTAL),
+            definition(1, 14, ORDER_TOTAL),
+            use_of(2, 29, ORDER_TOTAL),
+            use_of(4, 11, CART_TOTAL),
+        ],
+    );
+    p.write("sample", &index(&root, &[full]));
+    p.write("client/sample", &index(&client, &[super::shop()]));
+    p.executable(
+        "tools/scip-typescript",
+        r#"#!/bin/sh
+for arg do last="$arg"; done
+/bin/cp sample "$last"
+"#,
+    );
+    commit(&p);
+    let dir = p.1.path().join("export");
+    p.command("index")
+        .arg("--export")
+        .arg(&dir)
+        .assert()
+        .success();
+    p.write("src/shop.js", SHOP.as_bytes());
+    p.write("sample", &index(&root, &[super::shop()]));
+    let partial = Document::new(
+        "src/shop.js",
+        &[
+            definition(0, 13, CART_TOTAL),
+            definition(1, 14, ORDER_TOTAL),
+        ],
+    );
+    p.write("client/sample", &index(&client, &[partial]));
+    compare(&p, Some(&dir)).code(1).stdout(only_cart());
+}

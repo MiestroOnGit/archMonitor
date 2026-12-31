@@ -1,4 +1,4 @@
-use crate::functions::{extract_functions, extract_tests, FunctionSyntax, TestStyle};
+use crate::functions::{extract_tests, functions_in, FunctionSyntax, TestStyle};
 use crate::ts::{collect_error_diagnostics, parse_source, ParseFailure};
 use archmonitor_plugin_api::{
     ExtractContext, FrontendError, FunctionFact, LanguageFacts, LanguageId, ParseDiagnostic,
@@ -53,7 +53,7 @@ pub fn run_frontend_pipeline<H: FrontendHooks>(
     let style = hooks.test_style().filter(|_| cx.with_tests);
     facts.tests = style.map(|_| Vec::new());
     let read = |file: &SourceFile, tree: Result<Tree, ParseFailure>| {
-        ParsedFile::new(file, tree, syntax, style)
+        ParsedFile::new(file, tree, syntax, style, cx.with_tests)
     };
     in_batches(
         files,
@@ -131,12 +131,13 @@ impl ParsedFile {
         tree: Result<Tree, ParseFailure>,
         syntax: Option<&FunctionSyntax>,
         style: Option<TestStyle>,
+        with_tests: bool,
     ) -> Self {
         match tree {
             Ok(tree) => Self {
                 diagnostics: collect_error_diagnostics(file, &tree),
                 functions: syntax
-                    .map(|syntax| extract_functions(file, &tree, syntax))
+                    .map(|syntax| functions_in(file, &tree, syntax, with_tests))
                     .unwrap_or_default(),
                 tests: syntax
                     .zip(style)

@@ -36,17 +36,20 @@ pub(crate) struct Usage {
     pub(crate) without: BTreeSet<LanguageId>,
 }
 
+pub(super) type RecordUse<'a> = &'a dyn Fn(&archmonitor_plugin_api::Site, bool, bool);
+
 /// Find the functions without a use.
 pub(crate) fn find_unused(
     files: &[SourceFile],
     frontends: &[Box<dyn LanguageFrontend>],
     bound: &BoundScip<'_>,
+    record: Option<RecordUse<'_>>,
 ) -> Usage {
     let (facts, without) = read(
         files,
         frontends,
         (!bound.places.is_empty()).then_some(bound),
     );
-    let unused = Judge::new(files, &facts, bound).unused();
+    let unused = Judge::new(files, &facts, bound, record).unused();
     Usage { without, unused }
 }
