@@ -2,6 +2,7 @@ use super::links::Lookup;
 use super::{documents, Place, Scip, ScipError};
 use archmonitor_plugin_api::SourceFile;
 use std::collections::{BTreeSet, HashMap, HashSet};
+use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
@@ -29,7 +30,9 @@ pub(crate) struct BoundScip<'a> {
     pub(crate) places: HashMap<usize, Vec<Place>>,
     pub(crate) stale: Vec<PathBuf>,
     /// A changed re-export can change a type without editing either endpoint.
-    pub(crate) allow_types: bool,
+    pub(super) allow_types: bool,
+    changed_modules: HashSet<OsString>,
+    unshared: HashSet<usize>,
     pub(super) stale_indexes: HashSet<usize>,
     indexed: usize,
     pub(super) files: &'a [SourceFile],
@@ -58,6 +61,8 @@ impl<'a> BoundScip<'a> {
         Self {
             files,
             allow_types: true,
+            changed_modules: HashSet::new(),
+            unshared: HashSet::new(),
             lookup: OnceLock::new(),
             scip,
             indexed: matched.places.len() + stale_only,
@@ -65,6 +70,35 @@ impl<'a> BoundScip<'a> {
             stale_indexes: matched.stale_indexes,
             stale,
         }
+    }
+
+    /// An added or removed module can shadow an index file with the same import
+    /// name. Unrelated additions leave direct file links usable on both sides.
+    pub(crate) fn compare_with(&mut self, peers: &[SourceFile]) {
+        let mut other: HashMap<_, _> = peers
+            .iter()
+            .map(|f| (f.relative_path.as_path(), f))
+            .collect();
+        for (id, file) in self.files.iter().enumerate() {
+            let path = file.relative_path.as_path();
+            if let Some(peer) = other.remove(path) {
+                self.allow_types &= file.contents == peer.contents;
+            } else {
+                self.unshared.insert(id);
+                self.changed_modules.insert(module_name(path).to_owned());
+            }
+        }
+        self.changed_modules
+            .extend(other.into_keys().map(|p| module_name(p).to_owned()));
+        self.allow_types &= self.changed_modules.is_empty();
+    }
+
+    pub(super) fn shared_module(&self, from: usize, to: usize) -> bool {
+        !self.unshared.contains(&from)
+            && !self.unshared.contains(&to)
+            && !self
+                .changed_modules
+                .contains(module_name(&self.files[to].relative_path))
     }
 
     pub(crate) fn indexed(&self) -> usize {
@@ -90,4 +124,12 @@ impl<'a> BoundScip<'a> {
             stale: self.stale.clone(),
         }
     }
+}
+
+fn module_name(path: &Path) -> &OsStr {
+    let stem = path.file_stem().unwrap_or_default();
+    if stem == "index" || stem == "__init__" {
+        return path.parent().and_then(Path::file_name).unwrap_or(stem);
+    }
+    stem
 }

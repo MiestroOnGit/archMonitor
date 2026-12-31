@@ -164,7 +164,9 @@ impl SourceLinks for BoundScip<'_> {
 
     fn module_file(&self, site: &Site) -> Option<PathBuf> {
         let span = self.target(site, true)?;
-        Some(self.files[span.file].relative_path.clone())
+        let from = *self.lookup().files.get(site.file.as_path())?;
+        self.shared_module(from, span.file)
+            .then(|| self.files[span.file].relative_path.clone())
     }
 
     fn implementation_targets(&self, site: &Site) -> Vec<Site> {

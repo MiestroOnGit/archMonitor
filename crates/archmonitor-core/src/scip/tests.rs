@@ -188,3 +188,20 @@ fn stale_reexports_disable_type_links_only_in_their_own_index() {
         Some(site("base", 0, 1))
     );
 }
+
+#[test]
+fn a_new_module_can_shadow_an_unchanged_entry_point() {
+    let index = type_index();
+    let files = [
+        file("main.ts", "A T"),
+        file("generated/common/index.ts", "B"),
+    ];
+    let mut other = files.to_vec();
+    other.push(file("src/common.ts", "C"));
+    let mut old = bind(&index, &files);
+    old.compare_with(&other);
+    let mut new = bind(&index, &other);
+    new.compare_with(&files);
+    assert!(!old.shared_module(0, 1));
+    assert!(!new.shared_module(0, 1));
+}
