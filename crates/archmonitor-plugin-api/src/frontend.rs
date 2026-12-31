@@ -25,6 +25,8 @@ impl Site {
 /// The frontend decides which source tokens may express a dependency.
 pub trait SourceLinks: Sync {
     fn definition(&self, use_site: &Site) -> Option<Site>;
+    /// Resolving this local alias also needs a link from its right-hand side.
+    fn local_alias(&self, _declaration: &Site, _target: &Site) {}
     fn test_target(&self, site: &Site, _local: bool) -> Option<Site> {
         self.definition(site)
     }

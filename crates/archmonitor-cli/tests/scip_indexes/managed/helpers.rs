@@ -80,6 +80,10 @@ fn losing_the_last_assertion_only_weakens_tests_that_rely_on_that_helper() {
         .success()
         .stdout(contains("test cart no longer asserts anything"))
         .stdout(contains("test alias no longer asserts anything"))
+        .stdout(contains(
+            "test verify has lost an assertion: expect(value).toBe(3)",
+        ))
+        .stdout(contains("0 error(s), 3 warning(s)"))
         .stdout(contains("test order ").not())
         .stdout(contains("test both ").not());
     assert_eq!(p.calls(), 2);

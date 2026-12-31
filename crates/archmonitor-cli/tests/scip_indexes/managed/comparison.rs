@@ -76,3 +76,68 @@ fn snapshot_must_match_the_actual_base_inputs() {
         .code(2)
         .stderr(contains("inputs do not match"));
 }
+
+#[test]
+fn a_missing_call_on_an_unchanged_line_is_not_a_new_finding() {
+    let p = Project::managed();
+    let file = Document::new(
+        "src/shop.js",
+        &[
+            definition(0, 13, CART_TOTAL),
+            definition(1, 14, ORDER_TOTAL),
+        ],
+    );
+    p.write("sample", &index("file:///code", &[file]));
+    commit(&p);
+    let export = p.1.path().join("base");
+    p.command("index")
+        .arg("--export")
+        .arg(&export)
+        .assert()
+        .success();
+    p.write(
+        "src/shop.js",
+        format!("{SHOP}// unrelated edit\n").as_bytes(),
+    );
+    p.write("sample", &index("file:///code", &[super::shop()]));
+    compare(&p, None).success().stdout(contains(super::PASSED));
+    compare(&p, Some(&export))
+        .success()
+        .stdout(contains(super::PASSED));
+}
+
+#[test]
+fn a_partial_build_cannot_export_the_last_successful_manifest() {
+    let p = initial();
+    p.build_index();
+    p.write("src/extra.js", b"export const extra = 1;\n");
+    let export = p.1.path().join("partial");
+    p.command("index")
+        .arg("--export")
+        .arg(&export)
+        .assert()
+        .code(2)
+        .stderr(contains("incomplete SCIP build"));
+    assert!(!export.exists());
+}
+
+#[test]
+fn a_failed_publish_keeps_the_previous_generation() {
+    let p = initial();
+    let file = p.build_index();
+    p.write("src/shop.js", SHOP.as_bytes());
+    p.write("sample", &index("file:///code", &[super::shop()]));
+    compare(&p, None).code(1).stdout(only_cart());
+    let saved = file.with_extension("saved");
+    fs::rename(&file, &saved).unwrap();
+    fs::create_dir(&file).unwrap();
+    p.write(
+        "src/shop.js",
+        format!("{SHOP}// unrelated edit\n").as_bytes(),
+    );
+    compare(&p, None).code(2);
+    fs::remove_dir(&file).unwrap();
+    fs::rename(saved, file).unwrap();
+    p.write("src/shop.js", SHOP.as_bytes());
+    compare(&p, None).code(1).stdout(only_cart());
+}

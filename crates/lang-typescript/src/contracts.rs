@@ -195,14 +195,12 @@ impl<'a> ContractFinder<'a> {
                 return Some(found);
             }
             let local_alias = self.data_types.has_alias(&item.file, written);
-            let imported = self
-                .bindings
-                .get(&(item.file.as_path(), written))
-                .is_some_and(|binding| {
-                    self.resolved_imports
-                        .contains_key(&(item.file.clone(), binding.specifier.clone()))
-                });
-            let target = if local_alias || imported || named.len() > 1 {
+            let binding = self.bindings.get(&(item.file.as_path(), written));
+            let project = binding.map_or(named.len() > 1, |binding| {
+                self.resolved_imports
+                    .contains_key(&(item.file.clone(), binding.specifier.clone()))
+            });
+            let target = if local_alias || project {
                 links.project_definition(site)
             } else {
                 links.definition(site)

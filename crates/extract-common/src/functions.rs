@@ -96,10 +96,11 @@ fn score_function(node: Node<'_>, file: &SourceFile, syntax: &FunctionSyntax) ->
 }
 
 fn empty_block(body: Node<'_>) -> bool {
-    if !matches!(
+    let block = matches!(
         body.kind(),
         "block" | "statement_block" | "compound_statement" | "function_body"
-    ) {
+    );
+    if !block || body.has_error() {
         return false;
     }
     let mut cursor = body.walk();
