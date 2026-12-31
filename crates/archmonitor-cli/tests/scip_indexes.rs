@@ -1,5 +1,7 @@
 //! SCIP coverage, graph queries and unused code.
 
+#[path = "scip_indexes/graph.rs"]
+mod graph;
 #[path = "scip_indexes/index.rs"]
 mod index;
 #[path = "scip_indexes/queries.rs"]
@@ -62,6 +64,24 @@ impl Project {
             .arg("check")
             .args(args);
         command.assert()
+    }
+}
+
+fn commit(project: &Project) {
+    for args in [
+        &["init", "-q", "-b", "main"][..],
+        &["add", "-A"],
+        &["commit", "-q", "-m", "state"],
+    ] {
+        let identity = ["-c", "user.name=t", "-c", "user.email=t@example.com"];
+        let mut command = Command::new("git");
+        command.current_dir(project.0.path());
+        // A hook that runs the tests must not lend them its repository.
+        for name in ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX"] {
+            command.env_remove(name);
+        }
+        let output = command.args(identity).args(args).output().unwrap();
+        assert!(output.status.success(), "git {args:?}");
     }
 }
 
@@ -159,21 +179,7 @@ fn an_index_makes_nothing_new_in_a_file_that_a_change_edits() {
     let project = Project::new(&format!("{RULE}{WITH_INDEX}"));
     project.write(".gitignore", b"build/\n");
     project.write("build/index.scip", &index("file:///code", &[shop()]));
-    for args in [
-        &["init", "-q", "-b", "main"][..],
-        &["add", "-A"],
-        &["commit", "-q", "-m", "state"],
-    ] {
-        let identity = ["-c", "user.name=t", "-c", "user.email=t@example.com"];
-        let mut command = Command::new("git");
-        command.current_dir(project.0.path());
-        // A hook that runs the tests must not lend them its repository.
-        for name in ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX"] {
-            command.env_remove(name);
-        }
-        let output = command.args(identity).args(args).output().unwrap();
-        assert!(output.status.success(), "git {args:?}");
-    }
+    commit(&project);
     // A build wrote the index again, and it fits the new code only.
     project.write("src/shop.js", format!("// New\n{SHOP}").as_bytes());
     let moved = [

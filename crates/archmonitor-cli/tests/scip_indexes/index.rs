@@ -24,12 +24,24 @@ impl Document {
 
 /// The name of a declaration. Lines and columns start at 0.
 pub(crate) fn definition(line: u32, column: u32, symbol: &str) -> Vec<u8> {
-    [use_of(line, column, symbol), number(3, DEFINITION)].concat()
+    token(line, column, column + 1, symbol, true)
 }
 
 pub(crate) fn use_of(line: u32, column: u32, symbol: &str) -> Vec<u8> {
-    let range = [line, column, column + 1].map(|it| varint(it.into()));
-    [bytes(1, &range.concat()), bytes(2, symbol.as_bytes())].concat()
+    token(line, column, column + 1, symbol, false)
+}
+
+pub(crate) fn file(symbol: &str) -> Vec<u8> {
+    [bytes(1, symbol.as_bytes()), number(5, 16)].concat()
+}
+
+pub(crate) fn token(line: u32, start: u32, end: u32, symbol: &str, definition: bool) -> Vec<u8> {
+    let range = [line, start, end].map(|it| varint(it.into()));
+    let mut result = [bytes(1, &range.concat()), bytes(2, symbol.as_bytes())].concat();
+    if definition {
+        result.extend(number(3, DEFINITION));
+    }
+    result
 }
 
 /// That one symbol implements another.
