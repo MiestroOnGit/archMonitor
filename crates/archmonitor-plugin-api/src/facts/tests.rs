@@ -115,11 +115,48 @@ impl TestFact {
             }
             Some(target)
         };
-        for test in tests {
+        for test in tests.iter_mut() {
             for call in &mut test.call_sites {
                 call.target = resolve(&test.file, test.scope.as_deref(), call);
             }
         }
+        Self::include_empty_targets(tests, functions);
+    }
+
+    // The test reader skips files with no testing words. Restore a linked
+    // declaration only when its body is provably empty. A forwarding helper
+    // can have no testing words and still reach another assertion.
+    fn include_empty_targets(tests: &mut Vec<Self>, functions: &[FunctionFact]) {
+        let read: HashSet<_> = tests.iter().map(|test| &test.file).collect();
+        let targets: HashSet<_> = tests
+            .iter()
+            .flat_map(|test| &test.call_sites)
+            .filter_map(|call| call.target.as_ref())
+            .filter(|target| !read.contains(&target.file))
+            .map(|target| (&target.file, &target.bytes))
+            .collect();
+        let mut empty = Vec::new();
+        for function in functions.iter().filter(|f| f.empty_body) {
+            let Some((span, _)) = &function.declaration else {
+                continue;
+            };
+            if targets.contains(&(&function.file, span)) {
+                empty.push(Self {
+                    name: function.name.clone(),
+                    scope: function.scope.clone(),
+                    file: function.file.clone(),
+                    line: function.line,
+                    is_test: false,
+                    skipped: None,
+                    stops_when: Vec::new(),
+                    assertions: Vec::new(),
+                    calls: Vec::new(),
+                    declaration: Some(span.clone()),
+                    call_sites: Vec::new(),
+                });
+            }
+        }
+        tests.extend(empty);
     }
 }
 

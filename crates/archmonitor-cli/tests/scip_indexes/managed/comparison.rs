@@ -22,7 +22,7 @@ fn initial() -> Project {
     project
 }
 
-fn compare(project: &Project, dir: Option<&Path>) -> assert_cmd::assert::Assert {
+pub(super) fn compare(project: &Project, dir: Option<&Path>) -> assert_cmd::assert::Assert {
     let mut cmd = project.command("check");
     let tools = project.0.path().join("tools");
     let path = env::var_os("PATH").unwrap();

@@ -91,7 +91,20 @@ fn score_function(node: Node<'_>, file: &SourceFile, syntax: &FunctionSyntax) ->
         nesting_depth: metrics.nesting_depth,
         cyclomatic_complexity: metrics.cyclomatic,
         declaration: test_code::declaration(node, file),
+        empty_body: empty_block(body),
     }
+}
+
+fn empty_block(body: Node<'_>) -> bool {
+    if !matches!(
+        body.kind(),
+        "block" | "statement_block" | "compound_statement" | "function_body"
+    ) {
+        return false;
+    }
+    let mut cursor = body.walk();
+    let mut statements = body.named_children(&mut cursor);
+    statements.all(|child| child.is_extra() || child.kind() == "pass_statement")
 }
 
 struct FunctionMetrics {
