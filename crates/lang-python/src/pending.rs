@@ -21,9 +21,8 @@ pub(crate) struct PendingImport {
     pub(crate) from_package: PackageId,
     pub(crate) line: u32,
     pub(crate) module: String,
-    pub(crate) names: Vec<String>,
+    pub(crate) names: Vec<(String, Option<Site>)>,
     pub(crate) relative_level: usize,
-    pub(crate) from_import: bool,
     /// Under `if TYPE_CHECKING:`, so the running program skips it.
     pub(crate) type_only: bool,
 }
@@ -50,6 +49,8 @@ pub(crate) struct ClassMeta {
 /// `Port.register(Adapter)`, or `@Port.register` on a class.
 pub(crate) struct PendingRegistration {
     pub(crate) contract: String,
+    pub(crate) contract_site: Option<Site>,
+    pub(crate) adapter_site: Option<Site>,
     pub(crate) implementor: String,
     pub(crate) file: PathBuf,
     pub(crate) line: u32,

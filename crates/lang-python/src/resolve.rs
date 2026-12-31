@@ -23,6 +23,11 @@ pub(crate) fn resolve(
     pending
         .data_types
         .drop_indexed(&PLAIN_TYPES, facts, links, &pending.injection_sites);
+    for injection in &mut facts.injections {
+        for label in &mut injection.collaborators {
+            label.retain(|ch| ch != '\0');
+        }
+    }
 }
 
 fn resolve_imports(

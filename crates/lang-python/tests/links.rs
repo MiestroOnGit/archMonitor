@@ -217,3 +217,102 @@ class Full(Alias):
     assert!(facts.types[4].is_contract);
     assert!(facts.types[5].is_concrete);
 }
+
+#[test]
+fn a_link_can_choose_between_roots_and_resolve_a_missing_sibling() {
+    let one = source("src/account/first.py", "");
+    let two = source("other/account/first.py", "");
+    let three = source("src/generated/account/second.py", "");
+    let app = source(
+        "src/app.py",
+        "from account import first, second as helper\n",
+    );
+    let mut links = Links::default();
+    links
+        .modules
+        .insert(token(&app, "first"), two.relative_path.clone());
+    links
+        .modules
+        .insert(token(&app, "second"), three.relative_path.clone());
+    let mut cx = project(vec![one, two, three, app]);
+    cx.roots.push("other".into());
+    let plain = PythonFrontend.extract(&cx, &cx.files).unwrap();
+    assert_eq!(plain.edges.len(), 1);
+    assert_eq!(
+        plain.edges[0].to_file,
+        Some(cx.files[0].relative_path.clone())
+    );
+    let facts = indexed(&cx, &links);
+    assert_eq!(facts.edges.len(), 2);
+    assert_eq!(
+        facts.edges[0].to_file,
+        Some(cx.files[1].relative_path.clone())
+    );
+    assert_eq!(
+        facts.edges[1].to_file,
+        Some(cx.files[2].relative_path.clone())
+    );
+}
+
+#[test]
+fn virtual_subclasses_and_inner_quotes_use_their_original_tokens() {
+    let model = source(
+        "src/model.py",
+        "class Port(ABC): pass\nclass Client: pass\nclass Settings(Enum): pass\nclass date: pass",
+    );
+    let app = source(
+        "src/app.py",
+        r#"Base.register(other.Adapter)
+@Contract.register
+class Concrete: pass
+@dataclass
+class Config:
+    fee: list["Fee"]
+    service: date
+    other: list["Unknown"]"#,
+    );
+    let mut links = Links::default();
+    for (use_name, target) in [
+        ("Base", "Port"),
+        ("Adapter", "Client"),
+        ("Contract", "Port"),
+        ("Fee", "Settings"),
+        ("date", "date"),
+    ] {
+        links
+            .definitions
+            .insert(token(&app, use_name), token(&model, target));
+    }
+    let cx = project(vec![model, app]);
+    let original = PythonFrontend.extract(&cx, &cx.files).unwrap();
+    assert_eq!(
+        original.injections[0].collaborators,
+        ["list[Fee]", "list[Unknown]"]
+    );
+    assert_eq!(indexed(&cx, &Links::default()), original);
+    let facts = indexed(&cx, &links);
+    assert_eq!(facts.implementations.len(), 2);
+    assert_eq!(facts.implementations[0].implementor, facts.types[1].id);
+    assert_eq!(facts.implementations[1].implementor, facts.types[4].id);
+    assert_eq!(facts.injections[0].collaborators, ["date", "list[Unknown]"]);
+}
+
+#[test]
+fn an_alias_inside_a_data_field_keeps_its_identity() {
+    let model = source("src/model.py", "class Fee(Enum): pass");
+    let app = source("src/app.py", "@dataclass\nclass Invoice:\n    cost: list['Rate']\nclass Pay:\n    def __init__(self, input: Invoice): pass");
+    let mut links = Links::default();
+    links
+        .definitions
+        .insert(token(&app, "Rate"), token(&model, "Fee"));
+    let start = app.contents.find("Invoice").unwrap();
+    links.definitions.insert(
+        token(&app, "Invoice"),
+        Site::new(&app.relative_path, start..start + "Invoice".len()),
+    );
+    let cx = project(vec![model, app]);
+    let plain = PythonFrontend.extract(&cx, &cx.files).unwrap();
+    assert_eq!(plain.injections[1].collaborator_count, 1);
+    let facts = indexed(&cx, &links);
+    assert_eq!(facts.injections[1].collaborator_count, 0);
+}

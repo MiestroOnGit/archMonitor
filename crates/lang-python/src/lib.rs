@@ -119,7 +119,7 @@ impl FrontendHooks for PythonHooks<'_> {
             tree,
             facts,
             &mut self.pending.borrow_mut(),
-            self.links.is_some(),
+            self.links,
         );
         Ok(())
     }

@@ -63,10 +63,19 @@ impl<'a> TypeLookup<'a> {
             .unwrap_or_else(|| base.to_string());
         let simple = resolved.rsplit('.').next().unwrap_or(&resolved);
         let candidates = self.matching_types(simple, &resolved, base);
-        let target = reference.and_then(|(links, site)| links.definition(site));
-        if let Some(id) = target.as_ref().and_then(|site| self.declaration(site)) {
+        if let Some((links, site)) = reference {
             let exact = self.exact_binding(file, &resolved, &candidates);
-            return Some(exact.map_or(id, |ty| &ty.id).clone());
+            let target = if candidates.len() > 1 && exact.is_none() {
+                links.project_definition(site)
+            } else {
+                links.definition(site)
+            };
+            if let Some(site) = target.as_ref().and_then(|s| self.declaration(s)) {
+                return Some(exact.map_or(site, |ty| &ty.id).clone());
+            }
+            if target.is_some() {
+                links.rejected(site);
+            }
         }
         if candidates.is_empty() {
             return None;

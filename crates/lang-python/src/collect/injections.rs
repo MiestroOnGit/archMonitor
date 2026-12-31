@@ -73,7 +73,7 @@ impl FileCollector<'_> {
             return;
         };
         let collaborators = init_collaborators(params, self.source);
-        self.push_initializer(type_id, collaborators, line_of(function));
+        self.push_initializer(type_id, collaborators, line_of(function), false);
     }
 
     /// `@dataclass` writes an `__init__` with the fields as parameters, unless the
@@ -84,7 +84,7 @@ impl FileCollector<'_> {
         }
         let collaborators = dataclass_collaborators(class, self.source);
         if !collaborators.is_empty() {
-            self.push_initializer(identity.id.clone(), collaborators, identity.line);
+            self.push_initializer(identity.id.clone(), collaborators, identity.line, true);
         }
     }
 
@@ -118,22 +118,51 @@ impl FileCollector<'_> {
             Vec::new()
         } else if self.dataclass_decorator(class).is_some() && !has_behavior(class, self.source) {
             let fields = annotated_fields(class, self.source);
-            fields.into_iter().map(|(_, (ty, _))| ty).collect()
+            fields
+                .into_iter()
+                .map(|(_, (ty, bytes))| (ty, bytes.and_then(|range| self.site(range))))
+                .collect()
         } else {
             return;
         };
         if let Some(site) = site {
-            self.pending.data_types.declare_at(name, parts, site);
+            self.pending
+                .data_types
+                .declare_with_parts(name, parts, site);
         } else {
-            self.pending.data_types.declare(name, parts);
+            self.pending
+                .data_types
+                .declare(name, parts.into_iter().map(|(ty, _)| ty).collect());
         }
     }
 
-    fn push_initializer(&mut self, type_id: TypeId, collaborators: Vec<Collaborator>, line: u32) {
+    fn push_initializer(
+        &mut self,
+        type_id: TypeId,
+        collaborators: Vec<Collaborator>,
+        line: u32,
+        generated: bool,
+    ) {
         let (collaborators, sites): (Vec<_>, _) = collaborators
             .into_iter()
-            .map(|(label, range)| (label, range.and_then(|bytes| self.site(bytes))))
+            .filter_map(|(label, range)| {
+                let typed = range.is_some();
+                let site = range.and_then(|bytes| self.site(bytes));
+                if typed
+                    && PLAIN_TYPES.holds(&label)
+                    && !site
+                        .as_ref()
+                        .zip(self.links)
+                        .is_some_and(|(s, l)| PLAIN_TYPES.has_project_type(&label, s, l))
+                {
+                    return None;
+                }
+                Some((label, site))
+            })
             .unzip();
+        if generated && collaborators.is_empty() {
+            return;
+        }
         self.pending.injection_sites.push(sites);
         self.facts.injections.push(InjectionFact {
             type_id,
@@ -160,8 +189,7 @@ fn init_collaborators(params: Node<'_>, source: &str) -> Vec<Collaborator> {
 fn parameter_collaborator(parameter: Node<'_>, source: &str) -> Option<Collaborator> {
     let name = parameter_name(parameter, source).filter(|name| name != "self" && name != "cls")?;
     if let Some(annotation) = parameter.child_by_field_name("type") {
-        let (ty, range) = written_type(annotation, source);
-        return (!PLAIN_TYPES.holds(&ty)).then_some((ty, range));
+        return Some(written_type(annotation, source));
     }
     let default = parameter.child_by_field_name("value");
     (!default.is_some_and(is_plain_literal)).then_some((name, None))
@@ -175,7 +203,7 @@ fn dataclass_collaborators(class: Node<'_>, source: &str) -> Vec<Collaborator> {
     };
     annotated_fields(class, source)
         .into_iter()
-        .filter(|(assignment, (ty, _))| is_parameter(assignment) && !PLAIN_TYPES.holds(ty))
+        .filter(|(assignment, _)| is_parameter(assignment))
         .map(|(_, ty)| ty)
         .collect()
 }
@@ -234,15 +262,12 @@ fn written_type(annotation: Node<'_>, source: &str) -> Collaborator {
     let label = if ty.contains("Literal[") {
         ty.to_string()
     } else {
-        ty.replace(['"', '\''], "")
+        // NUL cannot occur in a Python source file. Keep a byte for each
+        // inner quote until all type references have been resolved.
+        ty.replace(['"', '\''], "\0")
     };
-    // Removing inner quotes as in list["Order"] moves offsets. Use the name
-    // fallback if the whole label no longer appears inside the annotation.
-    let bytes = ty.find(&label).filter(|_| !label.is_empty()).map(|at| {
-        let start = annotation.end_byte() - text.len() + offset + at;
-        start..start + label.len()
-    });
-    (label, bytes)
+    let start = annotation.end_byte() - text.len() + offset;
+    (label, Some(start..start + ty.len()))
 }
 
 /// `str` in `Annotated[str, Header()]`, and its offset in the annotation.

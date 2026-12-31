@@ -16,7 +16,7 @@ pub(crate) fn resolve_contracts(
 ) {
     let lookup = TypeLookup::new(facts, pending);
     let explicit = explicit_implementations(pending, &lookup, links);
-    let registered = registered_implementations(pending, &lookup);
+    let registered = registered_implementations(pending, &lookup, links);
     let hierarchy = Hierarchy::new(pending, &explicit);
     let below_own_protocol = below_own_protocol(&explicit, &facts.types);
     for ty in &mut facts.types {
@@ -106,12 +106,24 @@ fn explicit_implementations(
 }
 
 /// `Port.register(Adapter)`. The adapter may be a library type.
-fn registered_implementations(pending: &Pending, lookup: &TypeLookup) -> Vec<ImplementationFact> {
+fn registered_implementations(
+    pending: &Pending,
+    lookup: &TypeLookup,
+    links: Option<&dyn SourceLinks>,
+) -> Vec<ImplementationFact> {
     let registrations = pending.registrations.iter();
     registrations
         .filter_map(|item| {
-            let contract = lookup.lookup_type(&item.file, &item.contract, None)?;
-            let own = lookup.lookup_type(&item.file, &item.implementor, None);
+            let contract = lookup.lookup_type(
+                &item.file,
+                &item.contract,
+                links.zip(item.contract_site.as_ref()),
+            )?;
+            let own = lookup.lookup_type(
+                &item.file,
+                &item.implementor,
+                links.zip(item.adapter_site.as_ref()),
+            );
             let file = slash_path(&item.file);
             let foreign =
                 || TypeId::new(&LanguageId::python(), &file, &item.implementor, item.line);
