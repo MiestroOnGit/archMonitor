@@ -195,7 +195,7 @@ impl DataTypes {
             let found = if self.has_alias(&token.file, name) {
                 links.project_data(&token)
             } else {
-                links.definition(&token)
+                links.reference(&token, archmonitor_plugin_api::LinkUse::Injection, false)
             };
             let Some(target) = found else {
                 return names.contains(name).then_some(true);
@@ -246,7 +246,7 @@ impl DataTypes {
             plain.holds_data_by(part, true, |offset, name| {
                 let start = site.bytes.start + offset;
                 let token = Site::new(&site.file, start..start + name.len());
-                match links.definition(&token) {
+                match links.reference(&token, archmonitor_plugin_api::LinkUse::Injection, false) {
                     None => names.contains(name).then_some(true),
                     Some(target) => Some(push_child(&mut children, self.sites.get(&target))),
                 }

@@ -44,6 +44,7 @@ pub(crate) struct BoundScip<'a> {
     pub(crate) places: HashMap<usize, Vec<Place>>,
     pub(crate) stale: Vec<PathBuf>,
     pub(crate) fallback_files: HashSet<usize>,
+    pub(crate) fallback_uses: HashSet<(usize, usize, usize)>,
     /// A changed re-export can change a type without editing either endpoint.
     pub(crate) allow_types: bool,
     changed_modules: HashSet<OsString>,
@@ -83,6 +84,7 @@ impl<'a> BoundScip<'a> {
             indexed: matched.places.len() + stale_only,
             places: matched.places,
             fallback_files: HashSet::new(),
+            fallback_uses: HashSet::new(),
             stale_indexes: matched.stale_indexes,
             stale,
         }
@@ -164,7 +166,8 @@ impl<'a> BoundScip<'a> {
         for (i, places) in &mut self.places {
             if let Some(ranges) = hidden.get(&self.files[*i].relative_path) {
                 places.retain(|p| p.is_definition || !ranges.contains(&(p.start, p.end)));
-                self.fallback_files.insert(*i);
+                self.fallback_uses
+                    .extend(ranges.iter().map(|&(start, end)| (*i, start, end)));
             }
         }
         self.lookup.take();

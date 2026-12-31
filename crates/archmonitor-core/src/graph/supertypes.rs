@@ -6,6 +6,7 @@ use archmonitor_plugin_api::{
     ImplementationFact, InjectionSite, LanguageFacts, LanguageId, Site, SupertypeFact, TypeFact,
     TypeId,
 };
+use archmonitor_plugin_api::{LinkQuestion, LinkRequest, LinkUse, SourceLinks};
 use std::collections::{HashMap, HashSet};
 
 type Family = [&'static str];
@@ -65,39 +66,30 @@ fn links(
 
 /// Validate references across the two JVM frontends before package names are
 /// merged. Source resolution remains authoritative about the route and scope.
-pub(crate) fn resolve_peers(facts: &mut [LanguageFacts]) {
+pub(crate) fn resolve_peers(facts: &mut [LanguageFacts], links: Option<&dyn SourceLinks>) {
+    let Some(links) = links else { return };
     let jvm = |item: &&mut LanguageFacts| matches!(item.language.as_str(), "java" | "kotlin");
     let mut items: Vec<_> = facts.iter_mut().filter(jvm).collect();
-    let targets: HashSet<Site> = items
-        .iter()
-        .flat_map(|item| {
-            let sites = &item.sites;
-            sites
-                .parents
-                .values()
-                .flatten()
-                .chain(sites.imports.values())
-                .chain(sites.parameters.values().flatten())
-                .cloned()
-        })
-        .collect();
-    if targets.is_empty() {
+    if !items.iter().any(|f| {
+        !f.sites.imports.is_empty() || !f.sites.parents.is_empty() || !f.sites.parameters.is_empty()
+    }) {
         return;
     }
+    let mut owners = HashMap::<String, Vec<Site>>::new();
     let mut declarations = HashMap::new();
     let mut names = HashSet::new();
     let mut data = HashSet::new();
     for item in &items {
         let by_id: HashMap<_, _> = item.types.iter().map(|ty| (&ty.id, ty)).collect();
         names.extend(item.types.iter().map(|ty| ty.qualified_name.clone()));
-        for site in &targets {
-            let id = item.sites.declarations.get(site);
-            let Some(ty) = id
-                .and_then(|id| by_id.get(id))
-                .filter(|ty| ty.file == site.file)
-            else {
+        for (site, id) in &item.sites.declarations {
+            let Some(ty) = by_id.get(id).filter(|ty| ty.file == site.file) else {
                 continue;
             };
+            owners
+                .entry(ty.qualified_name.clone())
+                .or_default()
+                .push(site.clone());
             declarations.insert(site.clone(), (*ty).clone());
             if item.sites.data.contains(site) {
                 data.insert(site.clone());
@@ -106,24 +98,7 @@ pub(crate) fn resolve_peers(facts: &mut [LanguageFacts]) {
     }
     // Resolve references only after both sets of declarations are known.
     for item in &mut items {
-        for edge in &mut item.edges {
-            let key = (edge.from_file.clone(), edge.line, edge.raw_target.clone());
-            let target = item.sites.imports.get(&key);
-            let Some(ty) = target.and_then(|site| declarations.get(site)) else {
-                continue;
-            };
-            let path = edge.raw_target.strip_prefix(&ty.qualified_name);
-            let declared = ty.package_id.as_str().split_once(':').map(|(_, name)| name);
-            let written = edge
-                .to_package
-                .as_str()
-                .split_once(':')
-                .map(|(_, name)| name);
-            if written == declared && path.is_some_and(|s| s.is_empty() || s.starts_with('.')) {
-                edge.to_package = ty.package_id.clone();
-                edge.to_file = Some(ty.file.clone());
-            }
-        }
+        resolve_imports(item, links, &owners, &declarations);
         let pending = std::mem::take(&mut item.supertypes);
         for (at, parent) in pending.into_iter().enumerate() {
             let targets = item
@@ -141,6 +116,47 @@ pub(crate) fn resolve_peers(facts: &mut [LanguageFacts]) {
             }
         }
         resolve_parameters(item, &data);
+    }
+}
+
+fn resolve_imports(
+    item: &mut LanguageFacts,
+    links: &dyn SourceLinks,
+    owners: &HashMap<String, Vec<Site>>,
+    declarations: &HashMap<Site, TypeFact>,
+) {
+    for edge in &mut item.edges {
+        let key = (edge.from_file.clone(), edge.line, edge.raw_target.clone());
+        let Some(site) = item.sites.imports.get(&key) else {
+            continue;
+        };
+        let Some((_, written)) = edge.to_package.as_str().split_once(':') else {
+            continue;
+        };
+        let Some(member) = edge
+            .raw_target
+            .strip_prefix(written)
+            .and_then(|s| s.strip_prefix('.'))
+        else {
+            continue;
+        };
+        let owner = format!("{written}.{}", member.split('.').next().unwrap_or_default());
+        let candidates = owners.get(&owner);
+        let local = candidates
+            .is_some_and(|group| group.len() > 1 || edge.to_file.as_ref() != Some(&group[0].file));
+        let req = LinkRequest::new(site, LinkUse::Import, LinkQuestion::Definition, local);
+        let Some(target) = links.probe(req).unique() else {
+            continue;
+        };
+        let Some(ty) = declarations
+            .get(&target)
+            .filter(|ty| ty.qualified_name == owner)
+        else {
+            links.finish(req, false);
+            continue;
+        };
+        edge.to_package = ty.package_id.clone();
+        edge.to_file = Some(ty.file.clone());
     }
 }
 

@@ -192,3 +192,42 @@ fn a_peer_from_the_second_star_import_can_be_the_verified_parent() {
         "java:src/other/Port.java:other.Port:1"
     );
 }
+
+#[test]
+fn a_peer_owner_is_required_by_import_checks_even_with_contract_checks_off() {
+    let p = project();
+    p.write(
+        "archmonitor.yaml",
+        b"version: 1\nroots: [src]\nrules: {no_package_cycles: true}\n",
+    );
+    p.write(APP, b"package app;\nimport api.Port;\nclass App {}\n");
+    let app = "scip-java maven main 1 app/App#";
+    let other = "scip-java maven main 1 other/Port#";
+    for (link, success) in [(None, false), (Some(PLAN), false), (Some(PORT), true)] {
+        let mut imports = vec![token(2, 6, 9, app, true)];
+        if let Some(name) = link {
+            imports.push(token(1, 11, 15, name, false));
+        }
+        let docs = [
+            api(),
+            Document::new(APP, &imports),
+            Document::new("src/two/Port.kt", &[token(1, 10, 14, other, true)]),
+            Document::new(
+                "src/records/Request.java",
+                &[token(1, 14, 21, RECORD, true)],
+            ),
+            Document::new(USE, &[token(1, 15, 22, RECORD, false)]),
+        ];
+        p.write("index.scip", &index("file:///project", &docs));
+        let checked = p.check(&["--require-scip-links", "--fail-on", "never", "--verbose"]);
+        if success {
+            checked
+                .success()
+                .stdout(predicates::str::contains("java imports"));
+        } else {
+            checked
+                .code(2)
+                .stderr(predicates::str::contains("java imports"));
+        }
+    }
+}

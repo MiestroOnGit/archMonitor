@@ -24,7 +24,8 @@ impl<'a> PairPlan<'a> {
         let [a, b] = attempts.each_ref().map(|a| a.decisions.questions());
         let mut gaps: [HashSet<Key>; 2] = Default::default();
         let old = groups(&views[0], &a, self.renames);
-        let new = groups(&views[1], &b, &HashMap::new());
+        let no_moves = HashMap::new();
+        let new = groups(&views[1], &b, &no_moves);
         for (name, left) in old {
             let Some(right) = new.get(&name) else {
                 continue;
@@ -58,7 +59,12 @@ impl<'a> PairPlan<'a> {
 
 // The source language determines which occurrences can affect a result. Keep
 // the untrimmed byte range for lookup and use relative columns for pairing.
-type Group = (PathBuf, Kind, archmonitor_plugin_api::LinkQuestion, String);
+type Group<'a> = (
+    &'a std::path::Path,
+    Kind,
+    archmonitor_plugin_api::LinkQuestion,
+    &'a str,
+);
 
 struct Entry<'a> {
     key: &'a Key,
@@ -70,8 +76,8 @@ struct Entry<'a> {
 fn groups<'a>(
     view: &'a Pipeline,
     queries: &'a Questions,
-    renames: &HashMap<PathBuf, PathBuf>,
-) -> HashMap<Group, Vec<Entry<'a>>> {
+    renames: &'a HashMap<PathBuf, PathBuf>,
+) -> HashMap<Group<'a>, Vec<Entry<'a>>> {
     let files: HashMap<_, _> = view
         .files
         .iter()
@@ -90,7 +96,7 @@ fn groups<'a>(
             continue;
         };
         let file = renames.get(&site.file).unwrap_or(&site.file);
-        let id = (file.clone(), key.kind, key.question, word.to_string());
+        let id = (file.as_path(), key.kind, key.question, word);
         let before = text[..site.bytes.start].rsplit('\n').next().unwrap_or("");
         let rest = text[site.bytes.start..].split('\n').next().unwrap_or("");
         let start = site.bytes.start - before.len();
