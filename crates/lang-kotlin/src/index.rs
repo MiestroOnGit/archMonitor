@@ -16,6 +16,7 @@ pub(crate) struct TypeIndex<'a> {
     packages: HashSet<String>,
     /// Top-level functions and properties.
     members: HashSet<String>,
+    aliases: HashSet<String>,
     member_sites: HashMap<Site, String>,
     expanded: HashMap<(String, Site), Option<std::path::PathBuf>>,
 }
@@ -59,7 +60,16 @@ impl<'a> TypeIndex<'a> {
                     .or_insert_with(|| Some(site.file.clone()));
             }
         }
+        let aliases = files
+            .iter()
+            .flat_map(|file| {
+                file.type_aliases
+                    .iter()
+                    .map(|(name, _)| qualify(&file.package, name))
+            })
+            .collect();
         Self {
+            aliases,
             expanded,
             members: member_sites.values().cloned().collect(),
             member_sites,
@@ -78,13 +88,24 @@ impl<'a> TypeIndex<'a> {
 
     /// The package and member that a dotted name starts with. A package of one
     /// part, as in `store.open()`, may as well be a variable.
-    pub(crate) fn top_level_member<'s>(&self, name: &'s str) -> Option<(&'s str, &'s str)> {
+    pub(crate) fn top_level_member<'s>(
+        &self,
+        name: &'s str,
+        sites: &[Site],
+    ) -> Option<(&'s str, &'s str, Option<std::path::PathBuf>)> {
         let mut candidate = name;
         while let Some((package, member)) = candidate.rsplit_once('.') {
-            if package.contains('.') && self.members.contains(candidate) {
-                return Some((package, member));
-            }
+            let path = candidate;
             candidate = package;
+            if !package.contains('.') || !self.members.contains(path) {
+                continue;
+            }
+            let file = self.member_file(path, sites);
+            // Source-only lookup recognizes functions and properties here.
+            // A qualified type alias needs evidence of its declaration.
+            if file.is_some() || !self.aliases.contains(path) {
+                return Some((package, member, file));
+            }
         }
         None
     }
