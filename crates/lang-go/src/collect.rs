@@ -7,7 +7,8 @@ use crate::syntax::{
     result_types, TypeRef,
 };
 use archmonitor_plugin_api::{
-    slash_path, InjectionFact, InjectionSite, LanguageId, SourceFile, TypeFact, TypeId, TypeKind,
+    slash_path, InjectionFact, InjectionSite, LanguageId, Site, SourceFile, TypeFact, TypeId,
+    TypeKind,
 };
 use extract_common::node_text;
 use std::collections::HashMap;
@@ -57,12 +58,10 @@ pub(crate) struct PendingFile {
     pub(crate) path: PathBuf,
     pub(crate) package: String,
     pub(crate) imports: Vec<Import>,
-    pub(crate) types: Vec<(TypeFact, TypeShape)>,
+    pub(crate) types: Vec<Declaration>,
     /// Methods declared outside their type, by receiver type name.
     pub(crate) methods: Vec<(String, Method)>,
     pub(crate) constructors: Vec<Constructor>,
-    /// Types such as `type Level int`, which Go uses for enums.
-    pub(crate) data_types: Vec<String>,
     pub(crate) assertions: Vec<Assertion>,
 }
 
@@ -71,6 +70,14 @@ pub(crate) struct PendingFile {
 pub(crate) struct Assertion {
     pub(crate) interface: TypeRef,
     pub(crate) implementor: TypeRef,
+}
+
+pub(crate) struct Declaration {
+    pub(crate) fact: TypeFact,
+    pub(crate) site: Site,
+    pub(crate) shape: TypeShape,
+    /// Types such as `type Level int`, which Go uses for enums.
+    pub(crate) is_data: bool,
 }
 
 pub(crate) struct Import {
@@ -82,20 +89,26 @@ pub(crate) struct Import {
 /// A `New…` function and the type it builds.
 pub(crate) struct Constructor {
     pub(crate) type_name: String,
-    pub(crate) collaborators: Vec<String>,
+    collaborators: Vec<(String, Option<Site>)>,
     pub(crate) line: u32,
 }
 
 impl Constructor {
-    pub(crate) fn into_fact(self, type_id: TypeId, file: PathBuf) -> InjectionFact {
-        InjectionFact {
+    pub(crate) fn into_fact(
+        self,
+        type_id: TypeId,
+        file: PathBuf,
+    ) -> (InjectionFact, Vec<Option<Site>>) {
+        let (collaborators, sites): (Vec<_>, _) = self.collaborators.into_iter().unzip();
+        let fact = InjectionFact {
             type_id,
             site: InjectionSite::Constructor,
-            collaborator_count: self.collaborators.len() as u32,
-            collaborators: self.collaborators,
+            collaborator_count: collaborators.len() as u32,
+            collaborators,
             file,
             line: self.line,
-        }
+        };
+        (fact, sites)
     }
 }
 
@@ -142,7 +155,6 @@ pub(crate) fn collect_file(file: &SourceFile, tree: &Tree, pending: &mut Pending
         types: Vec::new(),
         methods: Vec::new(),
         constructors: Vec::new(),
-        data_types: Vec::new(),
         assertions: Vec::new(),
     };
     for child in children {
@@ -150,7 +162,9 @@ pub(crate) fn collect_file(file: &SourceFile, tree: &Tree, pending: &mut Pending
             "import_declaration" => collect_imports(child, source, &mut out.imports),
             "method_declaration" => out.methods.extend(declared_method(child, source)),
             "var_declaration" => collect_assertions(child, source, &mut out.assertions),
-            "function_declaration" => out.constructors.extend(constructor(child, source)),
+            "function_declaration" => out
+                .constructors
+                .extend(constructor(child, source, &out.path)),
             _ => {}
         }
     }
@@ -221,13 +235,15 @@ fn collect_types(
     out: &mut PendingFile,
 ) {
     if node.kind() == "type_spec" {
-        if let Some(name) = field_text(node, "name", source) {
+        if let Some(token) = node.child_by_field_name("name") {
+            let name = node_text(token, source).to_string();
             let ty = node.child_by_field_name("type");
-            if ty.is_some_and(|ty| is_plain(ty, source)) {
-                out.data_types.push(name.clone());
-            }
-            let fact = type_fact(node, name, clause, in_function, out);
-            out.types.push((fact, type_shape(node, source)));
+            out.types.push(Declaration {
+                fact: type_fact(node, name, clause, in_function, out),
+                site: Site::new(&out.path, token.byte_range()),
+                shape: type_shape(node, source),
+                is_data: ty.is_some_and(|ty| is_plain(ty, source)),
+            });
         }
     }
     let in_function = in_function || node.kind() == "block";
@@ -329,7 +345,7 @@ fn declared_method(node: Node<'_>, source: &str) -> Option<(String, Method)> {
     Some((ty.name, method(node, source)?))
 }
 
-fn constructor(node: Node<'_>, source: &str) -> Option<Constructor> {
+fn constructor(node: Node<'_>, source: &str, file: &Path) -> Option<Constructor> {
     let name = field_text(node, "name", source)?;
     let rest = name.strip_prefix("New")?;
     if rest.starts_with(char::is_lowercase) {
@@ -344,7 +360,7 @@ fn constructor(node: Node<'_>, source: &str) -> Option<Constructor> {
         type_name: built.name,
         collaborators: parameters
             .into_iter()
-            .flat_map(|parameter| collaborators(parameter, source))
+            .flat_map(|parameter| collaborators(parameter, source, file))
             .collect(),
         line: line_of(node),
     })
@@ -355,15 +371,18 @@ fn is_plain(ty: Node<'_>, source: &str) -> bool {
 }
 
 /// `opts ...Option` configures the value, so it is not a collaborator.
-fn collaborators(parameter: Node<'_>, source: &str) -> Vec<String> {
+fn collaborators(parameter: Node<'_>, source: &str, file: &Path) -> Vec<(String, Option<Site>)> {
     if parameter.kind() != "parameter_declaration" {
         return Vec::new();
     }
     let ty = parameter.child_by_field_name("type");
-    match ty.and_then(|ty| TypeRef::read(ty, source)) {
-        Some(ty) if !PLAIN_TYPES.contains(&ty.label().as_str()) => {
-            vec![ty.label(); names_declared(parameter)]
-        }
-        _ => Vec::new(),
+    let Some((ty, token)) = ty.and_then(|ty| TypeRef::with_node(ty, source)) else {
+        return Vec::new();
+    };
+    let label = ty.label();
+    if PLAIN_TYPES.contains(&label.as_str()) {
+        return Vec::new();
     }
+    let site = (node_text(token, source) == label).then(|| Site::new(file, token.byte_range()));
+    vec![(label, site); names_declared(parameter)]
 }

@@ -14,19 +14,27 @@ impl TypeRef {
     /// Read a type node, looking through pointers and type arguments. Slices,
     /// maps, channels, and functions name no single type.
     pub(crate) fn read(node: Node<'_>, source: &str) -> Option<Self> {
-        match node.kind() {
-            "type_identifier" => Some(Self {
+        Self::with_node(node, source).map(|(ty, _)| ty)
+    }
+
+    /// The name used in collaborator labels excludes pointers and type arguments.
+    pub(crate) fn with_node<'a>(node: Node<'a>, source: &str) -> Option<(Self, Node<'a>)> {
+        let ty = match node.kind() {
+            "type_identifier" => Self {
                 qualifier: None,
                 name: node_text(node, source).to_string(),
-            }),
-            "qualified_type" => Some(Self {
+            },
+            "qualified_type" => Self {
                 qualifier: Some(field_text(node, "package", source)?),
                 name: field_text(node, "name", source)?,
-            }),
-            "generic_type" => Self::read(node.child_by_field_name("type")?, source),
-            "pointer_type" | "parenthesized_type" => Self::read(node.named_child(0)?, source),
-            _ => None,
-        }
+            },
+            "generic_type" => return Self::with_node(node.child_by_field_name("type")?, source),
+            "pointer_type" | "parenthesized_type" => {
+                return Self::with_node(node.named_child(0)?, source)
+            }
+            _ => return None,
+        };
+        Some((ty, node))
     }
 
     pub(crate) fn label(&self) -> String {
