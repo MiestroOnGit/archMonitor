@@ -5,10 +5,11 @@ mod cache;
 mod plan;
 mod process;
 mod release;
+mod snapshot;
 mod tools;
 
 use crate::registry;
-use anyhow::{bail, ensure, Result};
+use anyhow::{bail, ensure, Context, Result};
 use archmonitor_core::{
     discover_files, load_config, CheckFacade, CheckOptions, FacadeError, ScipConfig, ScipCoverage,
     ScipMode,
@@ -34,7 +35,7 @@ pub(crate) struct Prepared {
     lock: Option<File>,
 }
 
-pub(crate) fn run(mut options: CheckOptions) -> Result<u8> {
+pub(crate) fn run(mut options: CheckOptions, export: Option<PathBuf>) -> Result<u8> {
     let facade = CheckFacade::new(registry::frontends());
     let prepared = prepare(&mut options, &facade, Action::Build)?;
     for note in prepared.notes {
@@ -44,6 +45,10 @@ pub(crate) fn run(mut options: CheckOptions) -> Result<u8> {
         !options.scip_indexes.is_empty(),
         "no SCIP index was generated"
     );
+    if let Some(dir) = export {
+        let cache = Cache::for_root(&options.project_root).context("no cache directory")?;
+        cache.export(&env::current_dir()?.join(dir), &options.scip_indexes)?;
+    }
     for path in options.scip_indexes {
         println!("Wrote {}", path.display());
     }
@@ -128,8 +133,34 @@ impl Prepared {
     ) -> Result<()> {
         let explicit = action == Action::Build;
         let required = scip.mode == ScipMode::Required;
+        let indexes = self.available(options, facade, cache.as_ref(), files, action)?;
+        if !explicit && indexes.is_empty() {
+            self.standard_index(options, files, scip)?;
+        }
+        let changed = indexes.iter().any(|i| i.pending.is_some());
+        if explicit || (required && (changed || !self.notes.is_empty())) {
+            self.validate(options, scip, files, &indexes)?;
+        }
+        if let Some(cache) = cache.filter(|_| changed) {
+            cache.remember(&options.project_root, files, &indexes)?;
+        }
+        for index in indexes {
+            options.scip_indexes.push(index.publish()?);
+        }
+        Ok(())
+    }
+
+    fn available(
+        &mut self,
+        options: &CheckOptions,
+        facade: &CheckFacade,
+        cache: Option<&Cache>,
+        files: &[SourceFile],
+        action: Action,
+    ) -> Result<Vec<Index>> {
+        let explicit = action == Action::Build;
         let indexes = match cache {
-            Some(cache) => match self.managed_indexes(options, facade, &cache, files, action) {
+            Some(cache) => match self.managed_indexes(options, facade, cache, files, action) {
                 Ok(indexes) => indexes,
                 Err(error) if explicit => return Err(error),
                 Err(error) => {
@@ -141,17 +172,7 @@ impl Prepared {
             None if explicit => bail!("set XDG_CACHE_HOME to a directory outside the checkout"),
             None => Vec::new(),
         };
-        if !explicit && indexes.is_empty() {
-            self.standard_index(options, files, scip)?;
-        }
-        let changed = indexes.iter().any(|i| i.pending.is_some());
-        if explicit || (required && (changed || !self.notes.is_empty())) {
-            self.validate(options, scip, files, &indexes)?;
-        }
-        for index in indexes {
-            options.scip_indexes.push(index.publish()?);
-        }
-        Ok(())
+        Ok(indexes)
     }
 
     fn standard_index(
