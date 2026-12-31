@@ -9,7 +9,7 @@ use crate::usage::{
     last_named, module_of_file, Import, Named, Naming, OutsideTypes, Place, Traits,
     TypeDeclaration, UsageSyntax, Value, Variable, Written,
 };
-use archmonitor_plugin_api::{LanguageId, SourceFile};
+use archmonitor_plugin_api::{LanguageId, Site, SourceFile, SourceLinks};
 use std::borrow::Cow;
 use tree_sitter::{Language, Node, Tree};
 
@@ -20,7 +20,8 @@ const FUNCTIONS: &[&str] = &[
 ];
 
 /// The files of one of the languages.
-pub struct EcmaUsage {
+pub struct EcmaUsage<'a> {
+    pub links: Option<&'a dyn SourceLinks>,
     pub language: LanguageId,
     pub peers: &'static [&'static str],
     /// Whether a variable keeps the type of its first value.
@@ -30,7 +31,7 @@ pub struct EcmaUsage {
     pub script: fn(&SourceFile) -> Option<String>,
 }
 
-impl UsageSyntax for EcmaUsage {
+impl UsageSyntax for EcmaUsage<'_> {
     fn language(&self) -> LanguageId {
         self.language.clone()
     }
@@ -109,6 +110,11 @@ impl UsageSyntax for EcmaUsage {
         };
         let has_alias = parent.child_by_field_name("alias").is_some();
         match (place.node.kind(), parent.kind()) {
+            ("identifier", "import_specifier")
+                if has_alias && self.indexed_alias(parent, place) =>
+            {
+                Naming::Mention
+            }
             ("identifier", "import_specifier" | "export_specifier") if has_alias => {
                 if place.is_field("name") {
                     Naming::Renamed
@@ -209,7 +215,39 @@ impl UsageSyntax for EcmaUsage {
     }
 }
 
-impl EcmaUsage {
+impl EcmaUsage<'_> {
+    /// A rename does not call the function. Keep the conservative source
+    /// decision if the index could have missed a use of the new name.
+    fn indexed_alias(&self, import: Node<'_>, place: &Place<'_, '_>) -> bool {
+        let Some(links) = self.links else {
+            return false;
+        };
+        let Some(name) = import.child_by_field_name("name") else {
+            return false;
+        };
+        let Some(alias) = import.child_by_field_name("alias") else {
+            return false;
+        };
+        let file = &place.file.relative_path;
+        let Some(target) = links.definition(&Site::new(file, name.byte_range())) else {
+            return false;
+        };
+        let local = Site::new(file, alias.byte_range());
+        if links.definition(&local).as_ref() != Some(&target) {
+            return false;
+        }
+        let text = node_text(alias, place.source);
+        let source = &place.file.contents;
+        let ident = |ch: char| ch.is_alphanumeric() || matches!(ch, '_' | '$');
+        source.match_indices(text).all(|(start, _)| {
+            let end = start + text.len();
+            start == alias.start_byte()
+                || source[..start].ends_with(ident)
+                || source[end..].starts_with(ident)
+                || links.definition(&Site::new(file, start..end)).is_some()
+        })
+    }
+
     /// The names behind `extends` and `implements`. An empty one stands for an expression.
     fn supertypes(&self, clause: Node<'_>, source: &str) -> Vec<String> {
         let mut found = Vec::new();
