@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.0
 
 - Run `archmonitor index` in a trusted checkout to build SCIP indexes. Subsequent checks refresh them when inputs change. Set `scip.mode` to `required` to fail on incomplete coverage, or `off` to use only source.
 - Eight [architecture rules](docs/rules.md#scip-and-the-architecture-graph) can use SCIP even with `no_unused_code` off. `graph` and `allows` accept `--scip` and read current indexes without starting a build.

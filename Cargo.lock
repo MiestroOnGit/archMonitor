@@ -69,7 +69,7 @@ checksum = "2cb931c189b85683d69a5cfad41d4d418671e1ac413dd209f3f2fc31e3cfd902"
 
 [[package]]
 name = "archmonitor-cli"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "anyhow",
  "archmonitor-core",
@@ -98,7 +98,7 @@ dependencies = [
 
 [[package]]
 name = "archmonitor-core"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "archmonitor-plugin-api",
  "archmonitor-queries",
@@ -116,7 +116,7 @@ dependencies = [
 
 [[package]]
 name = "archmonitor-extract-common"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "archmonitor-plugin-api",
  "globset",
@@ -131,7 +131,7 @@ dependencies = [
 
 [[package]]
 name = "archmonitor-lang-c"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "archmonitor-extract-common",
  "archmonitor-plugin-api",
@@ -141,7 +141,7 @@ dependencies = [
 
 [[package]]
 name = "archmonitor-lang-cpp"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "archmonitor-extract-common",
  "archmonitor-plugin-api",
@@ -151,7 +151,7 @@ dependencies = [
 
 [[package]]
 name = "archmonitor-lang-csharp"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "archmonitor-extract-common",
  "archmonitor-plugin-api",
@@ -161,7 +161,7 @@ dependencies = [
 
 [[package]]
 name = "archmonitor-lang-go"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "archmonitor-extract-common",
  "archmonitor-plugin-api",
@@ -172,7 +172,7 @@ dependencies = [
 
 [[package]]
 name = "archmonitor-lang-java"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "archmonitor-extract-common",
  "archmonitor-plugin-api",
@@ -182,7 +182,7 @@ dependencies = [
 
 [[package]]
 name = "archmonitor-lang-javascript"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "archmonitor-extract-common",
  "archmonitor-plugin-api",
@@ -192,7 +192,7 @@ dependencies = [
 
 [[package]]
 name = "archmonitor-lang-kotlin"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "archmonitor-extract-common",
  "archmonitor-plugin-api",
@@ -202,7 +202,7 @@ dependencies = [
 
 [[package]]
 name = "archmonitor-lang-python"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "archmonitor-extract-common",
  "archmonitor-plugin-api",
@@ -212,7 +212,7 @@ dependencies = [
 
 [[package]]
 name = "archmonitor-lang-rust"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "archmonitor-extract-common",
  "archmonitor-plugin-api",
@@ -224,14 +224,14 @@ dependencies = [
 
 [[package]]
 name = "archmonitor-lang-stub"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "archmonitor-plugin-api",
 ]
 
 [[package]]
 name = "archmonitor-lang-typescript"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "archmonitor-extract-common",
  "archmonitor-plugin-api",
@@ -241,7 +241,7 @@ dependencies = [
 
 [[package]]
 name = "archmonitor-plugin-api"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -250,7 +250,7 @@ dependencies = [
 
 [[package]]
 name = "archmonitor-queries"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "rusqlite",
  "thiserror",
@@ -1263,7 +1263,7 @@ checksum = "8c3b93199df0ab874cdf0c6a94f0a0dc3423fe41f1cafb62b8bd7b1deb277aef"
 
 [[package]]
 name = "xtask"
-version = "0.8.0"
+version = "0.9.0"
 
 [[package]]
 name = "zmij"
