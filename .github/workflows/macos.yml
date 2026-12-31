@@ -1,8 +1,7 @@
-# The macOS checks that ci.yml leaves out. They run after a merge. To test a
-# branch before merging it, start this workflow by hand.
 name: macOS
 
 on:
+  pull_request:
   push:
     branches: [main, master]
     paths-ignore:
