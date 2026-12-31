@@ -29,20 +29,15 @@ pub fn resolve_pending(
         })
         .collect();
     if let Some(links) = links {
-        let declarations: std::collections::HashSet<_> = facts
-            .types
-            .iter()
-            .filter(|ty| !ty.is_nested)
-            .map(|ty| (&ty.file, &ty.name))
-            .collect();
-        for binding in &pending.bindings {
+        for binding in &mut pending.bindings {
             let key = (binding.file.clone(), binding.specifier.clone());
             let Some(file) = resolved_imports.get(&key) else {
                 continue;
             };
-            if binding.local_name != binding.imported_name
-                || !declarations.contains(&(file, &binding.local_name))
-            {
+            binding.direct = pending
+                .exports
+                .contains(&(file.clone(), binding.imported_name.clone()));
+            if binding.local_name != binding.imported_name || !binding.direct {
                 pending
                     .data_types
                     .note_alias(&binding.file, &binding.local_name);

@@ -86,3 +86,27 @@ fn two_distinct_declarations_are_not_a_merged_type() {
         .implementations
         .is_empty());
 }
+
+#[test]
+fn a_private_namesake_does_not_hide_a_reexport() {
+    let api = source(
+        "generated/config.ts",
+        "export interface Contract { charge(): void }",
+    );
+    let barrel = source("src/barrel.ts", "interface Fee { unused(): void }\nexport { Contract as Fee } from '../generated/config.js'");
+    let app = source(
+        "src/index.ts",
+        "import { Fee } from './barrel.js';\nclass Service implements Fee { charge() {} }",
+    );
+    let mut links = Links::default();
+    links
+        .definitions
+        .insert(token(&app, "Fee"), token(&api, "Contract"));
+    let facts = indexed(&project(vec![api, barrel, app]), &links);
+    assert_eq!(facts.implementations.len(), 1);
+    let target = &facts.implementations[0].contract;
+    assert_eq!(
+        facts.types.iter().find(|ty| &ty.id == target).unwrap().name,
+        "Contract"
+    );
+}

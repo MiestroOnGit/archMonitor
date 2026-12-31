@@ -85,6 +85,8 @@ pub trait SourceLinks: Sync {
     fn project_data(&self, site: &Site) -> Option<Site> {
         self.project_definition(site)
     }
+    /// The import is erased and can be skipped by the cycle rule.
+    fn type_only_import(&self, _site: &Site) {}
     /// A local import that needs the index to identify its destination.
     fn project_module(&self, site: &Site) -> Option<PathBuf> {
         self.module_file(site)
@@ -106,6 +108,12 @@ pub trait LanguageFrontend: Send + Sync {
         cx: &ExtractContext,
         files: &[SourceFile],
     ) -> Result<LanguageFacts, FrontendError>;
+
+    /// A source-only frontend can reuse its facts when a comparison retries
+    /// with fewer indexed answers. External JSON plugins cannot see the index.
+    fn source_only(&self) -> bool {
+        false
+    }
 
     /// Use project links where the language can resolve a source construct more precisely.
     fn extract_with_links(

@@ -183,6 +183,7 @@ impl Decisions {
         }
         self.queries.get_mut().unwrap().clear();
         self.aliases.get_mut().unwrap().clear();
+        self.type_only.get_mut().unwrap().clear();
         true
     }
 

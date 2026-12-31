@@ -16,6 +16,7 @@ use std::collections::HashSet;
 pub(super) struct Decisions {
     queries: Mutex<HashMap<Key, Decision>>,
     aliases: Mutex<HashMap<Site, Site>>,
+    type_only: Mutex<HashSet<Site>>,
     blocked: HashSet<Key>,
 }
 
@@ -40,7 +41,7 @@ impl From<LinkRequest<'_>> for Key {
 
 trait Policy {
     fn name(self) -> &'static str;
-    fn active(self, policies: &PolicyIndex, file: &SourceFile) -> bool;
+    fn active(self, policies: &PolicyIndex, file: &SourceFile, type_only: bool) -> bool;
 }
 
 impl Policy for Kind {
@@ -56,11 +57,13 @@ impl Policy for Kind {
         }
     }
 
-    fn active(self, policies: &PolicyIndex, file: &SourceFile) -> bool {
+    fn active(self, policies: &PolicyIndex, file: &SourceFile, type_only: bool) -> bool {
         let policy = policies.for_language_path(&file.language, &file.relative_path);
         let active = |id: &str| {
             policy.rule(id).is_some_and(|r| {
-                r.enabled && !crate::rules::path_excluded(&file.relative_path, &r.params.exclude)
+                r.enabled
+                    && !(type_only && id == "no_package_cycles" && r.params.skip_type_imports)
+                    && !crate::rules::path_excluded(&file.relative_path, &r.params.exclude)
             })
         };
         match self {
@@ -168,13 +171,12 @@ impl SourceLinks for Traced<'_, '_> {
         result
     }
     fn finish(&self, request: LinkRequest<'_>, accepted: bool) {
-        if accepted {
-            return;
-        }
         let mut all = self.decisions.queries.lock().unwrap();
         if let Some(d) = all.get_mut(&request.into()) {
             d.local |= request.local;
-            d.reason.get_or_insert("rejected by frontend");
+            if !accepted {
+                d.reason.get_or_insert("rejected by frontend");
+            }
         }
     }
     fn definition(&self, site: &Site) -> Option<Site> {
@@ -201,6 +203,13 @@ impl SourceLinks for Traced<'_, '_> {
     }
     fn project_declarations(&self, site: &Site) -> Vec<Site> {
         self.parts(site, Kind::Import, true)
+    }
+    fn type_only_import(&self, site: &Site) {
+        self.decisions
+            .type_only
+            .lock()
+            .unwrap()
+            .insert(site.clone());
     }
     fn module_file(&self, site: &Site) -> Option<PathBuf> {
         self.probe(LinkRequest::new(

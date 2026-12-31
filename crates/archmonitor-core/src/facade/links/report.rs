@@ -55,11 +55,12 @@ impl Decisions {
         by_path: &HashMap<&PathBuf, &SourceFile>,
         policies: &PolicyIndex,
     ) -> Vec<((Site, Kind, LinkQuestion), Decision)> {
+        let type_only = self.type_only.into_inner().unwrap();
         let mut unique = HashMap::<_, Decision>::new();
         for (key, d) in self.queries.into_inner().unwrap() {
             if by_path
                 .get(&key.origin.file)
-                .is_some_and(|f| key.kind.active(policies, f))
+                .is_some_and(|f| key.kind.active(policies, f, type_only.contains(&key.site)))
             {
                 let entry = unique
                     .entry((key.site, key.kind, key.question))

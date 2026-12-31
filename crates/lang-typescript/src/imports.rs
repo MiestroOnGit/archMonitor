@@ -29,6 +29,26 @@ pub(crate) fn collect_export_source(
 ) {
     if let Some(source_node) = node.child_by_field_name("source") {
         push_import(ctx, source_node, source, is_type_only(node), pending);
+        return;
+    }
+    if ctx.links.is_none()
+        || ctx.in_namespace
+        || children(node).iter().any(|c| c.kind() == "default")
+    {
+        return;
+    }
+    let Some(decl) = node.child_by_field_name("declaration") else {
+        return;
+    };
+    if matches!(
+        decl.kind(),
+        "class_declaration" | "abstract_class_declaration" | "interface_declaration"
+    ) {
+        if let Some(name) = decl.child_by_field_name("name") {
+            pending
+                .exports
+                .insert((ctx.file.clone(), node_text(name, source).to_owned()));
+        }
     }
 }
 
@@ -81,9 +101,11 @@ fn in_type(mut node: Node<'_>) -> bool {
     while let Some(parent) = node.parent() {
         match parent.kind() {
             "member_expression" => node = parent,
-            "type_alias_declaration" | "type_query" | "type_annotation" | "type_arguments" => {
-                return true
-            }
+            "type_alias_declaration"
+            | "type_query"
+            | "constraint"
+            | "type_annotation"
+            | "type_arguments" => return true,
             "as_expression" | "satisfies_expression" => return parent.named_child(0) != Some(node),
             kind => return kind.ends_with("_type"),
         }
@@ -130,6 +152,7 @@ fn push_require_binding(
         return;
     };
     pending.bindings.push(ImportBinding {
+        direct: false,
         file: ctx.file.clone(),
         local_name: node_text(local, source).to_string(),
         specifier,
@@ -173,6 +196,7 @@ fn collect_import_clause_item(
 ) {
     match item.kind() {
         "identifier" => pending.bindings.push(ImportBinding {
+            direct: false,
             file: ctx.file.clone(),
             local_name: node_text(item, source).to_string(),
             specifier: specifier.to_string(),
@@ -214,6 +238,7 @@ fn push_named_import(
         .map(|alias| node_text(alias, source).to_string())
         .unwrap_or_else(|| imported.clone());
     pending.bindings.push(ImportBinding {
+        direct: false,
         file: ctx.file.clone(),
         local_name: local,
         specifier: specifier.to_string(),

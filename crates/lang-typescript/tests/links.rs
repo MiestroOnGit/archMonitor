@@ -364,6 +364,7 @@ type Config = typeof import('../common/config.js');
 const plain = import(/* split */ `../common/config.js`);
 const dynamic = import(`../common/${name}.js`);
 const deferred = () => import('../common/config.js');
+type With<T extends import('../common/config.js').Fee> = T;
 "#,
     );
     let config = source(
@@ -373,6 +374,9 @@ const deferred = () => import('../common/config.js');
     let cx = project(vec![app, config]);
     let facts = indexed(&cx, &Links::default());
     let modes: Vec<_> = facts.edges.iter().map(|e| (e.line, e.type_only)).collect();
-    assert_eq!(modes, [(1, true), (2, true), (3, false), (5, false)]);
+    assert_eq!(
+        modes,
+        [(1, true), (2, true), (3, false), (5, false), (6, true)]
+    );
     assert!(facts.unresolved.is_empty());
 }

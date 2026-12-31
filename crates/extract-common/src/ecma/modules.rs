@@ -68,6 +68,11 @@ pub fn resolve_imports(
     let index = FileIndex::new(&cx.files, extensions, index_files);
     let packages = links.map(|_| Packages::load(cx));
     for import in imports {
+        if import.type_only {
+            if let Some((links, site)) = links.zip(import.site.as_ref()) {
+                links.type_only_import(site);
+            }
+        }
         match resolve_specifier(&index, &mut configs, &import, links, packages.as_ref()) {
             ResolveResult::Project(target) => facts.edges.push(EdgeFact {
                 from_package: import.from_package,
