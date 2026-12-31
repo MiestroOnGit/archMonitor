@@ -58,7 +58,7 @@ The stub language emits directory packages, including parent directories, so pac
 
 ## Source-level limits
 
-archMonitor runs on source so a check can happen before or without a full compile. These constructs are only partly visible:
+These limits still apply with a SCIP index. A link can identify a particular file, interface or overload. Even a fully indexed project can lack a link for a name. archMonitor then uses the source. The index cannot tell which class a program will load from a name supplied at runtime.
 
 ### Reflection
 
@@ -68,7 +68,7 @@ Reflective lookups in Java, C#, and Kotlin, and similar runtime wiring, are not 
 
 ### Dynamic `import()`
 
-TypeScript and JavaScript `import()` expressions are dynamic. An `import()` with a quoted string counts as an import, also with a comment before the string, as in `import(/* webpackChunkName: "about" */ './About')`. A computed specifier or a template string is ignored and not reported.
+TypeScript and JavaScript `import()` expressions are dynamic. An `import()` with a quoted string counts as an import, also with a comment before the string, as in `import(/* webpackChunkName: "about" */ './About')`. A template string without substitutions also counts. Computed paths and templates with substitutions are ignored.
 
 ### Python `importlib`
 

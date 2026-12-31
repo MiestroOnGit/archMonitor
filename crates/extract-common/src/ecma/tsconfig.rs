@@ -11,6 +11,7 @@ pub struct CompilerOptions {
     /// `baseUrl`, joined to the directory of the config that sets it.
     pub base_url: Option<PathBuf>,
     pub paths: BTreeMap<String, Vec<String>>,
+    pub module_suffixes: Option<Vec<String>>,
     /// The directory of the config that declares `paths`. Without a `baseUrl`,
     /// the targets start here, also in a config that inherits them.
     pub paths_dir: PathBuf,
@@ -160,6 +161,9 @@ fn merge_parent_config(
     if parent_options.base_url.is_some() {
         merged.base_url = parent_options.base_url;
     }
+    if parent_options.module_suffixes.is_some() {
+        merged.module_suffixes = parent_options.module_suffixes;
+    }
     if !parent_options.paths.is_empty() {
         merged.paths = parent_options.paths;
         merged.paths_dir = parent_options.paths_dir;
@@ -172,6 +176,15 @@ fn apply_compiler_options(value: &Value, config_dir: &Path, merged: &mut Compile
     };
     if let Some(base_url) = options.get("baseUrl").and_then(Value::as_str) {
         merged.base_url = Some(config_dir.join(base_url));
+    }
+    if let Some(suffixes) = options.get("moduleSuffixes").and_then(Value::as_array) {
+        merged.module_suffixes = Some(
+            suffixes
+                .iter()
+                .filter_map(Value::as_str)
+                .map(String::from)
+                .collect(),
+        );
     }
     if let Some(paths) = options.get("paths").and_then(Value::as_object) {
         merged.paths = parse_paths_map(paths);

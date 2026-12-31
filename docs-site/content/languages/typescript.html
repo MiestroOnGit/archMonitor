@@ -26,4 +26,4 @@
 <p>Default public entries are <code>index.ts</code>, <code>index.js</code>, and <code>index.tsx</code>. A package without one is public. A path or package with a name from <code>encapsulation.internal_names</code>, by default <code>internal</code> and <code>impl</code>, is internal.</p>
 
 <h2>Limits</h2>
-<p>A component whose script is written in TSX may report syntax errors. An <code>import()</code> with a computed specifier or a template string is ignored. See <a href="../limits.html">source-level limits</a>.</p>
+<p>A component whose script is written in TSX may report syntax errors. An <code>import()</code> with a constant template string counts as an import. Computed paths and templates with substitutions are ignored. See <a href="../limits.html">source-level limits</a>.</p>

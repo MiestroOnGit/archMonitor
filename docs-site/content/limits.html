@@ -1,17 +1,21 @@
-<p>archMonitor runs on source so a check can happen before or without a full compile. These constructs are only partly visible.</p>
+<p>archMonitor reads source so you can run a check before compiling the project.</p>
+
+<h2>What a SCIP index changes</h2>
+<p>The limits below still apply with a <a href="config.html#scip-indexes">SCIP index</a>. An index can tell archMonitor which file an import names, which interface a class implements or which overload a call uses. It cannot tell which class a program will load from a name supplied at runtime.</p>
+<p>Even an index that covers every file can lack a link for a particular name. If the link is missing or ambiguous, archMonitor uses what it can tell from source. An import that archMonitor skips when it reads the source stays out of the dependency graph.</p>
 
 <h2>Reflection</h2>
 <p>Reflective lookups in Java, C#, and Kotlin, and similar runtime wiring, are not resolved. A class loaded by name, a service locator, <code>Class.forName</code>, or C# <code>Type.GetType</code> does not become a graph edge.</p>
 <p><a href="rules/no-unused-code.html"><code>no_unused_code</code></a> takes a string that holds only a name for a use of each function with that name. It does not see a name that the code puts together, or one in a file that is no source file, such as an HTML template or a config file. In C and C++, it does see <a href="#c-macros">what macros do with names</a>.</p>
 
 <h2>Dynamic import</h2>
-<p>TypeScript and JavaScript <code>import()</code> expressions are dynamic. An <code>import()</code> with a quoted string counts as an import, also with a comment before the string, as in <code>import(/* webpackChunkName: &quot;about&quot; */ './About')</code>. A computed specifier or a template string is ignored and not reported.</p>
+<p>In TypeScript and JavaScript, <code>import('./About')</code> counts as an import, even with a comment before the string, as in <code>import(/* webpackChunkName: &quot;about&quot; */ './About')</code>. A template string with no substitutions, such as <code>import(&#96;./About&#96;)</code>, also counts. archMonitor skips computed names such as <code>import(path)</code> and templates with substitutions.</p>
 
 <h2>Python importlib</h2>
 <p><code>importlib.import_module</code>, <code>__import__</code>, and other runtime imports do not become graph edges, even when the module name is a literal.</p>
 
 <h2 id="c-macros">C and C++ macros</h2>
-<p><code>#include</code> directives are read from source. Macros are not expanded, so include paths, declarations, bases, and constructors that a macro produces are not seen.</p>
+<p>A SCIP index can identify the project header named in a literal <code>#include</code>. archMonitor does not expand macros, so it misses include paths, declarations, bases, and constructors that a macro produces.</p>
 <p>In C++, macros that stand in place of a declaration or a statement are read by their form:</p>
 <ul>
 <li>A macro in capitals before a declaration or alone on its line, such as <code>Q_OBJECT</code>, <code>Q_PROPERTY(…)</code>, or <code>MYLIB_EXPORT int add(int a);</code>, is skipped, and so is one between the type and the name, as in <code>void WINAPI Shop::run()</code>. <code>signals:</code> and <code>public slots:</code> are access specifiers, and <code>emit</code> is skipped.</li>
@@ -29,7 +33,7 @@
 <h2>Other source-level gaps</h2>
 <ul>
 	<li>Java annotation processors are invisible to source parsing. Of the code that Lombok generates, only the constructors of <code>@RequiredArgsConstructor</code> and <code>@AllArgsConstructor</code> are known.</li>
-	<li>C# analysis is source-level. Roslyn, MSBuild, <code>#if</code> evaluation, source generators, implicit SDK usings, <code>.csproj</code> project references, Razor, <code>.csx</code>, F#, and VB are not supported. Only the first branch of an <code>#if</code> is read, so types and dependencies in <code>#elif</code> and <code>#else</code> are not checked.</li>
+	<li>When collecting C# types and dependencies, archMonitor reads only the first branch of an <code>#if</code>. It skips <code>#elif</code> and <code>#else</code> even if the indexer saw them. The source reader does not run Roslyn, MSBuild or source generators, follow <code>.csproj</code> project references or add implicit SDK usings. It does not read Razor, <code>.csx</code>, F# or VB.</li>
 	<li>A C# type used by its simple name from a parent namespace, without a <code>using</code>, does not become an edge. As a base type it still counts as an implementation.</li>
 	<li>A Java <code>interface</code> without <code>@FunctionalInterface</code> needs a class, even when lambdas implement it.</li>
 	<li>Go build tags are not evaluated, so files for every platform contribute facts.</li>
@@ -40,4 +44,4 @@
 	<li>Python <code>ABC</code> and <code>Protocol</code> detection can miss dynamic bases.</li>
 	<li>Bytecode-only couplings are outside this source model.</li>
 </ul>
-<p>When an import cannot be resolved, archMonitor records an unresolved dependency with file and line, which <code>check --verbose</code> lists. It does not guess an edge.</p>
+<p>The text report from <code>check --verbose</code> lists the file and line of imports that archMonitor recognized but could not resolve. An import it skipped entirely will not appear in that list.</p>

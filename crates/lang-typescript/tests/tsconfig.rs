@@ -310,3 +310,59 @@ fn references_in_a_loop_are_read_once() {
     ]);
     assert_eq!(imports(&facts), [pair("@lib/x", "src/lib/x.ts")]);
 }
+
+#[test]
+fn only_an_indexed_file_variant_can_displace_a_guessed_extension() {
+    use archmonitor_plugin_api::{Site, SourceLinks};
+
+    struct Module(&'static str);
+    impl SourceLinks for Module {
+        fn definition(&self, _: &Site) -> Option<Site> {
+            None
+        }
+        fn module_file(&self, _: &Site) -> Option<PathBuf> {
+            Some(self.0.into())
+        }
+        fn implementation_targets(&self, _: &Site) -> Vec<Site> {
+            vec![]
+        }
+    }
+    let dir = std::env::temp_dir().join(format!("archmonitor-suffix-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(dir.join("tsconfig.json"),r#"{"compilerOptions":{"moduleSuffixes":[".native.test",""],"paths":{"@c":["common/config.js"]}}}"#).unwrap();
+    let src = |path: &str, text: &str| SourceFile {
+        path: dir.join(path),
+        relative_path: path.into(),
+        language: LanguageId::typescript(),
+        contents: text.into(),
+    };
+    let cx = ExtractContext {
+        project_root: dir.clone(),
+        roots: vec![],
+        files: vec![
+            src("orders.ts", "import './common/config.js'; import '@c';"),
+            src("common/config.ts", ""),
+            src("common/config.native.test.ts", ""),
+            src("common/unrelated.ts", ""),
+        ],
+        with_tests: false,
+    };
+    let check = |target| {
+        imports(
+            &TypeScriptFrontend
+                .extract_with_links(&cx, &cx.files, &Module(target))
+                .unwrap(),
+        )
+    };
+    let expected = |path| [pair("./common/config.js", path), pair("@c", path)];
+    assert_eq!(
+        check("common/config.native.test.ts"),
+        expected("common/config.native.test.ts")
+    );
+    assert_eq!(check("common/unrelated.ts"), expected("common/config.ts"));
+    assert_eq!(
+        imports(&TypeScriptFrontend.extract(&cx, &cx.files).unwrap()),
+        expected("common/config.ts")
+    );
+    let _ = fs::remove_dir_all(&dir);
+}

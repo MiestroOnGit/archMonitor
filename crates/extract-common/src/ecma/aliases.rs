@@ -63,6 +63,15 @@ impl Aliases {
         found
     }
 
+    pub(super) fn suffixes(&self) -> impl Iterator<Item = &str> {
+        self.around
+            .iter()
+            .filter_map(|options| options.module_suffixes.as_ref())
+            .flatten()
+            .map(String::as_str)
+            .filter(|s| !s.is_empty() && !s.contains(['/', '\\']))
+    }
+
     pub(super) fn project_alias(&self, specifier: &str) -> bool {
         self.around
             .iter()
