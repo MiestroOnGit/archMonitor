@@ -21,14 +21,18 @@ impl CheckFacade {
         config: LoadedConfig,
         files: Vec<SourceFile>,
         purpose: Purpose,
+        attempt: Option<&super::view::Attempt>,
     ) -> Result<Pipeline, FacadeError> {
         let mut notes = Vec::new();
         let needs = requested(&config, purpose, code, self.strict_links)?;
-        let pair = self.paired(code, &config, &files, purpose);
+        let pair = attempt.map(|a| a.index.clone());
+        let synthetic = code
+            .compared_with
+            .is_some_and(|(other, _)| other == code.root);
         let paired = pair.is_some();
         let scip = match pair {
             Some(scip) => scip,
-            None if purpose == Purpose::Settings => Rc::default(),
+            None if synthetic || purpose == Purpose::Settings => Rc::default(),
             None => load(&config, code, options, needs, &mut notes)?,
         };
         let same = |file: &SourceFile| paired || is_same_in_other_version(code, file);
@@ -47,6 +51,8 @@ impl CheckFacade {
             needs,
             shared,
             paired,
+            attempt,
+            synthetic,
         };
         let graph = self.indexed_graph(plan, &files, &mut bound, &mut notes)?;
         if matches!(purpose, Purpose::Snapshot | Purpose::Query) {
@@ -77,15 +83,19 @@ impl CheckFacade {
             needs,
             shared,
             paired,
+            attempt,
+            ..
         } = plan;
-        let trace = self.tracing(config);
+        let trace = plan.traces(self);
+
         if !shared {
             bound.places.clear();
         }
-        let decisions = Decisions::default();
+        let current = Decisions::default();
+        let decisions = attempt.map_or(&current, |a| &a.decisions);
         let traced = Traced {
             bound,
-            decisions: &decisions,
+            decisions,
             usage_only: false,
             paired,
         };
@@ -101,9 +111,10 @@ impl CheckFacade {
             (testing && (paired || trace)).then_some(resolver),
         )?;
         if needs.usage {
-            self.add_usage(files, &mut graph, bound, notes, trace.then_some(&decisions));
+            self.add_usage(files, &mut graph, bound, notes, trace.then_some(decisions));
         }
-        if trace {
+        if trace && !paired {
+            let decisions = current;
             let side = plan.side();
             if self.strict_links {
                 decisions.require_test_pairs(&graph, code.root, files, bound, paired);
@@ -141,7 +152,7 @@ impl CheckFacade {
         self.strict_links
     }
 
-    fn paired(
+    pub(super) fn paired(
         &self,
         code: &Code,
         config: &LoadedConfig,
@@ -175,6 +186,9 @@ impl CheckFacade {
             bound.places.clear();
         }
         bound.retain_current_uses();
+        if let Some(d) = decisions {
+            bound.mask_uses(d.masked_uses());
+        }
         let usage = match decisions {
             Some(decisions) => {
                 let traced = Traced {
@@ -245,9 +259,15 @@ struct Extraction<'a> {
     needs: ScipNeeds,
     shared: bool,
     paired: bool,
+    attempt: Option<&'a super::view::Attempt>,
+    synthetic: bool,
 }
 
 impl Extraction<'_> {
+    fn traces(&self, facade: &CheckFacade) -> bool {
+        !self.synthetic && (self.paired || facade.tracing(self.config))
+    }
+
     fn side(&self) -> &'static str {
         if self.code.root == self.code.named_root {
             "current"
@@ -266,6 +286,7 @@ fn requested(
     let query = matches!(purpose, Purpose::Snapshot | Purpose::Query);
     let mut needs = config.scip_needs();
     needs.graph |= query;
+    needs.tests &= purpose == Purpose::Change;
     needs.usage &= !query && purpose != Purpose::Settings;
     if strict
         && config

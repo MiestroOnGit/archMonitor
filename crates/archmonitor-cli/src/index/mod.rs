@@ -130,7 +130,7 @@ fn wants_indexes(action: Action, config: &archmonitor_core::LoadedConfig) -> boo
         || needs.required
         || needs.graph
         || needs.usage
-        || matches!(action, Action::Compare { prior_demand } if prior_demand || config.turns_on("weakened_tests"))
+        || matches!(action, Action::Compare { prior_demand } if prior_demand || needs.tests)
 }
 
 pub(crate) fn comparison_action(facade: &CheckFacade, base: &archmonitor_core::Base) -> Action {

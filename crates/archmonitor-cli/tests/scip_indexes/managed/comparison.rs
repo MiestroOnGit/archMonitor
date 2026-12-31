@@ -194,3 +194,27 @@ for arg do last="$arg"; done
     p.write("client/sample", &index(&client, &[partial]));
     compare(&p, Some(&dir)).code(1).stdout(only_cart());
 }
+
+#[test]
+fn a_missing_link_elsewhere_in_the_same_job_keeps_the_unused_overload() {
+    let p = initial();
+    p.build_index();
+    p.write("src/shop.js", SHOP.as_bytes());
+    // An extra occurrence for the unchanged call to show has nothing to do with total.
+    let shop = Document::new(
+        "src/shop.js",
+        &[
+            definition(0, 13, CART_TOTAL),
+            definition(1, 14, ORDER_TOTAL),
+            use_of(2, 29, ORDER_TOTAL),
+            crate::index::token(3, 0, 4, "local 0", false),
+        ],
+    );
+    p.write("sample", &index("file:///code", &[shop]));
+    compare(&p, None).code(1).stdout(only_cart());
+    compare_command(&p, None)
+        .arg("--verbose")
+        .assert()
+        .code(1)
+        .stdout(only_cart());
+}

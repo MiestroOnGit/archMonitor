@@ -25,6 +25,46 @@ impl Site {
 /// The frontend decides which source tokens may express a dependency.
 pub trait SourceLinks: Sync {
     fn definition(&self, use_site: &Site) -> Option<Site>;
+
+    /// Preserve compatibility with frontends supplying only the original lookups.
+    fn probe(&self, request: crate::LinkRequest<'_>) -> crate::Candidates {
+        use crate::{Candidates, LinkQuestion::*};
+        let site = request.token;
+        let mut result = Candidates::default();
+        match request.question {
+            Module => result.module = self.module_file(site),
+            Declarations => result.sites = self.declarations(site),
+            Implementations => result.sites = self.implementation_targets(site),
+            Definition => result.sites.extend(self.definition(site)),
+        }
+        result
+    }
+
+    /// Decline only this question when a declaration fails the language's checks.
+    fn finish(&self, request: crate::LinkRequest<'_>, accepted: bool) {
+        if !accepted {
+            self.rejected(request.token);
+        }
+    }
+
+    fn reference(&self, site: &Site, consumer: crate::LinkUse, local: bool) -> Option<Site> {
+        self.probe(crate::LinkRequest::new(
+            site,
+            consumer,
+            crate::LinkQuestion::Definition,
+            local,
+        ))
+        .unique()
+    }
+    fn parts(&self, site: &Site, consumer: crate::LinkUse, local: bool) -> Vec<Site> {
+        self.probe(crate::LinkRequest::new(
+            site,
+            consumer,
+            crate::LinkQuestion::Declarations,
+            local,
+        ))
+        .sites
+    }
     /// Resolving this local alias also needs a link from its right-hand side.
     fn local_alias(&self, _declaration: &Site, _target: &Site) {}
     fn test_target(&self, site: &Site, _local: bool) -> Option<Site> {

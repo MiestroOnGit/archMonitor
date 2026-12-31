@@ -1,31 +1,49 @@
 //! Record the outcome of a frontend question once, including any rejection
 //! after the language checks an otherwise valid SCIP answer.
-use super::FacadeError;
 use crate::scip::BoundScip;
-use crate::{LoadedConfig, PolicyIndex};
-use archmonitor_plugin_api::{slash_path, Site, SourceFile, SourceLinks};
-use std::collections::{BTreeMap, HashMap};
+use crate::PolicyIndex;
+use archmonitor_plugin_api::{Site, SourceFile, SourceLinks};
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Mutex;
 
+mod pairs;
+use archmonitor_plugin_api::{Candidates, LinkQuestion, LinkRequest, LinkUse as Kind};
+pub(super) use pairs::PairPlan;
+use std::collections::HashSet;
+
 #[derive(Default)]
 pub(super) struct Decisions {
-    queries: Mutex<HashMap<(Site, Kind), Decision>>,
+    queries: Mutex<HashMap<Key, Decision>>,
     aliases: Mutex<HashMap<Site, Site>>,
+    blocked: HashSet<Key>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-enum Kind {
-    Import,
-    Type,
-    Injection,
-    Implementation,
-    Test,
-    Alias,
-    Usage,
+#[derive(Clone, Eq, PartialEq, Hash)]
+struct Key {
+    origin: Site,
+    site: Site,
+    kind: Kind,
+    question: LinkQuestion,
 }
 
-impl Kind {
+impl From<LinkRequest<'_>> for Key {
+    fn from(q: LinkRequest<'_>) -> Self {
+        Self {
+            origin: q.origin.clone(),
+            site: q.token.clone(),
+            kind: q.consumer,
+            question: q.question,
+        }
+    }
+}
+
+trait Policy {
+    fn name(self) -> &'static str;
+    fn active(self, policies: &PolicyIndex, file: &SourceFile) -> bool;
+}
+
+impl Policy for Kind {
     fn name(self) -> &'static str {
         match self {
             Self::Alias => "import aliases",
@@ -69,46 +87,97 @@ pub(super) struct Traced<'a, 'data> {
 
 impl Traced<'_, '_> {
     pub(super) fn usage(&self, site: &Site, local: bool, found: bool) {
-        self.record(site, Kind::Usage, local, found);
+        self.record(
+            LinkRequest::new(site, Kind::Usage, LinkQuestion::Definition, local),
+            found,
+        );
     }
 
-    fn project_target(&self, site: &Site, kind: Kind) -> Option<Site> {
-        let answer = self.bound.definition(site);
-        self.record(site, kind, true, answer.is_some());
-        let aliases = self.decisions.aliases.lock().unwrap();
-        let mut seen = std::collections::HashSet::new();
-        let mut current = answer.clone();
-        while let Some(next) = current.as_ref().and_then(|s| aliases.get(s)) {
-            if !seen.insert(next) {
-                self.rejected(next);
-                break;
-            }
-            current = self.bound.definition(next);
-            self.record(next, kind, true, current.is_some());
+    fn kind(&self) -> Kind {
+        if self.usage_only {
+            Kind::Alias
+        } else {
+            Kind::Type
         }
-        answer
     }
 
-    fn record(&self, site: &Site, kind: Kind, local: bool, found: bool) {
-        let reason = (!found).then(|| self.bound.declined(site));
+    fn record(&self, request: LinkRequest<'_>, found: bool) -> bool {
+        let key = Key::from(request);
+        let blocked = self.decisions.blocked.contains(&key);
+        let reason = if blocked {
+            Some("missing comparison evidence")
+        } else if !found {
+            Some(self.bound.declined(request.token))
+        } else {
+            None
+        };
         let mut all = self.decisions.queries.lock().unwrap();
-        let decision = all
-            .entry((site.clone(), kind))
-            .or_insert(Decision { local, reason });
-        decision.local |= local;
+        let decision = all.entry(key).or_insert(Decision {
+            local: request.local,
+            reason,
+        });
+        decision.local |= request.local;
+        !blocked
+    }
+
+    fn verify_aliases(&self, req: LinkRequest<'_>, target: &Site) -> bool {
+        let aliases = self.decisions.aliases.lock().unwrap();
+        let mut seen = HashSet::new();
+        let mut current = target.clone();
+        while let Some(next) = aliases.get(&current) {
+            if !seen.insert(next) {
+                self.finish(req, false);
+                return false;
+            }
+            let hop = LinkRequest { token: next, ..req };
+            let answer = self.bound.probe(hop);
+            if !self.record(hop, !answer.sites.is_empty()) {
+                return false;
+            }
+            let Some(site) = answer.unique() else { break };
+            current = site;
+        }
+        true
     }
 }
 
 impl SourceLinks for Traced<'_, '_> {
-    fn definition(&self, site: &Site) -> Option<Site> {
-        let result = self.bound.definition(site);
-        let kind = if self.usage_only {
-            Kind::Alias
-        } else {
-            Kind::Type
-        };
-        self.record(site, kind, false, result.is_some());
+    fn probe(&self, req: LinkRequest<'_>) -> Candidates {
+        let mut result = self.bound.probe(req);
+        if req.consumer == Kind::Test && !self.paired {
+            result.sites.clear();
+        }
+        let found = result.module.is_some() || !result.sites.is_empty();
+        if !self.record(req, found) {
+            return Candidates::default();
+        }
+        if req.local
+            && matches!(
+                req.question,
+                LinkQuestion::Definition | LinkQuestion::Declarations
+            )
+            && result.sites.len() == 1
+            && result
+                .sites
+                .first()
+                .is_some_and(|s| !self.verify_aliases(req, s))
+        {
+            self.finish(req, false);
+            return Candidates::default();
+        }
         result
+    }
+    fn finish(&self, request: LinkRequest<'_>, accepted: bool) {
+        if accepted {
+            return;
+        }
+        let mut all = self.decisions.queries.lock().unwrap();
+        if let Some(d) = all.get_mut(&request.into()) {
+            d.reason.get_or_insert("rejected by frontend");
+        }
+    }
+    fn definition(&self, site: &Site) -> Option<Site> {
+        self.reference(site, self.kind(), false)
     }
     fn local_alias(&self, declaration: &Site, target: &Site) {
         self.decisions
@@ -118,178 +187,57 @@ impl SourceLinks for Traced<'_, '_> {
             .insert(declaration.clone(), target.clone());
     }
     fn test_target(&self, site: &Site, local: bool) -> Option<Site> {
-        let result = self.bound.definition(site).filter(|_| self.paired);
-        self.record(site, Kind::Test, local, result.is_some());
-        result
+        self.reference(site, Kind::Test, local)
     }
     fn project_definition(&self, site: &Site) -> Option<Site> {
-        let kind = if self.usage_only {
-            Kind::Alias
-        } else {
-            Kind::Type
-        };
-        self.project_target(site, kind)
+        self.reference(site, self.kind(), true)
     }
     fn project_data(&self, site: &Site) -> Option<Site> {
-        self.project_target(site, Kind::Injection)
+        self.reference(site, Kind::Injection, true)
     }
     fn declarations(&self, site: &Site) -> Vec<Site> {
-        let result = self.bound.declarations(site);
-        self.record(site, Kind::Import, false, !result.is_empty());
-        result
+        self.parts(site, Kind::Import, false)
     }
     fn project_declarations(&self, site: &Site) -> Vec<Site> {
-        let result = self.bound.declarations(site);
-        self.record(site, Kind::Import, true, !result.is_empty());
-        result
+        self.parts(site, Kind::Import, true)
     }
     fn module_file(&self, site: &Site) -> Option<PathBuf> {
-        let result = self.bound.module_file(site);
-        self.record(site, Kind::Import, false, result.is_some());
-        result
+        self.probe(LinkRequest::new(
+            site,
+            Kind::Import,
+            LinkQuestion::Module,
+            false,
+        ))
+        .module
     }
     fn project_module(&self, site: &Site) -> Option<PathBuf> {
-        let result = self.bound.module_file(site);
-        self.record(site, Kind::Import, true, result.is_some());
-        result
+        self.probe(LinkRequest::new(
+            site,
+            Kind::Import,
+            LinkQuestion::Module,
+            true,
+        ))
+        .module
     }
     fn implementation_targets(&self, site: &Site) -> Vec<Site> {
-        let result = self.bound.implementation_targets(site);
-        self.record(site, Kind::Implementation, false, !result.is_empty());
-        result
+        self.probe(LinkRequest::new(
+            site,
+            Kind::Implementation,
+            LinkQuestion::Implementations,
+            false,
+        ))
+        .sites
     }
     fn rejected(&self, site: &Site) {
-        let mut all = self.decisions.queries.lock().unwrap();
-        for kind in [
-            Kind::Import,
-            Kind::Type,
-            Kind::Injection,
-            Kind::Test,
-            Kind::Alias,
-        ] {
-            if let Some(answer) = all.get_mut(&(site.clone(), kind)) {
-                answer.reason = Some("rejected by frontend");
-            }
+        // Older frontends supply just the site. Resolve a rejection only when unambiguous.
+        let mut queries = self.decisions.queries.lock().unwrap();
+        let mut at = queries
+            .iter_mut()
+            .filter(|(key, _)| &key.site == site && key.origin == key.site);
+        if let Some((_, d)) = at.next().filter(|_| at.next().is_none()) {
+            d.reason.get_or_insert("rejected by frontend");
         }
     }
 }
 
-#[derive(Default)]
-struct Summary {
-    asked: usize,
-    resolved: usize,
-    missing: BTreeMap<&'static str, (usize, String)>,
-}
-
-impl Decisions {
-    /// A current index alone can prove a test calls a project function. It
-    /// cannot say which function the other revision called.
-    pub(super) fn require_test_pairs(
-        &self,
-        graph: &crate::ArchGraph,
-        root: &std::path::Path,
-        files: &[SourceFile],
-        bound: &BoundScip<'_>,
-        paired: bool,
-    ) {
-        if graph.tests.is_empty() || (paired && bound.scip.skipped.is_empty()) {
-            return;
-        }
-        let full = BoundScip::bind(bound.scip, root, files, |_| true);
-        let declarations: std::collections::HashSet<_> = graph
-            .functions
-            .iter()
-            .filter_map(|f| {
-                let (span, _) = f.declaration.as_ref()?;
-                Some(Site::new(&f.file, span.clone()))
-            })
-            .collect();
-        for ((site, kind), decision) in self.queries.lock().unwrap().iter_mut() {
-            if *kind != Kind::Test || decision.reason.is_none() {
-                continue;
-            }
-            if full
-                .definition(site)
-                .is_some_and(|target| declarations.contains(&target))
-            {
-                decision.local = true;
-                decision.reason = Some("missing comparison evidence");
-            }
-        }
-    }
-
-    pub(super) fn report(
-        self,
-        files: &[SourceFile],
-        config: &LoadedConfig,
-        strict: bool,
-        side: &str,
-    ) -> Result<Vec<String>, FacadeError> {
-        let policies = PolicyIndex::new(config.clone());
-        let by_path: HashMap<_, _> = files.iter().map(|f| (&f.relative_path, f)).collect();
-        let mut summaries = BTreeMap::new();
-        let mut failures = Vec::new();
-        let mut all: Vec<_> = self.queries.into_inner().unwrap().into_iter().collect();
-        all.sort_by(|((a, _), _), ((b, _), _)| {
-            (&a.file, a.bytes.start, a.bytes.end).cmp(&(&b.file, b.bytes.start, b.bytes.end))
-        });
-        for ((site, kind), answer) in all {
-            let Some(file) = by_path.get(&site.file) else {
-                continue;
-            };
-            if !kind.active(&policies, file) {
-                continue;
-            }
-            let summary: &mut Summary = summaries.entry((&file.language, kind.name())).or_default();
-            summary.asked += 1;
-            let Some(reason) = answer.reason else {
-                summary.resolved += 1;
-                continue;
-            };
-            let entry = summary.missing.entry(reason).or_default();
-            entry.0 += 1;
-            if entry.1.is_empty() {
-                let line = file.contents.as_bytes()[..site.bytes.start.min(file.contents.len())]
-                    .iter()
-                    .filter(|b| **b == b'\n')
-                    .count()
-                    + 1;
-                entry.1 = format!("{}:{line}", slash_path(&site.file));
-            }
-            if strict && answer.local {
-                failures.push((site, kind, reason));
-            }
-        }
-
-        if let Some((site, kind, reason)) = failures.first() {
-            let file = by_path[&site.file];
-            let line = file.contents.as_bytes()[..site.bytes.start.min(file.contents.len())]
-                .iter()
-                .filter(|b| **b == b'\n')
-                .count()
-                + 1;
-            let first = format!(
-                "{}:{line} ({} {}, {reason})",
-                slash_path(&site.file),
-                file.language,
-                kind.name()
-            );
-            return Err(FacadeError::Message(format!("required SCIP links missing for {} project reference(s) in {side}, including {first}",failures.len())));
-        }
-        let mut notes = Vec::new();
-        for ((language, kind), s) in summaries {
-            let mut message = format!(
-                "SCIP {side} {language} {kind}: {} requested, {} accepted",
-                s.asked, s.resolved
-            );
-            for (reason, (count, location)) in s.missing {
-                message.push_str(&format!(", {count} {reason} (e.g. {location})"));
-            }
-            notes.push(message);
-        }
-        if notes.is_empty() {
-            notes.push(format!("SCIP {side}: no eligible lookups"));
-        }
-        Ok(notes)
-    }
-}
+mod report;

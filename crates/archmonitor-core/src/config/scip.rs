@@ -25,6 +25,7 @@ pub struct ScipConfig {
 pub struct ScipNeeds {
     pub graph: bool,
     pub usage: bool,
+    pub tests: bool,
     pub required: bool,
 }
 
@@ -45,6 +46,7 @@ impl super::LoadedConfig {
                 .iter()
                 .chain(IMPORT_RULES)
                 .any(|rule| self.turns_on(rule)),
+            tests: self.turns_on("weakened_tests"),
             usage: self.turns_on("no_unused_code"),
             required: self
                 .raw
