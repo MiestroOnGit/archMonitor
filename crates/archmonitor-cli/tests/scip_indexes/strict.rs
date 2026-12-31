@@ -89,3 +89,24 @@ fn a_verified_rename_is_visible_even_without_overloads() {
         .stdout(contains("import aliases: 2 requested, 2 accepted"))
         .stdout(contains("function pay is never used"));
 }
+
+#[test]
+fn an_ignored_type_import_is_only_required_by_other_active_rules() {
+    let p = project();
+    p.write(
+        ORDER,
+        b"import type { Payable } from '../common';\n\nexport class StripePayment {}\n",
+    );
+    let order = Document::new(ORDER, &[token(2, 13, 26, STRIPE, true)]);
+    let api = Document::new(API, &[token(0, 17, 24, PAYMENT, true)]);
+    let mut common = Document::new(COMMON, &[token(0, 0, 0, ENTRY, true)]);
+    common.relations.push(super::file(ENTRY));
+    p.write("index.scip", &index("file:///shop", &[order, api, common]));
+    let cycles = "no_package_cycles: {skip_type_imports: true}";
+    configure(&p, cycles, "auto");
+    p.check(&["--require-scip-links"]).success();
+    configure(&p, &format!("{cycles}\n  {BAN}"), "auto");
+    p.check(&["--require-scip-links"])
+        .code(2)
+        .stderr(contains("src/orders/stripe.ts:1"));
+}

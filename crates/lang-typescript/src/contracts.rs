@@ -246,7 +246,7 @@ impl<'a> ContractFinder<'a> {
         // A local alias may also name an unrelated declaration in the exporting file.
         let declared = in_target(&binding.imported_name);
         if exact {
-            declared
+            declared.filter(|_| binding.direct)
         } else {
             declared.or_else(|| in_target(name))
         }

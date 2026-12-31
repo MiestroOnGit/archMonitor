@@ -32,6 +32,7 @@ pub struct ImportBinding {
     pub local_name: String,
     pub specifier: String,
     pub imported_name: String,
+    pub direct: bool,
 }
 
 #[derive(Default)]
@@ -47,6 +48,7 @@ pub struct PendingFacts {
     pub implementations: Vec<PendingImpl>,
     pub interfaces: HashMap<TypeId, InterfaceShape>,
     pub bindings: Vec<ImportBinding>,
+    pub exports: std::collections::HashSet<(PathBuf, String)>,
     pub data_types: DataTypes,
 }
 

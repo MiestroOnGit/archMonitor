@@ -40,6 +40,10 @@ impl ExternalPluginFrontend {
 }
 
 impl LanguageFrontend for ExternalPluginFrontend {
+    fn source_only(&self) -> bool {
+        true
+    }
+
     fn id(&self) -> LanguageId {
         self.language.clone()
     }
