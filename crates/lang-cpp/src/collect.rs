@@ -59,6 +59,10 @@ impl FileCollector<'_> {
             "namespace_definition" => {
                 self.collect_namespace(node);
             }
+            "alias_declaration" | "type_definition" => {
+                self.record_alias(node);
+                self.walk_children(node);
+            }
             kind if is_type_specifier(kind) => {
                 self.collect_type(node);
             }
@@ -73,6 +77,37 @@ impl FileCollector<'_> {
         let mut cursor = node.walk();
         for child in node.children(&mut cursor) {
             self.walk(child);
+        }
+    }
+
+    fn record_alias(&mut self, node: Node<'_>) {
+        let Some(mut ty) = node.child_by_field_name("type") else {
+            return;
+        };
+        let field = if ty.kind() == "type_descriptor" {
+            // A function or pointer to an enum is not the enum itself.
+            if ty.child_by_field_name("declarator").is_some() {
+                return;
+            }
+            let Some(inner) = ty.child_by_field_name("type") else {
+                return;
+            };
+            ty = inner;
+            "name"
+        } else {
+            "declarator"
+        };
+        if !matches!(ty.kind(), "type_identifier" | "qualified_identifier") {
+            return;
+        }
+        let site = |name: Node<'_>| Site::new(&self.file.relative_path, name.byte_range());
+        let mut cursor = node.walk();
+        for alias in node.children_by_field_name(field, &mut cursor) {
+            if alias.kind() == "type_identifier" {
+                self.pending
+                    .aliases
+                    .push((site(alias), site(type_token(ty))));
+            }
         }
     }
 

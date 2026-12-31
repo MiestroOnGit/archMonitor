@@ -113,3 +113,42 @@ fn a_definition_resolves_an_ambiguous_base_and_a_qualified_source_binding_wins()
     assert_eq!(name(0), "api::Port");
     assert_eq!(name(1), "other::Port");
 }
+
+const ALIASES: &str = "using Opt = api::Plan;
+typedef Opt Settings;
+using Remote = other::Plan;
+struct App { App(Opt o, Settings choice, Remote svc) {} };";
+
+struct Aliases;
+
+impl SourceLinks for Aliases {
+    fn module_file(&self, _: &Site) -> Option<PathBuf> {
+        None
+    }
+
+    fn definition(&self, site: &Site) -> Option<Site> {
+        match &ALIASES[site.bytes.clone()] {
+            "Plan" if ALIASES[..site.bytes.start].ends_with("api::") => Some(api("Plan")),
+            "Plan" => Some(declaration("other/api.hpp", OTHER, "Plan")),
+            name @ ("Opt" | "Settings" | "Remote") => {
+                Some(declaration("app/pay.cpp", ALIASES, name))
+            }
+            _ => None,
+        }
+    }
+
+    fn implementation_targets(&self, _: &Site) -> Vec<Site> {
+        Vec::new()
+    }
+}
+
+#[test]
+fn using_and_typedef_can_refer_to_an_enum_or_a_service() {
+    let cx = project("app/pay.cpp", ALIASES);
+    let plain = CppFrontend.extract(&cx, &cx.files).unwrap();
+    assert_eq!(plain.injections[0].collaborator_count, 3);
+    let facts = CppFrontend
+        .extract_with_links(&cx, &cx.files, &Aliases)
+        .unwrap();
+    assert_eq!(facts.injections[0].collaborators, ["Remote"]);
+}
