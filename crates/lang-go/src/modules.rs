@@ -1,8 +1,9 @@
 //! Import paths, resolved through the `go.mod` files of the project.
 
+use crate::collect::{Import, PendingFile};
 use crate::packages::directory_name;
-use archmonitor_plugin_api::{slash_path, SourceFile};
-use std::collections::BTreeSet;
+use archmonitor_plugin_api::{slash_path, Site, SourceFile, SourceLinks};
+use std::collections::{BTreeSet, HashMap};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -54,17 +55,22 @@ impl Modules {
         )
     }
 
-    pub(crate) fn resolve(&self, import: &str) -> ImportTarget {
+    fn directories(&self, import: &str) -> Vec<String> {
+        let mut dirs = Vec::new();
+        let mut matched = None;
         for (module, dir) in &self.modules {
+            if matched.is_some_and(|first| first != module) {
+                break;
+            }
             let Some(rest) = import.strip_prefix(module.as_str()) else {
                 continue;
             };
             if rest.is_empty() || rest.starts_with('/') {
-                let target = dir.join(rest.trim_start_matches('/'));
-                return ImportTarget::Directory(trimmed_name(&target));
+                matched = Some(module);
+                dirs.push(trimmed_name(&dir.join(rest.trim_start_matches('/'))));
             }
         }
-        ImportTarget::External
+        dirs
     }
 }
 
@@ -91,4 +97,55 @@ fn read_module(dir: &Path) -> Option<String> {
         let name = rest.starts_with([' ', '\t', '"']).then(|| rest.trim())?;
         Some(name.trim_matches('"').to_string())
     })
+}
+
+/// A package may have a declaration in every file. Only the package clause
+/// itself identifies the package, never a type used through the import.
+pub(crate) struct PackageSites(HashMap<Site, String>);
+
+impl PackageSites {
+    pub(crate) fn new(files: &[PendingFile]) -> Self {
+        Self(
+            files
+                .iter()
+                .filter_map(|file| Some((file.clause.clone()?, file.package.clone())))
+                .collect(),
+        )
+    }
+
+    pub(crate) fn resolve(
+        &self,
+        import: &Import,
+        modules: &Modules,
+        clauses: &HashMap<String, String>,
+        links: Option<&dyn SourceLinks>,
+    ) -> ImportTarget {
+        let dirs = modules.directories(&import.path);
+        let source = dirs
+            .first()
+            .cloned()
+            .map_or(ImportTarget::External, ImportTarget::Directory);
+        if import.path == "C" || matches!(dirs.as_slice(),[dir] if clauses.contains_key(dir)) {
+            return source;
+        }
+        let Some(links) = links else { return source };
+        let local = dirs.iter().any(|dir| clauses.contains_key(dir));
+        let sites = if local {
+            links.project_declarations(&import.site)
+        } else {
+            links.declarations(&import.site)
+        };
+        let Some(first) = sites.first() else {
+            return source;
+        };
+        let same = self
+            .0
+            .get(first)
+            .filter(|dir| sites.iter().all(|site| self.0.get(site) == Some(*dir)));
+        if let Some(dir) = same.filter(|dir| !local || dirs.contains(dir)) {
+            return ImportTarget::Directory(dir.clone());
+        }
+        links.rejected(&import.site);
+        source
+    }
 }

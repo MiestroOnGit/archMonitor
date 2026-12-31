@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 use tree_sitter::{Node, Tree};
 
 /// Values that carry data or control, not collaborators.
-const PLAIN_TYPES: &[&str] = &[
+pub(crate) const PLAIN_TYPES: &[&str] = &[
     "any",
     "bool",
     "byte",
@@ -55,6 +55,7 @@ pub(crate) struct Pending {
 }
 
 pub(crate) struct PendingFile {
+    pub(crate) clause: Option<Site>,
     pub(crate) path: PathBuf,
     pub(crate) package: String,
     pub(crate) imports: Vec<Import>,
@@ -81,6 +82,8 @@ pub(crate) struct Declaration {
 }
 
 pub(crate) struct Import {
+    pub(crate) site: Site,
+    pub(crate) target: Option<String>,
     pub(crate) path: String,
     pub(crate) alias: Option<String>,
     pub(crate) line: u32,
@@ -89,7 +92,7 @@ pub(crate) struct Import {
 /// A `New…` function and the type it builds.
 pub(crate) struct Constructor {
     pub(crate) type_name: String,
-    collaborators: Vec<(String, Option<Site>)>,
+    pub(crate) collaborators: Vec<(String, Option<Site>)>,
     pub(crate) line: u32,
 }
 
@@ -132,10 +135,11 @@ pub(crate) fn collect_file(file: &SourceFile, tree: &Tree, pending: &mut Pending
     let source = file.contents.as_str();
     let root = tree.root_node();
     let children = named_children(root);
-    let clause = children
+    let token = children
         .iter()
         .find(|child| child.kind() == "package_clause")
-        .and_then(|child| child.named_child(0))
+        .and_then(|child| child.named_child(0));
+    let clause = token
         .map(|name| node_text(name, source))
         .unwrap_or_default();
     let dir = file.relative_path.parent().unwrap_or(Path::new(""));
@@ -149,6 +153,7 @@ pub(crate) fn collect_file(file: &SourceFile, tree: &Tree, pending: &mut Pending
         .or_insert_with(|| clause.to_string());
 
     let mut out = PendingFile {
+        clause: token.map(|name| Site::new(&file.relative_path, name.byte_range())),
         path: file.relative_path.clone(),
         package,
         imports: Vec::new(),
@@ -159,7 +164,7 @@ pub(crate) fn collect_file(file: &SourceFile, tree: &Tree, pending: &mut Pending
     };
     for child in children {
         match child.kind() {
-            "import_declaration" => collect_imports(child, source, &mut out.imports),
+            "import_declaration" => collect_imports(child, source, &mut out),
             "method_declaration" => out.methods.extend(declared_method(child, source)),
             "var_declaration" => collect_assertions(child, source, &mut out.assertions),
             "function_declaration" => out
@@ -172,17 +177,23 @@ pub(crate) fn collect_file(file: &SourceFile, tree: &Tree, pending: &mut Pending
     pending.files.push(out);
 }
 
-fn collect_imports(node: Node<'_>, source: &str, out: &mut Vec<Import>) {
+fn collect_imports(node: Node<'_>, source: &str, out: &mut PendingFile) {
     if node.kind() != "import_spec" {
         for child in named_children(node) {
             collect_imports(child, source, out);
         }
         return;
     }
-    let Some(path) = field_text(node, "path", source) else {
+    let Some(token) = node.child_by_field_name("path") else {
         return;
     };
-    out.push(Import {
+    let path = node_text(token, source);
+    out.imports.push(Import {
+        target: None,
+        site: Site::new(
+            &out.path,
+            token.start_byte() + 1..token.end_byte().saturating_sub(1),
+        ),
         path: path.trim_matches(['"', '`']).to_string(),
         alias: field_text(node, "name", source),
         line: line_of(node),
@@ -380,9 +391,6 @@ fn collaborators(parameter: Node<'_>, source: &str, file: &Path) -> Vec<(String,
         return Vec::new();
     };
     let label = ty.label();
-    if PLAIN_TYPES.contains(&label.as_str()) {
-        return Vec::new();
-    }
     let site = (node_text(token, source) == label).then(|| Site::new(file, token.byte_range()));
     vec![(label, site); names_declared(parameter)]
 }

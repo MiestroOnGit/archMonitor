@@ -1,8 +1,8 @@
 //! Turn pending declarations into facts once every file is known.
 
-use crate::collect::{Import, Pending, PendingFile};
+use crate::collect::{Import, Pending, PendingFile, PLAIN_TYPES};
 use crate::methods::{library_methods, EmbeddedType, Method, MethodSets, TypeKey, TypeShape};
-use crate::modules::{ImportTarget, Modules};
+use crate::modules::{ImportTarget, Modules, PackageSites};
 use crate::packages::package_id;
 use crate::syntax::TypeRef;
 use archmonitor_plugin_api::{
@@ -10,7 +10,7 @@ use archmonitor_plugin_api::{
     UnresolvedDependency,
 };
 use extract_common::{DataTypes, PlainTypes};
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 /// A collaborator in Go is one name, so there are no types inside it to look at.
 static SINGLE_NAMES: PlainTypes = PlainTypes {
@@ -31,19 +31,17 @@ pub(crate) fn resolve(
         mut files,
         ..
     } = pending;
-    let resolver = ImportResolver {
-        modules: &modules,
-        clauses: &clauses,
-    };
-    for file in &files {
-        resolver.add_imports(file, facts);
+    let resolver = ImportResolver { clauses: &clauses };
+    let packages_by_site = PackageSites::new(&files);
+    for file in &mut files {
+        resolver.add_imports(file, facts, &modules, &packages_by_site, links);
     }
     let shapes = resolver.shapes(&files);
     let sets = MethodSets { shapes: &shapes };
     let asserted = resolver.asserted(&files);
     mark_contracts(&mut files, &sets, &asserted);
     add_implementations(&files, &sets, &asserted, facts, links);
-    let sites = add_constructors(&mut files, facts);
+    let sites = add_constructors(&mut files, facts, links);
     let mut data_types = DataTypes::default();
     for ty in files.into_iter().flat_map(|file| file.types) {
         if ty.is_data {
@@ -61,17 +59,24 @@ pub(crate) fn resolve(
 }
 
 struct ImportResolver<'a> {
-    modules: &'a Modules,
     /// Packages that hold Go files, with the name in their package clause.
     clauses: &'a HashMap<String, String>,
 }
 
 impl ImportResolver<'_> {
-    fn add_imports(&self, file: &PendingFile, facts: &mut LanguageFacts) {
-        for import in &file.imports {
-            let target = self.modules.resolve(&import.path);
+    fn add_imports(
+        &self,
+        file: &mut PendingFile,
+        facts: &mut LanguageFacts,
+        modules: &Modules,
+        packages: &PackageSites,
+        links: Option<&dyn SourceLinks>,
+    ) {
+        for import in &mut file.imports {
+            let target = packages.resolve(import, modules, self.clauses, links);
             match target {
                 ImportTarget::Directory(dir) if self.clauses.contains_key(&dir) => {
+                    import.target = Some(dir.clone());
                     facts.edges.push(EdgeFact {
                         from_package: package_id(&file.package),
                         from_file: file.path.clone(),
@@ -169,12 +174,10 @@ impl ImportResolver<'_> {
 
     /// The package of `import`, when code refers to it as `name`.
     fn imported_as(&self, import: &Import, name: &str) -> Option<String> {
-        let ImportTarget::Directory(dir) = self.modules.resolve(&import.path) else {
-            return None;
-        };
-        let clause = self.clauses.get(&dir)?;
+        let dir = import.target.as_ref()?;
+        let clause = self.clauses.get(dir)?;
         let local = import.alias.as_ref().unwrap_or(clause);
-        (local == name).then_some(dir)
+        (local == name).then(|| dir.clone())
     }
 }
 
@@ -284,7 +287,15 @@ fn add_implementations(
 fn add_constructors(
     files: &mut [PendingFile],
     facts: &mut LanguageFacts,
+    links: Option<&dyn SourceLinks>,
 ) -> Vec<Vec<Option<Site>>> {
+    let services: HashSet<_> = files
+        .iter()
+        .flat_map(|file| &file.types)
+        .filter(|ty| links.is_some() && !ty.is_data)
+        .map(|ty| ty.site.clone())
+        .collect();
+
     let mut sites = Vec::new();
     let ids: HashMap<TypeKey, _> = files
         .iter()
@@ -296,9 +307,24 @@ fn add_constructors(
         .filter(|(_, ty)| !ty.is_nested)
         .map(|(key, ty)| (key, ty.id.clone()))
         .collect();
+    // A package alias can make a project service look like time.Time.
+    let keep = |(label, site): &(String, Option<Site>)| {
+        if !PLAIN_TYPES.contains(&label.as_str()) {
+            return true;
+        }
+        let Some((site, links)) = site.as_ref().zip(links) else {
+            return false;
+        };
+        let name = label.rsplit('.').next().unwrap_or(label);
+        let bytes = site.bytes.end - name.len()..site.bytes.end;
+        links
+            .definition(&Site::new(&site.file, bytes))
+            .is_some_and(|target| services.contains(&target))
+    };
     for file in files {
-        for constructor in std::mem::take(&mut file.constructors) {
+        for mut constructor in std::mem::take(&mut file.constructors) {
             if let Some(id) = ids.get(&file.key(&constructor.type_name)) {
+                constructor.collaborators.retain(&keep);
                 let (fact, labels) = constructor.into_fact(id.clone(), file.path.clone());
                 sites.push(labels);
                 facts.injections.push(fact);
