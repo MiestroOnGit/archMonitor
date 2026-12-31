@@ -79,15 +79,26 @@ fn identifiers(node: Node<'_>, source: &str) -> Vec<String> {
 }
 
 /// `Port` and the names in `Port.register(Adapter)`.
-pub(crate) fn registration(call: Node<'_>, source: &str) -> Option<(String, Vec<String>)> {
-    let function = base_text(call.child_by_field_name("function")?, source);
-    let contract = function.strip_suffix(".register")?.to_string();
+pub(crate) fn registration(call: Node<'_>, source: &str) -> Option<(Base, Vec<Base>)> {
+    let function = call.child_by_field_name("function")?;
+    let contract = Base {
+        name: base_text(function, source)
+            .strip_suffix(".register")?
+            .to_string(),
+        token: function
+            .child_by_field_name("object")
+            .and_then(base_token)
+            .map(|n| n.byte_range()),
+    };
     let arguments = call.child_by_field_name("arguments")?;
     let mut cursor = arguments.walk();
     let names = arguments
         .named_children(&mut cursor)
         .filter(|child| matches!(child.kind(), "identifier" | "attribute"))
-        .map(|child| node_text(child, source).to_string())
+        .map(|child| Base {
+            name: node_text(child, source).to_string(),
+            token: base_token(child).map(|n| n.byte_range()),
+        })
         .collect();
     Some((contract, names))
 }
@@ -154,7 +165,7 @@ pub(crate) fn collect_bases(
 }
 
 /// Only `Port` refers to a class in `model.Port[T]`. A call can return any class.
-fn base_token(base: Node<'_>) -> Option<Node<'_>> {
+pub(crate) fn base_token(base: Node<'_>) -> Option<Node<'_>> {
     match base.kind() {
         "identifier" => Some(base),
         "attribute" => base.child_by_field_name("attribute"),

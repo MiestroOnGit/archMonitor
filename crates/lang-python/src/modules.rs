@@ -4,7 +4,7 @@
 //! lookups however many files the project has.
 
 use crate::pending::PendingImport;
-use archmonitor_plugin_api::{slash_path, ExtractContext, SourceFile, SourceLinks};
+use archmonitor_plugin_api::{slash_path, ExtractContext, Site, SourceFile, SourceLinks};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -77,99 +77,85 @@ impl ModuleIndex {
         import: &PendingImport,
         links: Option<&dyn SourceLinks>,
     ) -> Vec<&Path> {
-        let mut found = if import.relative_level > 0 {
-            self.resolve_relative(import)
-        } else if import.from_import {
-            self.resolve_from_import(import)
-        } else {
-            self.lookup_module(&import.module, &import.from_file)
-                .into_iter()
-                .collect()
-        };
-        if found.is_empty() {
-            found.extend(self.linked_module(import, links));
-        }
-        found
-    }
-
-    /// Only the module in an import can name the file, never an imported class.
-    fn linked_module(
-        &self,
-        import: &PendingImport,
-        links: Option<&dyn SourceLinks>,
-    ) -> Option<&Path> {
-        let links = links?;
-        if import.module.is_empty() || self.is_external(import) {
-            return None;
-        }
-        if import.relative_level > 0 {
-            relative_dir(&import.from_file, import.relative_level)?;
-        }
-        let path = links.module_file(import.site.as_ref()?)?;
-        self.paths
-            .get(&path)
-            .filter(|file| **file != import.from_file)
-            .map(PathBuf::as_path)
-    }
-
-    fn resolve_relative(&self, import: &PendingImport) -> Vec<&Path> {
-        let Some(dir) = relative_dir(&import.from_file, import.relative_level) else {
+        if import.relative_level > 0
+            && relative_dir(&import.from_file, import.relative_level).is_none()
+        {
             return Vec::new();
-        };
-        let module_dir = module_dir_for(dir, &import.module);
-        if !import.from_import {
-            return self.lookup_path(&module_dir).into_iter().collect();
         }
-        let mut found = self.named_files(import, |name| self.lookup_path(&module_dir.join(name)));
-        if found.is_empty() {
-            found.extend(self.lookup_path(&module_dir));
-        }
-        found
-    }
-
-    fn resolve_from_import(&self, import: &PendingImport) -> Vec<&Path> {
-        let mut found = self.named_files(import, |name| {
-            let candidate = qualified_import_name(&import.module, name);
-            self.lookup_module(&candidate, &import.from_file)
-        });
-        if found.is_empty() {
-            found.extend(self.lookup_module(&import.module, &import.from_file));
-        }
-        found
-    }
-
-    /// The imported names that are modules of their own.
-    fn named_files<'a>(
-        &'a self,
-        import: &PendingImport,
-        lookup: impl Fn(&str) -> Option<&'a Path>,
-    ) -> Vec<&'a Path> {
         let mut found = Vec::new();
         let mut seen = HashSet::new();
-        let names = import.names.iter().filter(|name| *name != "*");
-        for file in names.filter_map(|name| lookup(name)) {
-            if seen.insert(file) {
+        for (name, site) in &import.names {
+            if name == "*" {
+                continue;
+            }
+            let file = self.destination(import, Some(name), site.as_ref(), links);
+            if let Some(file) = file.filter(|file| seen.insert(*file)) {
                 found.push(file);
             }
         }
+        if found.is_empty() {
+            found.extend(self.destination(import, None, import.site.as_ref(), links));
+        }
         found
+    }
+
+    fn destination(
+        &self,
+        import: &PendingImport,
+        child: Option<&str>,
+        site: Option<&Site>,
+        links: Option<&dyn SourceLinks>,
+    ) -> Option<&Path> {
+        let name = child.map_or_else(
+            || import.module.clone(),
+            |name| qualified_import_name(&import.module, name),
+        );
+        let paths = self.by_module.get(&name);
+        let source = if import.relative_level > 0 {
+            let dir = relative_dir(&import.from_file, import.relative_level)?;
+            self.lookup_path(&module_dir_for(dir, &name))
+        } else {
+            self.lookup_module(&name, &import.from_file)
+        };
+        let ambiguous = import.relative_level == 0
+            && paths.is_some_and(|p| p.iter().any(|path| Some(path.as_path()) != source));
+        if name.is_empty() || self.is_external(import) || (source.is_some() && !ambiguous) {
+            return source;
+        }
+        let Some((links, site)) = links.zip(site) else {
+            return source;
+        };
+        // Imported names may also denote re-exported classes. Only a file
+        // symbol can establish that this specific name denotes a submodule.
+        let target = if ambiguous {
+            links.project_module(site)
+        } else {
+            links.module_file(site)
+        };
+        let path = target.as_ref().and_then(|path| self.paths.get(path));
+        match path {
+            Some(file) if file != &import.from_file && (!ambiguous || paths?.contains(file)) => {
+                Some(file.as_path())
+            }
+            _ => {
+                if target.is_some() {
+                    links.rejected(site);
+                }
+                source
+            }
+        }
     }
 
     fn lookup_module(&self, module: &str, from_file: &Path) -> Option<&Path> {
         if module.is_empty() {
             return None;
         }
-        if let Some(file) = self.lookup_indexed_module(module, from_file) {
-            return Some(file);
+        if let Some(paths) = self.by_module.get(module) {
+            let from_dir = from_file.parent().unwrap_or_else(|| Path::new(""));
+            let below = paths.iter().find(|path| path.starts_with(from_dir));
+            return below.or(paths.first()).map(PathBuf::as_path);
         }
         self.lookup_module_on_roots(module)
-    }
-
-    fn lookup_indexed_module(&self, module: &str, from_file: &Path) -> Option<&Path> {
-        let paths = self.by_module.get(module)?;
-        let from_dir = from_file.parent().unwrap_or_else(|| Path::new(""));
-        let below = paths.iter().find(|path| path.starts_with(from_dir));
-        below.or(paths.first()).map(PathBuf::as_path)
     }
 
     fn lookup_module_on_roots(&self, module: &str) -> Option<&Path> {

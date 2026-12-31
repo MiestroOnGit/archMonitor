@@ -10,7 +10,8 @@ use crate::syntax::{
     parse_from_module, Base,
 };
 use archmonitor_plugin_api::{
-    slash_path, LanguageFacts, LanguageId, PackageId, Site, SourceFile, TypeFact, TypeId, TypeKind,
+    slash_path, LanguageFacts, LanguageId, PackageId, Site, SourceFile, SourceLinks, TypeFact,
+    TypeId, TypeKind,
 };
 use extract_common::{node_text, walk_named};
 use std::collections::HashMap;
@@ -21,7 +22,7 @@ pub(crate) fn collect_file(
     tree: &Tree,
     facts: &mut LanguageFacts,
     pending: &mut Pending,
-    indexed: bool,
+    links: Option<&dyn SourceLinks>,
 ) {
     let package_id = package_id_for_file(&file.relative_path);
     let mut collector = FileCollector {
@@ -30,7 +31,7 @@ pub(crate) fn collect_file(
         package_id,
         facts,
         pending,
-        indexed,
+        links,
         type_stack: Vec::new(),
         function_depth: 0,
     };
@@ -44,7 +45,7 @@ struct FileCollector<'a> {
     package_id: PackageId,
     facts: &'a mut LanguageFacts,
     pending: &'a mut Pending,
-    indexed: bool,
+    links: Option<&'a dyn SourceLinks>,
     type_stack: Vec<TypeFrame>,
     function_depth: u32,
 }
@@ -57,7 +58,8 @@ struct TypeFrame {
 
 impl FileCollector<'_> {
     fn site(&self, bytes: std::ops::Range<usize>) -> Option<Site> {
-        self.indexed
+        self.links
+            .is_some()
             .then(|| Site::new(&self.file.relative_path, bytes))
     }
 
@@ -93,7 +95,6 @@ impl FileCollector<'_> {
                 module,
                 names: Vec::new(),
                 relative_level: 0,
-                from_import: false,
                 type_only,
             });
         }
@@ -117,12 +118,11 @@ impl FileCollector<'_> {
             module,
             names,
             relative_level,
-            from_import: true,
             type_only,
         });
     }
 
-    fn collect_from_names(&mut self, node: Node<'_>, module: &str) -> Vec<String> {
+    fn collect_from_names(&mut self, node: Node<'_>, module: &str) -> Vec<(String, Option<Site>)> {
         let mut names = Vec::new();
         let mut cursor = node.walk();
         for child in node.children_by_field_name("name", &mut cursor) {
@@ -140,10 +140,11 @@ impl FileCollector<'_> {
                 .entry(self.file.relative_path.clone())
                 .or_default()
                 .insert(alias, qualified);
-            names.push(imported);
+            let token = child.child_by_field_name("name").unwrap_or(child);
+            names.push((imported, self.site(token.byte_range())));
         }
         if names.is_empty() && has_wildcard_import(node) {
-            names.push("*".to_string());
+            names.push(("*".to_string(), None));
         }
         names
     }
