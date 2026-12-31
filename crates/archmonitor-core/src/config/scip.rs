@@ -15,8 +15,7 @@ pub enum ScipMode {
 pub struct ScipConfig {
     #[serde(default)]
     pub mode: ScipMode,
-    /// Files in the SCIP format, relative to the project root. One that is missing is no
-    /// error, because only a build has it.
+    /// SCIP files relative to the project root. Missing files are errors in required mode.
     #[serde(default)]
     pub indexes: Vec<String>,
 }

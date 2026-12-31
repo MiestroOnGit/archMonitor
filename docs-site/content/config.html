@@ -114,23 +114,47 @@
 <p>See <a href="overrides.html">set language and path overrides</a>, <a href="nested.html">nested configs</a>, and <a href="policy.html">policy resolution</a>.</p>
 
 <h2>SCIP indexes</h2>
-<p><a href="rules/no-unused-code.html#scip"><code>no_unused_code</code></a> uses an index to tell which function a call reaches. To have archMonitor build one, enable the rule and run these commands in a checkout you trust.</p>
+<p>Eight architecture rules can use an index even with <a href="rules/no-unused-code.html#scip"><code>no_unused_code</code></a> off.</p>
+<ul>
+	<li><code>no_package_cycles</code>, <code>forbidden_dependencies</code>, <code>max_package_fan_out</code>, <code>package_dependency_direction</code>, <code>no_internal_imports</code> and <code>no_production_depends_on_test</code> can use the file an import names. If it re-exports a type, the import still goes to that file.</li>
+	<li><code>min_interface_implementations</code> can follow an alias to the contract a class implements.</li>
+	<li><code>max_injected_dependencies</code> can tell whether an alias names data or a service.</li>
+</ul>
+<p>Each lookup needs a matching token and a declaration in the checked files. If a link is missing or ambiguous, the source decides. Full coverage does not guarantee a link for every name.</p>
+<table>
+	<thead><tr><th>Language</th><th>What an index can resolve</th></tr></thead>
+	<tbody>
+		<tr><td>TypeScript</td><td>Module files, supertypes and injected types</td></tr>
+		<tr><td>JavaScript</td><td>Module files</td></tr>
+		<tr><td>Java, Kotlin</td><td>The file of an imported type, supertypes and injected types</td></tr>
+		<tr><td>C#</td><td>Supertypes and injected types</td></tr>
+		<tr><td>Python</td><td>Module files, base classes, initializer and dataclass annotations</td></tr>
+		<tr><td>Go</td><td>Implementations and constructor parameters</td></tr>
+		<tr><td>Rust</td><td>Types in explicit <code>impl</code> blocks and constructors</td></tr>
+		<tr><td>C</td><td>Included project headers</td></tr>
+		<tr><td>C++</td><td>Included project headers, base classes and constructor parameters</td></tr>
+	</tbody>
+</table>
+<p>To build indexes, run these commands in a checkout you trust.</p>
 <pre><code>rules:
-  no_unused_code: true
+  no_package_cycles: true
 scip:
   mode: auto</code></pre>
 <pre><code>archmonitor index
 archmonitor check</code></pre>
 <p><code>archmonitor index</code> can install tools and run project build scripts. It enables automatic refresh for the builds it indexes in this checkout, including after a branch switch. A config alone never enables builds. The command exits with code <code>2</code> if it cannot generate any usable index. In <code>auto</code>, a partial build succeeds with a note about coverage. In CI, restore dependencies first and run <code>archmonitor index</code> in the same job as the check.</p>
 <ul>
-	<li><code>auto</code> (default) uses available indexes. If a refresh fails, the check reports why and uses source where the index is missing.</li>
+	<li><code>auto</code> (default) uses available indexes for any of these eight rules or <code>no_unused_code</code>. If a refresh fails, the check reports why and uses source where the index is missing.</li>
 	<li><code>off</code> uses only source, even with <code>--scip</code>. The <code>index</code> command exits with code <code>2</code>.</li>
-	<li><code>required</code> exits with code <code>2</code> if a named index is missing, an index looks stale, or any source file in the check lacks indexed symbols. This also applies with <code>--fail-on never</code> and when the rule is off.</li>
+	<li><code>required</code> exits with code <code>2</code> if a named index is missing, an index looks stale, or any source file in the check lacks indexed symbols. This also applies with <code>--fail-on never</code> and when all nine rules are off.</li>
 </ul>
 <p><code>check</code> and <code>baseline</code> refresh indexes after changes to source files, their paths, or the build manifests and lockfiles archMonitor reads. Run <code>archmonitor index</code> again for a new build, a toolchain change, or a change to dependencies outside the checkout. The command prints the paths it wrote. Tools and indexes go under <code>archmonitor/scip</code> in <code>XDG_CACHE_HOME</code>, <code>LOCALAPPDATA</code>, or <code>~/.cache</code>, in that order.</p>
 <p>If your build already writes indexes, name them relative to the project root.</p>
 <pre><code>scip:
   indexes: ["build/index.scip"]</code></pre>
+<p>Use <code>--scip &lt;file&gt;</code> with <code>check</code>, <code>baseline</code>, <code>graph</code> or <code>allows</code> to add an index relative to the current directory. Repeat the flag for more files.</p>
+<p><code>graph</code> and <code>allows</code> read current indexes without running an indexer, even when no rules are on. Notes go to standard error.</p>
+<p>With <code>check --base</code>, coverage is checked against the current checkout. A change to a re-export can affect a type in another file, so type links require unchanged sources. A direct module link can still be used if the endpoints, build settings and possible targets agree.</p>
 <p>With no managed or named index, the CLI looks for <code>index.scip</code> in the project root. Build external indexes from the same revision you check. archMonitor can spot declarations that no longer match the source, but an external index has no record of the inputs archMonitor tracks for its own builds.</p>
 <p>A <a href="nested.html">nested config</a> that sets <code>scip</code> gets a note, because the indexes are for the whole project.</p>
 
