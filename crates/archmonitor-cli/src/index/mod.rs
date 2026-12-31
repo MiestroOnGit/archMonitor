@@ -17,7 +17,7 @@ use archmonitor_plugin_api::SourceFile;
 use cache::{fingerprint, Build, Cache, Index};
 use plan::Plan;
 use std::env;
-use std::fs::{self, File};
+use std::fs::File;
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -103,7 +103,7 @@ pub(crate) fn prepare(
     config.nested = discovery.nested;
     let needs = config.scip_needs();
     if action != Action::Refresh || needs.required || needs.graph || needs.usage {
-        prepared.select(options, cache, &discovery.files, action, &scip)?;
+        prepared.select(options, facade, cache, &discovery.files, action, &scip)?;
     }
     Ok(prepared)
 }
@@ -120,16 +120,16 @@ impl Prepared {
     fn select(
         &mut self,
         options: &mut CheckOptions,
+        facade: &CheckFacade,
         cache: Option<Cache>,
         files: &[SourceFile],
         action: Action,
         scip: &ScipConfig,
     ) -> Result<()> {
-        let root = &options.project_root;
         let explicit = action == Action::Build;
         let required = scip.mode == ScipMode::Required;
         let indexes = match cache {
-            Some(cache) => match self.managed_indexes(root, &cache, files, action) {
+            Some(cache) => match self.managed_indexes(options, facade, &cache, files, action) {
                 Ok(indexes) => indexes,
                 Err(error) if explicit => return Err(error),
                 Err(error) => {
@@ -178,11 +178,13 @@ impl Prepared {
 
     fn managed_indexes(
         &mut self,
-        root: &Path,
+        options: &CheckOptions,
+        facade: &CheckFacade,
         cache: &Cache,
         files: &[SourceFile],
         action: Action,
     ) -> Result<Vec<Index>> {
+        let root = &options.project_root;
         let mut indexes = Vec::new();
         let plan = Plan::new(root, files);
         let inputs = fingerprint(files, &plan)?;
@@ -209,11 +211,12 @@ impl Prepared {
             }
         }
         if indexes.iter().any(|i| i.pending.is_some()) {
-            let unchanged = |file: &SourceFile| {
-                fs::read(&file.path).is_ok_and(|b| b == file.contents.as_bytes())
-            };
+            // An added file can shadow an import without editing any original input.
+            let config = load_config(root, options.config_path.as_deref())?;
+            let frontends: Vec<_> = facade.frontends().iter().map(|f| f.as_ref()).collect();
+            let current = discover_files(root, &config, &frontends)?.files;
             ensure!(
-                files.iter().all(unchanged) && fingerprint(files, &plan)? == inputs,
+                fingerprint(&current, &Plan::new(root, &current))? == inputs,
                 "inputs changed while indexing. Run `archmonitor index` again"
             );
         }

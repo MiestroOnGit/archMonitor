@@ -7,6 +7,7 @@ mod context;
 mod facts;
 mod frontend;
 mod ids;
+mod jsonc;
 mod protocol;
 
 pub use context::{physical_line_count, slash_path, ExtractContext, FileMetrics, SourceFile};
@@ -19,6 +20,7 @@ pub use frontend::{
     FrontendError, LanguageFrontend, Site, SourceComment, SourceLinks, SourceToken, TokenKind,
 };
 pub use ids::{LanguageId, PackageId, TypeId};
+pub use jsonc::read_jsonc;
 pub use protocol::{PluginRequest, PluginResponse, PROTOCOL_VERSION};
 
 /// Crate-level result type used by frontends.

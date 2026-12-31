@@ -1,6 +1,17 @@
 //! JSONC comment and trailing-comma stripping for tsconfig/jsconfig files.
 
-pub fn strip_jsonc(input: &str) -> String {
+use std::fs;
+use std::path::Path;
+
+/// Read project settings with the same JSON dialect during indexing and extraction.
+pub fn read_jsonc(config_path: &Path) -> Option<serde_json::Value> {
+    let raw = fs::read_to_string(config_path).ok()?;
+    // Some editors on Windows start the file with a byte order mark.
+    let text = raw.strip_prefix('\u{feff}').unwrap_or(&raw);
+    serde_json::from_str(&strip_jsonc(text)).ok()
+}
+
+fn strip_jsonc(input: &str) -> String {
     let chars: Vec<char> = input.chars().collect();
     let stripped = strip_jsonc_comments(&chars);
     strip_trailing_commas(&stripped)
