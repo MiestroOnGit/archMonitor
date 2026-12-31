@@ -21,6 +21,7 @@ mod no_unused_code;
 mod package_dependency_direction;
 mod support;
 mod test_code;
+pub(crate) use test_code::unpaired_calls;
 mod texts;
 
 pub(crate) use forbidden_dependencies::open_paths;

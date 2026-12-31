@@ -13,6 +13,7 @@ mod heritage;
 mod imports;
 mod injections;
 mod literals;
+mod merged;
 mod packages;
 mod pending;
 mod resolve;
@@ -63,6 +64,16 @@ impl LanguageFrontend for TypeScriptFrontend {
         links: &dyn SourceLinks,
     ) -> Result<LanguageFacts, FrontendError> {
         extract(cx, files, Some(links))
+    }
+
+    fn helper_bodies(&self, file: &SourceFile) -> Option<Vec<archmonitor_plugin_api::TestFact>> {
+        let grammar = typescript_language(file);
+        let script = component::script_in_place(file).map(|contents| SourceFile {
+            contents,
+            ..file.clone()
+        });
+        let file = script.as_ref().unwrap_or(file);
+        extract_common::helper_bodies(file, grammar, &FUNCTION_SYNTAX, TestStyle::Call)
     }
 
     fn file_metrics(&self, file: &SourceFile) -> FileMetrics {
@@ -179,6 +190,9 @@ impl FrontendHooks for TypeScriptHooks<'_> {
         _files: &[SourceFile],
         facts: &mut LanguageFacts,
     ) -> Result<(), FrontendError> {
+        if cx.with_tests && !self.scripts.is_empty() {
+            restore_sites(facts, &self.scripts);
+        }
         let pending = self.pending.replace(PendingFacts::default());
         resolve_pending(cx, &LanguageId::typescript(), pending, facts, self.links);
         Ok(())
@@ -190,5 +204,31 @@ impl FrontendHooks for TypeScriptHooks<'_> {
 
     fn test_style(&self) -> Option<TestStyle> {
         Some(TestStyle::Call)
+    }
+}
+
+/// A generated import for a script src can shift later tokens. Only use
+/// declarations and calls copied from the original script blocks.
+fn restore_sites(facts: &mut LanguageFacts, scripts: &HashMap<PathBuf, component::ScriptMap>) {
+    for function in &mut facts.functions {
+        if let Some(map) = scripts.get(&function.file) {
+            function.declaration = function
+                .declaration
+                .take()
+                .and_then(|(span, signature)| Some((map.original(span)?, signature)));
+        }
+    }
+    for test in facts.tests.iter_mut().flatten() {
+        let Some(map) = scripts.get(&test.file) else {
+            continue;
+        };
+        test.declaration = test.declaration.take().and_then(|span| map.original(span));
+        test.call_sites.retain_mut(|call| {
+            let Some(bytes) = map.original(call.bytes.clone()) else {
+                return false;
+            };
+            call.bytes = bytes;
+            true
+        });
     }
 }

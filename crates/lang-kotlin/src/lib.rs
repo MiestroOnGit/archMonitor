@@ -66,6 +66,18 @@ impl LanguageFrontend for KotlinFrontend {
         run_frontend_pipeline(&hooks, cx, &readable(files))
     }
 
+    fn helper_bodies(&self, file: &SourceFile) -> Option<Vec<archmonitor_plugin_api::TestFact>> {
+        let grammar = tree_sitter_kotlin_ng::LANGUAGE.into();
+        let files = readable(std::slice::from_ref(file));
+        let file = files.first()?;
+        extract_common::helper_bodies(
+            file,
+            grammar,
+            &functions::FUNCTION_SYNTAX,
+            TestStyle::Attribute,
+        )
+    }
+
     // The grammar loses the comments behind code that it cannot read, so both of
     // these read the text that `extract` reads.
     fn file_metrics(&self, file: &SourceFile) -> FileMetrics {

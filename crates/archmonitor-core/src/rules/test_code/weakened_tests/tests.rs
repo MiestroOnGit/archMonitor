@@ -16,6 +16,17 @@ impl History for UnusedHistory {
     }
 }
 
+fn policies() -> PolicyIndex {
+    PolicyIndex::new(LoadedConfig {
+        path: "archmonitor.yaml".into(),
+        format: ConfigFormat::Yaml,
+        ignored_toml: None,
+        raw: RawConfig::default(),
+        exclude_patterns: vec![],
+        nested: vec![],
+    })
+}
+
 fn reports(before: ArchGraph, after: &ArchGraph, moved: &[(&str, &str)], how: &str) -> bool {
     let earlier = Earlier {
         graph: Rc::new(before),
@@ -25,14 +36,7 @@ fn reports(before: ArchGraph, after: &ArchGraph, moved: &[(&str, &str)], how: &s
             .collect(),
         history: Rc::new(UnusedHistory),
     };
-    let policies = PolicyIndex::new(LoadedConfig {
-        path: "archmonitor.yaml".into(),
-        format: ConfigFormat::Yaml,
-        ignored_toml: None,
-        raw: RawConfig::default(),
-        exclude_patterns: vec![],
-        nested: vec![],
-    });
+    let policies = policies();
     let touched = Touched::between(&earlier, after, &policies);
     let rows = weakened(&touched).unwrap();
     rows.iter()
@@ -157,4 +161,77 @@ fn a_production_call_does_not_borrow_a_same_named_helpers_assertion() {
         root.call_sites[0].name = "verify".into();
     }
     assert!(reports(before, &after, &[], "asserts nothing"));
+}
+
+fn chain(depth: usize, asserts: bool) -> ArchGraph {
+    let mut graph = ArchGraph::default();
+    let mut tests = vec![test("case.py", "test_total", false)];
+    for i in 0..depth {
+        let path = format!("helper{i}.py");
+        let name = format!("helper{i}");
+        call(tests.last_mut().unwrap(), "alias", &path, &name);
+        graph.functions.push(declaration(&path, &name, "()", 0));
+        tests.push(test(&path, &name, asserts && i == depth - 1));
+    }
+    graph.tests.insert(LanguageId::python(), tests);
+    graph
+}
+
+#[test]
+fn follows_exact_helper_calls_beyond_the_heuristic_depth_limit() {
+    assert!(reports(
+        chain(15, true),
+        &chain(15, false),
+        &[],
+        "asserts nothing"
+    ));
+}
+
+#[test]
+fn removed_tests_count_production_overloads_reached_through_a_helper() {
+    let mut before = chain(2, true);
+    let tests = before.tests.get_mut(&LanguageId::python()).unwrap();
+    call(tests.last_mut().unwrap(), "pay", "old.py", "pay");
+    before
+        .functions
+        .push(declaration("old.py", "pay", "(x:int)", 0));
+    let mut after = before.clone();
+    after
+        .tests
+        .get_mut(&LanguageId::python())
+        .unwrap()
+        .remove(0);
+    assert!(reports(before.clone(), &after, &[], "removed"));
+    *after.functions.last_mut().unwrap() = declaration("old.py", "pay", "(x:str)", 0);
+    assert!(!reports(before, &after, &[], "removed"));
+}
+
+#[test]
+fn one_missing_call_keeps_the_other_occurrence_of_the_same_name_exact() {
+    let before = helpers(true, &["a.py", "b.py"]);
+    let mut after = helpers(false, &["a.py", "b.py"]);
+    let tests = after.tests.get_mut(&LanguageId::python()).unwrap();
+    tests[0].call_sites[1].target = None;
+    let policies = policies();
+    let gaps = crate::rules::unpaired_calls(&before, &after, &Default::default(), &policies);
+    assert_eq!(
+        gaps,
+        [vec![Site::new(Path::new("case.py"), 40..45)], vec![]]
+    );
+    assert!(reports(before, &after, &[], "asserts nothing"));
+}
+
+#[test]
+fn an_unresolved_sibling_can_still_find_a_helper_by_name() {
+    let mut before = helpers(true, &["a.py", "b.py"]);
+    let mut after = helpers(false, &["a.py", "b.py"]);
+    for graph in [&mut before, &mut after] {
+        let root = &mut graph.tests.get_mut(&LanguageId::python()).unwrap()[0];
+        root.calls = vec!["verify".into()];
+        for call in &mut root.call_sites {
+            call.name = "verify".into();
+        }
+        root.call_sites[1].target = None;
+    }
+    assert!(!reports(before, &after, &[], "asserts nothing"));
 }

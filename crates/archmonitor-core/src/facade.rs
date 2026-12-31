@@ -8,6 +8,7 @@ mod path_comments;
 mod question;
 mod snapshot;
 mod spelling;
+mod test_calls;
 mod view;
 
 use crate::config::{LoadedConfig, RawConfig, CHANGE_RULE_IDS};
@@ -213,7 +214,7 @@ impl CheckFacade {
             if files.is_empty() {
                 continue;
             }
-            let mut extracted = match links {
+            let extracted = match links {
                 Some(links) => frontend.extract_with_links(&extract_cx, &files, links),
                 None => frontend.extract(&extract_cx, &files),
             }
@@ -221,14 +222,6 @@ impl CheckFacade {
                 language: frontend.id().to_string(),
                 source,
             })?;
-            if let Some(links) = test_links {
-                archmonitor_plugin_api::TestFact::resolve_project(
-                    &mut extracted.tests,
-                    &extracted.functions,
-                    &files,
-                    links,
-                );
-            }
             facts.push(normalize_facts(frontend.as_ref(), extracted));
         }
 
@@ -237,6 +230,10 @@ impl CheckFacade {
         let frontends: Vec<&dyn LanguageFrontend> =
             self.frontends.iter().map(|it| it.as_ref()).collect();
         attach_file_metrics(&mut graph, files, &frontends);
+        if let Some(links) = test_links {
+            let policies = PolicyIndex::new(config.clone());
+            test_calls::TestCalls::resolve(&mut graph, files, &frontends, &policies, links);
+        }
         Ok(graph)
     }
 

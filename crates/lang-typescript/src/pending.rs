@@ -21,6 +21,7 @@ pub struct PendingImpl {
 pub struct InterfaceShape {
     /// Whether it has a method signature. `onClick: () => void` is a property.
     pub has_method: bool,
+    pub arity: usize,
     /// Whether it describes code that is elsewhere, as in `declare global`.
     pub is_ambient: bool,
 }

@@ -182,3 +182,30 @@ fn only_an_unresolved_reference_keeps_a_renamed_import_alive() {
         assert_eq!(name.target == UseTarget::Mention, mention, "{tail}");
     }
 }
+
+#[test]
+fn a_local_alias_is_not_a_second_export_of_the_same_name() {
+    let api = source("src/api.ts", "export interface Payment { charge(): void }");
+    let common = source(
+        "generated/common/index.ts",
+        r#"export {Payment as Payable} from "../../src/api";
+export interface Legacy { redeem(): void }"#,
+    );
+    let app = source(
+        "src/app.ts",
+        r##"import {Payable as Legacy} from "#common";
+class Stripe implements Legacy { charge() {} }"##,
+    );
+    let mut links = Links::default();
+    links
+        .modules
+        .insert(token(&app, r##""#common""##), common.relative_path.clone());
+    links
+        .definitions
+        .insert(token(&app, "Legacy"), token(&api, "Payment"));
+    let facts = indexed(&project(vec![api, common, app]), &links);
+    assert_eq!(facts.edges.len(), 2);
+    assert!(facts.unresolved.is_empty());
+    assert_eq!(facts.implementations.len(), 1);
+    assert_eq!(facts.implementations[0].contract, facts.types[0].id);
+}

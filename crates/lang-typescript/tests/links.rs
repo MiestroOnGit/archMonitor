@@ -1,5 +1,7 @@
 #[path = "links/aliases.rs"]
 mod aliases;
+#[path = "links/merged.rs"]
+mod merged;
 
 use archmonitor_plugin_api::{
     ExtractContext, LanguageFacts, LanguageFrontend, LanguageId, Site, SourceFile, SourceLinks,
@@ -11,6 +13,7 @@ use std::path::{Path, PathBuf};
 #[derive(Default)]
 struct Links {
     definitions: HashMap<Site, Site>,
+    parts: HashMap<Site, Vec<Site>>,
     modules: HashMap<Site, PathBuf>,
     targets: HashMap<Site, Vec<Site>>,
 }
@@ -19,6 +22,13 @@ impl SourceLinks for Links {
     fn definition(&self, site: &Site) -> Option<Site> {
         assert_original(site);
         self.definitions.get(site).cloned()
+    }
+
+    fn declarations(&self, site: &Site) -> Vec<Site> {
+        self.parts
+            .get(site)
+            .cloned()
+            .unwrap_or_else(|| self.definition(site).into_iter().collect())
     }
 
     fn module_file(&self, site: &Site) -> Option<PathBuf> {
@@ -293,33 +303,6 @@ export interface Options { n: number }",
     assert!(facts.unresolved.is_empty());
     let lines: Vec<_> = facts.edges.iter().map(|edge| edge.line).collect();
     assert_eq!(lines, [1, 2, 4]);
-}
-
-#[test]
-fn a_local_alias_is_not_a_second_export_of_the_same_name() {
-    let api = source("src/api.ts", "export interface Payment { charge(): void }");
-    let common = source(
-        "generated/common/index.ts",
-        r#"export {Payment as Payable} from "../../src/api";
-export interface Legacy { redeem(): void }"#,
-    );
-    let app = source(
-        "src/app.ts",
-        r##"import {Payable as Legacy} from "#common";
-class Stripe implements Legacy { charge() {} }"##,
-    );
-    let mut links = Links::default();
-    links
-        .modules
-        .insert(token(&app, r##""#common""##), common.relative_path.clone());
-    links
-        .definitions
-        .insert(token(&app, "Legacy"), token(&api, "Payment"));
-    let facts = indexed(&project(vec![api, common, app]), &links);
-    assert_eq!(facts.edges.len(), 2);
-    assert!(facts.unresolved.is_empty());
-    assert_eq!(facts.implementations.len(), 1);
-    assert_eq!(facts.implementations[0].contract, facts.types[0].id);
 }
 
 #[test]

@@ -128,3 +128,53 @@ fn current_coverage_alone_cannot_verify_a_project_helper_in_both_revisions() {
         .stderr(contains("missing comparison evidence"));
     compare(&p, None).success().stdout(contains(PASSED));
 }
+
+#[test]
+fn a_statement_without_a_test_word_is_still_the_linked_helper_body() {
+    let p = project();
+    p.build_index();
+    p.write(
+        "src/tests/cart.ts",
+        b"export function verify(value: number) { void value; }\n",
+    );
+    compare(&p, None)
+        .success()
+        .stdout(contains("test cart no longer asserts anything"))
+        .stdout(contains("test alias no longer asserts anything"))
+        .stdout(contains("test verify has lost an assertion"))
+        .stdout(contains("0 error(s), 3 warning(s)"))
+        .stdout(contains("test order ").not())
+        .stdout(contains("test both ").not());
+}
+
+#[test]
+fn typescript_tests_follow_javascript_helpers_in_the_same_index() {
+    let p = Project::managed();
+    p.write(
+        "archmonitor.yaml",
+        b"roots: [src]\nrules: {weakened_tests: true}\n",
+    );
+    let name = "scip-typescript npm shop 1.0.0 src/tests/`cart.js`/verify().";
+    p.write(
+        "src/cart.test.ts",
+        b"import {verify} from './tests/cart';\nit('cart', () => { verify(3); });\n",
+    );
+    let tests = Document::new(
+        "src/cart.test.ts",
+        &[use_of(0, 8, name), use_of(1, 19, name)],
+    );
+    let path = "src/tests/cart.js";
+    p.write(
+        path,
+        b"export function verify(value) { expect(value).toBe(3); }\n",
+    );
+    let cart = Document::new(path, &[definition(0, 16, name)]);
+    p.write("sample", &index("file:///code", &[shop(), cart, tests]));
+    commit(&p);
+    p.build_index();
+    p.write(path, b"export function verify(value) { void value; }\n");
+    compare(&p, None)
+        .success()
+        .stdout(contains("test cart no longer asserts anything"))
+        .stdout(contains("test verify has lost an assertion"));
+}

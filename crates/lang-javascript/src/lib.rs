@@ -50,6 +50,11 @@ impl LanguageFrontend for JavaScriptFrontend {
         extract(cx, files, Some(links))
     }
 
+    fn helper_bodies(&self, file: &SourceFile) -> Option<Vec<archmonitor_plugin_api::TestFact>> {
+        let grammar = tree_sitter_javascript::LANGUAGE.into();
+        extract_common::helper_bodies(file, grammar, &FUNCTION_SYNTAX, TestStyle::Call)
+    }
+
     fn file_metrics(&self, file: &SourceFile) -> FileMetrics {
         metrics_for_parsed_file(tree_sitter_javascript::LANGUAGE.into(), &file.contents)
     }

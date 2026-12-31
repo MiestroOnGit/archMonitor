@@ -44,6 +44,27 @@ pub fn extract_tests(
     if !mentions_tests(file, style) {
         return Vec::new();
     }
+    read(file, tree, syntax, style)
+}
+
+/// A direct call under test_paths can identify a helper even after its last
+/// assertion disappears. A parse failure is not proof of an empty body.
+pub fn helper_bodies(
+    file: &SourceFile,
+    grammar: tree_sitter::Language,
+    syntax: &FunctionSyntax,
+    style: TestStyle,
+) -> Option<Vec<TestFact>> {
+    let tree = crate::parse_source(grammar, &file.contents).ok()?;
+    (!tree.root_node().has_error()).then(|| read(file, &tree, syntax, style))
+}
+
+fn read(
+    file: &SourceFile,
+    tree: &Tree,
+    syntax: &FunctionSyntax,
+    style: TestStyle,
+) -> Vec<TestFact> {
     let reader = Reader {
         file,
         source: &file.contents,

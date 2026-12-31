@@ -1,6 +1,7 @@
 //! Compare the tests of two versions, and report those that check less than before.
 
 mod facts;
+pub(crate) use facts::unpaired_calls;
 #[cfg(test)]
 mod tests;
 

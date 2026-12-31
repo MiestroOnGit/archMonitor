@@ -176,7 +176,7 @@ fn collect_import_clause_item(
             file: ctx.file.clone(),
             local_name: node_text(item, source).to_string(),
             specifier: specifier.to_string(),
-            imported_name: node_text(item, source).to_string(),
+            imported_name: "default".into(),
         }),
         "named_imports" => collect_named_imports(item, source, ctx, specifier, pending),
         _ => {}

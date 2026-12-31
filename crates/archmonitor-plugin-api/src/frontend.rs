@@ -117,6 +117,12 @@ pub trait LanguageFrontend: Send + Sync {
         self.extract(cx, files)
     }
 
+    /// Read helper bodies when a linked test calls a function in a file that
+    /// had no test markers. None means the frontend cannot recover the body.
+    fn helper_bodies(&self, _file: &SourceFile) -> Option<Vec<crate::TestFact>> {
+        None
+    }
+
     /// Line counts used by `max_lines_per_file`.
     ///
     /// The default counts every physical line. Frontends that can see comments

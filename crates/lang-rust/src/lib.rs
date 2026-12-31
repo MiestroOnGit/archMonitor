@@ -73,6 +73,16 @@ impl LanguageFrontend for RustFrontend {
         extract(cx, files, Some(links))
     }
 
+    fn helper_bodies(&self, file: &SourceFile) -> Option<Vec<archmonitor_plugin_api::TestFact>> {
+        let grammar = tree_sitter_rust::LANGUAGE.into();
+        extract_common::helper_bodies(
+            file,
+            grammar,
+            &functions::FUNCTION_SYNTAX,
+            TestStyle::Attribute,
+        )
+    }
+
     fn file_metrics(&self, file: &SourceFile) -> FileMetrics {
         metrics_for_parsed_file(tree_sitter_rust::LANGUAGE.into(), &file.contents)
     }

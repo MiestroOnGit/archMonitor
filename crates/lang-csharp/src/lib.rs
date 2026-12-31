@@ -67,6 +67,16 @@ impl LanguageFrontend for CSharpFrontend {
         run_frontend_pipeline(&hooks, cx, files)
     }
 
+    fn helper_bodies(&self, file: &SourceFile) -> Option<Vec<archmonitor_plugin_api::TestFact>> {
+        let grammar = tree_sitter_c_sharp::LANGUAGE.into();
+        extract_common::helper_bodies(
+            file,
+            grammar,
+            &functions::FUNCTION_SYNTAX,
+            TestStyle::Attribute,
+        )
+    }
+
     fn file_metrics(&self, file: &SourceFile) -> FileMetrics {
         metrics_for_parsed_file(tree_sitter_c_sharp::LANGUAGE.into(), &file.contents)
     }

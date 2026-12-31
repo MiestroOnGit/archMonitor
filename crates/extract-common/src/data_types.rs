@@ -70,6 +70,28 @@ impl DataTypes {
         });
     }
 
+    /// Joined declarations carry data only when every part does. Keep the
+    /// originals for the source-only name lookup and combine their indexed fields.
+    pub fn merge_parts(&mut self, sites: &[Site]) {
+        let Some(first) = sites.first() else { return };
+        let mut fields = Vec::new();
+        for site in sites {
+            let Some(&index) = self.sites.get(site) else {
+                self.sites.remove(first);
+                return;
+            };
+            let part = &self.declared[index];
+            fields.extend(
+                part.parts
+                    .iter()
+                    .cloned()
+                    .enumerate()
+                    .map(|(i, ty)| (ty, part.sites.get(i).cloned().flatten())),
+            );
+        }
+        self.declare_inherited(fields, first.clone());
+    }
+
     /// A reference to a local alias needs the declaration to classify its target.
     pub fn note_alias(&mut self, file: &Path, name: &str) {
         self.aliases
