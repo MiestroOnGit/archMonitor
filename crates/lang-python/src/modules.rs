@@ -3,8 +3,10 @@
 //! Every table is filled once for an extraction, so an import costs a few
 //! lookups however many files the project has.
 
-use crate::pending::PendingImport;
-use archmonitor_plugin_api::{slash_path, ExtractContext, Site, SourceFile, SourceLinks};
+use crate::pending::{Importer, PendingImport};
+use archmonitor_plugin_api::{
+    slash_path, ExtractContext, LinkQuestion, LinkRequest, LinkUse, Site, SourceFile, SourceLinks,
+};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -77,6 +79,12 @@ impl ModuleIndex {
         import: &PendingImport,
         links: Option<&dyn SourceLinks>,
     ) -> Vec<&Path> {
+        if let Some(importer) = import.runtime {
+            return self
+                .runtime_module(importer, &import.module)
+                .into_iter()
+                .collect();
+        }
         if import.relative_level > 0
             && relative_dir(&import.from_file, import.relative_level).is_none()
         {
@@ -88,13 +96,13 @@ impl ModuleIndex {
             if name == "*" {
                 continue;
             }
-            let file = self.destination(import, Some(name), site.as_ref(), links);
+            let file = self.destination(import, Some(name), site, links);
             if let Some(file) = file.filter(|file| seen.insert(*file)) {
                 found.push(file);
             }
         }
         if found.is_empty() {
-            found.extend(self.destination(import, None, import.site.as_ref(), links));
+            found.extend(self.destination(import, None, &import.sites, links));
         }
         found
     }
@@ -103,7 +111,7 @@ impl ModuleIndex {
         &self,
         import: &PendingImport,
         child: Option<&str>,
-        site: Option<&Site>,
+        sites: &[Site],
         links: Option<&dyn SourceLinks>,
     ) -> Option<&Path> {
         let name = child.map_or_else(
@@ -122,28 +130,71 @@ impl ModuleIndex {
         if name.is_empty() || self.is_external(import) || (source.is_some() && !ambiguous) {
             return source;
         }
-        let Some((links, site)) = links.zip(site) else {
+        let Some((links, origin)) = links.zip(sites.first()) else {
             return source;
         };
-        // Imported names may also denote re-exported classes. Only a file
-        // symbol can establish that this specific name denotes a submodule.
-        let target = if ambiguous {
-            links.project_module(site)
-        } else {
-            links.module_file(site)
-        };
-        let path = target.as_ref().and_then(|path| self.paths.get(path));
-        match path {
-            Some(file) if file != &import.from_file && (!ambiguous || paths?.contains(file)) => {
-                Some(file.as_path())
-            }
-            _ => {
-                if target.is_some() {
-                    links.rejected(site);
+        // Try the actual ranges emitted by Python indexers. Only one question
+        // is required for an ambiguous import. Disagreement invalidates it.
+        let request = LinkRequest::new(origin, LinkUse::Import, LinkQuestion::Module, false);
+        let answers: Vec<_> = sites
+            .iter()
+            .map(|token| {
+                let query = LinkRequest { token, ..request };
+                (query, links.probe(query).module)
+            })
+            .collect();
+        let mut targets = answers
+            .iter()
+            .filter_map(|(query, answer)| Some((*query, answer.as_ref()?)));
+        let chosen = targets.next();
+        let path = chosen
+            .filter(|(_, path)| targets.all(|(_, other)| other == *path))
+            .and_then(|(_, path)| self.paths.get(path));
+        let allowed = path.filter(|file| {
+            **file != import.from_file
+                && if ambiguous {
+                    paths.is_some_and(|p| p.contains(file))
+                } else {
+                    module_matches(&name, file)
                 }
-                source
-            }
+        });
+        let selected = chosen.map_or(origin, |(query, _)| query.token);
+        for (mut query, target) in answers {
+            query.local = ambiguous && query.token == selected;
+            links.finish(query, allowed.is_some() && target.is_some());
         }
+        allowed.map(PathBuf::as_path).or(source)
+    }
+
+    /// A literal supplied to a runtime importer has no separate module
+    /// occurrence in scip-python. Only trust a unique checked destination.
+    fn runtime_module(&self, importer: Importer, name: &str) -> Option<&Path> {
+        if (matches!(importer, Importer::Importlib) && self.by_module.contains_key("importlib"))
+            || matches!(
+                name.split('.').next()?,
+                "sys"
+                    | "builtins"
+                    | "importlib"
+                    | "os"
+                    | "time"
+                    | "itertools"
+                    | "errno"
+                    | "posix"
+                    | "nt"
+                    | "atexit"
+                    | "gc"
+                    | "marshal"
+                    | "pwd"
+            )
+        {
+            return None;
+        }
+        let paths = self.by_module.get(name)?;
+        let first = paths.first()?;
+        paths
+            .iter()
+            .all(|file| file == first)
+            .then_some(first.as_path())
     }
 
     fn lookup_module(&self, module: &str, from_file: &Path) -> Option<&Path> {
@@ -196,6 +247,11 @@ impl ModuleIndex {
             .unwrap_or(import.module.as_str());
         !self.project_prefixes.contains(top)
     }
+}
+
+pub(crate) fn module_matches(name: &str, path: &Path) -> bool {
+    let rel = PathBuf::from(name.replace('.', "/"));
+    path.ends_with(module_py_path(&rel)) || path.ends_with(rel.join("__init__.py"))
 }
 
 fn qualified_import_name(module: &str, name: &str) -> String {

@@ -9,22 +9,40 @@ pub(crate) struct Pending {
     pub(crate) bases: Vec<PendingBase>,
     pub(crate) registrations: Vec<PendingRegistration>,
     pub(crate) aliases: HashMap<PathBuf, HashMap<String, String>>,
+    pub(crate) from_imports: HashMap<PathBuf, Vec<ImportedName>>,
     pub(crate) class_meta: HashMap<TypeId, ClassMeta>,
     pub(crate) declarations: Vec<(Site, TypeId)>,
+    pub(crate) alias_classes: Vec<(Site, TypeId)>,
+    pub(crate) type_aliases: Vec<(Site, Site)>,
     pub(crate) injection_sites: Vec<Vec<Option<Site>>>,
     pub(crate) data_types: DataTypes,
 }
 
+/// A module-level from-import with no wildcard or rebinding.
+pub(crate) struct ImportedName {
+    pub(crate) line: u32,
+    pub(crate) module: String,
+    pub(crate) original: String,
+    pub(crate) binding: String,
+}
+
 pub(crate) struct PendingImport {
     pub(crate) from_file: PathBuf,
-    pub(crate) site: Option<Site>,
+    pub(crate) sites: Vec<Site>,
+    pub(crate) runtime: Option<Importer>,
     pub(crate) from_package: PackageId,
     pub(crate) line: u32,
     pub(crate) module: String,
-    pub(crate) names: Vec<(String, Option<Site>)>,
+    pub(crate) names: Vec<(String, Vec<Site>)>,
     pub(crate) relative_level: usize,
     /// Under `if TYPE_CHECKING:`, so the running program skips it.
     pub(crate) type_only: bool,
+}
+
+#[derive(Clone, Copy)]
+pub(crate) enum Importer {
+    Builtin,
+    Importlib,
 }
 
 pub(crate) struct PendingBase {

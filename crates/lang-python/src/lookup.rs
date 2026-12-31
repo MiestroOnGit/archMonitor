@@ -5,7 +5,10 @@
 
 use crate::pending::Pending;
 use crate::syntax::resolve_alias;
-use archmonitor_plugin_api::{EdgeFact, LanguageFacts, Site, SourceLinks, TypeFact, TypeId};
+use archmonitor_plugin_api::{
+    EdgeFact, LanguageFacts, LinkQuestion, LinkRequest, LinkUse, Site, SourceLinks, TypeFact,
+    TypeId,
+};
 use std::collections::HashMap;
 use std::path::Path;
 
@@ -30,6 +33,7 @@ impl<'a> TypeLookup<'a> {
             by_site: pending
                 .declarations
                 .iter()
+                .chain(&pending.alias_classes)
                 .map(|(site, id)| (site, id))
                 .collect(),
             edges_from: HashMap::new(),
@@ -65,16 +69,16 @@ impl<'a> TypeLookup<'a> {
         let candidates = self.matching_types(simple, &resolved, base);
         if let Some((links, site)) = reference {
             let exact = self.exact_binding(file, &resolved, &candidates);
-            let target = if candidates.len() > 1 && exact.is_none() {
-                links.project_definition(site)
-            } else {
-                links.definition(site)
-            };
-            if let Some(site) = target.as_ref().and_then(|s| self.declaration(s)) {
-                return Some(exact.map_or(site, |ty| &ty.id).clone());
+            if let Some(ty) = exact {
+                return Some(ty.id.clone());
             }
-            if target.is_some() {
-                links.rejected(site);
+            let local = candidates.len() > 1 || self.pending.data_types.has_alias(file, base);
+            let request = LinkRequest::new(site, LinkUse::Type, LinkQuestion::Definition, local);
+            let target = links.probe(request).unique();
+            let id = target.as_ref().and_then(|t| self.declaration(t));
+            links.finish(request, id.is_some());
+            if let Some(id) = id {
+                return Some(id.clone());
             }
         }
         if candidates.is_empty() {
