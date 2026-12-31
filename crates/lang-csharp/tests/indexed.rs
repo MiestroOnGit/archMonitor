@@ -13,6 +13,7 @@ use std::path::PathBuf;
 #[derive(Default)]
 struct Links {
     definitions: HashMap<Site, Site>,
+    declarations: HashMap<Site, Vec<Site>>,
     parents: HashMap<Site, Vec<Site>>,
 }
 
@@ -21,6 +22,12 @@ impl SourceLinks for Links {
         self.definitions.get(site).cloned()
     }
 
+    fn declarations(&self, site: &Site) -> Vec<Site> {
+        self.declarations
+            .get(site)
+            .cloned()
+            .unwrap_or_else(|| self.definition(site).into_iter().collect())
+    }
     fn module_file(&self, _: &Site) -> Option<PathBuf> {
         None
     }
@@ -154,4 +161,102 @@ public class Pay(Plan plan, Clock clock) : Model.Port {
         .injections
         .iter()
         .all(|item| item.collaborators == ["Clock"]));
+}
+
+#[test]
+fn a_partial_type_has_one_dependency_and_no_arbitrary_file() {
+    let files = [
+        source(
+            "First.cs",
+            "namespace Model; public partial interface Port {}",
+        ),
+        source(
+            "Second.cs",
+            "namespace Model; public partial interface Port {}",
+        ),
+        source(
+            "App.cs",
+            "namespace Shop { using P = Model.Port; class Impl : P {} }",
+        ),
+    ];
+    let site = at(&files[2], "Port", 0);
+    let mut links = Links::default();
+    links.declarations.insert(
+        site.clone(),
+        vec![at(&files[0], "Port", 0), at(&files[1], "Port", 0)],
+    );
+    let facts = indexed(&files, &links);
+    assert_eq!(facts.edges.len(), 1);
+    assert_eq!(facts.edges[0].to_package.as_str(), "csharp:Model");
+    assert_eq!(facts.edges[0].to_file, None);
+    assert_eq!(facts.implementations.len(), 1);
+    links
+        .declarations
+        .get_mut(&site)
+        .unwrap()
+        .push(at(&files[2], "Impl", 0));
+    assert_eq!(indexed(&files, &links), extract(files.to_vec()));
+}
+
+#[test]
+fn static_and_global_usings_identify_the_imported_arity() {
+    let files = [
+        source(
+            "A.cs",
+            "namespace Model; public interface Port {} public static class Tools {}",
+        ),
+        source(
+            "B.cs",
+            "namespace Model; public interface Port<T> {} public static class Tools<T> {}",
+        ),
+        source("Global.cs", "global using P = Model.Port<int>;"),
+        source(
+            "App.cs",
+            "using static Model.Tools<int>; namespace App; class Service : P {}",
+        ),
+    ];
+    let mut links = Links::default();
+    let source = extract(files.to_vec());
+    assert_eq!(source, indexed(&files, &links));
+    for (file, name) in [(2, "Port"), (3, "Tools")] {
+        links
+            .definitions
+            .insert(at(&files[file], name, 0), at(&files[1], name, 0));
+    }
+    let facts = indexed(&files, &links);
+    assert_eq!(facts.edges.len(), 2);
+    assert!(facts
+        .edges
+        .iter()
+        .all(|edge| edge.to_file.as_ref() == Some(&files[1].relative_path)));
+    assert!(facts.implementations[0]
+        .contract
+        .as_str()
+        .contains("Port`1"));
+    links
+        .definitions
+        .insert(at(&files[2], "Port", 0), at(&files[0], "Port", 0));
+    assert_eq!(
+        indexed(&files, &links).implementations,
+        source.implementations
+    );
+}
+
+#[test]
+fn indexed_project_service_named_datetime_is_counted_in_each_position() {
+    let files=[
+        source("Model.cs","namespace Model; public class DateTime {}"),
+        source("App.cs","namespace App; class Service(Model.DateTime time, System.DateTime other) { [Inject] List<Model.DateTime> dates; }"),
+    ];
+    let mut links = Links::default();
+    for at_use in [0, 2] {
+        links.definitions.insert(
+            at(&files[1], "DateTime", at_use),
+            at(&files[0], "DateTime", 0),
+        );
+    }
+    let facts = indexed(&files, &links);
+    assert_eq!(facts.injections.len(), 2);
+    assert_eq!(facts.injections[0].collaborators, ["Model.DateTime"]);
+    assert_eq!(facts.injections[1].collaborators, ["List<Model.DateTime>"]);
 }

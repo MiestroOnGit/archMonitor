@@ -2,14 +2,15 @@ use crate::arity::{argument_count, WantedType};
 use crate::extract::{file_namespaces, Declared};
 use crate::imports::{file_usings, names_same, resolve_usings};
 use crate::index::TypeIndex;
+use crate::index::TypeSites;
 use crate::names::resolve_type_name;
 use crate::references::ReferenceScan;
 use crate::syntax::{
-    child_of_kind, dotted_name, is_skipped_base, is_type_declaration, line_of, named_children,
-    type_node_name,
+    base_name, child_of_kind, dotted_name, is_skipped_base, is_type_declaration, line_of,
+    named_children, type_node_name,
 };
 use crate::values::ValueNames;
-use crate::walker::{ImplWalker, TypeSites};
+use crate::walker::ImplWalker;
 use archmonitor_plugin_api::{
     ImplementationFact, LanguageFacts, LanguageId, Site, SourceFile, SourceLinks, TypeFact,
 };
@@ -60,12 +61,13 @@ fn resolve_file_implementations(
     facts: &mut LanguageFacts,
 ) {
     let source = file.contents.as_str();
-    let mut usings = file_usings(tree.root_node(), source);
+    let mut usings = file_usings(tree.root_node(), source, &file.relative_path);
     resolve_usings(
         &mut usings,
         &file.relative_path,
         file_namespaces(tree.root_node(), source),
         index,
+        sites,
         facts,
     );
     for item in &declared.global_usings {
@@ -85,6 +87,7 @@ fn resolve_file_implementations(
         file: &file.relative_path,
         package: String::new(),
         usings: &usings,
+        index,
         types: index_types,
         originals,
         sites,
@@ -196,16 +199,6 @@ fn emit_contracts(
                 line: line_of(child),
             });
         }
-    }
-}
-
-/// The reference for `API.Port<int>` is on `Port`.
-fn base_name(ty: Node<'_>) -> Option<Node<'_>> {
-    match ty.kind() {
-        "identifier" => Some(ty),
-        "generic_name" => child_of_kind(ty, "identifier"),
-        "qualified_name" | "alias_qualified_name" => base_name(ty.child_by_field_name("name")?),
-        _ => None,
     }
 }
 

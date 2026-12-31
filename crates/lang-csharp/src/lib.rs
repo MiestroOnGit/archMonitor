@@ -113,7 +113,14 @@ impl FrontendHooks for CSharpHooks<'_> {
         tree: &Tree,
         facts: &mut LanguageFacts,
     ) -> Result<(), FrontendError> {
-        extract::collect_file(cx, file, tree, facts, &mut self.declared.borrow_mut());
+        extract::collect_file(
+            cx,
+            file,
+            tree,
+            facts,
+            &mut self.declared.borrow_mut(),
+            self.links,
+        );
         Ok(())
     }
 
