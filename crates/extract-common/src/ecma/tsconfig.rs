@@ -1,10 +1,9 @@
 //! tsconfig/jsconfig compiler options and path-alias mapping.
 
-use crate::ecma::jsonc::strip_jsonc;
 use crate::ecma::paths::{is_bare_specifier, looks_like_framework_alias, without_dots};
+use archmonitor_plugin_api::read_jsonc;
 use serde_json::Value;
 use std::collections::{BTreeMap, HashSet};
-use std::fs;
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug, Default)]
@@ -86,7 +85,7 @@ fn read_compiler_options_inner(
     if !visited.insert(canonical) {
         return None;
     }
-    let value = read_config_value(config_path)?;
+    let value = read_jsonc(config_path)?;
     let config_dir = without_dots(config_path.parent().unwrap_or(project_root));
     let mut merged = CompilerOptions {
         paths_dir: config_dir.clone(),
@@ -96,13 +95,6 @@ fn read_compiler_options_inner(
     apply_compiler_options(&value, &config_dir, &mut merged);
     merged.config_dir = config_dir;
     Some(merged)
-}
-
-pub fn read_config_value(config_path: &Path) -> Option<Value> {
-    let raw = fs::read_to_string(config_path).ok()?;
-    // Some editors on Windows start the file with a byte order mark.
-    let text = raw.strip_prefix('\u{feff}').unwrap_or(&raw);
-    serde_json::from_str(&strip_jsonc(text)).ok()
 }
 
 fn apply_extends(

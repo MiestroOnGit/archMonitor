@@ -1,7 +1,7 @@
 //! The configs that a tsconfig names in `references`.
 
 use crate::ecma::paths::without_dots;
-use crate::ecma::tsconfig::read_config_value;
+use archmonitor_plugin_api::read_jsonc;
 use serde_json::Value;
 use std::collections::{HashSet, VecDeque};
 use std::path::{Path, PathBuf};
@@ -25,7 +25,7 @@ pub fn referenced_configs(config: &Path) -> Vec<PathBuf> {
 }
 
 fn references_of(config: &Path) -> Vec<PathBuf> {
-    let value = read_config_value(config);
+    let value = read_jsonc(config);
     let references = value.as_ref().and_then(|value| value.get("references"));
     let Some(references) = references.and_then(Value::as_array) else {
         return Vec::new();

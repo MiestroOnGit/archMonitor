@@ -2,7 +2,6 @@
 
 mod aliases;
 mod functions;
-mod jsonc;
 mod paths;
 mod references;
 mod tsconfig;

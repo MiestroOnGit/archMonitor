@@ -1,5 +1,5 @@
 //! Build inputs shared by managed indexing and comparisons of two checkouts.
-use archmonitor_plugin_api::SourceFile;
+use archmonitor_plugin_api::{read_jsonc, SourceFile};
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -114,10 +114,7 @@ fn include_configs(root: &Path, inputs: &mut BTreeSet<PathBuf>) {
         let Some(parent) = config.parent() else {
             continue;
         };
-        let Ok(bytes) = fs::read(&config) else {
-            continue;
-        };
-        let Ok(json) = serde_json::from_slice::<serde_json::Value>(&bytes) else {
+        let Some(json) = read_jsonc(&config) else {
             continue;
         };
         let extends = &json["extends"];

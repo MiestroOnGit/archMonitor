@@ -325,7 +325,10 @@ fn a_failed_build_leaves_the_conventional_index_available() {
 #[test]
 fn changing_a_shared_typescript_config_triggers_a_refresh() {
     let project = Project::managed();
-    project.write("tsconfig.json", br#"{"extends":"./config/base.json"}"#);
+    project.write(
+        "tsconfig.json",
+        br#"{/*shared*/ "extends":"./config/base.json",}"#,
+    );
     project.write("config/base.json", b"{}");
     project.build_index();
     project.write("config/base.json", br#"{"include":["../src/shop.js"]}"#);
@@ -339,6 +342,23 @@ fn a_source_edit_during_a_build_cannot_poison_the_cache() {
     let path = project.build_index();
     let before = fs::read(&path).unwrap();
     let edit = format!("{INDEXER}\necho '// edit' >> src/shop.js\n");
+    project.executable("tools/scip-typescript", &edit);
+    project.write("sample", &index("file:///different", &[shop()]));
+    project.write("package-lock.json", b"{}");
+    project
+        .command("check")
+        .assert()
+        .success()
+        .stdout(contains("inputs changed while indexing"));
+    assert_eq!(fs::read(path).unwrap(), before);
+}
+
+#[test]
+fn an_added_file_during_a_build_cannot_poison_the_cache() {
+    let project = Project::managed();
+    let path = project.build_index();
+    let before = fs::read(&path).unwrap();
+    let edit = format!("{INDEXER}\necho 'export class New {{}}' > src/new.js\n");
     project.executable("tools/scip-typescript", &edit);
     project.write("sample", &index("file:///different", &[shop()]));
     project.write("package-lock.json", b"{}");
