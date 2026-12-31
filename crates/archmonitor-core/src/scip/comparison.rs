@@ -150,10 +150,8 @@ fn drop_overlaps(side: &BoundScip<'_>, keys: &[String], common: &mut BTreeSet<&S
     if keys.len() == common.len() {
         return;
     }
-    for places in side.places.values() {
-        let owners = places
-            .iter()
-            .map(|p| &keys[side.scip.documents[p.document].index]);
+    for jobs in side.owners.values() {
+        let owners = jobs.iter().map(|&job| &keys[job]);
         if owners.clone().any(|key| !common.contains(key)) {
             for key in owners {
                 common.remove(key);

@@ -30,6 +30,8 @@ pub struct OldVersion {
     start: String,
     /// The files that Git gives another form in the working tree.
     filtered: Vec<PathBuf>,
+    /// The snapshot was built before paths were redirected into the copy.
+    original_settings: std::collections::BTreeMap<PathBuf, String>,
 }
 
 impl OldVersion {
@@ -49,6 +51,7 @@ impl OldVersion {
             start: fork_point(&working_tree, commit)?,
             working_tree,
             filtered: Vec::new(),
+            original_settings: Default::default(),
         };
         // The check looks for this directory to learn where a repository starts,
         // because `.gitignore` files above that do not count.
@@ -63,6 +66,10 @@ impl OldVersion {
         old.follow_renamed_project()?;
         old.git(&["checkout-index", "--all", &old.prefix()])?;
         Ok(old)
+    }
+
+    pub(crate) fn original_setting(&self, path: &Path) -> Option<&str> {
+        self.original_settings.get(path).map(String::as_str)
     }
 
     /// The project root in the copy.

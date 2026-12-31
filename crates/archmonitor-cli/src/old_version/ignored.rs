@@ -65,7 +65,7 @@ impl Ignored {
 
 impl OldVersion {
     pub fn add_ignored_files(
-        &self,
+        &mut self,
         options: &CheckOptions,
         frontends: &[Box<dyn LanguageFrontend>],
     ) -> Result<()> {

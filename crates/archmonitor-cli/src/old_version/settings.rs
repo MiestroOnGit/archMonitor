@@ -16,7 +16,7 @@ const TSCONFIGS: [&str; 2] = ["tsconfig.json", "jsconfig.json"];
 
 impl OldVersion {
     /// Give the copy the settings that Git ignores, and lead the paths in them to it.
-    pub(super) fn add_settings(&self, ignored: &Ignored, places: &Places) -> Result<()> {
+    pub(super) fn add_settings(&mut self, ignored: &Ignored, places: &Places) -> Result<()> {
         for name in COMPILE_COMMANDS {
             let path = self.project_directory()?.join(name);
             let in_copy = self.tree().join(&path);
@@ -31,7 +31,7 @@ impl OldVersion {
     }
 
     /// Add the ignored configs that the other ones name, as SvelteKit makes them.
-    fn add_tsconfigs(&self, ignored: &Ignored, places: &Places) -> Result<()> {
+    fn add_tsconfigs(&mut self, ignored: &Ignored, places: &Places) -> Result<()> {
         let tracked = self.files_in_index(Path::new(""))?;
         let is_config = |path: &PathBuf| TSCONFIGS.iter().any(|name| path.ends_with(name));
         let mut left: Vec<PathBuf> = tracked.into_iter().filter(is_config).collect();
@@ -58,9 +58,15 @@ impl OldVersion {
 
     /// Write the settings in `from` to `path` in the copy. A file that cannot be read
     /// is left out, as the check does.
-    fn write_settings(&self, from: &Path, path: &Path, places: &Places) -> Result<()> {
+    fn write_settings(&mut self, from: &Path, path: &Path, places: &Places) -> Result<()> {
         match fs::read_to_string(from) {
-            Ok(text) => self.write(path, places.rewrite_json(&text).as_bytes()),
+            Ok(text) => {
+                let copy = places.rewrite_json(&text);
+                if text != copy {
+                    self.original_settings.insert(self.tree().join(path), text);
+                }
+                self.write(path, copy.as_bytes())
+            }
             Err(_) => Ok(()),
         }
     }

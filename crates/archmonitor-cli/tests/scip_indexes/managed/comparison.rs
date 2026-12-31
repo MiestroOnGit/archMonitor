@@ -252,15 +252,17 @@ fn a_missing_link_elsewhere_in_the_same_job_keeps_the_unused_overload() {
 
 #[test]
 fn a_new_independent_job_keeps_the_original_paired_answers() {
-    added_job(false);
+    added_job(false, None);
+    added_job(false, Some("../../../outside/shop.js"));
 }
 
 #[test]
 fn a_new_overlapping_job_cannot_supply_one_sided_evidence() {
-    added_job(true);
+    added_job(true, None);
+    added_job(false, Some("../shop.js"));
 }
 
-fn added_job(overlap: bool) {
+fn added_job(overlap: bool, sibling: Option<&str>) {
     let p = initial();
     let dir = p.1.path().join("export");
     p.command("index")
@@ -284,9 +286,13 @@ fn added_job(overlap: bool) {
         "fresh.js",
         &[crate::index::token(0, 13, 18, "local 0", true)],
     );
+    let mut docs = vec![file];
+    if let Some(path) = sibling {
+        docs.push(Document::new(path, &[]));
+    }
     p.write(
         "src/client/sample",
-        &index(&format!("{root}/src/client"), &[file]),
+        &index(&format!("{root}/src/client"), &docs),
     );
     p.executable(
         "tools/scip-typescript",
@@ -297,7 +303,7 @@ for arg do last="$arg"; done
     );
     // New jobs always need an explicit opt-in in the checkout.
     p.command("index").assert().success();
-    if overlap {
+    if overlap || sibling == Some("../shop.js") {
         compare(&p, Some(&dir))
             .code(2)
             .stderr(contains("cannot use --base-scip"));
@@ -364,4 +370,25 @@ fn a_lost_library_relationship_alone_is_not_a_change_to_the_code() {
     );
     p.write("sample", &index("file:///code", &[super::shop()]));
     compare(&p, None).success();
+}
+
+#[test]
+fn the_base_snapshot_checks_settings_before_paths_are_rewritten() {
+    let p = initial();
+    let root = p.0.path().display();
+    let commands = format!(r#"[ {{ "file": "{root}/example.c", "directory": "{root}" }} ]"#);
+    p.write("compile_commands.json", commands.as_bytes());
+    commit(&p);
+    let export = p.1.path().join("original");
+    p.command("index")
+        .arg("--export")
+        .arg(&export)
+        .assert()
+        .success();
+    compare(&p, Some(&export)).success();
+    p.write("compile_commands.json", b"[]");
+    commit(&p);
+    compare(&p, Some(&export))
+        .code(2)
+        .stderr(contains("inputs do not match"));
 }

@@ -41,6 +41,7 @@ impl ScipCoverage {
 /// The documents that fit one version of the project.
 pub(crate) struct BoundScip<'a> {
     pub(crate) scip: &'a Scip,
+    pub(super) owners: HashMap<usize, Vec<usize>>,
     pub(crate) places: HashMap<usize, Vec<Place>>,
     pub(crate) stale: Vec<PathBuf>,
     pub(crate) fallback_files: HashSet<usize>,
@@ -82,6 +83,7 @@ impl<'a> BoundScip<'a> {
             lookup: OnceLock::new(),
             scip,
             indexed: matched.places.len() + stale_only,
+            owners: matched.owners,
             places: matched.places,
             fallback_files: HashSet::new(),
             fallback_uses: HashSet::new(),

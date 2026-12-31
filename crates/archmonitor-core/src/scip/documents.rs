@@ -24,6 +24,8 @@ pub(crate) struct Place {
 
 #[derive(Default)]
 pub(super) struct Matched {
+    /// Even an empty document makes two snapshots overlap.
+    pub(super) owners: HashMap<usize, Vec<usize>>,
     pub(super) places: HashMap<usize, Vec<Place>>,
     pub(super) stale_files: HashSet<usize>,
     pub(super) stale_indexes: HashSet<usize>,
@@ -71,6 +73,7 @@ pub(super) fn places(
             let Some(file) = file.filter(|file| is_indexed(&files[**file])) else {
                 continue;
             };
+            matched.owners.entry(*file).or_default().push(index);
             let found = places_in(scip, id, unique, &files[*file].contents);
             if stale(scip, &found) {
                 matched.stale_files.insert(*file);
@@ -108,6 +111,8 @@ fn stale(scip: &Scip, places: &[Place]) -> bool {
 /// How a path in an index becomes one in the project.
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Way {
+    /// The root is inside this checkout, so parent components have a known base.
+    Local(String),
     /// The index is about this directory of the project.
     Below(String),
     /// The project is this directory of what the index is about.
@@ -116,11 +121,31 @@ enum Way {
 
 impl Way {
     fn follow(&self, path: &str) -> Option<String> {
+        if path.starts_with('/') || path.as_bytes().get(1) == Some(&b':') {
+            return None;
+        }
         match self {
+            Way::Local(directory) => local_path(directory, path),
             Way::Below(directory) => Some(format!("{directory}{path}")),
             Way::Above(directory) => path.strip_prefix(directory).map(str::to_string),
         }
     }
+}
+
+// A build of one workspace can include ../other/src. Never follow a
+// parent outside the checkout or resolve it relative to a guessed root.
+fn local_path(directory: &str, path: &str) -> Option<String> {
+    let mut parts = Vec::new();
+    for part in directory.split('/').chain(path.split('/')) {
+        match part {
+            "" | "." => continue,
+            ".." => {
+                parts.pop()?;
+            }
+            name => parts.push(name),
+        }
+    }
+    Some(parts.join("/"))
 }
 
 /// The way that leads to most files. An index may be from another machine, so only the last
@@ -135,13 +160,7 @@ fn best_way(
     let above = endings(&slash_path(root)).into_iter().map(Way::Above);
     // Two builds often have the same relative path, such as src/index.ts.
     // On this machine the full build root settles a tie.
-    let exact = path_inside(Path::new(indexed_root), root).map(|dir| {
-        Way::Below(if dir.is_empty() {
-            String::new()
-        } else {
-            format!("{dir}/")
-        })
-    });
+    let exact = path_inside(Path::new(indexed_root), root).map(Way::Local);
     let ways = exact
         .clone()
         .into_iter()
@@ -290,6 +309,19 @@ fn is_word_at(line: &str, column: usize, name: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::{endings, is_word_at};
+
+    #[test]
+    fn a_parent_path_needs_a_known_root_and_must_stay_inside_it() {
+        use super::Way;
+        let local = Way::Local("client".into());
+        assert_eq!(
+            local.follow("../shared/./config.ts").as_deref(),
+            Some("shared/config.ts")
+        );
+        assert_eq!(local.follow("../../outside.ts"), None);
+        assert_eq!(local.follow("/src/config.ts"), None);
+        assert_eq!(local.follow("C:/src/config.ts"), None);
+    }
 
     #[test]
     fn a_name_must_stand_there_whole() {
