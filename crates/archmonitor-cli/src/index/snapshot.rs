@@ -2,6 +2,7 @@
 //! only authority to refresh it. Exported snapshots contain no such receipt.
 use super::cache::{digest, Cache};
 use super::plan::Plan;
+use crate::old_version::OldVersion;
 use crate::temporary::TemporaryDirectory;
 use anyhow::{ensure, Context, Result};
 use archmonitor_core::ScipCoverage;
@@ -40,7 +41,12 @@ fn job_key(root: &Path, job: &super::plan::Job) -> Result<String> {
     ))
 }
 
-fn inputs(root: &Path, files: &[SourceFile], plan: &Plan) -> Result<String> {
+fn inputs(
+    root: &Path,
+    files: &[SourceFile],
+    plan: &Plan,
+    base: Option<&OldVersion>,
+) -> Result<String> {
     let mut hash = Sha256::new();
     let mut add = |path: &Path, bytes: &[u8]| {
         let name = slash_path(path);
@@ -55,7 +61,12 @@ fn inputs(root: &Path, files: &[SourceFile], plan: &Plan) -> Result<String> {
         add(&file.relative_path, file.contents.as_bytes());
     }
     for path in &plan.inputs {
-        add(path.strip_prefix(root)?, &fs::read(path)?);
+        let relative = path.strip_prefix(root)?;
+        if let Some(text) = base.and_then(|b| b.original_setting(path)) {
+            add(relative, text.as_bytes());
+        } else {
+            add(relative, &fs::read(path)?);
+        }
     }
     Ok(format!("{:x}", hash.finalize()))
 }
@@ -139,7 +150,7 @@ impl Cache {
         }
         let next = IndexSnapshot {
             version: VERSION,
-            inputs: inputs(root, files, &plan)?,
+            inputs: inputs(root, files, &plan, None)?,
             jobs,
             profile: super::cache::build_profile(),
             covered: coverage.covered,
@@ -216,9 +227,7 @@ impl Cache {
     }
 }
 
-use archmonitor_core::{
-    discover_files, load_config, Base, CheckFacade, CheckOptions, ComparisonIndexes,
-};
+use archmonitor_core::{discover_files, load_config, CheckFacade, CheckOptions, ComparisonIndexes};
 
 fn sources(facade: &CheckFacade, root: &Path, path: Option<&Path>) -> Result<Vec<SourceFile>> {
     let frontends: Vec<_> = facade.frontends().iter().map(|f| f.as_ref()).collect();
@@ -247,7 +256,7 @@ impl IndexSnapshot {
         );
         Ok(())
     }
-    fn verify(&self, root: &Path, files: &[SourceFile]) -> Result<()> {
+    fn verify(&self, root: &Path, files: &[SourceFile], base: Option<&OldVersion>) -> Result<()> {
         let plan = Plan::new(root, files);
         let expected = plan
             .jobs
@@ -260,7 +269,7 @@ impl IndexSnapshot {
             "unexpected SCIP build in snapshot"
         );
         ensure!(
-            self.inputs == inputs(root, files, &plan)?,
+            self.inputs == inputs(root, files, &plan, base)?,
             "SCIP snapshot inputs do not match {}",
             root.display()
         );
@@ -280,7 +289,7 @@ impl super::Prepared {
         &mut self,
         facade: CheckFacade,
         options: &CheckOptions,
-        base: &Base,
+        base: &OldVersion,
         dir: Option<&Path>,
     ) -> Result<CheckFacade> {
         if dir.is_none() && (!self.managed || self.lock.is_none()) {
@@ -311,7 +320,7 @@ impl super::Prepared {
         &self,
         facade: &CheckFacade,
         options: &CheckOptions,
-        base: &Base,
+        base: &OldVersion,
         dir: Option<&Path>,
     ) -> Result<ComparisonIndexes> {
         ensure!(
@@ -323,12 +332,19 @@ impl super::Prepared {
         let history = cache.history()?;
         let now = history.current.context("no current snapshot")?;
         let current = sources(facade, root, options.config_path.as_deref())?;
-        now.verify(root, &current)?;
+        now.verify(root, &current, None)?;
         now.check_selection(options)?;
-        let before = &base.project_root;
-        let old = sources(facade, before, base.config_path.as_deref())?;
-        let (old_paths, old_jobs) =
-            base_paths(&cache.project, &now, history.previous, dir, before, &old)?;
+        let before = &base.project_root()?;
+        let old = sources(facade, before, base.config_path().as_deref())?;
+        let (old_paths, old_jobs) = base_paths(
+            &cache.project,
+            &now,
+            history.previous,
+            dir,
+            before,
+            &old,
+            base,
+        )?;
         let new_paths = paths(&cache.project, &now)?;
         let new_jobs: Vec<_> = now.jobs.keys().cloned().collect();
         ComparisonIndexes::read_jobs(
@@ -349,17 +365,18 @@ fn base_paths(
     dir: Option<&Path>,
     before: &Path,
     old: &[SourceFile],
+    base: &OldVersion,
 ) -> Result<NamedJobs> {
     let borrowed;
     let (folder, then) = if let Some(folder) = dir {
         borrowed = read(&folder.join(MANIFEST))?;
         (folder, &borrowed)
-    } else if now.inputs == inputs(before, old, &Plan::new(before, old))? {
+    } else if now.inputs == inputs(before, old, &Plan::new(before, old), Some(base))? {
         (cache, now)
     } else {
         (cache, previous.as_ref().context("no previous generation")?)
     };
-    then.verify(before, old)?;
+    then.verify(before, old, Some(base))?;
     ensure!(then.profile == now.profile, "different SCIP builds");
     Ok((paths(folder, then)?, then.jobs.keys().cloned().collect()))
 }
