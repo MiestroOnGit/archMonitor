@@ -68,3 +68,24 @@ fn an_injected_alias_needs_each_local_link_in_its_chain() {
         }
     }
 }
+
+#[test]
+fn a_verified_rename_is_visible_even_without_overloads() {
+    let p = super::Project::new(super::super::RULE);
+    p.write(
+        "src/shop.js",
+        b"import { pay as billing } from './config.js';\n",
+    );
+    p.write("src/config.js", b"export function pay() {}\n");
+    let pay = "scip-typescript npm shop 1 src/`config.js`/pay().";
+    let source = Document::new("src/config.js", &[token(0, 16, 19, pay, true)]);
+    let use_site = Document::new(
+        "src/shop.js",
+        &[token(0, 9, 12, pay, false), token(0, 16, 23, pay, false)],
+    );
+    p.write("index.scip", &index("file:///shop", &[source, use_site]));
+    p.check(&["--verbose", "--require-scip-links"])
+        .code(1)
+        .stdout(contains("import aliases: 2 requested, 2 accepted"))
+        .stdout(contains("function pay is never used"));
+}
