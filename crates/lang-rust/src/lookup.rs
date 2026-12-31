@@ -1,6 +1,6 @@
 use crate::index::ModuleIndex;
 use crate::paths::UseItem;
-use crate::pending::PendingImpl;
+use crate::pending::{PendingImpl, PendingInjection};
 use crate::uses::{absolutize, longest_module_prefix};
 use archmonitor_plugin_api::{TypeFact, TypeId};
 use std::path::Path;
@@ -10,23 +10,41 @@ pub(crate) fn lookup_type<'a>(
     types: &'a [TypeFact],
     pending: &PendingImpl,
     path: &[String],
+    indexed: impl FnOnce() -> Option<&'a TypeFact>,
 ) -> Option<&'a TypeFact> {
-    lookup_type_fact(index, types, &pending.from_module, path, &pending.aliases)
+    lookup_type_fact(
+        index,
+        types,
+        &pending.from_module,
+        path,
+        &pending.aliases,
+        indexed,
+    )
 }
 
-pub(crate) fn lookup_named_type(
+pub(crate) fn lookup_named_type<'a>(
     index: &ModuleIndex,
-    types: &[TypeFact],
-    from_module: &str,
-    file: &Path,
-    type_name: &str,
-    type_path: &[String],
-    aliases: &[UseItem],
+    types: &'a [TypeFact],
+    pending: &PendingInjection,
+    indexed: impl FnOnce() -> Option<&'a TypeFact>,
 ) -> Option<TypeId> {
-    if let Some(found) = local_named_type(types, from_module, file, type_name) {
+    if let Some(found) = local_named_type(
+        types,
+        &pending.from_module,
+        &pending.file,
+        &pending.type_name,
+    ) {
         return Some(found.id.clone());
     }
-    lookup_type_fact(index, types, from_module, type_path, aliases).map(|ty| ty.id.clone())
+    lookup_type_fact(
+        index,
+        types,
+        &pending.from_module,
+        &pending.type_path,
+        &pending.aliases,
+        indexed,
+    )
+    .map(|ty| ty.id.clone())
 }
 
 fn local_named_type<'a>(
@@ -48,6 +66,7 @@ pub(crate) fn lookup_type_fact<'a>(
     from_module: &str,
     path: &[String],
     aliases: &[UseItem],
+    indexed: impl FnOnce() -> Option<&'a TypeFact>,
 ) -> Option<&'a TypeFact> {
     if path.is_empty() {
         return None;
@@ -58,7 +77,7 @@ pub(crate) fn lookup_type_fact<'a>(
         wildcard: false,
     };
     let absolute = absolutize(index, from_module, &item.segments)?;
-    find_type_for_path(index, types, from_module, &absolute)
+    find_type_for_path(index, types, from_module, &absolute, indexed)
 }
 
 fn find_type_for_path<'a>(
@@ -66,6 +85,7 @@ fn find_type_for_path<'a>(
     types: &'a [TypeFact],
     from_module: &str,
     absolute: &[String],
+    indexed: impl FnOnce() -> Option<&'a TypeFact>,
 ) -> Option<&'a TypeFact> {
     let type_name = absolute.last()?.clone();
     if let Some(found) = type_in_module_prefix(index, types, absolute, &type_name) {
@@ -74,9 +94,14 @@ fn find_type_for_path<'a>(
     if let Some(found) = type_in_module(types, from_module, &type_name) {
         return Some(found);
     }
-    types
+    let mut guesses = types
         .iter()
-        .find(|ty| ty.name == type_name && !ty.is_nested)
+        .filter(|ty| ty.name == type_name && !ty.is_nested);
+    let first = guesses.next();
+    if first.is_some() && guesses.next().is_none() {
+        return first;
+    }
+    indexed().or(first)
 }
 
 fn type_in_module_prefix<'a>(

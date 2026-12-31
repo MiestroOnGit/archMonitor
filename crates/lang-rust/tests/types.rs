@@ -3,9 +3,11 @@ mod extract;
 #[path = "harness/project.rs"]
 mod project;
 
-use archmonitor_plugin_api::TypeKind;
-use extract::extract_root;
+use archmonitor_plugin_api::{LanguageFrontend, Site, SourceLinks, TypeKind};
+use extract::{extract_root, load_project};
+use lang_rust::RustFrontend;
 use project::{write_crate, TempProject};
+use std::path::{Path, PathBuf};
 
 #[test]
 fn extracts_traits_as_contracts_and_impls_as_implementations() {
@@ -129,4 +131,144 @@ fn type_named<'a>(
         .iter()
         .find(|ty| ty.name == name)
         .unwrap_or_else(|| panic!("missing type {name}"))
+}
+
+struct Definitions(Vec<(Site, Site)>);
+
+impl SourceLinks for Definitions {
+    fn definition(&self, site: &Site) -> Option<Site> {
+        let (_, target) = self.0.iter().find(|(source, _)| site == source)?;
+        Some(target.clone())
+    }
+
+    fn module_file(&self, _: &Site) -> Option<PathBuf> {
+        panic!("a Rust type reference cannot establish the imported module")
+    }
+
+    fn implementation_targets(&self, _: &Site) -> Vec<Site> {
+        panic!("Rust uses the explicit impl block")
+    }
+}
+
+#[test]
+fn reexported_trait_type_and_constructor_argument_resolve_by_their_tokens() {
+    let api = "pub trait Port { fn charge(&self); }\npub enum Options { Small, Large }\npub struct Pay;\n";
+    let relay = "pub use crate::api::{Port as Payable, Options as Params, Pay as Client};\n";
+    let lib = "pub mod api;
+pub mod relay;
+use relay::{Payable, Params, Client};
+pub struct Log;
+impl Payable for Client { fn charge(&self) {} }
+impl Client { pub fn new(_p: Option<Params>, _l: Log) -> Self { Client } }
+";
+    let project = TempProject::new();
+    write_crate(
+        &project.root,
+        "probe",
+        &[
+            ("src/api.rs", api),
+            ("src/relay.rs", relay),
+            ("src/lib.rs", lib),
+        ],
+    );
+    let (cx, files) = load_project(&project.root);
+    let plain = RustFrontend.extract(&cx, &files).unwrap();
+    assert!(plain.implementations.is_empty());
+    assert!(plain.injections.is_empty());
+    // Zero-based UTF-8 ranges emitted by rust-analyzer 0.3.3170.
+    let reference = |row: usize, left, right| {
+        let offset: usize = lib.split_inclusive('\n').take(row).map(str::len).sum();
+        Site::new(Path::new("src/lib.rs"), offset + left..offset + right)
+    };
+    let declaration = |name: &str| {
+        let start = api.find(name).unwrap();
+        Site::new(Path::new("src/api.rs"), start..start + name.len())
+    };
+    let mut links = Definitions(vec![
+        (reference(4, 5, 12), declaration("Port")),
+        (reference(4, 17, 23), declaration("Pay")),
+        (reference(5, 5, 11), declaration("Pay")),
+    ]);
+    let extract =
+        |links: &Definitions| RustFrontend.extract_with_links(&cx, &files, links).unwrap();
+    let before = extract(&links);
+    assert_eq!(
+        before.injections[0].collaborators,
+        ["Option<Params>", "Log"]
+    );
+    links.0.push((reference(5, 36, 42), declaration("Options")));
+    let facts = extract(&links);
+    assert_eq!(facts.edges, plain.edges);
+    assert_eq!(facts.unresolved, plain.unresolved);
+    assert_eq!(facts.implementations.len(), 1);
+    let pay = &type_named(&facts, "Pay").id;
+    assert_eq!(&facts.implementations[0].implementor, pay);
+    assert_eq!(
+        facts.implementations[0].contract,
+        type_named(&facts, "Port").id
+    );
+    assert_eq!(&facts.injections[0].type_id, pay);
+    assert_eq!(facts.injections[0].collaborators, ["Log"]);
+    assert_eq!(facts.injections[0].collaborator_count, 1);
+    for invalid in ["charge", "Options"] {
+        links.0[0].1 = declaration(invalid);
+        assert!(extract(&links).implementations.is_empty());
+    }
+}
+
+#[test]
+fn explicit_and_blanket_impls_keep_their_source_meaning_on_conflict() {
+    let code = "pub trait Port {}
+pub trait Other {}
+pub trait Open {}
+pub struct Pay;
+impl Port for Pay {}
+impl<T> Open for T {}
+impl<T: Port> Port for Box<T> {}
+";
+    let project = TempProject::new();
+    write_crate(&project.root, "probe", &[("src/lib.rs", code)]);
+    let (cx, files) = load_project(&project.root);
+    let plain = RustFrontend.extract(&cx, &files).unwrap();
+    let token = |name: &str| {
+        let start = code.find(name).unwrap();
+        Site::new(Path::new("src/lib.rs"), start..start + name.len())
+    };
+    let start = code.find("Port for Pay").unwrap();
+    let conflict = Site::new(Path::new("src/lib.rs"), start..start + 4);
+    let links = Definitions(vec![(conflict, token("Other"))]);
+    let facts = RustFrontend
+        .extract_with_links(&cx, &files, &links)
+        .unwrap();
+    assert_eq!(facts, plain);
+    assert!(!type_named(&facts, "Open").is_contract);
+    assert_eq!(facts.implementations.len(), 1);
+}
+
+#[test]
+fn a_definition_resolves_a_name_shared_by_several_traits() {
+    let code = "mod a { pub trait Port {} }
+mod b { pub trait Port {} }
+use b::*;
+struct Pay;
+impl Port for Pay {}
+";
+    let project = TempProject::new();
+    write_crate(&project.root, "probe", &[("src/lib.rs", code)]);
+    let (cx, files) = load_project(&project.root);
+    let token = |start: usize| Site::new(Path::new("src/lib.rs"), start..start + 4);
+    let ports: Vec<_> = code
+        .match_indices("Port")
+        .map(|(offset, _)| token(offset))
+        .collect();
+    let extract =
+        |links: &Definitions| RustFrontend.extract_with_links(&cx, &files, links).unwrap();
+    let plain = RustFrontend.extract(&cx, &files).unwrap();
+    assert_eq!(extract(&Definitions(vec![])), plain);
+    let links = Definitions(vec![(ports[2].clone(), ports[1].clone())]);
+    let facts = extract(&links);
+    let target = &facts.implementations[0].contract;
+    let found = facts.types.iter().find(|ty| &ty.id == target).unwrap();
+    assert_eq!(found.qualified_name, "probe::b::Port");
+    assert_ne!(*target, plain.implementations[0].contract);
 }

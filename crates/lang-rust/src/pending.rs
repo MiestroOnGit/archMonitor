@@ -1,7 +1,7 @@
 use crate::paths::UseItem;
-use archmonitor_plugin_api::TypeFact;
+use archmonitor_plugin_api::{Site, SourceLinks, TypeFact};
 use extract_common::DataTypes;
-use std::collections::{BTreeSet, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::PathBuf;
 
 #[derive(Clone, Debug)]
@@ -34,7 +34,9 @@ pub struct PendingImpl {
     pub from_file: PathBuf,
     pub line: u32,
     pub trait_path: Vec<String>,
+    pub trait_site: Option<Site>,
     pub implementor: Implementor,
+    pub type_site: Option<Site>,
     pub aliases: Vec<UseItem>,
 }
 
@@ -52,8 +54,10 @@ pub struct PendingInjection {
     pub from_module: String,
     pub type_name: String,
     pub type_path: Vec<String>,
+    pub type_site: Option<Site>,
     pub aliases: Vec<UseItem>,
     pub collaborators: Vec<String>,
+    pub sites: Vec<Option<Site>>,
     pub file: PathBuf,
     pub line: u32,
 }
@@ -70,6 +74,7 @@ pub struct MacroCall {
 #[derive(Default)]
 pub struct Collected {
     pub types: Vec<TypeFact>,
+    pub declarations: HashMap<Site, usize>,
     pub uses: Vec<PendingUse>,
     pub impls: Vec<PendingImpl>,
     pub externs: Vec<PendingExtern>,
@@ -78,4 +83,16 @@ pub struct Collected {
     /// Macros that implement a trait which their caller names.
     pub trait_macros: HashSet<String>,
     pub macro_calls: Vec<MacroCall>,
+}
+
+impl Collected {
+    /// A reference must lead to the name token of a Rust declaration we parsed.
+    pub fn definition(
+        &self,
+        links: Option<&dyn SourceLinks>,
+        site: Option<&Site>,
+    ) -> Option<&TypeFact> {
+        let target = links?.definition(site?)?;
+        self.types.get(*self.declarations.get(&target)?)
+    }
 }

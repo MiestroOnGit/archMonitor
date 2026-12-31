@@ -1,5 +1,6 @@
-use crate::paths::{children, is_constructor_name, line_of, named_children, UseItem};
+use crate::paths::{children, is_constructor_name, line_of, named_children, type_site, UseItem};
 use crate::pending::{Collected, PendingInjection};
+use archmonitor_plugin_api::Site;
 use extract_common::{node_text, DataTypes, Node, PlainTypes};
 use std::path::Path;
 
@@ -74,6 +75,9 @@ pub(crate) fn collect_impl_injections(
         module,
         type_name,
         type_path,
+        type_site: body
+            .parent()
+            .and_then(|node| type_site(file, node.child_by_field_name("type")?)),
         aliases,
     };
     for child in children(body) {
@@ -87,6 +91,7 @@ struct InjectionSite<'a> {
     module: &'a str,
     type_name: &'a str,
     type_path: &'a [String],
+    type_site: Option<Site>,
     aliases: &'a [UseItem],
 }
 
@@ -103,12 +108,15 @@ fn record_constructor(child: Node<'_>, collected: &mut Collected, site: &Injecti
     let Some(parameters) = child.child_by_field_name("parameters") else {
         return;
     };
+    let (collaborators, sites) = constructor_collaborators(child, parameters, site);
     collected.injections.push(PendingInjection {
         from_module: site.module.to_string(),
         type_name: site.type_name.to_string(),
         type_path: site.type_path.to_vec(),
+        type_site: site.type_site.clone(),
         aliases: site.aliases.to_vec(),
-        collaborators: constructor_collaborators(child, parameters, site.source),
+        collaborators,
+        sites,
         file: site.file.to_path_buf(),
         line: line_of(child),
     });
@@ -127,15 +135,26 @@ fn constructor_name<'a>(child: Node<'_>, source: &'a str) -> Option<&'a str> {
 fn constructor_collaborators(
     constructor: Node<'_>,
     parameters: Node<'_>,
-    source: &str,
-) -> Vec<String> {
+    site: &InjectionSite<'_>,
+) -> (Vec<String>, Vec<Option<Site>>) {
+    let source = site.source;
     named_children(parameters)
         .into_iter()
         .filter(|child| child.kind() == "parameter" && !is_self_parameter(*child, source))
-        .map(|parameter| parameter_type_text(parameter, source))
-        .filter(|ty| !is_plain_type(ty, constructor, source))
-        .map(|ty| without_lifetimes(&ty))
-        .collect()
+        .filter_map(|parameter| {
+            let ty = parameter.child_by_field_name("type");
+            let text = ty.map(|node| node_text(node, source).trim()).unwrap_or("_");
+            if is_plain_type(text, constructor, source) {
+                return None;
+            }
+            let label = without_lifetimes(text);
+            // Only the original label has the byte offsets of all its arguments.
+            let span = ty
+                .filter(|_| text == label)
+                .map(|node| Site::new(site.file, node.byte_range()));
+            Some((label, span))
+        })
+        .unzip()
 }
 
 /// Whether a type is a plain value such as `Option<&str>`, or a type parameter that
@@ -168,7 +187,12 @@ fn type_parameter_bounds<'a>(
 
 /// Adds an enum to the types that may carry data. A variant such as
 /// `Remote(Client)` holds a service, so the types inside are its parts.
-pub(crate) fn record_data_type(node: Node<'_>, source: &str, data_types: &mut DataTypes) {
+pub(crate) fn record_data_type(
+    node: Node<'_>,
+    source: &str,
+    site: Site,
+    data_types: &mut DataTypes,
+) {
     let name = node.child_by_field_name("name");
     let body = node.child_by_field_name("body");
     if let Some((name, body)) = name.zip(body).filter(|_| node.kind() == "enum_item") {
@@ -177,7 +201,7 @@ pub(crate) fn record_data_type(node: Node<'_>, source: &str, data_types: &mut Da
             .filter_map(|variant| variant.child_by_field_name("body"))
             .map(|fields| without_lifetimes(node_text(fields, source)))
             .collect();
-        data_types.declare(node_text(name, source), parts);
+        data_types.declare_at(node_text(name, source), parts, site);
     }
 }
 
@@ -196,11 +220,4 @@ fn is_self_parameter(child: Node<'_>, source: &str) -> bool {
         return false;
     };
     pattern.kind() == "self" || node_text(pattern, source) == "self"
-}
-
-fn parameter_type_text(child: Node<'_>, source: &str) -> String {
-    child
-        .child_by_field_name("type")
-        .map(|ty| node_text(ty, source).trim().to_string())
-        .unwrap_or_else(|| "_".to_string())
 }
