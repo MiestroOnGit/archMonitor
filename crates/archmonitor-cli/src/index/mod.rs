@@ -1,5 +1,5 @@
-//! Prepare indexes once, on the current checkout, before a check can read an
-//! earlier version or a second set of rules.
+//! Prepare indexes once on the current checkout. Only checks can refresh a
+//! managed build. Graph queries may read its last matching index.
 
 mod cache;
 mod plan;
@@ -10,7 +10,8 @@ mod tools;
 use crate::registry;
 use anyhow::{bail, ensure, Result};
 use archmonitor_core::{
-    discover_files, load_config, CheckFacade, CheckOptions, ScipConfig, ScipCoverage, ScipMode,
+    discover_files, load_config, CheckFacade, CheckOptions, FacadeError, ScipConfig, ScipCoverage,
+    ScipMode,
 };
 use archmonitor_plugin_api::SourceFile;
 use cache::{fingerprint, Build, Cache, Index};
@@ -18,6 +19,13 @@ use plan::Plan;
 use std::env;
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Action {
+    Build,
+    Refresh,
+    ReadOnly,
+}
 
 #[derive(Default)]
 pub(crate) struct Prepared {
@@ -28,7 +36,7 @@ pub(crate) struct Prepared {
 
 pub(crate) fn run(mut options: CheckOptions) -> Result<u8> {
     let facade = CheckFacade::new(registry::frontends());
-    let prepared = prepare(&mut options, &facade, true)?;
+    let prepared = prepare(&mut options, &facade, Action::Build)?;
     for note in prepared.notes {
         eprintln!("note {note}");
     }
@@ -42,11 +50,28 @@ pub(crate) fn run(mut options: CheckOptions) -> Result<u8> {
     Ok(0)
 }
 
+/// Keep the cache locked while the graph is extracted. Notes must stay out of
+/// the graph and the answer to a dependency question.
+pub(crate) fn query<T>(
+    mut options: CheckOptions,
+    ask: impl FnOnce(&CheckFacade, &CheckOptions) -> Result<T, FacadeError>,
+) -> Result<T> {
+    let facade = CheckFacade::new(registry::frontends()).with_note_handler(|note| {
+        eprintln!("note {note}");
+    });
+    let prepared = prepare(&mut options, &facade, Action::ReadOnly)?;
+    for note in prepared.notes {
+        eprintln!("note {note}");
+    }
+    Ok(ask(&facade, &options)?)
+}
+
 pub(crate) fn prepare(
     options: &mut CheckOptions,
     facade: &CheckFacade,
-    explicit: bool,
+    action: Action,
 ) -> Result<Prepared> {
+    let explicit = action == Action::Build;
     let mut prepared = Prepared::default();
     let root = &options.project_root;
     let cache = Cache::for_root(root).filter(|c| explicit || c.project.is_dir());
@@ -59,36 +84,36 @@ pub(crate) fn prepare(
         ensure!(!explicit, "scip.mode is off");
         return Ok(prepared);
     }
-    let required = scip.mode == ScipMode::Required;
     let mut cache = cache;
     // A waiting check needs the files as they are after acquiring the lock.
     if let Some(dir) = &cache {
-        match lock(dir, root) {
+        match lock(dir, root, action) {
             Ok(lock) => prepared.lock = Some(lock),
             Err(error) if explicit => return Err(error),
             Err(error) => {
                 cache = None;
                 prepared
                     .notes
-                    .push(format!("cannot refresh SCIP indexes: {error:#}"));
+                    .push(format!("cannot lock SCIP indexes: {error:#}"));
             }
         }
     }
     let frontends: Vec<_> = facade.frontends().iter().map(|f| f.as_ref()).collect();
     let discovery = discover_files(root, &config, &frontends)?;
     config.nested = discovery.nested;
-    if explicit || required || config.turns_on("no_unused_code") {
-        prepared.select(options, cache, &discovery.files, explicit, &scip)?;
+    let needs = config.scip_needs();
+    if action != Action::Refresh || needs.required || needs.graph || needs.usage {
+        prepared.select(options, cache, &discovery.files, action, &scip)?;
     }
     Ok(prepared)
 }
 
-fn lock(cache: &Cache, root: &Path) -> Result<File> {
+fn lock(cache: &Cache, root: &Path, action: Action) -> Result<File> {
     ensure!(
         env::var_os("ARCHMONITOR_INDEXING").is_none(),
         "already running an indexer"
     );
-    cache.lock(root)
+    cache.lock(root, action == Action::ReadOnly)
 }
 
 impl Prepared {
@@ -97,18 +122,19 @@ impl Prepared {
         options: &mut CheckOptions,
         cache: Option<Cache>,
         files: &[SourceFile],
-        explicit: bool,
+        action: Action,
         scip: &ScipConfig,
     ) -> Result<()> {
         let root = &options.project_root;
+        let explicit = action == Action::Build;
         let required = scip.mode == ScipMode::Required;
         let indexes = match cache {
-            Some(cache) => match self.generate(root, &cache, files, explicit) {
+            Some(cache) => match self.managed_indexes(root, &cache, files, action) {
                 Ok(indexes) => indexes,
                 Err(error) if explicit => return Err(error),
                 Err(error) => {
                     self.notes
-                        .push(format!("cannot refresh SCIP indexes: {error:#}"));
+                        .push(format!("cannot use managed SCIP indexes: {error:#}"));
                     Vec::new()
                 }
             },
@@ -150,12 +176,12 @@ impl Prepared {
         Ok(())
     }
 
-    fn generate(
+    fn managed_indexes(
         &mut self,
         root: &Path,
         cache: &Cache,
         files: &[SourceFile],
-        explicit: bool,
+        action: Action,
     ) -> Result<Vec<Index>> {
         let mut indexes = Vec::new();
         let plan = Plan::new(root, files);
@@ -165,7 +191,7 @@ impl Prepared {
             root,
             files,
             inputs: &inputs,
-            explicit,
+            action,
         };
         for language in &plan.unsupported {
             self.notes

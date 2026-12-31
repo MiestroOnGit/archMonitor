@@ -2,6 +2,7 @@
 //! that build lives outside the checkout, beside the last successful index.
 
 use super::plan::{Job, Plan};
+use super::Action;
 use crate::temporary::TemporaryDirectory;
 use anyhow::{ensure, Context, Result};
 use archmonitor_core::ScipCoverage;
@@ -32,13 +33,19 @@ impl Cache {
         Some(Self { base, project })
     }
 
-    pub fn lock(&self, root: &Path) -> Result<File> {
+    pub fn lock(&self, root: &Path, read_only: bool) -> Result<File> {
         ensure!(
             !self.base.starts_with(root),
             "choose an XDG_CACHE_HOME outside the project"
         );
+        let path = self.project.join("lock");
+        if read_only {
+            let lock = File::open(path)?;
+            lock.lock_shared()?;
+            return Ok(lock);
+        }
         fs::create_dir_all(&self.project)?;
-        lock_file(&self.project.join("lock"))
+        lock_file(&path)
     }
 
     pub fn directory(&self, job: &Job) -> PathBuf {
@@ -102,7 +109,7 @@ pub(super) struct Build<'a> {
     pub root: &'a Path,
     pub files: &'a [SourceFile],
     pub inputs: &'a str,
-    pub explicit: bool,
+    pub action: Action,
 }
 
 impl Build<'_> {
@@ -110,11 +117,12 @@ impl Build<'_> {
         let dir = self.cache.directory(job);
         let receipt = dir.join("receipt");
         let index = dir.join("index.scip");
-        if !self.explicit && !receipt.is_file() {
+        let explicit = self.action == Action::Build;
+        if !explicit && !receipt.is_file() {
             return Ok(None);
         }
         let key = format!("{} {}", job.tool.version(), self.inputs);
-        if !self.explicit && index.is_file() {
+        if !explicit && index.is_file() {
             let expected = format!("{key} {}", digest(&index)?);
             if fs::read_to_string(&receipt).is_ok_and(|s| s == expected) {
                 return Ok(Some(Index {
@@ -123,6 +131,10 @@ impl Build<'_> {
                 }));
             }
         }
+        ensure!(
+            self.action != Action::ReadOnly,
+            "managed SCIP index is missing or stale. Run `archmonitor index` to refresh it"
+        );
 
         fs::create_dir_all(&dir)?;
         let temp = TemporaryDirectory::create_in(&dir)?;

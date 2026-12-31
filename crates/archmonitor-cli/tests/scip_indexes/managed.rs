@@ -3,6 +3,7 @@
 use super::{index, only_cart, shop, Project, PASSED, RULE, SHOP};
 use assert_cmd::cargo::cargo_bin_cmd;
 use assert_cmd::Command;
+use predicates::prelude::*;
 use predicates::str::contains;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
@@ -40,6 +41,12 @@ impl Project {
             .env("PATH", root.join("tools"))
             .arg(name);
         cmd
+    }
+
+    fn queries(&self) -> [Command; 2] {
+        let mut allows = self.command("allows");
+        allows.args(["src/shop.js", "--external", "tax"]);
+        [self.command("graph"), allows]
     }
 
     fn calls(&self) -> usize {
@@ -136,13 +143,99 @@ fn neither_off_nor_a_disabled_rule_starts_a_build() {
         format!("{RULE}scip: {{mode: off}}\n").as_bytes(),
     );
     project.command("index").assert().code(2);
+    for mut query in project.queries() {
+        query
+            .args(["--scip", "missing.scip"])
+            .assert()
+            .success()
+            .stderr("");
+    }
     project
         .command("check")
         .assert()
         .success()
         .stdout(contains(PASSED));
-    project.write("archmonitor.yaml", b"roots: [src]\nscip: {mode: auto}\n");
+    project.write(
+        "archmonitor.yaml",
+        b"roots: [src]\nrules: {max_function_lines: 20, no_duplicate_code: true, missed_edits: true}\n",
+    );
     project.command("check").assert().success();
+    assert_eq!(project.calls(), 1);
+}
+
+#[test]
+fn each_graph_rule_in_a_nested_override_can_refresh_a_managed_index() {
+    let project = Project::managed();
+    project.write("archmonitor.yaml", b"roots: [src]\n");
+    project.build_index();
+    let rules = [
+        "min_interface_implementations",
+        "max_injected_dependencies",
+        "no_package_cycles",
+        "forbidden_dependencies",
+        "max_package_fan_out",
+        "package_dependency_direction",
+        "no_internal_imports",
+        "no_production_depends_on_test",
+    ];
+    for (i, rule) in rules.iter().enumerate() {
+        let nested =
+            format!("overrides:\n  - languages: [javascript]\n    rules: {{{rule}: true}}\n");
+        project.write("src/archmonitor.yaml", nested.as_bytes());
+        project.write(
+            "package-lock.json",
+            format!(r#"{{"name":"{rule}"}}"#).as_bytes(),
+        );
+        project.command("check").assert().success();
+        assert_eq!(project.calls(), i + 2, "{rule}");
+    }
+    project.write("src/archmonitor.yaml", b"rules: {}\n");
+    project.write(
+        "archmonitor.yaml",
+        b"roots: [src]\nscip: {mode: required}\n",
+    );
+    project.write("package-lock.json", b"{}");
+    project.command("baseline").assert().success();
+    assert_eq!(project.calls(), rules.len() + 2);
+}
+
+#[test]
+fn graph_queries_use_only_current_managed_indexes_and_never_refresh() {
+    let project = Project::managed();
+    let cached = project.build_index();
+    let original = fs::read(&cached).unwrap();
+    project.write("archmonitor.yaml", b"roots: [src]\n");
+    // A matching receipt selects the cache, even with every rule off.
+    project.write("index.scip", b"invalid");
+    for mut query in project.queries() {
+        query.assert().success().stderr("");
+    }
+    fs::write(&cached, b"changed").unwrap();
+    for mut query in project.queries() {
+        query
+            .assert()
+            .success()
+            .stderr(contains("stale").and(contains("ignoring index.scip")))
+            .stdout(contains("note ").not());
+    }
+    assert_eq!(fs::read(&cached).unwrap(), b"changed");
+    fs::write(&cached, &original).unwrap();
+    project.write("index.scip", &original);
+    project.write(
+        "archmonitor.yaml",
+        b"roots: [src]\nscip: {mode: required}\n",
+    );
+    project.write("tsconfig.json", b"{}");
+    for mut query in project.queries() {
+        query.assert().success().stderr(contains("stale"));
+    }
+    fs::remove_file(cached.with_file_name("receipt")).unwrap();
+    for mut query in project.queries() {
+        query
+            .assert()
+            .success()
+            .stderr(contains("to enable scip-typescript"));
+    }
     assert_eq!(project.calls(), 1);
 }
 
