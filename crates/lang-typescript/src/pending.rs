@@ -1,6 +1,6 @@
 //! Pending TypeScript facts collected before import and implementation resolution.
 
-use archmonitor_plugin_api::{InjectionFact, PackageFact, PackageId, TypeFact, TypeId};
+use archmonitor_plugin_api::{InjectionFact, PackageFact, PackageId, Site, TypeFact, TypeId};
 use extract_common::DataTypes;
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
@@ -8,6 +8,7 @@ use std::path::PathBuf;
 #[derive(Clone, Debug)]
 pub struct PendingImport {
     pub from_file: PathBuf,
+    pub site: Option<Site>,
     pub from_package: PackageId,
     pub line: u32,
     pub specifier: String,
@@ -19,6 +20,7 @@ pub struct PendingImport {
 pub struct PendingImpl {
     pub implementor: TypeId,
     pub contract_name: String,
+    pub contract_site: Option<Site>,
     pub file: PathBuf,
     pub line: u32,
 }
@@ -43,7 +45,9 @@ pub struct ImportBinding {
 pub struct PendingFacts {
     pub packages: BTreeMap<String, PackageFact>,
     pub types: Vec<TypeFact>,
+    pub declarations: Vec<(Site, TypeId)>,
     pub injections: Vec<InjectionFact>,
+    pub injection_sites: Vec<Vec<Option<Site>>>,
     pub imports: Vec<PendingImport>,
     pub implementations: Vec<PendingImpl>,
     pub interfaces: HashMap<TypeId, InterfaceShape>,
@@ -54,6 +58,7 @@ pub struct PendingFacts {
 #[derive(Clone)]
 pub(crate) struct WalkCtx {
     pub(crate) package_id: PackageId,
+    pub(crate) can_link: bool,
     pub(crate) file: PathBuf,
     pub(crate) name_prefix: String,
     pub(crate) parent_type: Option<TypeId>,
@@ -61,4 +66,10 @@ pub(crate) struct WalkCtx {
     pub(crate) in_namespace: bool,
     /// In a `.d.ts` file or behind `declare`.
     pub(crate) is_ambient: bool,
+}
+
+impl WalkCtx {
+    pub(crate) fn site(&self, bytes: std::ops::Range<usize>) -> Option<Site> {
+        self.can_link.then(|| Site::new(&self.file, bytes))
+    }
 }

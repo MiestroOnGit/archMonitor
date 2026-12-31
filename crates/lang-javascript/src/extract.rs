@@ -2,7 +2,7 @@
 
 use crate::paths::{package_name, parent_dir, unquote};
 use archmonitor_plugin_api::{
-    slash_path, InjectionFact, InjectionSite, LanguageId, PackageFact, PackageId, SourceFile,
+    slash_path, InjectionFact, InjectionSite, LanguageId, PackageFact, PackageId, Site, SourceFile,
     TypeFact, TypeId, TypeKind,
 };
 use extract_common::{is_plain_literal, node_text};
@@ -12,7 +12,7 @@ use tree_sitter::{Node, Tree};
 
 #[derive(Clone, Debug)]
 pub struct PendingImport {
-    pub from_file: PathBuf,
+    pub site: Site,
     pub from_package: PackageId,
     pub line: u32,
     pub specifier: String,
@@ -288,7 +288,7 @@ fn first_argument(arguments: Node<'_>) -> Option<Node<'_>> {
 
 fn push_import(ctx: &WalkCtx, source_node: Node<'_>, source: &str, pending: &mut PendingFacts) {
     pending.imports.push(PendingImport {
-        from_file: ctx.file.clone(),
+        site: Site::new(&ctx.file, source_node.byte_range()),
         from_package: ctx.package_id.clone(),
         line: line_of(source_node),
         specifier: unquote(node_text(source_node, source)),

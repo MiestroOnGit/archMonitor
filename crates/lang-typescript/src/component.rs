@@ -87,6 +87,11 @@ pub(crate) fn markup_comments(file: &SourceFile) -> Vec<SourceComment> {
     found
 }
 
+/// Script extraction can move byte offsets and synthesize imports.
+pub(crate) fn is_component(file: &SourceFile) -> bool {
+    component_kind(file).is_some()
+}
+
 fn component_kind(file: &SourceFile) -> Option<Kind> {
     let extension = file.relative_path.extension()?.to_str()?;
     match extension.to_ascii_lowercase().as_str() {

@@ -8,7 +8,8 @@ use crate::paths::{
 };
 use crate::pending::{PendingFacts, PendingImport};
 use archmonitor_plugin_api::{
-    EdgeFact, ExtractContext, LanguageFacts, LanguageId, PackageId, UnresolvedDependency,
+    EdgeFact, ExtractContext, LanguageFacts, LanguageId, PackageId, SourceLinks,
+    UnresolvedDependency,
 };
 use extract_common::ecma::{Aliases, ConfigReader};
 use std::collections::HashMap;
@@ -21,18 +22,21 @@ pub fn resolve_pending(
     language: &LanguageId,
     pending: PendingFacts,
     facts: &mut LanguageFacts,
+    links: Option<&dyn SourceLinks>,
 ) {
     facts.packages = pending.packages.into_values().collect();
     facts.types = pending.types;
     facts.injections = pending.injections;
-    pending.data_types.drop_collaborators(&PLAIN_TYPES, facts);
+    pending
+        .data_types
+        .drop_indexed(&PLAIN_TYPES, facts, links, &pending.injection_sites);
 
     let index = FileIndex::new(&cx.files);
     let mut configs = ConfigReader::new(&cx.project_root, CONFIG_NAMES);
     let mut resolved_imports: HashMap<(PathBuf, String), PathBuf> = HashMap::new();
 
     for import in pending.imports {
-        match resolve_specifier(&index, &mut configs, &import) {
+        match resolve_specifier(&index, &mut configs, &import, links) {
             ResolveResult::Project(target) => {
                 resolved_imports.insert(
                     (import.from_file.clone(), import.specifier.clone()),
@@ -76,6 +80,8 @@ pub fn resolve_pending(
         resolved_imports: &resolved_imports,
         pending: &pending.implementations,
         shapes: &pending.interfaces,
+        declarations: &pending.declarations,
+        links,
     };
     resolve_implementations(&inputs, facts);
 }
@@ -90,12 +96,20 @@ fn resolve_specifier(
     index: &FileIndex,
     configs: &mut ConfigReader,
     import: &PendingImport,
+    links: Option<&dyn SourceLinks>,
 ) -> ResolveResult {
+    let missing = || {
+        links
+            .zip(import.site.as_ref())
+            .and_then(|(links, site)| links.module_file(site))
+            .filter(|path| index.contains(path))
+            .map_or(ResolveResult::Unresolved, ResolveResult::Project)
+    };
     if is_relative_specifier(&import.specifier) {
         let joined = parent_dir(&import.from_file).join(&import.specifier);
         return match index.resolve_module(&normalize_rel(&joined), TS_EXTENSIONS, TS_INDEX_FILES) {
             Some(path) => ResolveResult::Project(path),
-            None => ResolveResult::Unresolved,
+            None => missing(),
         };
     }
 
@@ -105,7 +119,7 @@ fn resolve_specifier(
     }
 
     if aliases.defines(&import.specifier) {
-        return ResolveResult::Unresolved;
+        return missing();
     }
 
     if looks_like_framework_alias(&import.specifier)
@@ -116,7 +130,7 @@ fn resolve_specifier(
         return ResolveResult::External;
     }
 
-    ResolveResult::Unresolved
+    missing()
 }
 
 fn resolve_alias(specifier: &str, aliases: &Aliases, index: &FileIndex) -> Option<PathBuf> {

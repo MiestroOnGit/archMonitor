@@ -20,10 +20,12 @@ pub fn collect_file(
     tree: &Tree,
     language: &LanguageId,
     pending: &mut PendingFacts,
+    can_link: bool,
 ) {
     let dir = parent_dir(&file.relative_path);
     let package_id = PackageId::new(language, &package_name(&dir));
     let ctx = WalkCtx {
+        can_link,
         package_id,
         file: file.relative_path.clone(),
         name_prefix: String::new(),
@@ -62,14 +64,14 @@ fn visit(
             }
             return;
         }
-        "type_alias_declaration" => record_data_type(node, source, pending),
+        "type_alias_declaration" => record_data_type(node, source, ctx, pending),
         "interface_declaration" => {
-            record_data_type(node, source, pending);
+            record_data_type(node, source, ctx, pending);
             emit_interface(node, source, language, ctx, pending);
             return;
         }
         "enum_declaration" => {
-            record_data_type(node, source, pending);
+            record_data_type(node, source, ctx, pending);
             emit_enum(node, source, language, ctx, pending);
             return;
         }

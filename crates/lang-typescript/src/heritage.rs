@@ -2,7 +2,7 @@
 
 use crate::pending::{PendingFacts, PendingImpl, WalkCtx};
 use crate::syntax::{children, last_segment, line_of, named_children};
-use archmonitor_plugin_api::TypeId;
+use archmonitor_plugin_api::{Site, TypeId};
 use extract_common::node_text;
 use tree_sitter::Node;
 
@@ -13,6 +13,11 @@ pub(crate) fn collect_heritage(
     ctx: &WalkCtx,
     pending: &mut PendingFacts,
 ) {
+    if let Some(name) = node.child_by_field_name("name") {
+        if let Some(site) = ctx.site(name.byte_range()) {
+            pending.declarations.push((site, implementor.clone()));
+        }
+    }
     for child in children(node) {
         match child.kind() {
             "class_heritage" => collect_heritage(child, source, implementor, ctx, pending),
@@ -34,49 +39,50 @@ fn record_heritage_clause(
     ) {
         return;
     }
-    for name in heritage_names(clause, source) {
+    for (contract_name, contract_site) in heritage_names(clause, source, ctx) {
         pending.implementations.push(PendingImpl {
             implementor: implementor.clone(),
-            contract_name: name,
+            contract_name,
+            contract_site,
             file: ctx.file.clone(),
             line: line_of(clause),
         });
     }
 }
 
-fn heritage_names(node: Node<'_>, source: &str) -> Vec<String> {
+fn heritage_names(node: Node<'_>, source: &str, ctx: &WalkCtx) -> Vec<(String, Option<Site>)> {
     let mut names = Vec::new();
     for child in named_children(node) {
         // `extends Mixin(Base)` ends up below `Base`.
         if let Some(arguments) = child.child_by_field_name("arguments") {
-            names.extend(heritage_names(arguments, source));
-        } else if let Some(name) = type_ref_name(child, source) {
+            names.extend(heritage_names(arguments, source, ctx));
+        } else if let Some(name) = type_ref(child, source, ctx) {
             names.push(name);
         }
     }
     names
 }
 
-pub(crate) fn type_ref_name(node: Node<'_>, source: &str) -> Option<String> {
-    match node.kind() {
-        "type_identifier" | "identifier" | "nested_type_identifier" | "nested_identifier" => {
-            Some(last_segment(node_text(node, source)))
-        }
-        "generic_type" => node
-            .child_by_field_name("name")
-            .and_then(|name| type_ref_name(name, source)),
-        "member_expression" => node
-            .child_by_field_name("property")
-            .map(|property| node_text(property, source).to_string()),
-        _ => fallback_type_ref_name(node, source),
-    }
+/// In `api.Store<Order>`, only `Store` refers to the contract.
+pub(crate) fn type_ref(
+    node: Node<'_>,
+    source: &str,
+    ctx: &WalkCtx,
+) -> Option<(String, Option<Site>)> {
+    let token = match node.kind() {
+        "type_identifier" | "identifier" => node,
+        "generic_type" => return type_ref(node.child_by_field_name("name")?, source, ctx),
+        "nested_type_identifier" => node.child_by_field_name("name")?,
+        "nested_identifier" | "member_expression" => node.child_by_field_name("property")?,
+        _ => return fallback_type_ref_name(node, source).map(|name| (name, None)),
+    };
+    Some((
+        node_text(node, source).to_string(),
+        ctx.site(token.byte_range()),
+    ))
 }
 
 fn fallback_type_ref_name(node: Node<'_>, source: &str) -> Option<String> {
-    let text = node_text(node, source);
-    if text.is_empty() {
-        None
-    } else {
-        Some(last_segment(text.split('<').next().unwrap_or(text)))
-    }
+    let name = last_segment(node_text(node, source).split('<').next()?);
+    (!name.is_empty()).then_some(name)
 }

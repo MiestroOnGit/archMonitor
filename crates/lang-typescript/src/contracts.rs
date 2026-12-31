@@ -1,7 +1,9 @@
 //! Which interfaces are contracts, and what implements them.
 
 use crate::pending::{ImportBinding, InterfaceShape, PendingImpl};
-use archmonitor_plugin_api::{ImplementationFact, LanguageFacts, TypeFact, TypeId, TypeKind};
+use archmonitor_plugin_api::{
+    ImplementationFact, LanguageFacts, Site, SourceLinks, TypeFact, TypeId, TypeKind,
+};
 use extract_common::TypeLookup;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -11,6 +13,8 @@ pub(crate) struct ImplementationInputs<'a> {
     pub(crate) resolved_imports: &'a HashMap<(PathBuf, String), PathBuf>,
     pub(crate) pending: &'a [PendingImpl],
     pub(crate) shapes: &'a HashMap<TypeId, InterfaceShape>,
+    pub(crate) declarations: &'a [(Site, TypeId)],
+    pub(crate) links: Option<&'a dyn SourceLinks>,
 }
 
 pub(crate) fn resolve_implementations(
@@ -19,19 +23,7 @@ pub(crate) fn resolve_implementations(
 ) {
     let types = facts.types.clone();
     let finder = ContractFinder::new(&types, inputs);
-    let found: Vec<ImplementationFact> = inputs
-        .pending
-        .iter()
-        .filter_map(|item| {
-            Some(ImplementationFact {
-                implementor: finder.merged(&item.implementor),
-                contract: finder.find(item)?,
-                file: item.file.clone(),
-                line: item.line,
-            })
-        })
-        .filter(|item| item.implementor != item.contract)
-        .collect();
+    let found = finder.implementations(inputs);
     let with_methods = with_methods(inputs.shapes, &finder, &found);
     for ty in &mut facts.types {
         if ty.kind == TypeKind::Interface {
@@ -84,6 +76,7 @@ struct ContractFinder<'a> {
     types: &'a [TypeFact],
     lookup: TypeLookup<'a>,
     by_id: HashMap<&'a TypeId, &'a TypeFact>,
+    by_site: HashMap<&'a Site, &'a TypeId>,
     bindings: HashMap<(&'a Path, &'a str), &'a ImportBinding>,
     resolved_imports: &'a HashMap<(PathBuf, String), PathBuf>,
 }
@@ -99,6 +92,11 @@ impl<'a> ContractFinder<'a> {
             types,
             lookup: TypeLookup::new(types),
             by_id: types.iter().map(|ty| (&ty.id, ty)).collect(),
+            by_site: inputs
+                .declarations
+                .iter()
+                .map(|(site, id)| (site, id))
+                .collect(),
             bindings,
             resolved_imports: inputs.resolved_imports,
         }
@@ -116,27 +114,90 @@ impl<'a> ContractFinder<'a> {
         first.map_or_else(|| id.clone(), |first| first.id.clone())
     }
 
-    fn find(&self, item: &PendingImpl) -> Option<TypeId> {
-        self.candidate(item).map(|ty| self.merged(&ty.id))
+    fn implementations(&self, inputs: &ImplementationInputs<'_>) -> Vec<ImplementationFact> {
+        let mut found = Vec::new();
+        let mut complete = HashMap::new();
+        for item in inputs.pending {
+            let parent = self.candidate(item, inputs.links);
+            if inputs.links.is_some() {
+                *complete.entry(&item.implementor).or_insert(true) &= parent.is_some();
+            }
+            let Some(ty) = parent else { continue };
+            found.push(ImplementationFact {
+                implementor: self.merged(&item.implementor),
+                contract: self.merged(&ty.id),
+                file: item.file.clone(),
+                line: item.line,
+            });
+        }
+        if let Some(links) = inputs.links {
+            // A relationship cannot replace a complete set of explicit parents.
+            let needs_links = |(_, id): &&(Site, TypeId)| complete.get(id) != Some(&true);
+            for (site, id) in inputs.declarations.iter().filter(needs_links) {
+                self.add_targets(links, site, id, &mut found);
+            }
+        }
+        let mut seen = HashSet::new();
+        found.retain(|item| {
+            item.implementor != item.contract
+                && (inputs.links.is_none()
+                    || seen.insert((item.implementor.clone(), item.contract.clone())))
+        });
+        found
     }
 
-    fn candidate(&self, item: &PendingImpl) -> Option<&TypeFact> {
-        let name = item.contract_name.as_str();
-        let named = self.lookup.named(name);
-        if let Some(found) = named.iter().find(|ty| ty.file == item.file) {
-            return Some(found);
+    fn add_targets(
+        &self,
+        links: &dyn SourceLinks,
+        site: &Site,
+        id: &TypeId,
+        found: &mut Vec<ImplementationFact>,
+    ) {
+        let ty = self.by_id[id];
+        if ty.kind == TypeKind::Interface {
+            return;
         }
-        if let Some(found) = self.imported(item) {
-            return Some(found);
+        for target in links.implementation_targets(site) {
+            // Only class and interface names were recorded, so a method cannot match.
+            if let Some(parent) = self.by_site.get(&target) {
+                found.push(ImplementationFact {
+                    implementor: self.merged(id),
+                    contract: self.merged(parent),
+                    file: ty.file.clone(),
+                    line: ty.line,
+                });
+            }
+        }
+    }
+
+    fn candidate(&self, item: &PendingImpl, links: Option<&dyn SourceLinks>) -> Option<&TypeFact> {
+        let written = item.contract_name.as_str();
+        let name = written.rsplit('.').next()?.trim();
+        let named = self.lookup.named(name);
+        let mut local = named.iter().copied().filter(|ty| ty.file == item.file);
+        if let Some((links, site)) = links.zip(item.contract_site.as_ref()) {
+            // A qualified reference such as api.Store need not name the local Store.
+            let exact = local
+                .clone()
+                .filter(|ty| written == name || ty.qualified_name == written);
+            if let Some(found) = self.only(exact).or_else(|| self.imported(item, written)) {
+                return Some(found);
+            }
+            let target = links.definition(site);
+            if let Some(id) = target.as_ref().and_then(|site| self.by_site.get(site)) {
+                return Some(self.by_id[id]);
+            }
         }
         let package = item.file.parent();
         let same_package = named.iter().filter(|ty| ty.file.parent() == package);
-        self.only(same_package.copied())
+        local
+            .next()
+            .or_else(|| self.imported(item, name))
+            .or_else(|| self.only(same_package.copied()))
             .or_else(|| self.only(named.iter().copied()))
     }
 
-    fn imported(&self, item: &PendingImpl) -> Option<&TypeFact> {
-        let name = item.contract_name.as_str();
+    fn imported(&self, item: &PendingImpl, name: &str) -> Option<&TypeFact> {
         let binding = self.bindings.get(&(item.file.as_path(), name))?;
         let key = (item.file.clone(), binding.specifier.clone());
         let target = self.resolved_imports.get(&key)?;

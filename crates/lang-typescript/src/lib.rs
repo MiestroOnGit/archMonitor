@@ -25,7 +25,7 @@ use crate::pending::PendingFacts;
 use crate::resolve::resolve_pending;
 use archmonitor_plugin_api::{
     ExtractContext, FileMetrics, FrontendError, LanguageFacts, LanguageFrontend, LanguageId,
-    SourceComment, SourceFile, SourceToken, UsageFacts,
+    SourceComment, SourceFile, SourceLinks, SourceToken, UsageFacts,
 };
 use extract_common::ecma::{EcmaUsage, FUNCTION_SYNTAX};
 use extract_common::usage::usage_of;
@@ -52,14 +52,16 @@ impl LanguageFrontend for TypeScriptFrontend {
         cx: &ExtractContext,
         files: &[SourceFile],
     ) -> Result<LanguageFacts, FrontendError> {
-        let files = &component::script_only(files);
-        let hooks = TypeScriptHooks {
-            pending: RefCell::new(PendingFacts {
-                packages: collect_packages(files, &LanguageId::typescript()),
-                ..PendingFacts::default()
-            }),
-        };
-        run_frontend_pipeline(&hooks, cx, files)
+        extract(cx, files, None)
+    }
+
+    fn extract_with_links(
+        &self,
+        cx: &ExtractContext,
+        files: &[SourceFile],
+        links: &dyn SourceLinks,
+    ) -> Result<LanguageFacts, FrontendError> {
+        extract(cx, files, Some(links))
     }
 
     fn file_metrics(&self, file: &SourceFile) -> FileMetrics {
@@ -107,11 +109,28 @@ fn typescript_language(file: &SourceFile) -> Language {
     }
 }
 
-struct TypeScriptHooks {
+fn extract(
+    cx: &ExtractContext,
+    files: &[SourceFile],
+    links: Option<&dyn SourceLinks>,
+) -> Result<LanguageFacts, FrontendError> {
+    let files = &component::script_only(files);
+    let hooks = TypeScriptHooks {
+        links,
+        pending: RefCell::new(PendingFacts {
+            packages: collect_packages(files, &LanguageId::typescript()),
+            ..PendingFacts::default()
+        }),
+    };
+    run_frontend_pipeline(&hooks, cx, files)
+}
+
+struct TypeScriptHooks<'a> {
+    links: Option<&'a dyn SourceLinks>,
     pending: RefCell<PendingFacts>,
 }
 
-impl FrontendHooks for TypeScriptHooks {
+impl FrontendHooks for TypeScriptHooks<'_> {
     fn language_id(&self) -> LanguageId {
         LanguageId::typescript()
     }
@@ -132,6 +151,7 @@ impl FrontendHooks for TypeScriptHooks {
             tree,
             &LanguageId::typescript(),
             &mut self.pending.borrow_mut(),
+            self.links.is_some() && !component::is_component(file),
         );
         Ok(())
     }
@@ -143,7 +163,7 @@ impl FrontendHooks for TypeScriptHooks {
         facts: &mut LanguageFacts,
     ) -> Result<(), FrontendError> {
         let pending = self.pending.replace(PendingFacts::default());
-        resolve_pending(cx, &LanguageId::typescript(), pending, facts);
+        resolve_pending(cx, &LanguageId::typescript(), pending, facts, self.links);
         Ok(())
     }
 

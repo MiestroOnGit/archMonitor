@@ -239,6 +239,7 @@ fn push_import(
     let specifier = unquote(node_text(source_node, source));
     pending.imports.push(PendingImport {
         from_file: ctx.file.clone(),
+        site: ctx.site(source_node.byte_range()),
         from_package: ctx.package_id.clone(),
         line: line_of(source_node),
         specifier: specifier.clone(),

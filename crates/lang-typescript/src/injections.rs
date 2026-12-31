@@ -4,7 +4,11 @@ use crate::pending::{PendingFacts, WalkCtx};
 use crate::syntax::{last_segment, line_of, named_children};
 use archmonitor_plugin_api::{InjectionFact, InjectionSite, TypeId};
 use extract_common::{is_plain_literal, node_text, PlainTypes};
+use std::ops::Range;
 use tree_sitter::Node;
+
+/// The label as written, with a range only when it names a type or injection token.
+type Collaborator = (String, Option<Range<usize>>);
 
 pub(crate) static PLAIN_TYPES: PlainTypes = PlainTypes {
     values: &[
@@ -56,6 +60,11 @@ pub(crate) fn collect_injections(
         if site == InjectionSite::Field && collaborators.is_empty() {
             continue;
         }
+        let (collaborators, sites): (Vec<_>, _) = collaborators
+            .into_iter()
+            .map(|(label, range)| (label, range.and_then(|bytes| ctx.site(bytes))))
+            .unzip();
+        pending.injection_sites.push(sites);
         pending.injections.push(InjectionFact {
             type_id: type_id.clone(),
             site,
@@ -73,7 +82,7 @@ fn is_constructor(method: Node<'_>, source: &str) -> bool {
         .is_some_and(|name| node_text(name, source) == "constructor")
 }
 
-fn constructor_params(constructor: Node<'_>, source: &str) -> Vec<String> {
+fn constructor_params(constructor: Node<'_>, source: &str) -> Vec<Collaborator> {
     let parameters = constructor
         .child_by_field_name("parameters")
         .map(named_children);
@@ -85,7 +94,7 @@ fn constructor_params(constructor: Node<'_>, source: &str) -> Vec<String> {
         .collect()
 }
 
-fn parameter_label(parameter: Node<'_>, source: &str) -> Option<String> {
+fn parameter_label(parameter: Node<'_>, source: &str) -> Option<Collaborator> {
     if !matches!(
         parameter.kind(),
         "required_parameter" | "optional_parameter"
@@ -97,10 +106,14 @@ fn parameter_label(parameter: Node<'_>, source: &str) -> Option<String> {
 }
 
 /// The type as written, or the name of a declaration without a type.
-fn label(declaration: Node<'_>, name: Node<'_>, source: &str) -> String {
-    let ty = declaration.child_by_field_name("type");
-    let text = node_text(ty.unwrap_or(name), source);
-    text.trim_start_matches(':').trim().to_string()
+fn label(declaration: Node<'_>, name: Node<'_>, source: &str) -> Collaborator {
+    let Some(ty) = declaration.child_by_field_name("type") else {
+        return (node_text(name, source).to_string(), None);
+    };
+    let text = node_text(ty, source).trim_start_matches(':').trim_start();
+    let start = ty.end_byte() - text.len();
+    let label = text.trim_end();
+    (label.to_string(), Some(start..start + label.len()))
 }
 
 /// Whether the type is a plain value such as `string[]`. Without a type, the
@@ -115,7 +128,7 @@ fn is_plain(declaration: Node<'_>, source: &str) -> bool {
 }
 
 /// `@Inject() repo: Repo`, or each call in `store = inject(Store)`.
-fn injected_field(field: Node<'_>, source: &str) -> Vec<String> {
+fn injected_field(field: Node<'_>, source: &str) -> Vec<Collaborator> {
     if is_plain(field, source) {
         return Vec::new();
     }
@@ -149,7 +162,7 @@ fn has_inject_decorator(field: Node<'_>, source: &str) -> bool {
 
 /// Angular's `inject(Token)`, also inside another call. A function in the value runs
 /// later, outside the injection context.
-fn collect_inject_calls(node: Node<'_>, source: &str, tokens: &mut Vec<String>) {
+fn collect_inject_calls(node: Node<'_>, source: &str, tokens: &mut Vec<Collaborator>) {
     if matches!(
         node.kind(),
         "arrow_function" | "function_expression" | "class"
@@ -165,7 +178,7 @@ fn collect_inject_calls(node: Node<'_>, source: &str, tokens: &mut Vec<String>) 
     }
 }
 
-fn inject_token(call: Node<'_>, source: &str) -> Option<String> {
+fn inject_token(call: Node<'_>, source: &str) -> Option<Collaborator> {
     if call.kind() != "call_expression" {
         return None;
     }
@@ -174,12 +187,20 @@ fn inject_token(call: Node<'_>, source: &str) -> Option<String> {
         return None;
     }
     let token = call.child_by_field_name("arguments")?.named_child(0)?;
-    Some(node_text(token, source).to_string())
+    Some((
+        node_text(token, source).to_string(),
+        Some(token.byte_range()),
+    ))
 }
 
 /// Adds an enum, an interface, or a type alias to the types that may carry data. The
 /// members of an interface are its parts, so one with a method is no data.
-pub(crate) fn record_data_type(node: Node<'_>, source: &str, pending: &mut PendingFacts) {
+pub(crate) fn record_data_type(
+    node: Node<'_>,
+    source: &str,
+    ctx: &WalkCtx,
+    pending: &mut PendingFacts,
+) {
     let parts = match node.kind() {
         "enum_declaration" => Some(Vec::new()),
         "interface_declaration" => interface_members(node, source),
@@ -189,7 +210,12 @@ pub(crate) fn record_data_type(node: Node<'_>, source: &str, pending: &mut Pendi
     };
     let name = node.child_by_field_name("name");
     if let Some((name, parts)) = name.zip(parts) {
-        pending.data_types.declare(node_text(name, source), parts);
+        let text = node_text(name, source);
+        if let Some(site) = ctx.site(name.byte_range()) {
+            pending.data_types.declare_at(text, parts, site);
+        } else {
+            pending.data_types.declare(text, parts);
+        }
     }
 }
 
