@@ -10,6 +10,7 @@ pub struct PendingUse {
     pub from_file: PathBuf,
     pub line: u32,
     pub item: UseItem,
+    pub ranges: Vec<std::ops::Range<usize>>,
     /// Only a test build compiles this code.
     pub in_test: bool,
 }
@@ -56,10 +57,17 @@ pub struct PendingInjection {
     pub type_path: Vec<String>,
     pub type_site: Option<Site>,
     pub aliases: Vec<UseItem>,
-    pub collaborators: Vec<String>,
-    pub sites: Vec<Option<Site>>,
+    pub parameters: Vec<Parameter>,
     pub file: PathBuf,
     pub line: u32,
+}
+
+#[derive(Clone, Debug)]
+pub struct Parameter {
+    pub label: String,
+    pub spelling: String,
+    pub site: Option<Site>,
+    pub plain: bool,
 }
 
 /// `zero!(Wrapping, u8)`, whose arguments may name a trait to implement.
@@ -76,6 +84,8 @@ pub struct Collected {
     pub types: Vec<TypeFact>,
     pub declarations: HashMap<Site, usize>,
     pub uses: Vec<PendingUse>,
+    pub modules: HashMap<Site, String>,
+    pub aliases: Vec<(Site, Site)>,
     pub impls: Vec<PendingImpl>,
     pub externs: Vec<PendingExtern>,
     pub injections: Vec<PendingInjection>,
@@ -86,6 +96,12 @@ pub struct Collected {
 }
 
 impl Collected {
+    /// An alias is transparent only when every hop links to the next name.
+    pub fn link_aliases(&mut self, links: &dyn SourceLinks) {
+        self.data_types.link_aliases(&self.aliases, links);
+        DataTypes::include_aliases(&mut self.declarations, &self.aliases, links);
+    }
+
     /// A reference must lead to the name token of a Rust declaration we parsed.
     pub fn definition(
         &self,

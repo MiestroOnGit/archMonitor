@@ -1,5 +1,5 @@
 use crate::paths::{children, is_constructor_name, line_of, named_children, type_site, UseItem};
-use crate::pending::{Collected, PendingInjection};
+use crate::pending::{Collected, Parameter, PendingInjection};
 use archmonitor_plugin_api::Site;
 use extract_common::{node_text, DataTypes, Node, PlainTypes};
 use std::path::Path;
@@ -108,15 +108,14 @@ fn record_constructor(child: Node<'_>, collected: &mut Collected, site: &Injecti
     let Some(parameters) = child.child_by_field_name("parameters") else {
         return;
     };
-    let (collaborators, sites) = constructor_collaborators(child, parameters, site);
+    let parameters = constructor_collaborators(child, parameters, site);
     collected.injections.push(PendingInjection {
         from_module: site.module.to_string(),
         type_name: site.type_name.to_string(),
         type_path: site.type_path.to_vec(),
         type_site: site.type_site.clone(),
         aliases: site.aliases.to_vec(),
-        collaborators,
-        sites,
+        parameters,
         file: site.file.to_path_buf(),
         line: line_of(child),
     });
@@ -136,25 +135,34 @@ fn constructor_collaborators(
     constructor: Node<'_>,
     parameters: Node<'_>,
     site: &InjectionSite<'_>,
-) -> (Vec<String>, Vec<Option<Site>>) {
+) -> Vec<Parameter> {
     let source = site.source;
     named_children(parameters)
         .into_iter()
         .filter(|child| child.kind() == "parameter" && !is_self_parameter(*child, source))
-        .filter_map(|parameter| {
+        .map(|parameter| {
             let ty = parameter.child_by_field_name("type");
             let text = ty.map(|node| node_text(node, source).trim()).unwrap_or("_");
-            if is_plain_type(text, constructor, source) {
-                return None;
+            Parameter {
+                label: without_lifetimes(text),
+                spelling: mask_lifetimes(text),
+                site: ty.map(|node| Site::new(site.file, node.byte_range())),
+                plain: is_plain_type(text, constructor, source),
             }
-            let label = without_lifetimes(text);
-            // Only the original label has the byte offsets of all its arguments.
-            let span = ty
-                .filter(|_| text == label)
-                .map(|node| Site::new(site.file, node.byte_range()));
-            Some((label, span))
         })
-        .unzip()
+        .collect()
+}
+
+/// Spaces keep the original byte offsets in types such as Option<&'a Plan>.
+fn mask_lifetimes(text: &str) -> String {
+    let mut masked = text.to_string();
+    for (start, rest) in text.match_indices('\'') {
+        let after = &text[start + rest.len()..];
+        let end = after.trim_start_matches(|ch: char| ch.is_alphanumeric() || ch == '_');
+        let range = start..text.len() - end.len();
+        masked.replace_range(range.clone(), &" ".repeat(range.len()));
+    }
+    masked
 }
 
 /// Whether a type is a plain value such as `Option<&str>`, or a type parameter that
@@ -199,9 +207,14 @@ pub(crate) fn record_data_type(
         let parts = named_children(body)
             .into_iter()
             .filter_map(|variant| variant.child_by_field_name("body"))
-            .map(|fields| without_lifetimes(node_text(fields, source)))
+            .map(|fields| {
+                (
+                    mask_lifetimes(node_text(fields, source)),
+                    Some(Site::new(&site.file, fields.byte_range())),
+                )
+            })
             .collect();
-        data_types.declare_at(node_text(name, source), parts, site);
+        data_types.declare_with_parts(node_text(name, source), parts, site);
     }
 }
 

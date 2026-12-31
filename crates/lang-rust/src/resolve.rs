@@ -5,8 +5,8 @@ use crate::index::ModuleIndex;
 use crate::inject::PLAIN_TYPES;
 use crate::lookup::lookup_named_type;
 use crate::paths::raw_use_target;
-use crate::pending::Collected;
-use crate::uses::{crate_root_for_name, resolve_use, ResolvedTarget};
+use crate::pending::{Collected, Parameter};
+use crate::uses::{crate_root_for_name, resolve_use, IndexedUses, ResolvedTarget};
 use archmonitor_plugin_api::{
     slash_path, EdgeFact, InjectionFact, InjectionSite, LanguageFacts, LanguageId, PackageId,
     SourceLinks, UnresolvedDependency,
@@ -29,6 +29,7 @@ pub fn resolve_facts(
     resolve_mod_edges(index, &mut edges, &mut unresolved, &mut seen_edges);
     resolve_use_edges(
         index,
+        links,
         collected,
         &mut edges,
         &mut unresolved,
@@ -53,7 +54,9 @@ fn resolve_injections(
     facts: &mut LanguageFacts,
     links: Option<&dyn SourceLinks>,
 ) {
-    let mut sites = Vec::new();
+    let is_data = collected
+        .data_types
+        .filter(&PLAIN_TYPES, &facts.types, links);
     for pending in &collected.injections {
         let linked_type = || {
             collected
@@ -63,21 +66,30 @@ fn resolve_injections(
         let Some(type_id) = lookup_named_type(index, &facts.types, pending, linked_type) else {
             continue;
         };
-        if links.is_some() {
-            sites.push(pending.sites.clone());
-        }
+        let collaborators: Vec<_> = pending
+            .parameters
+            .iter()
+            .filter(|item| !is_plain(item, links) && !is_data(&item.spelling, item.site.as_ref()))
+            .map(|item| item.label.clone())
+            .collect();
         facts.injections.push(InjectionFact {
             type_id,
             site: InjectionSite::Constructor,
-            collaborator_count: pending.collaborators.len() as u32,
-            collaborators: pending.collaborators.clone(),
+            collaborator_count: collaborators.len() as u32,
+            collaborators,
             file: pending.file.clone(),
             line: pending.line,
         });
     }
-    collected
-        .data_types
-        .drop_indexed(&PLAIN_TYPES, facts, links, &sites);
+}
+
+fn is_plain(item: &Parameter, links: Option<&dyn SourceLinks>) -> bool {
+    item.plain
+        && !item
+            .site
+            .as_ref()
+            .zip(links)
+            .is_some_and(|(site, links)| PLAIN_TYPES.has_project_type(&item.spelling, site, links))
 }
 
 fn resolve_mod_edges(
@@ -136,24 +148,31 @@ fn missing_mod_dep(index: &ModuleIndex, edge: &crate::index::ModEdge) -> Unresol
 
 fn resolve_use_edges(
     index: &ModuleIndex,
+    links: Option<&dyn SourceLinks>,
     collected: &Collected,
     edges: &mut Vec<EdgeFact>,
     unresolved: &mut Vec<UnresolvedDependency>,
     seen_edges: &mut BTreeSet<(String, String, String, u32)>,
 ) {
+    let context = links.map(|links| IndexedUses::new(index, collected, links));
     for pending in &collected.uses {
-        record_use_edge(index, pending, edges, unresolved, seen_edges);
+        let source = resolve_use(index, pending);
+        let target = match (&source, &context) {
+            (ResolvedTarget::External, Some(uses)) => uses.target(pending).unwrap_or(source),
+            _ => source,
+        };
+        record_use_edge(target, pending, edges, unresolved, seen_edges);
     }
 }
 
 fn record_use_edge(
-    index: &ModuleIndex,
+    target: ResolvedTarget,
     pending: &crate::pending::PendingUse,
     edges: &mut Vec<EdgeFact>,
     unresolved: &mut Vec<UnresolvedDependency>,
     seen_edges: &mut BTreeSet<(String, String, String, u32)>,
 ) {
-    match resolve_use(index, pending) {
+    match target {
         ResolvedTarget::Package { module, file } => {
             push_use_package_edge(pending, &module, file, edges, seen_edges);
         }

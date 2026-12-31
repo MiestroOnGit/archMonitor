@@ -2,7 +2,9 @@ pub(crate) mod inline;
 
 use crate::index::ModuleIndex;
 use crate::paths::{join_module_path, split_module_path, UseItem};
-use crate::pending::PendingUse;
+use crate::pending::{Collected, PendingUse};
+use archmonitor_plugin_api::{Site, SourceLinks};
+use std::collections::HashMap;
 use std::path::PathBuf;
 
 #[derive(Clone, Debug)]
@@ -159,4 +161,75 @@ pub(crate) fn crate_root_for_name(index: &ModuleIndex, name: &str) -> Option<Str
         .iter()
         .find(|(_, crate_name)| crate_name.as_str() == name)
         .map(|(root, _)| root.clone())
+}
+
+/// A module alias can be the first component of another import. Only a
+/// reference to a module on that exact route can identify the dependency.
+pub(crate) struct IndexedUses<'a> {
+    aliases: HashMap<(&'a str, &'a str), Option<String>>,
+    index: &'a ModuleIndex,
+    collected: &'a Collected,
+    links: &'a dyn SourceLinks,
+}
+
+impl<'a> IndexedUses<'a> {
+    pub(crate) fn new(
+        index: &'a ModuleIndex,
+        collected: &'a Collected,
+        links: &'a dyn SourceLinks,
+    ) -> Self {
+        let mut aliases = HashMap::new();
+        for pending in &collected.uses {
+            let item = &pending.item;
+            if item.wildcard {
+                continue;
+            }
+            let Some(name) = item.alias.as_ref().or_else(|| item.segments.last()) else {
+                continue;
+            };
+            let Some(path) = absolutize(index, &pending.from_module, &pending.item.segments) else {
+                continue;
+            };
+            let module = join_module_path(&path);
+            if index.modules.contains_key(&module) {
+                aliases
+                    .entry((pending.from_module.as_str(), name.as_str()))
+                    .and_modify(|v| *v = None)
+                    .or_insert(Some(module));
+            }
+        }
+        Self {
+            aliases,
+            index,
+            collected,
+            links,
+        }
+    }
+
+    pub(crate) fn target(&self, pending: &PendingUse) -> Option<ResolvedTarget> {
+        let parts = &pending.item.segments;
+        let key = (pending.from_module.as_str(), parts.first()?.as_str());
+        let root = self.aliases.get(&key)?.as_ref()?;
+        let mut module = root.clone();
+        let mut at = 0;
+        for (i, part) in parts.iter().enumerate().skip(1) {
+            let child = format!("{module}::{part}");
+            if !self.index.modules.contains_key(&child) {
+                break;
+            }
+            module = child;
+            at = i;
+        }
+        let range = pending.ranges.get(at)?.clone();
+        let site = Site::new(&pending.from_file, range);
+        let definition = self.links.project_definition(&site)?;
+        if self.collected.modules.get(&definition) != Some(&module) {
+            self.links.rejected(&site);
+            return None;
+        }
+        Some(ResolvedTarget::Package {
+            file: module_file(self.index, &module),
+            module,
+        })
+    }
 }

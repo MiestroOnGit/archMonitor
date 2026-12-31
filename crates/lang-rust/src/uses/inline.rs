@@ -237,6 +237,7 @@ impl InlineScan<'_> {
 
     fn pending(&self, place: Place<'_>, line: u32, segments: Vec<String>) -> PendingUse {
         PendingUse {
+            ranges: Vec::new(),
             from_module: place.module.to_string(),
             from_file: self.file.to_path_buf(),
             line,
