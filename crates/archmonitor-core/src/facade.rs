@@ -255,6 +255,7 @@ impl CheckFacade {
             facts.push(normalize_facts(frontend.as_ref(), extracted));
         }
 
+        crate::graph::resolve_peers(&mut facts);
         let mut graph = merge_graph(&facts);
         let frontends: Vec<&dyn LanguageFrontend> =
             self.frontends.iter().map(|it| it.as_ref()).collect();

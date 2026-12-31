@@ -1,5 +1,6 @@
 mod function_names;
 mod supertypes;
+pub(crate) use supertypes::resolve_peers;
 mod tokens;
 mod usage;
 
