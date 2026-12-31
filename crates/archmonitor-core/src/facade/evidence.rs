@@ -86,6 +86,7 @@ impl CheckFacade {
         let traced = Traced {
             bound,
             decisions: &decisions,
+            usage_only: false,
             paired,
         };
         let resolver: &dyn SourceLinks = if trace { &traced } else { bound };
@@ -104,6 +105,9 @@ impl CheckFacade {
         }
         if trace {
             let side = plan.side();
+            if self.strict_links {
+                decisions.require_test_pairs(&graph, code.root, files, bound, paired);
+            }
             let counts = decisions.report(files, config, self.strict_links, side)?;
             if self.verbose_links {
                 notes.extend(counts);
@@ -177,15 +181,17 @@ impl CheckFacade {
                     bound,
                     decisions,
                     paired: false,
+                    usage_only: true,
                 };
                 find_unused(
                     files,
                     &self.frontends,
                     bound,
+                    Some(&traced),
                     Some(&|site, local, found| traced.usage(site, local, found)),
                 )
             }
-            None => find_unused(files, &self.frontends, bound, None),
+            None => find_unused(files, &self.frontends, bound, None, None),
         };
         graph.unused_functions = usage.unused;
         notes.extend(usage.without.iter().map(|language| {

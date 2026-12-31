@@ -112,3 +112,19 @@ fn a_helper_that_forwards_to_an_assertion_is_not_empty() {
     compare(&p, None).success().stdout(contains(PASSED));
     assert_eq!(p.calls(), 2);
 }
+
+#[test]
+fn current_coverage_alone_cannot_verify_a_project_helper_in_both_revisions() {
+    let p = project();
+    p.write(
+        "src/tests/cart.ts",
+        b"export function verify(value: number) {}\n",
+    );
+    p.build_index();
+    super::comparison::compare_command(&p, None)
+        .args(["--require-scip-links", "--fail-on", "never"])
+        .assert()
+        .code(2)
+        .stderr(contains("missing comparison evidence"));
+    compare(&p, None).success().stdout(contains(PASSED));
+}

@@ -23,6 +23,10 @@ fn initial() -> Project {
 }
 
 pub(super) fn compare(project: &Project, dir: Option<&Path>) -> assert_cmd::assert::Assert {
+    compare_command(project, dir).assert()
+}
+
+pub(super) fn compare_command(project: &Project, dir: Option<&Path>) -> assert_cmd::Command {
     let mut cmd = project.command("check");
     let tools = project.0.path().join("tools");
     let path = env::var_os("PATH").unwrap();
@@ -32,7 +36,7 @@ pub(super) fn compare(project: &Project, dir: Option<&Path>) -> assert_cmd::asse
     if let Some(export) = dir {
         cmd.arg("--base-scip").arg(export);
     }
-    cmd.assert()
+    cmd
 }
 
 #[test]

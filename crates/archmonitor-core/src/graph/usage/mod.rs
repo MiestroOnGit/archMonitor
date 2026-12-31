@@ -43,12 +43,13 @@ pub(crate) fn find_unused(
     files: &[SourceFile],
     frontends: &[Box<dyn LanguageFrontend>],
     bound: &BoundScip<'_>,
+    links: Option<&dyn archmonitor_plugin_api::SourceLinks>,
     record: Option<RecordUse<'_>>,
 ) -> Usage {
     let (facts, without) = read(
         files,
         frontends,
-        (!bound.places.is_empty()).then_some(bound),
+        links.or_else(|| (!bound.places.is_empty()).then_some(bound)),
     );
     let unused = Judge::new(files, &facts, bound, record).unused();
     Usage { without, unused }

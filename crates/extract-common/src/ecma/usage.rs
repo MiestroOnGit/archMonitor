@@ -233,7 +233,11 @@ impl EcmaUsage<'_> {
             return false;
         };
         let local = Site::new(file, alias.byte_range());
-        if links.definition(&local).as_ref() != Some(&target) {
+        let Some(renamed) = links.project_definition(&local) else {
+            return false;
+        };
+        if renamed != target {
+            links.rejected(&local);
             return false;
         }
         let Some(root) = place.around.first() else {

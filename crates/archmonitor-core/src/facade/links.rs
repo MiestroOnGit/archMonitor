@@ -21,12 +21,14 @@ enum Kind {
     Injection,
     Implementation,
     Test,
+    Alias,
     Usage,
 }
 
 impl Kind {
     fn name(self) -> &'static str {
         match self {
+            Self::Alias => "import aliases",
             Self::Usage => "ambiguous uses",
             Self::Import => "imports",
             Self::Test => "test calls",
@@ -46,7 +48,7 @@ impl Kind {
         match self {
             Self::Import => crate::config::IMPORT_RULES.iter().any(|id| active(id)),
             Self::Type | Self::Implementation => active("min_interface_implementations"),
-            Self::Usage => active("no_unused_code"),
+            Self::Usage | Self::Alias => active("no_unused_code"),
             Self::Test => active("weakened_tests"),
             Self::Injection => active("max_injected_dependencies"),
         }
@@ -61,6 +63,7 @@ struct Decision {
 pub(super) struct Traced<'a, 'data> {
     pub(super) bound: &'a BoundScip<'data>,
     pub(super) paired: bool,
+    pub(super) usage_only: bool,
     pub(super) decisions: &'a Decisions,
 }
 
@@ -99,7 +102,12 @@ impl Traced<'_, '_> {
 impl SourceLinks for Traced<'_, '_> {
     fn definition(&self, site: &Site) -> Option<Site> {
         let result = self.bound.definition(site);
-        self.record(site, Kind::Type, false, result.is_some());
+        let kind = if self.usage_only {
+            Kind::Alias
+        } else {
+            Kind::Type
+        };
+        self.record(site, kind, false, result.is_some());
         result
     }
     fn local_alias(&self, declaration: &Site, target: &Site) {
@@ -115,7 +123,12 @@ impl SourceLinks for Traced<'_, '_> {
         result
     }
     fn project_definition(&self, site: &Site) -> Option<Site> {
-        self.project_target(site, Kind::Type)
+        let kind = if self.usage_only {
+            Kind::Alias
+        } else {
+            Kind::Type
+        };
+        self.project_target(site, kind)
     }
     fn project_data(&self, site: &Site) -> Option<Site> {
         self.project_target(site, Kind::Injection)
@@ -147,7 +160,13 @@ impl SourceLinks for Traced<'_, '_> {
     }
     fn rejected(&self, site: &Site) {
         let mut all = self.decisions.queries.lock().unwrap();
-        for kind in [Kind::Import, Kind::Type, Kind::Injection, Kind::Test] {
+        for kind in [
+            Kind::Import,
+            Kind::Type,
+            Kind::Injection,
+            Kind::Test,
+            Kind::Alias,
+        ] {
             if let Some(answer) = all.get_mut(&(site.clone(), kind)) {
                 answer.reason = Some("rejected by frontend");
             }
@@ -163,6 +182,42 @@ struct Summary {
 }
 
 impl Decisions {
+    /// A current index alone can prove a test calls a project function. It
+    /// cannot say which function the other revision called.
+    pub(super) fn require_test_pairs(
+        &self,
+        graph: &crate::ArchGraph,
+        root: &std::path::Path,
+        files: &[SourceFile],
+        bound: &BoundScip<'_>,
+        paired: bool,
+    ) {
+        if graph.tests.is_empty() || (paired && bound.scip.skipped.is_empty()) {
+            return;
+        }
+        let full = BoundScip::bind(bound.scip, root, files, |_| true);
+        let declarations: std::collections::HashSet<_> = graph
+            .functions
+            .iter()
+            .filter_map(|f| {
+                let (span, _) = f.declaration.as_ref()?;
+                Some(Site::new(&f.file, span.clone()))
+            })
+            .collect();
+        for ((site, kind), decision) in self.queries.lock().unwrap().iter_mut() {
+            if *kind != Kind::Test || decision.reason.is_none() {
+                continue;
+            }
+            if full
+                .definition(site)
+                .is_some_and(|target| declarations.contains(&target))
+            {
+                decision.local = true;
+                decision.reason = Some("missing comparison evidence");
+            }
+        }
+    }
+
     pub(super) fn report(
         self,
         files: &[SourceFile],
