@@ -146,6 +146,9 @@ fn indexed_base(
     }
     // Through a using-alias the name leads to the alias. scip-clang also links
     // the class to its actual base. Never guess between several bases.
+    if !base.only_base {
+        return None;
+    }
     let targets = links.implementation_targets(class);
     let mut known = targets
         .iter()

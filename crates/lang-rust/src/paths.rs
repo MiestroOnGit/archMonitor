@@ -226,3 +226,26 @@ pub fn normalize_rel(path: &Path) -> PathBuf {
     let trimmed = slash.trim_start_matches("./");
     PathBuf::from(trimmed)
 }
+
+/// Only forward a generic alias when every parameter passes through
+/// unchanged and in order. A substitution needs more than a name link.
+pub fn transparent_alias(alias: Node<'_>, ty: Node<'_>, source: &str) -> bool {
+    let Some(params) = alias.child_by_field_name("type_parameters") else {
+        return matches!(ty.kind(), "type_identifier" | "scoped_type_identifier");
+    };
+    if ty.kind() != "generic_type" || ty.has_error() {
+        return false;
+    }
+    let Some(args) = ty.child_by_field_name("type_arguments") else {
+        return false;
+    };
+    let parameters = named_children(params);
+    let arguments = named_children(args);
+    !parameters.is_empty()
+        && parameters.len() == arguments.len()
+        && parameters.into_iter().zip(arguments).all(|(param, arg)| {
+            param.kind() == "type_parameter"
+                && arg.kind() == "type_identifier"
+                && node_text(param, source) == node_text(arg, source)
+        })
+}

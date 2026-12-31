@@ -135,16 +135,13 @@ impl ItemWalker<'_> {
     }
 
     fn collect_alias(&mut self, node: Node<'_>) {
-        if node.child_by_field_name("type_parameters").is_some() {
-            return;
-        }
         let Some(name) = node.child_by_field_name("name") else {
             return;
         };
         let Some(ty) = node.child_by_field_name("type") else {
             return;
         };
-        if !matches!(ty.kind(), "type_identifier" | "scoped_type_identifier") {
+        if !crate::paths::transparent_alias(node, ty, self.source) {
             return;
         }
         if let Some(site) = crate::paths::type_site(self.file, ty) {

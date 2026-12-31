@@ -193,3 +193,58 @@ namespace other { Port::Port(api::Plan p, string s) {} }";
     assert_eq!(facts.injections[0].type_id, owner.id);
     assert_eq!(facts.injections[0].collaborators, ["api::Plan", "string"]);
 }
+
+#[test]
+fn an_alias_can_hide_an_unrelated_single_suffix() {
+    const APP: &str = "namespace stale { struct Alias {}; }
+using Alias = api::Port;
+struct Pay : Alias { void charge() override {} };";
+    let cx = project("app/main.cpp", APP);
+    struct Sites;
+    impl SourceLinks for Sites {
+        fn module_file(&self, _: &Site) -> Option<PathBuf> {
+            None
+        }
+        fn implementation_targets(&self, _: &Site) -> Vec<Site> {
+            vec![]
+        }
+        fn definition(&self, site: &Site) -> Option<Site> {
+            match &APP[site.bytes.clone()] {
+                "Port" => Some(api("Port")),
+                "Alias" => {
+                    let start = APP.find("Alias =").unwrap();
+                    Some(Site::new(Path::new("app/main.cpp"), start..start + 5))
+                }
+                _ => None,
+            }
+        }
+    }
+    let facts = CppFrontend
+        .extract_with_links(&cx, &cx.files, &Sites)
+        .unwrap();
+    assert!(facts.implementations[0]
+        .contract
+        .as_str()
+        .contains("api::Port"));
+}
+
+#[test]
+fn a_lone_relationship_cannot_identify_either_of_two_unresolved_aliases() {
+    let cx = project("app/main.cpp", "struct App : Remote, Other {};");
+    struct Partial;
+    impl SourceLinks for Partial {
+        fn module_file(&self, _: &Site) -> Option<PathBuf> {
+            None
+        }
+        fn implementation_targets(&self, _: &Site) -> Vec<Site> {
+            vec![api("Port")]
+        }
+        fn definition(&self, _: &Site) -> Option<Site> {
+            None
+        }
+    }
+    let facts = CppFrontend
+        .extract_with_links(&cx, &cx.files, &Partial)
+        .unwrap();
+    assert!(facts.implementations.is_empty());
+}

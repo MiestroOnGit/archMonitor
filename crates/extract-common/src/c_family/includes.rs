@@ -145,16 +145,15 @@ fn resolve_one(
             return Some(found);
         }
     }
-    if let Some(found) = commands.and_then(|c| resolve_with_commands(index, c, include)) {
-        return Some(found);
-    }
-    // `<string.h>` is the header of the system. A project file of that name is
-    // only found through an include path, which is not known here.
-    if include.angled && is_system_header(&include.raw) {
-        return None;
+    let (fallback, exact) = commands
+        .map(|commands| resolve_with_commands(index, commands, include))
+        .unwrap_or_default();
+    if exact || (include.angled && is_system_header(&include.raw)) {
+        return fallback;
     }
     links
         .and_then(|links| include.indexed_header(index, links))
+        .or(fallback)
         .or_else(|| {
             commands
                 .is_none()
@@ -163,17 +162,26 @@ fn resolve_one(
         })
 }
 
+/// Only unanimous commands for this file establish the include path.
+/// Preserve the prior source guess for headers or conflicting variants.
 fn resolve_with_commands(
     index: &FileIndex,
     commands: &CompileCommands,
     include: &PendingInclude,
-) -> Option<PathBuf> {
-    for dir in commands.include_dirs_for(&include.from_file) {
-        if let Some(found) = index.under_dir(&dir, &include.raw) {
-            return Some(found);
-        }
-    }
-    None
+) -> (Option<PathBuf>, bool) {
+    let find = |dirs: &[PathBuf]| {
+        dirs.iter()
+            .find_map(|dir| index.under_dir(dir, &include.raw))
+    };
+    let Some((last, previous)) = commands
+        .commands_for(&include.from_file)
+        .and_then(|dirs| dirs.split_last())
+    else {
+        return (find(commands.all_dirs()), false);
+    };
+    let chosen = find(last);
+    let exact = chosen.is_some() && previous.iter().all(|dirs| find(dirs) == chosen);
+    (chosen, exact)
 }
 
 struct FileIndex {
@@ -294,5 +302,59 @@ pub fn package_name_for_file(relative: &Path) -> String {
         ".".to_string()
     } else {
         slash_path(dir)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    struct Header;
+
+    impl SourceLinks for Header {
+        fn definition(&self, _: &Site) -> Option<Site> {
+            None
+        }
+        fn module_file(&self, _: &Site) -> Option<PathBuf> {
+            Some("two/target.h".into())
+        }
+        fn implementation_targets(&self, _: &Site) -> Vec<Site> {
+            vec![]
+        }
+    }
+
+    #[test]
+    fn an_indexed_literal_displaces_a_guess_but_keeps_an_exact_command() {
+        let files = ["one/target.h", "two/target.h"].map(|name| SourceFile {
+            path: Path::new("/repo").join(name),
+            relative_path: name.into(),
+            language: LanguageId::cpp(),
+            contents: String::new(),
+        });
+        let cx = ExtractContext {
+            project_root: "/repo".into(),
+            roots: vec![],
+            files: files.to_vec(),
+            with_tests: false,
+        };
+        let index = FileIndex::build(&cx, &files);
+        let include = PendingInclude {
+            from_file: "src/main.c".into(),
+            from_package: PackageId::new(&LanguageId::c(), "src"),
+            line: 1,
+            raw: "target.h".into(),
+            angled: false,
+            literal: Some(9..19),
+        };
+        let find = |file: &str, a: &str, b: &str| {
+            let entries = [a, b].map(|dir| json!({"file":file,"arguments":["cc","-I",dir]}));
+            let commands = CompileCommands::from_entries(&cx, &entries);
+            resolve_one(&index, Some(&commands), &include, Some(&Header)).unwrap()
+        };
+        assert_eq!(find("src/main.c", "one", "one"), Path::new("one/target.h"));
+        assert_eq!(find("src/main.c", "two", "one"), Path::new("two/target.h"));
+        assert_eq!(find("src/main.c", "one", "two"), Path::new("two/target.h"));
+        assert_eq!(find("src/else.c", "one", "two"), Path::new("two/target.h"));
     }
 }

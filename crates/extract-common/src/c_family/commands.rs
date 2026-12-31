@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::path::{Component, Path, PathBuf};
 
 pub(crate) struct CompileCommands {
-    by_file: HashMap<String, Vec<PathBuf>>,
+    by_file: HashMap<String, Vec<Vec<PathBuf>>>,
     all_dirs: Vec<PathBuf>,
 }
 
@@ -13,20 +13,24 @@ impl CompileCommands {
         let path = compile_commands_path(cx)?;
         let text = std::fs::read_to_string(&path).ok()?;
         let value: Value = serde_json::from_str(&text).ok()?;
-        let entries = value.as_array()?;
-        let mut by_file: HashMap<String, Vec<PathBuf>> = HashMap::new();
+        Some(Self::from_entries(cx, value.as_array()?))
+    }
+
+    pub(super) fn from_entries(cx: &ExtractContext, entries: &[Value]) -> Self {
+        let mut by_file: HashMap<String, Vec<Vec<PathBuf>>> = HashMap::new();
         let mut all_dirs = Vec::new();
         for entry in entries {
             record_compile_entry(cx, entry, &mut by_file, &mut all_dirs);
         }
-        Some(Self { by_file, all_dirs })
+        Self { by_file, all_dirs }
     }
 
-    pub(crate) fn include_dirs_for(&self, file: &Path) -> Vec<PathBuf> {
-        self.by_file
-            .get(&slash_path(file))
-            .cloned()
-            .unwrap_or_else(|| self.all_dirs.clone())
+    pub(super) fn commands_for(&self, file: &Path) -> Option<&[Vec<PathBuf>]> {
+        self.by_file.get(&slash_path(file)).map(Vec::as_slice)
+    }
+
+    pub(super) fn all_dirs(&self) -> &[PathBuf] {
+        &self.all_dirs
     }
 }
 
@@ -41,7 +45,7 @@ fn compile_commands_path(cx: &ExtractContext) -> Option<PathBuf> {
 fn record_compile_entry(
     cx: &ExtractContext,
     entry: &Value,
-    by_file: &mut HashMap<String, Vec<PathBuf>>,
+    by_file: &mut HashMap<String, Vec<Vec<PathBuf>>>,
     all_dirs: &mut Vec<PathBuf>,
 ) {
     let directory = compile_directory(cx, entry);
@@ -50,7 +54,7 @@ fn record_compile_entry(
     let dirs = include_dirs_from_args(&args, &directory);
     remember_dirs(all_dirs, &dirs);
     let relative = relative_compile_file(cx, &file_path);
-    by_file.insert(slash_path(&relative), dirs);
+    by_file.entry(slash_path(&relative)).or_default().push(dirs);
 }
 
 fn compile_directory(cx: &ExtractContext, entry: &Value) -> PathBuf {
