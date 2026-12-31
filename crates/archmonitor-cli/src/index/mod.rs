@@ -25,7 +25,7 @@ use std::path::{Path, PathBuf};
 pub(crate) enum Action {
     Build,
     Refresh,
-    Compare,
+    Compare { prior_demand: bool },
     ReadOnly,
 }
 
@@ -108,7 +108,7 @@ pub(crate) fn prepare(
     let frontends: Vec<_> = facade.frontends().iter().map(|f| f.as_ref()).collect();
     let discovery = discover_files(root, &config, &frontends)?;
     config.nested = discovery.nested;
-    if wants_indexes(action, &config) {
+    if facade.requires_links() || wants_indexes(action, &config) {
         prepared.select(options, facade, cache, &discovery.files, action, &scip)?;
     }
     Ok(prepared)
@@ -120,7 +120,26 @@ fn wants_indexes(action: Action, config: &archmonitor_core::LoadedConfig) -> boo
         || needs.required
         || needs.graph
         || needs.usage
-        || (action == Action::Compare && config.turns_on("weakened_tests"))
+        || matches!(action, Action::Compare { prior_demand } if prior_demand || config.turns_on("weakened_tests"))
+}
+
+pub(crate) fn comparison_action(
+    facade: &CheckFacade,
+    base: &archmonitor_core::Base,
+) -> Result<Action> {
+    let check = Action::Compare {
+        prior_demand: false,
+    };
+    let root = &base.project_root;
+    let Ok(mut config) = load_config(root, base.config_path.as_deref()) else {
+        // check_change handles missing and invalid policy files.
+        return Ok(check);
+    };
+    let frontends: Vec<_> = facade.frontends().iter().map(|f| f.as_ref()).collect();
+    config.nested = discover_files(root, &config, &frontends)?.nested;
+    Ok(Action::Compare {
+        prior_demand: wants_indexes(check, &config),
+    })
 }
 
 fn lock(cache: &Cache, root: &Path, action: Action) -> Result<File> {

@@ -30,6 +30,9 @@ fn required_coverage_can_succeed_while_a_project_lookup_fails() {
         .code(2);
     assert!(!p.0.path().join("archmonitor.baseline.json").exists());
     configure(&p, BAN, "off");
+    use predicates::prelude::PredicateBooleanExt;
+    p.check(&["--verbose"])
+        .stdout(contains("SCIP current").not());
     p.check(&["--require-scip-links"])
         .code(2)
         .stderr(contains("conflicts"));

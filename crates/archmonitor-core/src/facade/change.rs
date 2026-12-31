@@ -337,6 +337,13 @@ impl Comparison {
     /// The report about the new code, without the parse problems of the old one.
     fn into_report(self) -> CheckReport {
         let mut report = self.after.report;
+        report.notes.extend(
+            self.before
+                .report
+                .notes
+                .into_iter()
+                .filter(|n| n.starts_with("SCIP base")),
+        );
         let mut known = self.before.report.diagnostics;
         report.diagnostics.retain(|diagnostic| {
             let index = known.iter().position(|other| {

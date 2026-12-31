@@ -55,6 +55,7 @@ pub(crate) struct Scip {
     pub(crate) symbols: Vec<Symbol>,
     pub(crate) documents: Vec<Document>,
     pub(crate) relations: Vec<Relation>,
+    producers: Vec<(String, String)>,
     by_name: HashMap<String, usize>,
 }
 
@@ -143,7 +144,10 @@ impl Scip {
         let mut documents = Vec::new();
         for field in fields(bytes) {
             match field? {
-                (1, metadata) => root = Some(root_in(metadata)?),
+                (1, metadata) => {
+                    self.producers.push(wire::producer(metadata)?);
+                    root = Some(root_in(metadata)?);
+                }
                 (2, document) => documents.push(document),
                 (3, information) => self.add_information(information, "", None)?,
                 _ => {}

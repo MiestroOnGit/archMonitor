@@ -89,6 +89,23 @@ fn take_number(rest: &mut &[u8]) -> Option<u64> {
     None
 }
 
+pub(super) fn producer(metadata: Value<'_>) -> Option<(String, String)> {
+    let mut tool = (String::new(), String::new());
+    for field in fields(metadata.bytes()) {
+        let (2, info) = field? else {
+            continue;
+        };
+        for entry in fields(info.bytes()) {
+            match entry? {
+                (1, name) => tool.0 = name.text(),
+                (2, version) => tool.1 = version.text(),
+                _ => {}
+            }
+        }
+    }
+    Some(tool)
+}
+
 /// The root in the metadata of an index, without `file://`.
 pub(super) fn root_in(metadata: Value<'_>) -> Option<String> {
     let mut root = String::new();
