@@ -1,7 +1,9 @@
+use super::links::Lookup;
 use super::{documents, Place, Scip, ScipError};
 use archmonitor_plugin_api::SourceFile;
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 
 /// Which project files have symbols in an index, using the same path and position
 /// checks as no_unused_code. A document without occurrences supplies no evidence.
@@ -17,7 +19,7 @@ impl ScipCoverage {
     }
 
     pub(crate) fn of(scip: &Scip, root: &Path, files: &[SourceFile]) -> Self {
-        BoundScip::bind(scip, root, files, |_| true).coverage(files)
+        BoundScip::bind(scip, root, files, |_| true).coverage()
     }
 }
 
@@ -26,13 +28,15 @@ pub(crate) struct BoundScip<'a> {
     pub(crate) scip: &'a Scip,
     pub(crate) places: HashMap<usize, Vec<Place>>,
     pub(crate) stale: Vec<PathBuf>,
+    pub(super) files: &'a [SourceFile],
+    pub(super) lookup: OnceLock<Lookup<'a>>,
 }
 
 impl<'a> BoundScip<'a> {
     pub(crate) fn bind(
         scip: &'a Scip,
         root: &Path,
-        files: &[SourceFile],
+        files: &'a [SourceFile],
         is_indexed: impl Fn(&SourceFile) -> bool,
     ) -> Self {
         let mut places = documents::places(scip, root, files, is_indexed);
@@ -44,6 +48,8 @@ impl<'a> BoundScip<'a> {
         }
         stale.sort();
         Self {
+            files,
+            lookup: OnceLock::new(),
             scip,
             places,
             stale,
@@ -54,12 +60,12 @@ impl<'a> BoundScip<'a> {
         self.places.len() + self.stale.len()
     }
 
-    pub(crate) fn coverage(&self, files: &[SourceFile]) -> ScipCoverage {
+    pub(crate) fn coverage(&self) -> ScipCoverage {
         let covered = self
             .places
             .iter()
             .filter(|(_, names)| !names.is_empty())
-            .map(|(i, _)| files[*i].relative_path.clone())
+            .map(|(i, _)| self.files[*i].relative_path.clone())
             .collect();
         ScipCoverage {
             covered,

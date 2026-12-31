@@ -5,7 +5,10 @@
 
 mod bound;
 mod documents;
+mod links;
 mod symbol;
+#[cfg(test)]
+mod tests;
 mod wire;
 
 pub(crate) use bound::BoundScip;
@@ -20,6 +23,7 @@ use wire::{fields, Value};
 
 /// Bits of the roles of an occurrence.
 const DEFINITION: u32 = 1;
+const FILE: u32 = 16;
 const FORWARD_DEFINITION: u32 = 0x40;
 
 /// The kinds of symbols that are methods, of interfaces and others.
@@ -45,14 +49,34 @@ pub(crate) struct Scip {
     pub(crate) roots: Vec<String>,
     pub(crate) symbols: Vec<Symbol>,
     pub(crate) documents: Vec<Document>,
-    /// Pairs of a symbol and one that it implements or overrides.
-    pub(crate) relations: Vec<(usize, usize)>,
+    pub(crate) relations: Vec<Relation>,
     by_name: HashMap<String, usize>,
 }
 
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Symbol {
     pub(crate) last: Option<LastPart>,
+    kind: u32,
+}
+
+/// Relationship flags can be combined. Unused code follows three of them,
+/// while only is_implementation can connect two types in the graph.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Relation {
+    pub(crate) from: usize,
+    pub(crate) to: usize,
+    document: Option<usize>,
+    flags: u8,
+}
+
+impl Relation {
+    pub(crate) fn joins_uses(&self) -> bool {
+        self.flags & ((1 << 2) | (1 << 3) | (1 << 5)) != 0
+    }
+
+    fn is_implementation(&self) -> bool {
+        self.flags & (1 << 3) != 0
+    }
 }
 
 /// What an index says about one file.
@@ -62,6 +86,7 @@ pub(crate) struct Document {
     pub(crate) index: usize,
     /// Relative to the root of that index.
     pub(crate) path: String,
+    text: String,
     pub(crate) encoding: Encoding,
     pub(crate) occurrences: Vec<Occurrence>,
 }
@@ -81,7 +106,14 @@ pub(crate) struct Occurrence {
     pub(crate) line: u32,
     pub(crate) column: u32,
     pub(crate) symbol: usize,
-    pub(crate) is_definition: bool,
+    end: (u32, u32),
+    roles: u32,
+}
+
+impl Occurrence {
+    fn is_definition(&self) -> bool {
+        self.roles & (DEFINITION | FORWARD_DEFINITION) != 0
+    }
 }
 
 impl Scip {
@@ -106,7 +138,7 @@ impl Scip {
             match field? {
                 (1, metadata) => root = Some(root_in(metadata)?),
                 (2, document) => documents.push(document),
-                (3, information) => self.add_information(information, "")?,
+                (3, information) => self.add_information(information, "", None)?,
                 _ => {}
             }
         }
@@ -129,6 +161,7 @@ impl Scip {
                 (1, path) => document.path = path.text().replace('\\', "/"),
                 (2, occurrence) => occurrences.push(occurrence),
                 (3, symbol) => information.push(symbol),
+                (5, text) => document.text = text.text(),
                 (6, encoding) => document.encoding = Encoding::from_number(encoding.number()),
                 _ => {}
             }
@@ -138,7 +171,7 @@ impl Scip {
             document.occurrences.extend(occurrence);
         }
         for message in information {
-            self.add_information(message, &document.scope())?;
+            self.add_information(message, &document.scope(), Some(self.documents.len()))?;
         }
         self.documents.push(document);
         Some(())
@@ -151,6 +184,7 @@ impl Scip {
         document: &Document,
     ) -> Option<Option<Occurrence>> {
         let mut range = Vec::new();
+        let mut typed = None;
         let mut roles = 0;
         let mut symbol = String::new();
         for field in fields(message.bytes()) {
@@ -158,12 +192,15 @@ impl Scip {
                 (1, numbers) => range.extend(numbers.numbers()),
                 (2, name) => symbol = name.text(),
                 (3, number) => roles = number.number(),
-                (8 | 9, typed) => range = start_of(typed)?,
+                (tag @ (8 | 9), value) => typed = Some(typed_range(tag, value)?),
                 _ => {}
             }
         }
-        let [line, column, ..] = range[..] else {
-            return Some(None);
+        let (line, column, end) = match (typed, range.as_slice()) {
+            (Some(span), _) => span,
+            (_, &[line, col, end]) => (line, col, (line, end)),
+            (_, &[line, col, last, end]) => (line, col, (last, end)),
+            _ => return Some(None),
         };
         if symbol.is_empty() {
             return Some(None);
@@ -172,13 +209,19 @@ impl Scip {
             line,
             column,
             symbol: self.symbol(symbol, &document.scope()),
-            is_definition: roles & (DEFINITION | FORWARD_DEFINITION) != 0,
+            end,
+            roles,
         }))
     }
 
     /// Take over which symbols are methods and what they implement.
     /// `scope` tells the local symbols of a document from those of others.
-    fn add_information(&mut self, information: Value<'_>, scope: &str) -> Option<()> {
+    fn add_information(
+        &mut self,
+        information: Value<'_>,
+        scope: &str,
+        document: Option<usize>,
+    ) -> Option<()> {
         let mut symbol = String::new();
         let mut related = Vec::new();
         let mut kind = 0;
@@ -190,17 +233,32 @@ impl Scip {
                 _ => {}
             }
         }
+        if symbol.is_empty() {
+            return Some(());
+        }
+        let from = self.symbol(symbol, scope);
+        let info = &mut self.symbols[from];
+        if kind != 0 {
+            info.kind = if info.kind == 0 || info.kind == kind {
+                kind
+            } else {
+                u32::MAX
+            };
+        }
         // The name of one in a Go interface looks like that of a variable.
         if METHOD_KINDS.contains(&kind) {
-            let symbol = self.symbol(symbol.clone(), scope);
-            if let Some(last) = &mut self.symbols[symbol].last {
+            if let Some(last) = &mut info.last {
                 last.is_method = true;
             }
         }
-        for other in related {
-            let from = self.symbol(symbol.clone(), scope);
+        for (other, flags) in related {
             let to = self.symbol(other, scope);
-            self.relations.push((from, to));
+            self.relations.push(Relation {
+                from,
+                to,
+                document,
+                flags,
+            });
         }
         Some(())
     }
@@ -208,6 +266,10 @@ impl Scip {
     /// The index of a symbol. A local one only counts in its document.
     fn symbol(&mut self, name: String, scope: &str) -> usize {
         let last = last_part(&name);
+        // scip-clang and scip-python identify files in their symbol descriptors
+        // without setting SymbolInformation.kind.
+        let file = (name.starts_with("cxx ") && name.contains(" `<file>/") && name.ends_with("`/"))
+            || (name.starts_with("scip-python ") && name.ends_with("/__init__:"));
         let key = if name.starts_with("local ") {
             format!("{name} {scope}")
         } else {
@@ -216,7 +278,10 @@ impl Scip {
         let next = self.symbols.len();
         let found = *self.by_name.entry(key).or_insert(next);
         if found == next {
-            self.symbols.push(Symbol { last });
+            self.symbols.push(Symbol {
+                last,
+                kind: if file { FILE } else { 0 },
+            });
         }
         found
     }
@@ -245,7 +310,7 @@ impl Encoding {
         }
         let mut passed = 0;
         for (at, ch) in line.char_indices() {
-            if passed >= column {
+            if passed == column {
                 return Some(at);
             }
             passed += match self {
@@ -290,30 +355,36 @@ fn decode_uri(path: &str) -> String {
     String::from_utf8_lossy(&bytes).into_owned()
 }
 
-/// The start of a range with a field for each of its numbers.
-fn start_of(range: Value<'_>) -> Option<Vec<u32>> {
-    let (mut line, mut column) = (0, 0);
+/// Omitted coordinates in a typed range are zero.
+fn typed_range(tag: u64, range: Value<'_>) -> Option<(u32, u32, (u32, u32))> {
+    let mut coords = [0; 4];
     for field in fields(range.bytes()) {
-        match field? {
-            (1, number) => line = number.number(),
-            (2, number) => column = number.number(),
-            _ => {}
+        if let (i @ 1..=4, n) = field? {
+            coords[i as usize - 1] = n.number();
         }
     }
-    Some(vec![line, column])
+    let [line, col, third, fourth] = coords;
+    let end = if tag == 8 {
+        (line, third)
+    } else {
+        (third, fourth)
+    };
+    Some((line, col, end))
 }
 
-/// The symbol that another one implements, overrides, or shares its uses with. `Some(None)`
-/// for another relation.
-fn related_symbol(relation: Value<'_>) -> Option<Option<String>> {
+fn related_symbol(relation: Value<'_>) -> Option<Option<(String, u8)>> {
     let mut symbol = None;
-    let mut is_same = false;
+    let mut flags = 0;
     for field in fields(relation.bytes()) {
         match field? {
             (1, name) => symbol = Some(name.text()),
-            (2 | 3 | 5, flag) => is_same |= flag.number() != 0,
+            (tag @ 2..=5, flag) if flag.number() != 0 => flags |= 1 << tag,
             _ => {}
         }
     }
-    Some(symbol.filter(|_| is_same))
+    Some(
+        symbol
+            .filter(|s| !s.is_empty() && flags != 0)
+            .map(|s| (s, flags)),
+    )
 }

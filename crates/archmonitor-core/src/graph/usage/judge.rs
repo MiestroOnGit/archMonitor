@@ -158,10 +158,10 @@ impl<'a> Judge<'a> {
                 self.define(place, declaration.filter(|_| place.has_name).copied());
             }
         }
-        for (symbol, other) in &self.scip.relations {
-            let (symbol, above) = (self.member(*symbol), self.member(*other));
+        for link in self.scip.relations.iter().filter(|r| r.joins_uses()) {
+            let (symbol, above) = (self.member(link.from), self.member(link.to));
             self.families.join(symbol, above);
-            if self.origins[*other] == Origin::Outside {
+            if self.origins[link.to] == Origin::Outside {
                 // A library that knows the other one may call it.
                 self.families.mark_used(symbol);
             }
