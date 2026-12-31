@@ -21,7 +21,7 @@ pub use overrides::OverrideConfig;
 pub use raw::{FilesIn, LoadedConfig, NestedConfig, RawConfig};
 pub use rule::{EncapsulationConfig, ForbiddenDependency, RuleTable, RuleValue, Severity};
 pub use schema::{config_schema, SCHEMA_URL};
-pub use scip::{ScipConfig, ScipMode};
+pub use scip::{ScipConfig, ScipMode, ScipNeeds};
 
 /// The excludes of a config without `exclude`. `bin` is not among them: Cargo
 /// and Node keep sources there.

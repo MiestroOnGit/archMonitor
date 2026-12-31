@@ -22,13 +22,24 @@ impl PlainTypes {
 
     /// Whether a type names one of the `data` types and nothing else but plain values.
     pub(crate) fn holds_data(&self, ty: &str, data: &HashSet<&str>) -> bool {
-        let is_data = |word: &Word<'_>| matches!(word, Word::Name(name) if data.contains(name));
-        let words = words(ty);
-        !is_function(ty)
-            && words.iter().any(is_data)
-            && words
-                .iter()
-                .all(|word| is_data(word) || self.is_plain(word))
+        self.holds_data_by(ty, |_, name| data.contains(name))
+    }
+
+    pub(crate) fn holds_data_by(&self, ty: &str, is_data: impl Fn(usize, &str) -> bool) -> bool {
+        if is_function(ty) {
+            return false;
+        }
+        let mut found = false;
+        for word in words(ty) {
+            // Each word is a slice of this type, including repeated names.
+            let data = matches!(word, Word::Name(name)
+                if is_data(name.as_ptr() as usize - ty.as_ptr() as usize, name));
+            if !data && !self.is_plain(&word) {
+                return false;
+            }
+            found |= data;
+        }
+        found
     }
 
     fn is_plain(&self, word: &Word<'_>) -> bool {
