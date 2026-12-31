@@ -116,72 +116,73 @@ pub fn type_site(file: &Path, node: Node<'_>) -> Option<Site> {
     }
 }
 
-pub fn collect_use_items(node: Node<'_>, source: &str, prefix: &[String], out: &mut Vec<UseItem>) {
+pub fn collect_use_items<'a>(
+    node: Node<'a>,
+    source: &str,
+    prefix: &[Node<'a>],
+    out: &mut Vec<(UseItem, Vec<std::ops::Range<usize>>)>,
+) {
+    let mut path = prefix.to_vec();
     match node.kind() {
         "use_declaration" => {
             if let Some(argument) = node.child_by_field_name("argument") {
                 collect_use_items(argument, source, prefix, out);
             }
-        }
-        "use_as_clause" => {
-            let mut segments = prefix.to_vec();
-            if let Some(path) = node.child_by_field_name("path") {
-                segments.extend(path_segments(path, source));
-            }
-            let alias = node
-                .child_by_field_name("alias")
-                .map(|alias| node_text(alias, source).to_string());
-            if !segments.is_empty() {
-                out.push(UseItem {
-                    segments,
-                    alias,
-                    wildcard: false,
-                });
-            }
+            return;
         }
         "use_list" => {
             for child in named_children(node) {
                 collect_use_items(child, source, prefix, out);
             }
+            return;
         }
         "scoped_use_list" => {
-            let mut next = prefix.to_vec();
-            if let Some(path) = node.child_by_field_name("path") {
-                next.extend(path_segments(path, source));
-            }
+            path.extend(node.child_by_field_name("path"));
             if let Some(list) = node.child_by_field_name("list") {
-                collect_use_items(list, source, &next, out);
+                collect_use_items(list, source, &path, out);
             }
+            return;
         }
-        "use_wildcard" => {
-            let mut segments = prefix.to_vec();
-            for child in named_children(node) {
-                segments.extend(path_segments(child, source));
-            }
-            out.push(UseItem {
+        "use_as_clause" => path.extend(node.child_by_field_name("path")),
+        "use_wildcard" => path.extend(named_children(node)),
+        "self" if !prefix.is_empty() => {}
+        _ => path.push(node),
+    }
+    let mut segments = Vec::new();
+    let mut ranges = Vec::new();
+    for part in path {
+        segments.extend(path_segments(part, source));
+        use_ranges(part, &mut ranges);
+    }
+    let alias = node
+        .child_by_field_name("alias")
+        .map(|name| node_text(name, source).to_string());
+    let wildcard = node.kind() == "use_wildcard";
+    if !segments.is_empty() || wildcard {
+        if segments.len() != ranges.len() {
+            ranges.clear()
+        }
+        out.push((
+            UseItem {
                 segments,
-                alias: None,
-                wildcard: true,
-            });
+                alias,
+                wildcard,
+            },
+            ranges,
+        ));
+    }
+}
+
+fn use_ranges(node: Node<'_>, out: &mut Vec<std::ops::Range<usize>>) {
+    if node.kind() == "scoped_identifier" {
+        if let Some(path) = node.child_by_field_name("path") {
+            use_ranges(path, out)
         }
-        "self" if !prefix.is_empty() => {
-            out.push(UseItem {
-                segments: prefix.to_vec(),
-                alias: None,
-                wildcard: false,
-            });
+        if let Some(name) = node.child_by_field_name("name") {
+            out.push(name.byte_range())
         }
-        _ => {
-            let mut segments = prefix.to_vec();
-            segments.extend(path_segments(node, source));
-            if !segments.is_empty() {
-                out.push(UseItem {
-                    segments,
-                    alias: None,
-                    wildcard: false,
-                });
-            }
-        }
+    } else {
+        out.push(node.byte_range())
     }
 }
 

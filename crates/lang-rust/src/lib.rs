@@ -122,7 +122,10 @@ fn extract(
     };
     let mut facts = run_frontend_pipeline(&hooks, cx, &normalized)?;
     let index = hooks.index.into_inner();
-    let collected = hooks.collected.into_inner();
+    let mut collected = hooks.collected.into_inner();
+    if let Some(links) = links {
+        collected.link_aliases(links);
+    }
     resolve_facts(&index, &collected, &mut facts, links);
     facts.test_files = index.test_files.into_iter().collect();
     Ok(facts)

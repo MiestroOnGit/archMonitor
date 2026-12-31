@@ -272,3 +272,82 @@ impl Port for Pay {}
     assert_eq!(found.qualified_name, "probe::b::Port");
     assert_ne!(*target, plain.implementations[0].contract);
 }
+
+#[test]
+fn module_segments_keep_the_import_route_and_type_aliases_require_both_links() {
+    let lib = "pub mod model;
+pub mod facade { pub use crate::model::inner::Order; }
+pub mod orders {
+    use crate::model as m;
+    pub use m::inner::{Order as Item, Billing};
+    use crate::facade::Order;
+    pub type Alias = Item;
+    pub type Bill = Billing;
+    pub trait Pay {}
+    impl Pay for Bill {}
+    pub struct Service;
+    impl Service {
+        pub fn new<'a>(_: &'a Alias, _: &Order, _: crate::model::String) -> Self { Service }
+    }
+}
+";
+    let model = "pub struct String;
+pub mod inner {
+    pub enum Order { New }
+    pub struct Billing;
+}
+";
+    let project = TempProject::new();
+    write_crate(
+        &project.root,
+        "probe",
+        &[("src/lib.rs", lib), ("src/model.rs", model)],
+    );
+    let (cx, files) = load_project(&project.root);
+    let plain = RustFrontend.extract(&cx, &files).unwrap();
+    // Zero-based UTF-8 ranges emitted by rust-analyzer 0.3.3097.
+    let reference = |row: usize, left, right| {
+        let offset: usize = lib.split_inclusive('\n').take(row).map(str::len).sum();
+        Site::new(Path::new("src/lib.rs"), offset + left..offset + right)
+    };
+    let declaration = |name: &str| {
+        let start = model.find(name).unwrap();
+        Site::new(Path::new("src/model.rs"), start..start + name.len())
+    };
+    let extract =
+        |links: &Definitions| RustFrontend.extract_with_links(&cx, &files, links).unwrap();
+    let mut links = Definitions(vec![
+        (reference(4, 23, 28), declaration("Order")),
+        (reference(5, 23, 28), declaration("Order")),
+        (reference(9, 17, 21), reference(7, 13, 17)),
+        (reference(12, 30, 35), reference(6, 13, 18)),
+    ]);
+    assert_eq!(extract(&links), plain);
+    links.0.extend([
+        (reference(4, 15, 20), declaration("inner")),
+        (reference(6, 21, 25), declaration("Order")),
+        (reference(7, 20, 27), declaration("Billing")),
+        (reference(12, 41, 46), declaration("Order")),
+        (reference(12, 65, 71), declaration("String")),
+    ]);
+    let linked = extract(&links);
+    let route = |path: &str| {
+        linked
+            .edges
+            .iter()
+            .find(|e| e.raw_target == path)
+            .unwrap()
+            .to_package
+            .as_str()
+    };
+    assert_eq!(route("m::inner::Order"), "rust:probe::model::inner");
+    assert_eq!(route("crate::facade::Order"), "rust:probe::facade");
+    assert!(linked.unresolved.is_empty());
+    assert_eq!(
+        linked.implementations[0].implementor,
+        type_named(&linked, "Billing").id
+    );
+    assert_eq!(linked.injections[0].collaborators, ["crate::model::String"]);
+    links.0[4].1 = declaration("Billing");
+    assert_eq!(extract(&links).edges, plain.edges);
+}

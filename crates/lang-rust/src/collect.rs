@@ -10,7 +10,7 @@ use crate::paths::{collect_use_items, gated_children, line_of, type_path_segment
 use crate::pending::{Collected, MacroCall, PendingExtern, PendingUse};
 use crate::scope::Scope;
 use crate::types::record_type;
-use archmonitor_plugin_api::SourceFile;
+use archmonitor_plugin_api::{Site, SourceFile};
 use extract_common::{node_text, Node, Tree};
 use std::path::Path;
 
@@ -71,6 +71,7 @@ impl ItemWalker<'_> {
             "struct_item" | "enum_item" | "union_item" | "trait_item" => {
                 self.collect_type(child, scope, aliases, nested_scope);
             }
+            "type_item" => self.collect_alias(child),
             "impl_item" => self.handle_impl(child, scope, aliases, nested_scope),
             "function_item" => self.collect_function(child, scope, aliases),
             "macro_definition" | "macro_invocation" | "expression_statement" => {
@@ -120,15 +121,39 @@ impl ItemWalker<'_> {
     fn collect_use(&mut self, node: Node<'_>, scope: &Scope, aliases: &mut Vec<UseItem>) {
         let mut items = Vec::new();
         collect_use_items(node, self.source, &[], &mut items);
-        for item in items {
+        for (item, ranges) in items {
             aliases.push(item.clone());
             self.collected.uses.push(PendingUse {
                 from_module: scope.module.clone(),
                 from_file: self.file.to_path_buf(),
                 line: line_of(node),
                 item,
+                ranges,
                 in_test: scope.in_test,
             });
+        }
+    }
+
+    fn collect_alias(&mut self, node: Node<'_>) {
+        if node.child_by_field_name("type_parameters").is_some() {
+            return;
+        }
+        let Some(name) = node.child_by_field_name("name") else {
+            return;
+        };
+        let Some(ty) = node.child_by_field_name("type") else {
+            return;
+        };
+        if !matches!(ty.kind(), "type_identifier" | "scoped_type_identifier") {
+            return;
+        }
+        if let Some(site) = crate::paths::type_site(self.file, ty) {
+            self.collected
+                .data_types
+                .note_alias(self.file, node_text(name, self.source));
+            self.collected
+                .aliases
+                .push((Site::new(self.file, name.byte_range()), site));
         }
     }
 
@@ -146,15 +171,19 @@ impl ItemWalker<'_> {
     }
 
     fn collect_mod(&mut self, child: Node<'_>, scope: &Scope, nested_scope: bool) {
-        let Some(body) = child.child_by_field_name("body") else {
-            return;
-        };
         let Some(name_node) = child.child_by_field_name("name") else {
             return;
         };
         let name = node_text(name_node, self.source);
         let mut inner = scope.clone();
         inner.module = format!("{}::{name}", scope.module);
+        self.collected.modules.insert(
+            Site::new(self.file, name_node.byte_range()),
+            inner.module.clone(),
+        );
+        let Some(body) = child.child_by_field_name("body") else {
+            return;
+        };
         inner.nested = nested_scope;
         let mut inner_aliases = Vec::new();
         self.walk_items(body, &inner, &mut inner_aliases, nested_scope);
