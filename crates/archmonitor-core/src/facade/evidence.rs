@@ -106,19 +106,19 @@ impl CheckFacade {
             code.root,
             config,
             files,
-            needs_tests(config, purpose),
+            &plan,
             links,
             (testing && (paired || trace)).then_some(resolver),
         )?;
         if needs.usage {
             self.add_usage(files, &mut graph, bound, notes, trace.then_some(decisions));
         }
+        if self.strict_links {
+            decisions.require_test_pairs(&graph, code.root, files, bound, paired);
+        }
         if trace && !paired {
             let decisions = current;
             let side = plan.side();
-            if self.strict_links {
-                decisions.require_test_pairs(&graph, code.root, files, bound, paired);
-            }
             let counts = decisions.report(files, config, self.strict_links, side)?;
             if self.verbose_links {
                 notes.extend(counts);
@@ -156,7 +156,6 @@ impl CheckFacade {
         &self,
         code: &Code,
         config: &LoadedConfig,
-        files: &[SourceFile],
         purpose: Purpose,
     ) -> Option<Rc<Scip>> {
         if purpose != Purpose::Change
@@ -169,9 +168,7 @@ impl CheckFacade {
         {
             return None;
         }
-        self.indexes
-            .as_ref()?
-            .select(code.root == code.named_root, files)
+        Some(self.indexes.as_ref()?.select(code.root == code.named_root))
     }
 
     fn add_usage(
@@ -252,7 +249,7 @@ fn is_same_in_other_version(code: &Code, file: &SourceFile) -> bool {
     })
 }
 
-struct Extraction<'a> {
+pub(super) struct Extraction<'a> {
     code: &'a Code<'a>,
     config: &'a LoadedConfig,
     purpose: Purpose,
@@ -264,6 +261,38 @@ struct Extraction<'a> {
 }
 
 impl Extraction<'_> {
+    pub(super) fn with_tests(&self) -> bool {
+        needs_tests(self.config, self.purpose)
+    }
+
+    pub(super) fn read(
+        &self,
+        frontend: &dyn archmonitor_plugin_api::LanguageFrontend,
+        cx: &archmonitor_plugin_api::ExtractContext,
+        files: &[SourceFile],
+        links: Option<&dyn SourceLinks>,
+    ) -> Result<archmonitor_plugin_api::LanguageFacts, FacadeError> {
+        let cache = self
+            .attempt
+            .filter(|_| frontend.source_only())
+            .map(|a| &a.plugins);
+        if let Some(facts) = cache.and_then(|c| c.borrow().get(&frontend.id()).cloned()) {
+            return Ok(facts);
+        }
+        let facts = match links {
+            Some(links) => frontend.extract_with_links(cx, files, links),
+            None => frontend.extract(cx, files),
+        }
+        .map_err(|source| FacadeError::Frontend {
+            language: frontend.id().to_string(),
+            source,
+        })?;
+        if let Some(cache) = cache {
+            cache.borrow_mut().insert(frontend.id(), facts.clone());
+        }
+        Ok(facts)
+    }
+
     fn traces(&self, facade: &CheckFacade) -> bool {
         !self.synthetic && (self.paired || facade.tracing(self.config))
     }

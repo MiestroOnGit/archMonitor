@@ -146,9 +146,7 @@ fn a_failed_publish_keeps_the_previous_generation() {
     compare(&p, None).code(1).stdout(only_cart());
 }
 
-#[test]
-fn a_gap_in_an_independent_build_does_not_hide_an_unused_overload() {
-    let p = initial();
+fn add_client(p: &Project) -> String {
     p.write(
         "archmonitor.yaml",
         super::RULE.replace("[src]", "[.]").as_bytes(),
@@ -156,6 +154,47 @@ fn a_gap_in_an_independent_build_does_not_hide_an_unused_overload() {
     p.write("client/package.json", b"{}");
     p.write("client/src/shop.js", SHOP.as_bytes());
     let root = format!("file://{}", p.0.path().display());
+    let client = format!("{root}/client");
+    p.write("client/sample", &index(&client, &[super::shop()]));
+    p.executable(
+        "tools/scip-typescript",
+        r#"#!/bin/sh
+for arg do last="$arg"; done
+/bin/cp sample "$last"
+"#,
+    );
+    root
+}
+
+#[test]
+fn a_snapshot_cannot_swap_the_roots_of_two_identical_projects() {
+    let p = Project::managed();
+    let root = add_client(&p);
+    p.write("sample", &index(&root, &[super::shop()]));
+    commit(&p);
+    let dir = p.1.path().join("export");
+    p.command("index")
+        .arg("--export")
+        .arg(&dir)
+        .assert()
+        .success();
+    compare(&p, Some(&dir)).success();
+
+    let path = dir.join("snapshot.json");
+    let mut snapshot: serde_json::Value =
+        serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    let mut roots = snapshot["roots"].as_object_mut().unwrap().values_mut();
+    std::mem::swap(roots.next().unwrap(), roots.next().unwrap());
+    fs::write(path, snapshot.to_string()).unwrap();
+    compare(&p, Some(&dir))
+        .code(2)
+        .stderr(contains("SCIP project root"));
+}
+
+#[test]
+fn a_gap_in_an_independent_build_does_not_hide_an_unused_overload() {
+    let p = initial();
+    let root = add_client(&p);
     let client = format!("{root}/client");
     let full = Document::new(
         "src/shop.js",
@@ -167,14 +206,6 @@ fn a_gap_in_an_independent_build_does_not_hide_an_unused_overload() {
         ],
     );
     p.write("sample", &index(&root, &[full]));
-    p.write("client/sample", &index(&client, &[super::shop()]));
-    p.executable(
-        "tools/scip-typescript",
-        r#"#!/bin/sh
-for arg do last="$arg"; done
-/bin/cp sample "$last"
-"#,
-    );
     commit(&p);
     let dir = p.1.path().join("export");
     p.command("index")
@@ -221,6 +252,15 @@ fn a_missing_link_elsewhere_in_the_same_job_keeps_the_unused_overload() {
 
 #[test]
 fn a_new_independent_job_keeps_the_original_paired_answers() {
+    added_job(false);
+}
+
+#[test]
+fn a_new_overlapping_job_cannot_supply_one_sided_evidence() {
+    added_job(true);
+}
+
+fn added_job(overlap: bool) {
     let p = initial();
     let dir = p.1.path().join("export");
     p.command("index")
@@ -231,6 +271,13 @@ fn a_new_independent_job_keeps_the_original_paired_answers() {
     p.write("src/shop.js", SHOP.as_bytes());
     let root = format!("file://{}", p.0.path().display());
     p.write("sample", &index(&root, &[super::shop()]));
+    if overlap {
+        let dual = Document::new(
+            "src/client/fresh.js",
+            &[crate::index::token(0, 13, 18, "local 0", true)],
+        );
+        p.write("sample", &index(&root, &[super::shop(), dual]));
+    }
     p.write("src/client/package.json", b"{}");
     p.write("src/client/fresh.js", b"export const fresh = 1;\n");
     let file = Document::new(
@@ -250,8 +297,53 @@ for arg do last="$arg"; done
     );
     // New jobs always need an explicit opt-in in the checkout.
     p.command("index").assert().success();
-    compare(&p, Some(&dir))
+    if overlap {
+        compare(&p, Some(&dir))
+            .code(2)
+            .stderr(contains("cannot use --base-scip"));
+    } else {
+        compare(&p, Some(&dir))
+            .code(1)
+            .stdout(only_cart())
+            .stdout(contains("unmatched"));
+    }
+}
+
+#[test]
+fn narrowing_the_policy_keeps_links_for_the_remaining_files() {
+    let p = initial();
+    p.write("src/notice.js", b"export const notice = 1;\n");
+    let original = Document::new(
+        "src/shop.js",
+        &[
+            definition(0, 13, CART_TOTAL),
+            definition(1, 14, ORDER_TOTAL),
+            use_of(2, 29, ORDER_TOTAL),
+            use_of(4, 11, CART_TOTAL),
+        ],
+    );
+    let notice = Document::new(
+        "src/notice.js",
+        &[crate::index::token(0, 13, 19, "local 0", true)],
+    );
+    p.write("sample", &index("file:///code", &[original, notice]));
+    commit(&p);
+    let dir = p.1.path().join("export");
+    p.command("index")
+        .arg("--export")
+        .arg(&dir)
+        .assert()
+        .success();
+    p.write(
+        "archmonitor.yaml",
+        format!("{}exclude: [src/notice.js]\n", super::RULE).as_bytes(),
+    );
+    p.write("src/shop.js", SHOP.as_bytes());
+    p.write("sample", &index("file:///code", &[super::shop()]));
+    compare(&p, Some(&dir)).code(1).stdout(only_cart());
+    compare_command(&p, Some(&dir))
+        .arg("--require-scip-links")
+        .assert()
         .code(1)
-        .stdout(only_cart())
-        .stdout(contains("unmatched"));
+        .stdout(only_cart());
 }

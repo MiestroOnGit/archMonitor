@@ -8,13 +8,8 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 pub struct ComparisonIndexes {
-    before: Version,
-    after: Version,
-}
-
-struct Version {
-    index: Rc<Scip>,
-    files: BTreeSet<PathBuf>,
+    before: Rc<Scip>,
+    after: Rc<Scip>,
 }
 
 type Snapshot<'a> = (&'a Path, &'a [SourceFile], &'a [(PathBuf, Option<PathBuf>)]);
@@ -22,8 +17,17 @@ type Snapshot<'a> = (&'a Path, &'a [SourceFile], &'a [(PathBuf, Option<PathBuf>)
 fn load((root, _, paths): Snapshot<'_>) -> Result<Scip, ScipError> {
     let files: Vec<_> = paths.iter().map(|p| p.0.clone()).collect();
     let mut index = Scip::read(&files)?;
-    for (recorded, (_, dir)) in index.roots.iter_mut().zip(paths) {
+    let mut checkout = None;
+    for (recorded, (path, dir)) in index.roots.iter_mut().zip(paths) {
         if let Some(dir) = dir {
+            // A portable snapshot can move the checkout, but each job must
+            // retain its original path relative to that same checkout.
+            let original = Path::new(recorded);
+            let base = original.ancestors().nth(dir.components().count());
+            if !original.ends_with(dir) || (checkout.is_some() && checkout.as_deref() != base) {
+                return Err(ScipError::SnapshotRoot { path: path.clone() });
+            }
+            checkout = base.map(Path::to_path_buf);
             *recorded = archmonitor_plugin_api::slash_path(&root.join(dir));
         }
     }
@@ -32,7 +36,7 @@ fn load((root, _, paths): Snapshot<'_>) -> Result<Scip, ScipError> {
 
 impl ComparisonIndexes {
     pub fn has_gaps(&self) -> bool {
-        !self.before.index.skipped.is_empty() || !self.after.index.skipped.is_empty()
+        !self.before.skipped.is_empty() || !self.after.skipped.is_empty()
     }
 
     pub fn read(
@@ -80,24 +84,28 @@ impl ComparisonIndexes {
         drop((a, b));
         old.skipped = skip_old;
         new.skipped = skip_new;
+        old.verified = Some(verified_paths(covered_a.covered));
+        new.verified = Some(verified_paths(covered_b.covered));
         Ok(Some(Self {
-            before: Version {
-                index: Rc::new(old),
-                files: covered_a.covered,
-            },
-            after: Version {
-                index: Rc::new(new),
-                files: covered_b.covered,
-            },
+            before: Rc::new(old),
+            after: Rc::new(new),
         }))
     }
 
-    pub(crate) fn select(&self, current: bool, files: &[SourceFile]) -> Option<Rc<Scip>> {
-        let side = if current { &self.after } else { &self.before };
-        let fits = files.len() == side.files.len()
-            && files.iter().all(|f| side.files.contains(&f.relative_path));
-        fits.then(|| side.index.clone())
+    pub(crate) fn select(&self, current: bool) -> Rc<Scip> {
+        if current {
+            self.after.clone()
+        } else {
+            self.before.clone()
+        }
     }
+}
+
+fn verified_paths(files: BTreeSet<PathBuf>) -> std::collections::HashSet<String> {
+    files
+        .iter()
+        .map(|p| archmonitor_plugin_api::slash_path(p))
+        .collect()
 }
 
 /// Discard an unmatched build and any job sharing one of its documents.

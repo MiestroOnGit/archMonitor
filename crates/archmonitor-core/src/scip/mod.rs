@@ -44,6 +44,8 @@ pub enum ScipError {
     },
     #[error("{} is no SCIP index, or it is cut off", path.display())]
     Format { path: PathBuf },
+    #[error("invalid SCIP project root in snapshot for {}", path.display())]
+    SnapshotRoot { path: PathBuf },
 }
 
 /// What the indexes of a project say.
@@ -56,6 +58,8 @@ pub(crate) struct Scip {
     pub(crate) documents: Vec<Document>,
     pub(crate) relations: Vec<Relation>,
     pub(crate) skipped: std::collections::BTreeSet<usize>,
+    /// Keep document ownership fixed when a different policy selects fewer files.
+    verified: Option<std::collections::HashSet<String>>,
     producers: Vec<(String, String)>,
     by_name: HashMap<String, usize>,
 }
