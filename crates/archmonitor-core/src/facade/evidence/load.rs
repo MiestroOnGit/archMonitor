@@ -73,7 +73,9 @@ fn read_indexes(
             Err(error) => error,
         };
         let path = match &error {
-            ScipError::Read { path, .. } | ScipError::Format { path } => path,
+            ScipError::Read { path, .. }
+            | ScipError::Format { path }
+            | ScipError::SnapshotRoot { path } => path,
         };
         if required || options.scip_indexes.contains(path) {
             return Err(error);

@@ -44,6 +44,10 @@ pub(super) fn places(
         .enumerate()
         .map(|(index, file)| (slash_path(&file.relative_path), index))
         .collect();
+    let in_snapshot = |path: &str| match &scip.verified {
+        Some(paths) => paths.contains(path),
+        None => by_path.contains_key(path),
+    };
     let mut matched = Matched::default();
     for (index, indexed_root) in scip.roots.iter().enumerate() {
         let documents = scip
@@ -53,7 +57,7 @@ pub(super) fn places(
             .filter(|(_, it)| it.index == index);
         let documents: Vec<_> = documents.collect();
         let paths = documents.iter().map(|(_, document)| document.path.as_str());
-        let Some((way, unique)) = best_way(paths.collect(), indexed_root, root, &by_path) else {
+        let Some((way, unique)) = best_way(paths.collect(), indexed_root, root, in_snapshot) else {
             continue;
         };
         if !unique {
@@ -62,6 +66,7 @@ pub(super) fn places(
         for (id, document) in documents {
             let file = way
                 .follow(&document.path)
+                .filter(|path| in_snapshot(path))
                 .and_then(|path| by_path.get(&path));
             let Some(file) = file.filter(|file| is_indexed(&files[**file])) else {
                 continue;
@@ -124,7 +129,7 @@ fn best_way(
     paths: Vec<&str>,
     indexed_root: &str,
     root: &Path,
-    files: &HashMap<String, usize>,
+    in_snapshot: impl Fn(&str) -> bool,
 ) -> Option<(Way, bool)> {
     let below = endings(indexed_root).into_iter().map(Way::Below);
     let above = endings(&slash_path(root)).into_iter().map(Way::Above);
@@ -148,7 +153,7 @@ fn best_way(
     let mut unique = true;
     for way in ways {
         let found = paths.iter().filter_map(|path| way.follow(path));
-        let count = found.filter(|path| files.contains_key(path)).count();
+        let count = found.filter(|path| in_snapshot(path)).count();
         if count > most {
             most = count;
             best = Some(way);

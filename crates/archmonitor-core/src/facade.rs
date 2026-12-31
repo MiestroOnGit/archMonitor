@@ -193,7 +193,7 @@ impl CheckFacade {
         source_root: &Path,
         config: &LoadedConfig,
         files: &[SourceFile],
-        with_tests: bool,
+        plan: &evidence::Extraction,
         links: Option<&dyn SourceLinks>,
         test_links: Option<&dyn SourceLinks>,
     ) -> Result<ArchGraph, FacadeError> {
@@ -201,7 +201,7 @@ impl CheckFacade {
             project_root: source_root.to_path_buf(),
             roots: extract_roots(source_root, config),
             files: files.to_vec(),
-            with_tests,
+            with_tests: plan.with_tests(),
         };
 
         let mut facts = Vec::new();
@@ -214,14 +214,7 @@ impl CheckFacade {
             if files.is_empty() {
                 continue;
             }
-            let extracted = match links {
-                Some(links) => frontend.extract_with_links(&extract_cx, &files, links),
-                None => frontend.extract(&extract_cx, &files),
-            }
-            .map_err(|source| FacadeError::Frontend {
-                language: frontend.id().to_string(),
-                source,
-            })?;
+            let extracted = plan.read(frontend.as_ref(), &extract_cx, &files, links)?;
             facts.push(normalize_facts(frontend.as_ref(), extracted));
         }
 

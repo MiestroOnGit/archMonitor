@@ -140,6 +140,10 @@ impl<'a> BoundScip<'a> {
     }
 
     pub(crate) fn skip_unpaired(&mut self) {
+        if self.scip.verified.is_some() {
+            self.fallback_files
+                .extend((0..self.files.len()).filter(|f| !self.places.contains_key(f)));
+        }
         if !self.scip.skipped.is_empty() {
             self.fallback_files.extend(self.places.keys().copied());
             self.stale_indexes.extend(&self.scip.skipped);

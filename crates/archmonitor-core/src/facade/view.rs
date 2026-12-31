@@ -20,7 +20,14 @@ use super::Base;
 use crate::scip::Scip;
 use std::rc::Rc;
 
+#[derive(Default)]
 pub(super) struct Attempt {
+    pub(super) plugins: std::cell::RefCell<
+        std::collections::HashMap<
+            archmonitor_plugin_api::LanguageId,
+            archmonitor_plugin_api::LanguageFacts,
+        >,
+    >,
     pub(super) index: Rc<Scip>,
     pub(super) decisions: Decisions,
 }
@@ -78,7 +85,7 @@ impl CheckFacade {
         ];
         let mut attempts = [old, new].map(|index| Attempt {
             index,
-            decisions: Decisions::default(),
+            ..Attempt::default()
         });
         let mut views = [
             self.run_view(before, Purpose::Change, Some(&attempts[0]))?,
@@ -121,7 +128,7 @@ impl CheckFacade {
     }
 
     fn pair_for(&self, view: &View<'_>) -> Option<Rc<Scip>> {
-        self.paired(view.code, &view.config, &view.files, Purpose::Change)
+        self.paired(view.code, &view.config, Purpose::Change)
     }
 
     fn run_view(
