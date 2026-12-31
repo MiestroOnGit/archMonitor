@@ -2,7 +2,9 @@
 
 use crate::collect::{Import, PendingFile};
 use crate::packages::directory_name;
-use archmonitor_plugin_api::{slash_path, Site, SourceFile, SourceLinks};
+use archmonitor_plugin_api::{
+    slash_path, LinkQuestion, LinkRequest, LinkUse, Site, SourceFile, SourceLinks,
+};
 use std::collections::{BTreeSet, HashMap};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -130,11 +132,7 @@ impl PackageSites {
         }
         let Some(links) = links else { return source };
         let local = dirs.iter().any(|dir| clauses.contains_key(dir));
-        let sites = if local {
-            links.project_declarations(&import.site)
-        } else {
-            links.declarations(&import.site)
-        };
+        let sites = links.parts(&import.site, LinkUse::Import, local);
         let Some(first) = sites.first() else {
             return source;
         };
@@ -145,7 +143,13 @@ impl PackageSites {
         if let Some(dir) = same.filter(|dir| !local || dirs.contains(dir)) {
             return ImportTarget::Directory(dir.clone());
         }
-        links.rejected(&import.site);
+        let request = LinkRequest::new(
+            &import.site,
+            LinkUse::Import,
+            LinkQuestion::Declarations,
+            local,
+        );
+        links.finish(request, false);
         source
     }
 }

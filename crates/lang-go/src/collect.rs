@@ -1,10 +1,10 @@
 //! Read one file into pending declarations.
 
-use crate::methods::{EmbeddedType, Method, TypeKey, TypeShape};
+use crate::methods::{EmbeddedType, Method, TypeShape};
 use crate::packages::{package_id, Packages};
+use crate::signatures::{aliases, Alias};
 use crate::syntax::{
-    field_text, line_of, named_children, names_declared, parameter_count, result_count,
-    result_types, TypeRef,
+    field_text, line_of, named_children, names_declared, result_types, TypeKey, TypeRef,
 };
 use archmonitor_plugin_api::{
     slash_path, InjectionFact, InjectionSite, LanguageId, Site, SourceFile, TypeFact, TypeId,
@@ -52,6 +52,7 @@ pub(crate) struct Pending {
     /// The name in each package clause, which may differ from the directory.
     pub(crate) clauses: HashMap<String, String>,
     pub(crate) files: Vec<PendingFile>,
+    pub(crate) aliases: Vec<Alias>,
 }
 
 pub(crate) struct PendingFile {
@@ -174,6 +175,9 @@ pub(crate) fn collect_file(file: &SourceFile, tree: &Tree, pending: &mut Pending
         }
     }
     collect_types(root, source, clause, false, &mut out);
+    pending
+        .aliases
+        .extend(aliases(root, source, &out.package, &out.path));
     pending.files.push(out);
 }
 
@@ -314,7 +318,7 @@ fn type_shape(spec: Node<'_>, source: &str) -> TypeShape {
 fn read_interface(body: Node<'_>, source: &str, shape: &mut TypeShape) {
     for item in named_children(body) {
         match item.kind() {
-            "method_elem" => shape.methods.extend(method(item, source)),
+            "method_elem" => shape.methods.extend(Method::read(item, source)),
             // `Reader` embeds an interface. `~int | string` is a constraint.
             "type_elem" if is_type_set(item) => shape.has_type_set = true,
             "type_elem" => {
@@ -341,19 +345,10 @@ fn read_embedded_fields(body: Node<'_>, source: &str, shape: &mut TypeShape) {
     shape.embedded.extend(embedded.map(EmbeddedType::Written));
 }
 
-fn method(node: Node<'_>, source: &str) -> Option<Method> {
-    Some(Method {
-        name: field_text(node, "name", source)?,
-        parameters: parameter_count(node.child_by_field_name("parameters")?),
-        results: result_count(node),
-        declared_in: None,
-    })
-}
-
 fn declared_method(node: Node<'_>, source: &str) -> Option<(String, Method)> {
     let receiver = node.child_by_field_name("receiver")?.named_child(0)?;
     let ty = TypeRef::read(receiver.child_by_field_name("type")?, source)?;
-    Some((ty.name, method(node, source)?))
+    Some((ty.name, Method::read(node, source)?))
 }
 
 fn constructor(node: Node<'_>, source: &str, file: &Path) -> Option<Constructor> {

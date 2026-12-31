@@ -11,6 +11,7 @@ mod modules;
 mod newer_syntax;
 mod packages;
 mod resolve;
+mod signatures;
 mod syntax;
 mod usage;
 

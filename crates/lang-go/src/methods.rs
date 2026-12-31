@@ -1,30 +1,46 @@
 //! Method sets, and which types satisfy which interfaces.
 
-use crate::syntax::TypeRef;
+use crate::signatures::{Identities, Signature};
+use crate::syntax::{TypeKey, TypeRef};
 use std::collections::{BTreeSet, HashMap};
 
-/// Package name and type name.
-pub(crate) type TypeKey = (String, String);
-
-/// A method by name and by how many values go in and out. Types are left out,
-/// because one type has different spellings in different packages.
+/// A method by name and arity, with type identities where a build proves them.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) struct Method {
     pub(crate) name: String,
     pub(crate) parameters: usize,
     pub(crate) results: usize,
+    pub(crate) signature: Signature,
     /// The package that declares an unexported method. `node()` of one package is
     /// not `node()` of another, wherever the interface that asks for it is.
     pub(crate) declared_in: Option<String>,
 }
 
 impl Method {
+    pub(crate) fn read(node: tree_sitter::Node<'_>, source: &str) -> Option<Self> {
+        use crate::syntax::{field_text, parameter_count, result_count};
+        Some(Self {
+            name: field_text(node, "name", source)?,
+            parameters: parameter_count(node.child_by_field_name("parameters")?),
+            results: result_count(node),
+            signature: Signature::read(node, source),
+            declared_in: None,
+        })
+    }
+
     pub(crate) fn declared_in(&self, package: &str) -> Self {
+        let mut method = self.clone();
         let is_exported = self.name.starts_with(char::is_uppercase);
-        Self {
-            declared_in: (!is_exported).then(|| package.to_string()),
-            ..self.clone()
-        }
+        method.declared_in = (!is_exported).then(|| package.to_string());
+        method
+    }
+
+    pub(crate) fn fits(&self, other: &Self, types: Option<&Identities>) -> bool {
+        self.name == other.name
+            && self.declared_in == other.declared_in
+            && self.parameters == other.parameters
+            && self.results == other.results
+            && self.signature.compatible(&other.signature, types)
     }
 }
 
@@ -88,6 +104,7 @@ pub(crate) fn library_methods(import_path: &str, name: &str) -> Option<Vec<Metho
         name: name.to_string(),
         parameters,
         results,
+        signature: Signature::default(),
         declared_in: None,
     };
     Some(methods.iter().map(method).collect())
@@ -100,37 +117,48 @@ pub(crate) struct MethodSets<'a> {
 impl MethodSets<'_> {
     /// Own methods and those of embedded project types.
     pub(crate) fn of(&self, key: &TypeKey) -> BTreeSet<Method> {
-        let shapes = self.with_embedded(key).into_iter();
-        shapes
-            .flat_map(|shape| shape.methods.iter().cloned())
-            .collect()
+        let mut methods = BTreeSet::new();
+        let mut levels = HashMap::new();
+        for (shape, level) in self.with_embedded(key) {
+            let visible = shape.methods.iter().filter(|method| {
+                let key = (
+                    &method.name,
+                    &method.declared_in,
+                    method.parameters,
+                    method.results,
+                );
+                *levels.entry(key).or_insert(level) == level
+            });
+            methods.extend(visible.cloned());
+        }
+        methods
     }
 
     /// Whether the type embeds a library type, by itself or through a project
     /// type. Such a type may have methods that the source does not show.
     pub(crate) fn embeds_library(&self, key: &TypeKey) -> bool {
         let shapes = self.with_embedded(key);
-        shapes.iter().any(|shape| shape.embeds_library)
+        shapes.iter().any(|(shape, _)| shape.embeds_library)
     }
 
     /// Whether an interface can only constrain type parameters.
     pub(crate) fn is_constraint(&self, key: &TypeKey) -> bool {
         let shapes = self.with_embedded(key);
-        shapes.iter().any(|shape| shape.has_type_set)
+        shapes.iter().any(|(shape, _)| shape.has_type_set)
     }
 
     /// The shape of a type and of the project types that it embeds.
-    fn with_embedded(&self, key: &TypeKey) -> Vec<&TypeShape> {
+    fn with_embedded(&self, key: &TypeKey) -> Vec<(&TypeShape, usize)> {
         let mut found = Vec::new();
         let mut seen = BTreeSet::new();
-        let mut queue = vec![key.clone()];
-        while let Some(key) = queue.pop() {
+        let mut queue = std::collections::VecDeque::from([(key.clone(), 0)]);
+        while let Some((key, level)) = queue.pop_front() {
             let Some(shape) = self.shapes.get(&key).filter(|_| seen.insert(key)) else {
                 continue;
             };
-            found.push(shape);
+            found.push((shape, level));
             queue.extend(shape.embedded.iter().filter_map(|item| match item {
-                EmbeddedType::Project(key) => Some(key.clone()),
+                EmbeddedType::Project(key) => Some((key.clone(), level + 1)),
                 EmbeddedType::Written(_) => None,
             }));
         }

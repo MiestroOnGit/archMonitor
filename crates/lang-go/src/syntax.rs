@@ -3,8 +3,11 @@
 use extract_common::node_text;
 use tree_sitter::Node;
 
+/// Package name and type name.
+pub(crate) type TypeKey = (String, String);
+
 /// A type name as written, with the import it goes through, if any.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) struct TypeRef {
     pub(crate) qualifier: Option<String>,
     pub(crate) name: String,
