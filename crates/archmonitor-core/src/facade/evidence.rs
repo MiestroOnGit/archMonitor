@@ -1,6 +1,7 @@
 //! Select indexes once per comparison and bind them to each set of discovered files.
 
 use super::code::Code;
+use super::links::{Decisions, Traced};
 use super::{CheckFacade, CheckOptions, FacadeError, Pipeline, Purpose};
 use crate::config::{LoadedConfig, ScipMode, ScipNeeds};
 use crate::graph::find_unused;
@@ -20,7 +21,7 @@ impl CheckFacade {
         purpose: Purpose,
     ) -> Result<Pipeline, FacadeError> {
         let mut notes = Vec::new();
-        let needs = requested(&config, purpose, code);
+        let needs = requested(&config, purpose, code, self.strict_links)?;
         let pair = self.paired(code, &config, &files, purpose);
         let paired = pair.is_some();
         let scip = match pair {
@@ -35,13 +36,16 @@ impl CheckFacade {
             require_coverage(code, &bound, &files)?;
         }
         describe(&bound, code, &mut notes);
-        let with_tests = needs_tests(&config, purpose);
         let shared = paired || self.shared_inputs(code, &config, &files, &mut bound);
-        let links = (shared && needs.graph).then_some(&bound as &dyn SourceLinks);
-        let mut graph = self.extract(code.root, &config, &files, with_tests, links)?;
-        if needs.usage {
-            self.add_usage(&files, &mut graph, &mut bound, shared, &mut notes);
-        }
+        let plan = Extraction {
+            code,
+            config: &config,
+            purpose,
+            needs,
+            shared,
+            paired,
+        };
+        let graph = self.indexed_graph(plan, &files, &mut bound, &mut notes)?;
         if matches!(purpose, Purpose::Snapshot | Purpose::Query) {
             for note in &notes {
                 (self.note)(note);
@@ -54,6 +58,59 @@ impl CheckFacade {
             notes,
             excluded: Default::default(),
         })
+    }
+
+    fn indexed_graph(
+        &self,
+        plan: Extraction<'_>,
+        files: &[SourceFile],
+        bound: &mut BoundScip<'_>,
+        notes: &mut Vec<String>,
+    ) -> Result<crate::ArchGraph, FacadeError> {
+        let Extraction {
+            code,
+            config,
+            purpose,
+            needs,
+            shared,
+            paired,
+        } = plan;
+        let trace = self.verbose_links || self.strict_links;
+        if !shared {
+            bound.places.clear();
+        }
+        let decisions = Decisions::default();
+        let traced = Traced {
+            bound,
+            decisions: &decisions,
+        };
+        let resolver: &dyn SourceLinks = if trace { &traced } else { bound };
+        let links = ((shared || trace) && needs.graph).then_some(resolver);
+        let mut graph = self.extract(
+            code.root,
+            config,
+            files,
+            needs_tests(config, purpose),
+            links,
+        )?;
+        if trace && needs.graph {
+            let side = if code.root == code.named_root {
+                "current"
+            } else {
+                "base"
+            };
+            let counts = decisions.report(files, config, self.strict_links, side)?;
+            if self.verbose_links {
+                notes.extend(counts);
+            }
+        }
+        if paired && self.verbose_links {
+            notes.push("SCIP comparison uses separate snapshots".into());
+        }
+        if needs.usage {
+            self.add_usage(files, &mut graph, bound, shared, notes);
+        }
+        Ok(graph)
     }
 
     pub fn with_comparison_indexes(mut self, indexes: crate::ComparisonIndexes) -> Self {
@@ -287,13 +344,41 @@ fn is_same_in_other_version(code: &Code, file: &SourceFile) -> bool {
     })
 }
 
-fn requested(config: &LoadedConfig, purpose: Purpose, code: &Code) -> ScipNeeds {
+struct Extraction<'a> {
+    code: &'a Code<'a>,
+    config: &'a LoadedConfig,
+    purpose: Purpose,
+    needs: ScipNeeds,
+    shared: bool,
+    paired: bool,
+}
+
+fn requested(
+    config: &LoadedConfig,
+    purpose: Purpose,
+    code: &Code,
+    strict: bool,
+) -> Result<ScipNeeds, FacadeError> {
     let query = matches!(purpose, Purpose::Snapshot | Purpose::Query);
     let mut needs = config.scip_needs();
     needs.graph |= query;
     needs.usage &= !query && purpose != Purpose::Settings;
+    if strict
+        && config
+            .raw
+            .scip
+            .as_ref()
+            .is_some_and(|c| c.mode == ScipMode::Off)
+        && code.root == code.named_root
+        && !code.is_changed
+    {
+        return Err(FacadeError::Message(
+            "--require-scip-links conflicts with scip.mode off".into(),
+        ));
+    }
+    needs.required |= strict;
     needs.required &= code.root == code.named_root && !code.is_changed;
-    needs
+    Ok(needs)
 }
 
 fn needs_tests(config: &LoadedConfig, purpose: Purpose) -> bool {

@@ -65,6 +65,9 @@ pub struct CheckArgs {
     /// and by the current ones
     #[arg(long, value_name = "COMMIT", conflicts_with = "no_baseline")]
     base: Option<String>,
+    /// Require file coverage and the project links needed by active checks
+    #[arg(long)]
+    require_scip_links: bool,
     /// Read the merge base snapshot written by archmonitor index --export
     #[arg(long, requires = "base", value_name = "DIR")]
     base_scip: Option<PathBuf>,
@@ -73,7 +76,25 @@ pub struct CheckArgs {
     allow_loosened: bool,
 }
 
+#[derive(Default, Clone, Copy)]
+struct LinkChecks {
+    strict: bool,
+    verbose: bool,
+}
+impl LinkChecks {
+    fn facade(self) -> CheckFacade {
+        CheckFacade::new(registry::frontends()).with_link_checks(self.strict, self.verbose)
+    }
+}
+
 impl CheckArgs {
+    fn links(&self) -> LinkChecks {
+        LinkChecks {
+            strict: self.require_scip_links,
+            verbose: self.verbose,
+        }
+    }
+
     pub fn run(self) -> Result<u8> {
         let options = self.project.options()?;
         let report = match &self.base {
@@ -82,6 +103,7 @@ impl CheckArgs {
                 commit,
                 self.allow_loosened,
                 self.base_scip.as_deref(),
+                self.links(),
             )?,
             None => self.check(&options)?,
         };
@@ -90,7 +112,7 @@ impl CheckArgs {
     }
 
     fn check(&self, options: &CheckOptions) -> Result<CheckReport> {
-        let mut report = run_facade(options)?;
+        let mut report = run_facade(options, self.links())?;
         if !self.no_baseline {
             if let Some(baseline) = Baseline::load(&baseline_path(options)?)? {
                 baseline.apply(&mut report);
@@ -132,7 +154,13 @@ impl CheckArgs {
 
 /// Compare the project in the current directory with an old version of it.
 pub fn compare_with(commit: &str) -> Result<CheckReport> {
-    compare(&check_options(None)?, commit, false, None)
+    compare(
+        &check_options(None)?,
+        commit,
+        false,
+        None,
+        LinkChecks::default(),
+    )
 }
 
 fn compare(
@@ -140,13 +168,14 @@ fn compare(
     commit: &str,
     allow_loosened: bool,
     snapshot: Option<&Path>,
+    links: LinkChecks,
 ) -> Result<CheckReport> {
     let old = OldVersion::unpack(options, commit)?;
     let Some(around) = old.project_around(options)? else {
-        return compare_project(options, old, allow_loosened, snapshot);
+        return compare_project(options, old, allow_loosened, snapshot, links);
     };
     let old_around = OldVersion::unpack(&around.options, commit)?;
-    let mut report = compare_project(&around.options, old_around, allow_loosened, snapshot)?;
+    let mut report = compare_project(&around.options, old_around, allow_loosened, snapshot, links)?;
     report.notes.push(format!(
         "the base has its config in {}, so the check covers that project",
         around.options.project_root.display()
@@ -154,7 +183,7 @@ fn compare(
     if !around.covers_all() {
         around.add_uncovered(
             &mut report,
-            compare_project(options, old, allow_loosened, None)?,
+            compare_project(options, old, allow_loosened, None, links)?,
         );
     }
     Ok(report)
@@ -165,8 +194,9 @@ fn compare_project(
     mut old: OldVersion,
     allow_loosened: bool,
     snapshot: Option<&Path>,
+    links: LinkChecks,
 ) -> Result<CheckReport> {
-    let facade = CheckFacade::new(registry::frontends());
+    let facade = links.facade();
     old.apply_filters(options, facade.frontends())?;
     old.add_ignored_files(options, facade.frontends())?;
     let base = Base {
@@ -184,9 +214,15 @@ fn compare_project(
     Ok(report)
 }
 
-pub fn run_baseline(project: ProjectArgs) -> Result<u8> {
+pub fn run_baseline(project: ProjectArgs, strict: bool) -> Result<u8> {
     let options = project.options()?;
-    let report = run_facade(&options)?;
+    let report = run_facade(
+        &options,
+        LinkChecks {
+            strict,
+            verbose: false,
+        },
+    )?;
     for note in &report.notes {
         eprintln!("note {note}");
     }
@@ -213,9 +249,9 @@ pub fn run_baseline(project: ProjectArgs) -> Result<u8> {
     Ok(0)
 }
 
-fn run_facade(options: &CheckOptions) -> Result<CheckReport> {
+fn run_facade(options: &CheckOptions, links: LinkChecks) -> Result<CheckReport> {
     let mut options = options.clone();
-    let facade = CheckFacade::new(registry::frontends());
+    let facade = links.facade();
     let prepared = prepare(&mut options, &facade, Action::Refresh)?;
     let mut report = facade.check(&options)?;
     report.notes.extend(prepared.notes);

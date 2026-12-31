@@ -63,7 +63,13 @@ enum Commands {
         config: Option<PathBuf>,
     },
     /// Accept the current findings, so later checks report only new ones
-    Baseline(ProjectArgs),
+    Baseline {
+        #[command(flatten)]
+        project: ProjectArgs,
+        /// Require file coverage and the project links needed by active checks
+        #[arg(long)]
+        require_scip_links: bool,
+    },
     /// Print the JSON Schema of the config file
     Schema,
     /// Print the merged architecture graph without refreshing SCIP indexes
@@ -175,7 +181,10 @@ fn run_command(command: Commands) -> Result<u8> {
         Commands::Init { no_hooks, format } => run_init(!no_hooks, format.into()),
         Commands::Check(args) => args.run(),
         Commands::Index { config, export } => index::run(check_options(config)?, export),
-        Commands::Baseline(project) => run_baseline(project),
+        Commands::Baseline {
+            project,
+            require_scip_links,
+        } => run_baseline(project, require_scip_links),
         Commands::Graph {
             format,
             project,

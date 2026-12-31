@@ -36,6 +36,10 @@ pub trait SourceLinks: Sync {
     fn project_definition(&self, site: &Site) -> Option<Site> {
         self.definition(site)
     }
+    /// A local data type that needs resolution before classifying an injection.
+    fn project_data(&self, site: &Site) -> Option<Site> {
+        self.project_definition(site)
+    }
     /// A local import that needs the index to identify its destination.
     fn project_module(&self, site: &Site) -> Option<PathBuf> {
         self.module_file(site)
