@@ -3,8 +3,8 @@
 use super::code::Code;
 use super::{CheckFacade, CheckOptions, FacadeError, Pipeline};
 use crate::config::ScipMode;
-use crate::graph::{find_unused, ScipCoverage};
-use crate::scip::{Scip, ScipError};
+use crate::graph::find_unused;
+use crate::scip::{BoundScip, Scip, ScipCoverage, ScipError};
 use archmonitor_plugin_api::{slash_path, SourceFile};
 use std::fs;
 use std::path::PathBuf;
@@ -57,27 +57,22 @@ impl CheckFacade {
             return Ok(());
         }
         let is_same = |file: &SourceFile| is_same_in_other_version(code, file);
-        let usage = find_unused(
-            &pipeline.files,
-            &self.frontends,
-            &scip,
-            code.named_root,
-            is_same,
-        );
+        let bound = BoundScip::bind(&scip, code.named_root, &pipeline.files, is_same);
+        let usage = find_unused(&pipeline.files, &self.frontends, &bound);
         pipeline.graph.unused_functions = usage.unused;
 
         let notes = &mut pipeline.notes;
         notes.extend(usage.without.iter().map(|language| {
             format!("{RULE} skips {language}, because its plugin reports no uses")
         }));
-        if usage.indexed == 0 && !indexes.is_empty() && code.compared_with.is_none() {
+        if bound.indexed() == 0 && !indexes.is_empty() && code.compared_with.is_none() {
             notes.push("the SCIP indexes are about no file of this project".into());
         }
-        if let Some(first) = usage.stale.first() {
+        if let Some(first) = bound.stale.first() {
             notes.push(format!(
                 "the SCIP indexes do not fit {} of {} files, such as {}; write them again after a change",
-                usage.stale.len(),
-                usage.indexed,
+                bound.stale.len(),
+                bound.indexed(),
                 slash_path(first)
             ));
         }

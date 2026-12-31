@@ -6,7 +6,6 @@ mod usage;
 pub use self::function_names::FunctionNames;
 use self::supertypes::link_supertypes;
 pub(crate) use self::tokens::{attach_tokens, FileTokens, Token};
-pub use self::usage::ScipCoverage;
 pub(crate) use self::usage::{find_unused, UnusedFunction};
 use crate::history::History;
 use archmonitor_plugin_api::{
