@@ -3,7 +3,7 @@
 use crate::pending::{PendingFacts, WalkCtx};
 use crate::syntax::{last_segment, line_of, named_children};
 use archmonitor_plugin_api::{InjectionFact, InjectionSite, Site, TypeId};
-use extract_common::{is_plain_literal, node_text, walk_named, PlainTypes};
+use extract_common::{is_plain_literal, node_text, PlainTypes};
 use std::ops::Range;
 use tree_sitter::Node;
 
@@ -122,7 +122,7 @@ fn label(declaration: Node<'_>, name: Node<'_>, source: &str) -> Collaborator {
 /// default value tells it, and a parameter that has neither may be anything.
 fn is_plain(declaration: Node<'_>, source: &str, ctx: &WalkCtx) -> bool {
     match declaration.child_by_field_name("type") {
-        Some(ty) => PLAIN_TYPES.holds(node_text(ty, source)) && !has_project_type(ty, ctx),
+        Some(ty) => PLAIN_TYPES.holds(node_text(ty, source)) && !has_project_type(ty, source, ctx),
         None => declaration
             .child_by_field_name("value")
             .is_some_and(is_plain_literal),
@@ -131,16 +131,10 @@ fn is_plain(declaration: Node<'_>, source: &str, ctx: &WalkCtx) -> bool {
 
 /// An imported service can be named `Map` or `Date`. Keep it until all project
 /// declarations are available to distinguish data from services.
-fn has_project_type(ty: Node<'_>, ctx: &WalkCtx) -> bool {
+fn has_project_type(ty: Node<'_>, source: &str, ctx: &WalkCtx) -> bool {
     let Some(links) = ctx.links else { return false };
-    let mut found = false;
-    walk_named(ty, &mut |node| {
-        if !found && node.kind() == "type_identifier" {
-            let token = Site::new(&ctx.file, node.byte_range());
-            found = links.definition(&token).is_some();
-        }
-    });
-    found
+    let site = Site::new(&ctx.file, ty.byte_range());
+    PLAIN_TYPES.has_project_type(node_text(ty, source), &site, links)
 }
 
 /// `@Inject() repo: Repo`, or each call in `store = inject(Store)`.
