@@ -5,7 +5,9 @@ use crate::syntax::{
     child_of_kind, is_type_declaration, line_of, named_children, package_name, type_node_name,
 };
 use crate::walker::ImplWalker;
-use archmonitor_plugin_api::{LanguageFacts, Site, SourceFile, SupertypeFact, TypeFact};
+use archmonitor_plugin_api::{
+    LanguageFacts, LinkQuestion, LinkRequest, LinkUse, Site, SourceFile, SupertypeFact, TypeFact,
+};
 use extract_common::{for_each_parsed, JvmPeers, TypeLookup};
 use tree_sitter::{Node, Tree};
 
@@ -201,7 +203,11 @@ fn push_resolved_contract(
     }
     let mut own = resolve_type_name(raw, implementor, walker).unwrap_or_default();
     let (names, stars) = names_in_scope(raw, implementor, walker);
-    if let Some(found) = indexed_parent(walker, site, &contract, &own, &stars) {
+    let target = contract
+        .site
+        .as_ref()
+        .and_then(|token| walker.index.links?.reference(token, LinkUse::Type, false));
+    if let Some(found) = indexed_parent(walker, site, &contract, &own, &stars, target.as_ref()) {
         own = vec![found.clone()];
     }
     if own.iter().any(|own| own.id == implementor.id) {
@@ -213,10 +219,6 @@ fn push_resolved_contract(
         file: walker.file.to_path_buf(),
         line: contract.line,
     };
-    let target = contract
-        .site
-        .as_ref()
-        .and_then(|site| walker.index.links?.definition(site));
     walker.kotlin.record_supertype(
         fact,
         &own,
@@ -235,6 +237,7 @@ fn indexed_parent<'a>(
     parent: &Parent,
     copies: &[TypeFact],
     stars: &[String],
+    target: Option<&Site>,
 ) -> Option<&'a TypeFact> {
     let index = walker.index;
     let star = copies
@@ -258,13 +261,29 @@ fn indexed_parent<'a>(
             || star && stars.contains(&ty.qualified_name)
             || copies.is_empty() && ty.name == simple
     };
-    let direct = index.definition(parent.site.as_ref()?).filter(candidate);
-    direct.or_else(|| {
+    let token = parent.site.as_ref()?;
+    let links = index.links?;
+    let direct = target
+        .and_then(|site| index.declaration(site))
+        .filter(candidate);
+    let found = direct.or_else(|| {
         let parents = index.parents(implementor?);
         let mut matching = parents.into_iter().filter(candidate);
         let first = matching.next()?;
         matching.all(|other| other.id == first.id).then_some(first)
-    })
+    });
+    let alternatives = star
+        && stars.iter().any(|name| {
+            copies.first().is_some_and(|ty| ty.qualified_name != *name)
+                && !walker.types.copies(name).is_empty()
+        });
+    // The direct occurrence is optional when a unique relationship decides.
+    // Otherwise the original type lookup was necessary to select a local copy.
+    if found.is_none() && (all.is_some_and(|types| types.len() > 1) || alternatives) {
+        let request = LinkRequest::new(token, LinkUse::Type, LinkQuestion::Definition, true);
+        links.finish(request, false);
+    }
+    found
 }
 
 fn collect_type_list_names(node: Node<'_>, walker: &ImplWalker<'_>, out: &mut Vec<Parent>) {

@@ -171,9 +171,18 @@ fn a_fun_interface_is_not_a_contract() {
 struct Links {
     definitions: HashMap<Site, Site>,
     parents: HashMap<Site, Vec<Site>>,
+    required: std::sync::Mutex<Vec<Site>>,
 }
 
 impl SourceLinks for Links {
+    fn finish(&self, request: archmonitor_plugin_api::LinkRequest<'_>, accepted: bool) {
+        use archmonitor_plugin_api::{LinkQuestion, LinkUse};
+        if request.local && request.consumer == LinkUse::Type && !accepted {
+            assert_eq!(request.question, LinkQuestion::Definition);
+            self.required.lock().unwrap().push(request.token.clone());
+        }
+    }
+
     fn definition(&self, site: &Site) -> Option<Site> {
         self.definitions.get(site).cloned()
     }
@@ -204,6 +213,11 @@ fn imported_type_and_aliased_parent_can_select_a_copy() {
     let mut links = Links::default();
     let plain = extract(&files);
     assert_eq!(plain, extract_with(&files, Some(&links)));
+    assert_eq!(
+        links.required.lock().unwrap().as_slice(),
+        [at(app, "Payable", 1)]
+    );
+    links.required.lock().unwrap().clear();
     assert_eq!(plain.implementations[0].contract, plain.types[1].id);
     let target = at(files[0], "Payment", 0);
     links
@@ -233,6 +247,7 @@ fn imported_type_and_aliased_parent_can_select_a_copy() {
     ];
     links.parents.insert(at(app, "App", 0), targets);
     assert_eq!(extract_with(&files, Some(&links)), facts);
+    assert!(links.required.lock().unwrap().is_empty());
 }
 
 #[test]

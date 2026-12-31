@@ -119,10 +119,15 @@ fn a_link_selects_the_correct_alias_in_duplicate_source_sets() {
         .insert(at(files[2], "One", 0), at(files[0], "One", 0));
     let facts = extract_with(&files, Some(&links));
     assert_eq!(facts.implementations[0].contract, facts.types[0].id);
+    assert!(links.required.lock().unwrap().is_empty());
     links.definitions.remove(&at(files[2], "One", 0));
     assert_eq!(
         extract_with(&files, Some(&links)).implementations,
         extract(&files).implementations
+    );
+    assert_eq!(
+        links.required.lock().unwrap().as_slice(),
+        [at(files[4], "Api", 1)]
     );
 }
 
@@ -137,6 +142,12 @@ fn a_star_import_can_select_a_different_source_set() {
         ),
     ];
     let mut links = Links::default();
+    let _ = extract_with(&files, Some(&links));
+    assert_eq!(
+        links.required.lock().unwrap().as_slice(),
+        [at(files[2], "Api", 0)]
+    );
+    links.required.lock().unwrap().clear();
     links
         .definitions
         .insert(at(files[2], "Api", 0), at(files[1], "Api", 0));
