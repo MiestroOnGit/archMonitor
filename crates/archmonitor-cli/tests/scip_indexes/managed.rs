@@ -393,3 +393,5 @@ fn exported_indexes_have_a_manifest_but_no_build_permission() {
         .code(2);
     assert_eq!(fs::read(dir.join("snapshot.json")).unwrap(), manifest);
 }
+#[path = "managed/comparison.rs"]
+mod comparison;

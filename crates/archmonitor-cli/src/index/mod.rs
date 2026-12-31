@@ -25,6 +25,7 @@ use std::path::{Path, PathBuf};
 pub(crate) enum Action {
     Build,
     Refresh,
+    Compare,
     ReadOnly,
 }
 
@@ -33,6 +34,7 @@ pub(crate) struct Prepared {
     pub notes: Vec<String>,
     // A second check may replace the indexes once this one has read them.
     lock: Option<File>,
+    managed: bool,
 }
 
 pub(crate) fn run(mut options: CheckOptions, export: Option<PathBuf>) -> Result<u8> {
@@ -106,11 +108,19 @@ pub(crate) fn prepare(
     let frontends: Vec<_> = facade.frontends().iter().map(|f| f.as_ref()).collect();
     let discovery = discover_files(root, &config, &frontends)?;
     config.nested = discovery.nested;
-    let needs = config.scip_needs();
-    if action != Action::Refresh || needs.required || needs.graph || needs.usage {
+    if wants_indexes(action, &config) {
         prepared.select(options, facade, cache, &discovery.files, action, &scip)?;
     }
     Ok(prepared)
+}
+
+fn wants_indexes(action: Action, config: &archmonitor_core::LoadedConfig) -> bool {
+    let needs = config.scip_needs();
+    matches!(action, Action::Build | Action::ReadOnly)
+        || needs.required
+        || needs.graph
+        || needs.usage
+        || (action == Action::Compare && config.turns_on("weakened_tests"))
 }
 
 fn lock(cache: &Cache, root: &Path, action: Action) -> Result<File> {
@@ -134,6 +144,7 @@ impl Prepared {
         let explicit = action == Action::Build;
         let required = scip.mode == ScipMode::Required;
         let indexes = self.available(options, facade, cache.as_ref(), files, action)?;
+        self.managed = !indexes.is_empty();
         if !explicit && indexes.is_empty() {
             self.standard_index(options, files, scip)?;
         }

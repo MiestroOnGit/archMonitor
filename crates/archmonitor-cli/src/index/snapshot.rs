@@ -190,3 +190,118 @@ impl Cache {
         Ok(())
     }
 }
+
+use archmonitor_core::{
+    discover_files, load_config, Base, CheckFacade, CheckOptions, ComparisonIndexes,
+};
+
+fn sources(facade: &CheckFacade, root: &Path, path: Option<&Path>) -> Result<Vec<SourceFile>> {
+    let frontends: Vec<_> = facade.frontends().iter().map(|f| f.as_ref()).collect();
+    Ok(discover_files(root, &load_config(root, path)?, &frontends)?.files)
+}
+
+impl IndexSnapshot {
+    fn check_selection(&self, options: &CheckOptions) -> Result<()> {
+        let hashes = options
+            .scip_indexes
+            .iter()
+            .map(|p| digest(p))
+            .collect::<Result<BTreeSet<_>>>()?;
+        ensure!(
+            hashes == self.jobs.values().cloned().collect(),
+            "current indexes differ from managed build"
+        );
+        Ok(())
+    }
+    fn verify(&self, root: &Path, files: &[SourceFile]) -> Result<()> {
+        let plan = Plan::new(root, files);
+        ensure!(
+            self.inputs == inputs(root, files, &plan)?,
+            "SCIP snapshot inputs do not match {}",
+            root.display()
+        );
+        ensure!(
+            self.covered.len() == files.len()
+                && files
+                    .iter()
+                    .all(|f| self.covered.contains(&f.relative_path)),
+            "incomplete SCIP snapshot coverage"
+        );
+        Ok(())
+    }
+}
+
+impl super::Prepared {
+    pub(crate) fn comparison(
+        &mut self,
+        facade: CheckFacade,
+        options: &CheckOptions,
+        base: &Base,
+        dir: Option<&Path>,
+    ) -> Result<CheckFacade> {
+        if dir.is_none() && (!self.managed || self.lock.is_none()) {
+            return Ok(facade);
+        }
+        match self.load_pair(&facade, options, base, dir) {
+            Ok(pair) => Ok(facade.with_comparison_indexes(pair)),
+            Err(e) if dir.is_some() => Err(e.context("cannot use --base-scip")),
+            Err(e) => {
+                self.notes.push(format!(
+                    "no matching SCIP snapshots ({e:#}), using shared evidence where possible"
+                ));
+                Ok(facade)
+            }
+        }
+    }
+
+    fn load_pair(
+        &self,
+        facade: &CheckFacade,
+        options: &CheckOptions,
+        base: &Base,
+        dir: Option<&Path>,
+    ) -> Result<ComparisonIndexes> {
+        ensure!(
+            self.managed && self.lock.is_some(),
+            "run archmonitor index in the current checkout first"
+        );
+        let root = &options.project_root;
+        let cache = Cache::for_root(root).context("missing cache")?;
+        let history = cache.history()?;
+        let now = history.current.context("no current snapshot")?;
+        let current = sources(facade, root, options.config_path.as_deref())?;
+        now.verify(root, &current)?;
+        now.check_selection(options)?;
+        let before = &base.project_root;
+        let old = sources(facade, before, base.config_path.as_deref())?;
+        let old_paths = base_paths(&cache.project, &now, history.previous, dir, before, &old)?;
+        let new_paths = paths(&cache.project, &now)?;
+        ComparisonIndexes::read((before, &old, &old_paths), (root, &current, &new_paths))?
+            .context("SCIP occurrences or coverage differ in unchanged files")
+    }
+}
+
+fn base_paths(
+    cache: &Path,
+    now: &IndexSnapshot,
+    previous: Option<IndexSnapshot>,
+    dir: Option<&Path>,
+    before: &Path,
+    old: &[SourceFile],
+) -> Result<Vec<PathBuf>> {
+    let borrowed;
+    let (folder, then) = if let Some(folder) = dir {
+        borrowed = read(&folder.join(MANIFEST))?;
+        (folder, &borrowed)
+    } else if now.inputs == inputs(before, old, &Plan::new(before, old))? {
+        (cache, now)
+    } else {
+        (cache, previous.as_ref().context("no previous generation")?)
+    };
+    then.verify(before, old)?;
+    ensure!(
+        then.profile == now.profile && then.jobs.keys().eq(now.jobs.keys()),
+        "different SCIP builds"
+    );
+    paths(folder, then)
+}

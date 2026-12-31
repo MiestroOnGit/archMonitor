@@ -21,19 +21,22 @@ impl CheckFacade {
     ) -> Result<Pipeline, FacadeError> {
         let mut notes = Vec::new();
         let needs = requested(&config, purpose, code);
-        let scip = if purpose == Purpose::Settings {
-            Rc::default()
-        } else {
-            load(&config, code, options, needs, &mut notes)?
+        let pair = self.paired(code, &config, &files, purpose);
+        let paired = pair.is_some();
+        let scip = match pair {
+            Some(scip) => scip,
+            None if purpose == Purpose::Settings => Rc::default(),
+            None => load(&config, code, options, needs, &mut notes)?,
         };
-        let same = |file: &SourceFile| is_same_in_other_version(code, file);
-        let mut bound = BoundScip::bind(&scip, code.named_root, &files, same);
+        let same = |file: &SourceFile| paired || is_same_in_other_version(code, file);
+        let root = if paired { code.root } else { code.named_root };
+        let mut bound = BoundScip::bind(&scip, root, &files, same);
         if needs.required && purpose != Purpose::Settings {
             require_coverage(code, &bound, &files)?;
         }
         describe(&bound, code, &mut notes);
         let with_tests = needs_tests(&config, purpose);
-        let shared = self.shared_inputs(code, &config, &files, &mut bound);
+        let shared = paired || self.shared_inputs(code, &config, &files, &mut bound);
         let links = (shared && needs.graph).then_some(&bound as &dyn SourceLinks);
         let mut graph = self.extract(code.root, &config, &files, with_tests, links)?;
         if needs.usage {
@@ -51,6 +54,39 @@ impl CheckFacade {
             notes,
             excluded: Default::default(),
         })
+    }
+
+    pub fn with_comparison_indexes(mut self, indexes: crate::ComparisonIndexes) -> Self {
+        self.indexes = Some(indexes);
+        self
+    }
+
+    pub fn with_link_checks(mut self, strict: bool, verbose: bool) -> Self {
+        self.strict_links = strict;
+        self.verbose_links = verbose;
+        self
+    }
+
+    fn paired(
+        &self,
+        code: &Code,
+        config: &LoadedConfig,
+        files: &[SourceFile],
+        purpose: Purpose,
+    ) -> Option<Rc<Scip>> {
+        if purpose != Purpose::Change
+            || code.compared_with?.0 == code.root
+            || config
+                .raw
+                .scip
+                .as_ref()
+                .is_some_and(|s| s.mode == ScipMode::Off || !s.indexes.is_empty())
+        {
+            return None;
+        }
+        self.indexes
+            .as_ref()?
+            .select(code.root == code.named_root, files)
     }
 
     fn add_usage(
