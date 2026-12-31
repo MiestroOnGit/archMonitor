@@ -264,3 +264,59 @@ fn private_and_specific_project_aliases_are_required_but_npm_and_assets_are_not(
     );
     assert_eq!(facts.unresolved.len(), 6);
 }
+
+#[test]
+fn a_literal_template_and_private_package_redirects_reach_the_direct_module() {
+    let p = TempProject::new();
+    p.write(
+        "package.json",
+        r##"{
+        "name":"@shop/demo",
+        "imports":{
+            "#common":"@shop/demo/common",
+            "#shortcut":"#common",
+            "#nested/*":"@shop/demo/*",
+            "#bad":"node:fs",
+            "#cycle":"#cycle"
+        }
+    }"##,
+    );
+    const JS: &str = "import(`@shop/demo/common`);
+require(/* literal */ `#common`);
+import('#shortcut');
+import('#nested/common');
+import('#bad');
+import('#cycle');
+import(`@shop/demo/${target}`);";
+    struct Redirect;
+    impl SourceLinks for Redirect {
+        fn module_file(&self, s: &Site) -> Option<PathBuf> {
+            assert!(matches!(
+                &JS[s.bytes.clone()],
+                "`@shop/demo/common`" | "`#common`" | "'#shortcut'" | "'#nested/common'"
+            ));
+            Some("generated/common.js".into())
+        }
+        fn definition(&self, _: &Site) -> Option<Site> {
+            None
+        }
+        fn implementation_targets(&self, _: &Site) -> Vec<Site> {
+            vec![]
+        }
+    }
+    let cx = ExtractContext {
+        project_root: p.root.clone(),
+        roots: vec![],
+        with_tests: false,
+        files: vec![
+            source_file(&p.root, "src/index.js", JS),
+            source_file(&p.root, "generated/common.js", ""),
+        ],
+    };
+    let facts = JavaScriptFrontend
+        .extract_with_links(&cx, &cx.files, &Redirect)
+        .unwrap();
+    let edges: Vec<_> = facts.edges.iter().map(|e| e.line).collect();
+    assert_eq!(edges, [1, 2, 3, 4]);
+    assert_eq!(facts.unresolved.len(), 2);
+}

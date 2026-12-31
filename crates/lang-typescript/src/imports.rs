@@ -70,27 +70,25 @@ pub(crate) fn collect_call_import(
     ctx: &WalkCtx,
     pending: &mut PendingFacts,
 ) {
-    let Some(function) = node.child_by_field_name("function") else {
-        return;
-    };
-    if !is_runtime_import(function, source) {
-        return;
-    }
-    let Some(arguments) = node.child_by_field_name("arguments") else {
-        return;
-    };
-    if let Some(first) = first_argument(arguments) {
-        if first.kind() == "string" {
-            push_import(ctx, first, source, false, pending);
-        }
+    if let Some(first) = extract_common::ecma::import_literal(node, source) {
+        push_import(ctx, first, source, in_type(node), pending);
     }
 }
 
-/// A comment may stand before the argument, as in
-/// `import(/* webpackChunkName: "about" */ './About')`.
-fn first_argument(arguments: Node<'_>) -> Option<Node<'_>> {
-    let mut arguments = named_children(arguments).into_iter();
-    arguments.find(|argument| argument.kind() != "comment")
+/// TypeScript represents `import("m").T` and `typeof import("m")` using
+/// call expressions. Only the surrounding syntax distinguishes runtime calls.
+fn in_type(mut node: Node<'_>) -> bool {
+    while let Some(parent) = node.parent() {
+        match parent.kind() {
+            "member_expression" => node = parent,
+            "type_alias_declaration" | "type_query" | "type_annotation" | "type_arguments" => {
+                return true
+            }
+            "as_expression" | "satisfies_expression" => return parent.named_child(0) != Some(node),
+            kind => return kind.ends_with("_type"),
+        }
+    }
+    false
 }
 
 pub(crate) fn collect_import_require(
@@ -102,12 +100,6 @@ pub(crate) fn collect_import_require(
     if let Some(source_node) = node.child_by_field_name("source") {
         push_import(ctx, source_node, source, false, pending);
     }
-}
-
-fn is_runtime_import(function: Node<'_>, source: &str) -> bool {
-    let is_require = function.kind() == "identifier" && node_text(function, source) == "require";
-    let is_dynamic_import = function.kind() == "import";
-    is_require || is_dynamic_import
 }
 
 fn collect_require_clause(

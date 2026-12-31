@@ -17,3 +17,24 @@ pub use paths::{
     unquote,
 };
 pub use usage::EcmaUsage;
+
+/// The literal argument of `import()` or `require()`, including its delimiters.
+/// A webpack comment can precede it. Interpolation needs runtime values.
+pub fn import_literal<'a>(call: crate::Node<'a>, source: &str) -> Option<crate::Node<'a>> {
+    let function = call.child_by_field_name("function")?;
+    let require =
+        function.kind() == "identifier" && crate::node_text(function, source) == "require";
+    if !require && function.kind() != "import" {
+        return None;
+    }
+    let args = call.child_by_field_name("arguments")?;
+    let first = args
+        .named_children(&mut args.walk())
+        .find(|n| n.kind() != "comment")?;
+    let fixed = first.kind() == "template_string"
+        && !first.has_error()
+        && !first
+            .named_children(&mut first.walk())
+            .any(|n| n.kind() == "template_substitution");
+    (first.kind() == "string" || fixed).then_some(first)
+}

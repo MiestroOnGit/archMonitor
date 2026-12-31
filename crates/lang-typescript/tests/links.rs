@@ -370,3 +370,25 @@ class Dashboard {
         ["Date", "ReadonlyArray<Map>", "Record<Options, Map>", "View"]
     );
 }
+
+#[test]
+fn a_type_query_and_a_runtime_import_can_use_the_same_file() {
+    let app = source(
+        "src/app.ts",
+        r#"type Price = import('../common/config.js').Fee;
+type Config = typeof import('../common/config.js');
+const plain = import(/* split */ `../common/config.js`);
+const dynamic = import(`../common/${name}.js`);
+const deferred = () => import('../common/config.js');
+"#,
+    );
+    let config = source(
+        "common/config.ts",
+        "export interface Fee { amount: number }",
+    );
+    let cx = project(vec![app, config]);
+    let facts = indexed(&cx, &Links::default());
+    let modes: Vec<_> = facts.edges.iter().map(|e| (e.line, e.type_only)).collect();
+    assert_eq!(modes, [(1, true), (2, true), (3, false), (5, false)]);
+    assert!(facts.unresolved.is_empty());
+}

@@ -252,30 +252,9 @@ fn collect_export_source(node: Node<'_>, source: &str, ctx: &WalkCtx, pending: &
 }
 
 fn collect_call_import(node: Node<'_>, source: &str, ctx: &WalkCtx, pending: &mut PendingFacts) {
-    let Some(function) = node.child_by_field_name("function") else {
-        return;
-    };
-    let is_require = function.kind() == "identifier" && node_text(function, source) == "require";
-    let is_dynamic_import = function.kind() == "import";
-    if !is_require && !is_dynamic_import {
-        return;
+    if let Some(first) = extract_common::ecma::import_literal(node, source) {
+        push_import(ctx, first, source, pending);
     }
-    let Some(arguments) = node.child_by_field_name("arguments") else {
-        return;
-    };
-    if let Some(first) = first_argument(arguments) {
-        if first.kind() == "string" {
-            push_import(ctx, first, source, pending);
-        }
-    }
-}
-
-/// A comment may stand before the argument, as in
-/// `import(/* webpackChunkName: "about" */ './About')`.
-fn first_argument(arguments: Node<'_>) -> Option<Node<'_>> {
-    let mut cursor = arguments.walk();
-    let mut arguments = arguments.named_children(&mut cursor);
-    arguments.find(|argument| argument.kind() != "comment")
 }
 
 fn push_import(ctx: &WalkCtx, source_node: Node<'_>, source: &str, pending: &mut PendingFacts) {

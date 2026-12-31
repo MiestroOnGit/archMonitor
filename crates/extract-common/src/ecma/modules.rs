@@ -120,9 +120,11 @@ fn resolve_specifier(
             })
             .map_or(fallback, ResolveResult::Project)
     };
+    let aliases = configs.aliases_for(&import.from_file);
+    let query = links.zip(import.site.as_ref());
     if is_relative_specifier(&import.specifier) {
         let joined = parent_dir(&import.from_file).join(&import.specifier);
-        return match index.resolve_module(&joined) {
+        return match index.resolve_module(std::slice::from_ref(&joined), aliases, query) {
             Some(path) => ResolveResult::Project(path),
             None => missing(
                 ResolveResult::Unresolved,
@@ -131,11 +133,7 @@ fn resolve_specifier(
         };
     }
 
-    let aliases = configs.aliases_for(&import.from_file);
-    if let Some(path) = aliases
-        .candidates(&import.specifier)
-        .into_iter()
-        .find_map(|path| index.resolve_module(&path))
+    if let Some(path) = index.resolve_module(&aliases.candidates(&import.specifier), aliases, query)
     {
         return ResolveResult::Project(path);
     }
@@ -150,11 +148,14 @@ fn resolve_specifier(
         ResolveResult::External
     };
     if import.specifier.starts_with('#') {
-        let private = packages.and_then(|p| p.private_import(&import.from_file, &import.specifier));
-        return match private {
-            Some(false) => fallback,
-            _ => missing(fallback, private == Some(true)),
+        let Some(packages) = packages else {
+            return fallback;
         };
+        let Some(mapping) = packages.private_import(&import.from_file, &import.specifier) else {
+            return missing(fallback, false);
+        };
+        return private_import(index, packages, mapping, query)
+            .map_or(fallback, ResolveResult::Project);
     }
     if defined {
         if packages
@@ -176,6 +177,31 @@ fn resolve_specifier(
         ResolveResult::Unresolved,
         project_path(Path::new(&import.specifier)),
     )
+}
+
+fn private_import(
+    index: &FileIndex,
+    packages: &Packages,
+    mapping: super::workspace::Mapping<'_>,
+    query: Option<(&dyn SourceLinks, &Site)>,
+) -> Option<PathBuf> {
+    if mapping.roots.is_empty() {
+        return None;
+    }
+    let (links, site) = query?;
+    let target = if mapping.external {
+        links.module_file(site)
+    } else {
+        links.project_module(site)
+    }?;
+    if !packages
+        .owner(&target)
+        .is_some_and(|root| mapping.roots.contains(root))
+    {
+        links.rejected(site);
+        return None;
+    }
+    index.checked_target(links, site, target)
 }
 
 fn local_package(
@@ -247,70 +273,81 @@ impl FileIndex {
         self.files.get(&slash_path(path))
     }
 
-    fn resolve_module(&self, candidate: &Path) -> Option<PathBuf> {
-        let normalized = normalize_rel(candidate);
-        if self.contains(&normalized) {
-            return Some(normalized);
+    // Keep source order as the fallback. Multiple extension, index and suffix
+    // candidates can all be real files but only one is the compiler's target.
+    fn resolve_module(
+        &self,
+        paths: &[PathBuf],
+        aliases: &super::Aliases,
+        query: Option<(&dyn SourceLinks, &Site)>,
+    ) -> Option<PathBuf> {
+        let matches = |suffix| {
+            paths
+                .iter()
+                .flat_map(move |path| self.variants(path, suffix))
+                .filter(|path| self.contains(path))
+        };
+        let mut plain = matches("");
+        let first = plain.next()?;
+        let Some((links, site)) = query else {
+            return Some(first);
+        };
+        let alternatives: Vec<_> = plain
+            .chain(aliases.suffixes().flat_map(matches))
+            .filter(|p| p != &first)
+            .collect();
+        if alternatives.is_empty() {
+            return Some(first);
         }
-        let as_str = slash_path(&normalized);
-        resolve_existing_module(self, &as_str, self.extensions, self.index_files)
-    }
-}
-
-fn resolve_existing_module(
-    index: &FileIndex,
-    as_str: &str,
-    extensions: &[&str],
-    index_files: &[&str],
-) -> Option<PathBuf> {
-    // `./user.service` names `user.service.ts`, so a dot in the specifier does
-    // not mean that the extension is already there.
-    if let Some(found) = find_with_extensions(index, as_str, extensions) {
-        return Some(found);
-    }
-    if let Some(found) = rewrite_js_import(index, as_str) {
-        return Some(found);
-    }
-    resolve_index_file(index, as_str, index_files)
-}
-
-fn find_with_extensions(index: &FileIndex, as_str: &str, extensions: &[&str]) -> Option<PathBuf> {
-    for ext in extensions {
-        let with_ext = PathBuf::from(format!("{as_str}.{ext}"));
-        if index.contains(&with_ext) {
-            return Some(with_ext);
+        if let Some(target) = links.project_module(site) {
+            if target == first || alternatives.contains(&target) {
+                return self.checked_target(links, site, target).or(Some(first));
+            }
+            links.rejected(site);
         }
+        Some(first)
     }
-    None
+
+    fn variants(&self, path: &Path, suffix: &str) -> Vec<PathBuf> {
+        let normalized = normalize_rel(path);
+        let path = slash_path(&normalized);
+        let mut candidates = Vec::new();
+        if suffix.is_empty() {
+            candidates.push(normalized);
+        } else if let Some((name, ext)) = path.rsplit_once('.') {
+            if self.extensions.contains(&ext) {
+                candidates.push(format!("{name}{suffix}.{ext}").into());
+            }
+        }
+        // A dot need not be the extension. `./user.service` can name `user.service.ts`.
+        for ext in self.extensions {
+            candidates.push(format!("{path}{suffix}.{ext}").into());
+        }
+        if let Some((stem, extension)) = path.rsplit_once('.') {
+            for ext in source_extensions(extension) {
+                candidates.push(format!("{stem}{suffix}.{ext}").into());
+            }
+        }
+        let directory = if path == "." { "" } else { &path };
+        for name in self.index_files {
+            let file = if suffix.is_empty() {
+                Path::new(directory).join(name)
+            } else {
+                Path::new(directory).join(name.replacen("index", &format!("index{suffix}"), 1))
+            };
+            candidates.push(file);
+        }
+        candidates
+    }
 }
 
 /// A specifier may name the compiled file, such as `./foo.js` for `./foo.ts`.
-fn rewrite_js_import(index: &FileIndex, as_str: &str) -> Option<PathBuf> {
-    let (stem, extension) = as_str.rsplit_once('.')?;
-    let sources: &[&str] = match extension {
+fn source_extensions(extension: &str) -> &'static [&'static str] {
+    match extension {
         "js" => &["ts", "tsx", "d.ts"],
         "jsx" => &["tsx"],
         "mjs" => &["mts", "d.mts"],
         "cjs" => &["cts", "d.cts"],
-        _ => return None,
-    };
-    find_with_extensions(index, stem, sources)
-}
-
-fn resolve_index_file(index: &FileIndex, as_str: &str, index_files: &[&str]) -> Option<PathBuf> {
-    for name in index_files {
-        let index_path = index_file_path(as_str, name);
-        if index.contains(&index_path) {
-            return Some(index_path);
-        }
-    }
-    None
-}
-
-fn index_file_path(as_str: &str, index: &str) -> PathBuf {
-    if as_str == "." {
-        PathBuf::from(index)
-    } else {
-        PathBuf::from(format!("{as_str}/{index}"))
+        _ => &[],
     }
 }

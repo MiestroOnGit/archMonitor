@@ -84,22 +84,35 @@ impl Packages {
             .find_map(|dir| self.roots.get(dir).map(PathBuf::as_path))
     }
 
-    /// A private imports map belongs only to the nearest package. Prefer exact
-    /// keys, then the most specific pattern. Mixed conditions stay advisory.
-    pub(super) fn private_import(&self, file: &Path, specifier: &str) -> Option<bool> {
-        let imports = self.imports.get(self.owner(file)?)?.as_object()?;
-        if let Some(target) = imports.get(specifier) {
-            return local_mapping(target);
+    /// Only the nearest package can define `#` redirects.
+    pub(super) fn private_import(&self, file: &Path, specifier: &str) -> Option<Mapping<'_>> {
+        let owner = self.owner(file)?;
+        let imports = self.imports.get(owner)?.as_object()?;
+        let mut targets = Mapping::default();
+        let mut seen = HashSet::new();
+        let (key, value, star) = private_key(imports, specifier)?;
+        let mut pending = vec![(key, value, star.to_string())];
+        while let Some((key, value, star)) = pending.pop() {
+            // A wildcard loop can keep generating new names for the same key.
+            if !seen.insert(key) {
+                continue;
+            }
+            let mut paths = Vec::new();
+            mapping_paths(value, &mut paths);
+            for path in paths {
+                let redirect = targets.include(self, owner, path, &star);
+                let next = redirect.as_deref().and_then(|s| private_key(imports, s));
+                pending.extend(next.map(|(key, value, next)| (key, value, next.to_string())));
+            }
         }
-        let matches = imports.iter().filter_map(|(key, target)| {
-            let (prefix, suffix) = key.split_once('*')?;
-            let rest = specifier.strip_prefix(prefix)?.strip_suffix(suffix)?;
-            (!rest.is_empty()).then_some(((prefix.len(), suffix.len()), target))
-        });
-        local_mapping(matches.max_by_key(|(priority, _)| *priority)?.1)
+        Some(targets)
     }
 
     pub(super) fn local_package(&self, file: &Path, specifier: &str) -> Option<&Path> {
+        self.local_owner(self.owner(file)?, specifier)
+    }
+
+    fn local_owner(&self, from: &Path, specifier: &str) -> Option<&Path> {
         if specifier.contains(':') || BUILTINS.contains(&specifier) {
             return None;
         }
@@ -109,7 +122,6 @@ impl Packages {
             .nth(count)
             .map_or(specifier, |(at, _)| &specifier[..at]);
         let target = self.names.get(name)?.as_deref()?;
-        let from = self.owner(file)?;
         if from == target || self.in_same_workspace(from, target) {
             return Some(target);
         }
@@ -243,24 +255,64 @@ const BUILTINS: &[&str] = &[
     "zlib",
 ];
 
-fn local_mapping(value: &Value) -> Option<bool> {
-    let options: Vec<_> = match value {
-        Value::String(path) => {
-            return Some(path.starts_with("./") && project_path(Path::new(path)))
+#[derive(Default)]
+pub(super) struct Mapping<'a> {
+    pub roots: HashSet<&'a Path>,
+    pub external: bool,
+}
+
+impl<'a> Mapping<'a> {
+    /// Follow redirects separately from their possible local and external targets.
+    fn include(
+        &mut self,
+        packages: &'a Packages,
+        owner: &'a Path,
+        path: &str,
+        star: &str,
+    ) -> Option<String> {
+        if path.starts_with('#') {
+            // Multiplying a wildcard at every hop could produce an exponentially large key.
+            return (path.matches('*').count() <= 1).then(|| path.replace('*', star));
         }
-        Value::Object(conditions) => conditions.values().collect(),
-        Value::Array(targets) => targets.iter().collect(),
-        _ => return None,
-    };
-    let mut choices = options
-        .into_iter()
-        .filter(|v| !v.is_null())
-        .map(local_mapping);
-    let first = choices.next()?;
-    choices
-        .all(|option| option == first)
-        .then_some(first)
-        .flatten()
+        let path = path.replace('*', star);
+        let root = if path.starts_with("./") {
+            let path = super::paths::without_dots(Path::new(&path));
+            project_path(&path).then_some(owner)
+        } else {
+            packages.local_owner(owner, &path)
+        };
+        if let Some(root) = root {
+            self.roots.insert(root);
+        } else {
+            self.external = true;
+        }
+        None
+    }
+}
+
+fn mapping_paths<'a>(value: &'a Value, paths: &mut Vec<&'a str>) {
+    match value {
+        Value::String(path) => paths.push(path),
+        Value::Object(conditions) => conditions.values().for_each(|v| mapping_paths(v, paths)),
+        Value::Array(options) => options.iter().for_each(|v| mapping_paths(v, paths)),
+        _ => {}
+    }
+}
+
+/// Exact keys beat wildcard redirects, then the longest matching prefix wins.
+fn private_key<'a, 'b>(
+    imports: &'a serde_json::Map<String, Value>,
+    specifier: &'b str,
+) -> Option<(&'a str, &'a Value, &'b str)> {
+    if let Some((key, target)) = imports.get_key_value(specifier) {
+        return Some((key, target, ""));
+    }
+    let matches = imports.iter().filter_map(|(key, target)| {
+        let (prefix, suffix) = key.split_once('*')?;
+        let rest = specifier.strip_prefix(prefix)?.strip_suffix(suffix)?;
+        (!rest.is_empty()).then_some(((prefix.len(), suffix.len()), (key.as_str(), target, rest)))
+    });
+    Some(matches.max_by_key(|(priority, _)| *priority)?.1)
 }
 
 /// Bundler assets and dependencies outside the analyzed tree cannot be required
