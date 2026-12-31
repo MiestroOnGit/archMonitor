@@ -312,10 +312,19 @@ fn a_local_index_root_settles_ties_between_equal_relative_paths() {
     let config = "roots: [.]\nscip: {mode: required, indexes: [first.scip, second.scip]}\n";
     let project = Project::new(config);
     project.write("my client/src/shop.js", SHOP.as_bytes());
-    let uri = format!("file://{}/my%20client", project.0.path().display());
     project.write("first.scip", &index("file:///code", &[shop()]));
-    project.write("second.scip", &index(&uri, &[shop()]));
-    project.check(&[]).success();
+    let check = |root: &std::path::Path| {
+        let uri = format!("file://{}/my%20client", root.display());
+        project.write("second.scip", &index(&uri, &[shop()]));
+        project.check(&[]).success();
+    };
+    check(project.0.path());
+    #[cfg(unix)]
+    {
+        let link = project.1.path().join("project");
+        std::os::unix::fs::symlink(project.0.path(), &link).unwrap();
+        check(&link);
+    }
 }
 
 #[test]

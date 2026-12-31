@@ -4,6 +4,7 @@ use super::overrides::OverrideConfig;
 use super::rule::{EncapsulationConfig, RuleValue, Severity};
 use super::scip::ScipConfig;
 use super::{unique_keys, ConfigFormat};
+use crate::scope::path_inside;
 use archmonitor_plugin_api::slash_path;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -265,18 +266,6 @@ impl LoadedConfig {
             [&raw.rules].into_iter().chain(overrides)
         })
     }
-}
-
-/// The rest of a full path that leads into `directory`.
-fn path_inside(path: &Path, directory: &Path) -> Option<String> {
-    if !path.is_absolute() {
-        return None;
-    }
-    if let Ok(inside) = path.strip_prefix(directory) {
-        return Some(slash_path(inside));
-    }
-    let (path, directory) = (path.canonicalize().ok()?, directory.canonicalize().ok()?);
-    path.strip_prefix(directory).ok().map(slash_path)
 }
 
 #[cfg(test)]

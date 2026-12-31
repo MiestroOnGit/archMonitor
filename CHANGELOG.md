@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Run `archmonitor index` in a trusted checkout to build SCIP indexes for `no_unused_code`. Subsequent checks refresh them when inputs change. Set `scip.mode` to `required` to fail on incomplete coverage, or `off` to use only source.
+- When two builds have a file at the same relative path, a SCIP index now selects the right file even if it names the project through a symlink.
 - In `archmonitor-core`, `ScipConfig` has a new `mode` field. Its default is `ScipMode::Auto`.
 
 ## 0.8.0
