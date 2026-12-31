@@ -2,7 +2,7 @@
 //! Import edges still refer to the file declaring the alias.
 
 use crate::collect::PendingFile;
-use archmonitor_plugin_api::{Site, SourceLinks};
+use archmonitor_plugin_api::{Candidates, LinkQuestion, LinkRequest, LinkUse, Site, SourceLinks};
 use std::collections::HashMap;
 use std::path::PathBuf;
 
@@ -16,7 +16,10 @@ impl<'a> AliasLinks<'a> {
         let targets: HashMap<_, _> = files
             .iter()
             .flat_map(|file| &file.alias_sites)
-            .filter_map(|(alias, name)| Some((alias.clone(), links.definition(name)?)))
+            .filter_map(|(alias, name)| {
+                links.local_alias(alias, name);
+                Some((alias.clone(), links.definition(name)?))
+            })
             .collect();
         let mut children: HashMap<Site, Vec<Site>> = HashMap::new();
         for (alias, target) in &targets {
@@ -44,6 +47,24 @@ impl<'a> AliasLinks<'a> {
         }
     }
 
+    /// Copies of a typealias may expand to different types. The final
+    /// declaration must be verified at the use and at the alias itself.
+    pub(crate) fn select<'b, 'c>(
+        &self,
+        copies: &'b [(&'c PendingFile, &'c str)],
+        name: &str,
+        target: &Site,
+    ) -> Option<&'b (&'c PendingFile, &'c str)> {
+        let short = name.rsplit('.').next()?;
+        let mut matched = copies.iter().filter(|(file, _)| {
+            file.top_level
+                .iter()
+                .any(|(local, site)| local == short && self.expanded(site) == Some(target))
+        });
+        let first = matched.next()?;
+        matched.next().is_none().then_some(first)
+    }
+
     pub(crate) fn expanded(&self, alias: &Site) -> Option<&Site> {
         self.targets.get(alias)
     }
@@ -51,8 +72,28 @@ impl<'a> AliasLinks<'a> {
 
 impl SourceLinks for AliasLinks<'_> {
     fn definition(&self, site: &Site) -> Option<Site> {
-        let target = self.links.definition(site)?;
-        Some(self.expanded(&target).cloned().unwrap_or(target))
+        self.reference(site, LinkUse::Type, false)
+    }
+
+    fn project_data(&self, site: &Site) -> Option<Site> {
+        self.reference(site, LinkUse::Injection, true)
+    }
+
+    fn probe(&self, request: LinkRequest<'_>) -> Candidates {
+        let mut answer = self.links.probe(request);
+        if request.question != LinkQuestion::Definition {
+            return answer;
+        }
+        for site in &mut answer.sites {
+            if let Some(terminal) = self.expanded(site) {
+                *site = terminal.clone();
+            }
+        }
+        answer
+    }
+
+    fn finish(&self, request: LinkRequest<'_>, accepted: bool) {
+        self.links.finish(request, accepted);
     }
 
     fn implementation_targets(&self, site: &Site) -> Vec<Site> {

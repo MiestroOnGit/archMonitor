@@ -77,7 +77,7 @@ pub(crate) fn names_in_scope(
     raw: &str,
     current: &TypeFact,
     walker: &ImplWalker<'_>,
-) -> Vec<String> {
+) -> (Vec<String>, Vec<String>) {
     let name = raw.trim();
     let (head, tail) = name.split_at(name.find('.').unwrap_or(name.len()));
     let enclosing = walker.stack.iter().rev().chain([current]);
@@ -86,13 +86,17 @@ pub(crate) fn names_in_scope(
         .collect();
     if let Some(import) = explicit_import(head, walker) {
         names.push(format!("{import}{tail}"));
-        return names;
+        return (names, Vec::new());
     }
     names.push(qualify(walker.package, name));
-    let wildcards = walker.imports.iter().filter(|it| it.ends_with(".*"));
-    names.extend(wildcards.map(|import| wildcard_candidate(import, name)));
+    let imports = walker.imports.iter().filter(|it| it.ends_with(".*"));
+    let mut stars: Vec<_> = imports
+        .map(|import| wildcard_candidate(import, name))
+        .collect();
+    stars.retain(|candidate| !names.contains(candidate));
+    names.extend(stars.iter().cloned());
     names.push(name.to_string());
-    names
+    (names, stars)
 }
 
 /// `import a.Port;` hides every other `Port` outside the enclosing types, also when

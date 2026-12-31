@@ -1,5 +1,7 @@
 use crate::syntax::is_jdk_or_external_prefix;
-use archmonitor_plugin_api::{LanguageFacts, Site, SourceLinks, TypeFact};
+use archmonitor_plugin_api::{
+    LanguageFacts, LinkQuestion, LinkRequest, LinkUse, Site, SourceLinks, TypeFact,
+};
 use extract_common::TypeLookup;
 use std::collections::{HashMap, HashSet};
 
@@ -62,12 +64,15 @@ impl<'a> TypeIndex<'a> {
         }
         let links = self.links?;
         let site = sites.get(ty.qualified_name.matches('.').count())?;
-        let target = links.project_definition(site)?;
+        let target = links.reference(site, LinkUse::Import, true)?;
         let found = self.declaration(&target).filter(|candidate| {
             candidate.package_id == ty.package_id && candidate.qualified_name == ty.qualified_name
         });
         if found.is_none() {
-            links.rejected(site);
+            links.finish(
+                LinkRequest::new(site, LinkUse::Import, LinkQuestion::Definition, true),
+                false,
+            );
         }
         found
     }

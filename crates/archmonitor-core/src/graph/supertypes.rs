@@ -133,7 +133,8 @@ pub(crate) fn resolve_peers(facts: &mut [LanguageFacts]) {
                 .into_iter()
                 .flatten()
                 .filter_map(|site| declarations.get(site));
-            if let Some(found) = checked_parent(&parent, targets, &names) {
+            let stars = item.sites.wildcard_parents.get(&at);
+            if let Some(found) = checked_parent(&parent, targets, &names, stars) {
                 item.implementations.push(found);
             } else {
                 item.supertypes.push(parent);
@@ -147,13 +148,18 @@ fn checked_parent<'a>(
     parent: &SupertypeFact,
     targets: impl Iterator<Item = &'a TypeFact>,
     names: &HashSet<String>,
+    stars: Option<&Vec<String>>,
 ) -> Option<ImplementationFact> {
     let name = parent
         .names
         .iter()
         .find(|name| names.contains(name.as_str()))?;
-    let mut matches =
-        targets.filter(|ty| name == &ty.qualified_name && ty.id != parent.implementor);
+    let alternatives = stars.filter(|candidates| candidates.contains(name));
+    let mut matches = targets.filter(|ty| {
+        ty.id != parent.implementor
+            && (name == &ty.qualified_name
+                || alternatives.is_some_and(|options| options.contains(&ty.qualified_name)))
+    });
     let ty = matches.next()?;
     matches
         .all(|other| ty.id == other.id)

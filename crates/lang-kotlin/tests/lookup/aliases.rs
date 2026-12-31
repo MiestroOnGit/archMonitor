@@ -97,3 +97,49 @@ fn qualified_alias_references_require_index_evidence() {
         .unwrap();
     assert_eq!(edge.to_file, Some(files[1].0.into()));
 }
+
+#[test]
+fn a_link_selects_the_correct_alias_in_duplicate_source_sets() {
+    let files = [
+        ("a/A.kt", "package one\ninterface One\n"),
+        ("b/B.kt", "package two\ninterface Two\n"),
+        ("a/Alias.kt", "package facade\ntypealias Api = one.One\n"),
+        ("b/Alias.kt", "package facade\ntypealias Api = two.Two\n"),
+        (
+            "app/App.kt",
+            "package app\nimport facade.Api\nclass App : Api\n",
+        ),
+    ];
+    let mut links = Links::default();
+    links
+        .definitions
+        .insert(at(files[4], "Api", 1), at(files[2], "Api", 0));
+    links
+        .definitions
+        .insert(at(files[2], "One", 0), at(files[0], "One", 0));
+    let facts = extract_with(&files, Some(&links));
+    assert_eq!(facts.implementations[0].contract, facts.types[0].id);
+    links.definitions.remove(&at(files[2], "One", 0));
+    assert_eq!(
+        extract_with(&files, Some(&links)).implementations,
+        extract(&files).implementations
+    );
+}
+
+#[test]
+fn a_star_import_can_select_a_different_source_set() {
+    let files = [
+        ("a/A.kt", "package one\ninterface Api\n"),
+        ("b/B.kt", "package two\ninterface Api\n"),
+        (
+            "app/App.kt",
+            "package app\nimport one.*\nimport two.*\nclass App : Api\n",
+        ),
+    ];
+    let mut links = Links::default();
+    links
+        .definitions
+        .insert(at(files[2], "Api", 0), at(files[1], "Api", 0));
+    let facts = extract_with(&files, Some(&links));
+    assert_eq!(facts.implementations[0].contract, facts.types[1].id);
+}

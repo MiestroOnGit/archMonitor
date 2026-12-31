@@ -1,6 +1,8 @@
 use crate::arity::{metadata_name, WantedType};
 use crate::syntax::is_bcl_or_external_prefix;
-use archmonitor_plugin_api::{LanguageFacts, Site, SourceLinks, TypeFact};
+use archmonitor_plugin_api::{
+    LanguageFacts, LinkQuestion, LinkRequest, LinkUse, Site, SourceLinks, TypeFact,
+};
 use std::collections::{HashMap, HashSet};
 
 pub(crate) struct TypeIndex {
@@ -135,29 +137,61 @@ impl<'a> TypeSites<'a> {
         self.types.get(self.names.get(site)?.as_str()).copied()
     }
 
+    pub(crate) fn indexed(&self) -> bool {
+        self.links.is_some()
+    }
+
     pub(crate) fn several_files(&self, ty: &TypeFact) -> bool {
         self.multipart.contains(metadata_name(ty))
     }
 
     /// A partial declaration can have several sites but only one type.
-    pub(crate) fn referenced(&self, site: &Site, local: bool) -> Option<&'a TypeFact> {
+    pub(crate) fn referenced(
+        &self,
+        site: &Site,
+        consumer: LinkUse,
+        local: bool,
+        wanted: WantedType<'_>,
+    ) -> Option<&'a TypeFact> {
         let links = self.links?;
-        let targets = if local {
-            links.project_declarations(site)
-        } else {
-            links.declarations(site)
-        };
-        let first = self.declaration(targets.first()?);
-        if first.is_some() && targets.iter().all(|other| self.declaration(other) == first) {
-            return first;
+        let targets = links.parts(site, consumer, local);
+        if targets.is_empty() {
+            return None;
         }
-        links.rejected(site);
-        None
+        let found = self.select(&targets, wanted);
+        if found.is_none() {
+            self.reject(site, consumer, local);
+        }
+        found
     }
 
-    pub(crate) fn reject(&self, site: &Site) {
+    /// Some indexers use a single symbol for Tools and Tools<T>. Never
+    /// disambiguate unrelated types just because one has the right arity.
+    fn select(&self, targets: &[Site], wanted: WantedType<'_>) -> Option<&'a TypeFact> {
+        let family = &self.declaration(targets.first()?)?.qualified_name;
+        let mut found: Option<&TypeFact> = None;
+        for site in targets {
+            let ty = self.declaration(site)?;
+            if &ty.qualified_name != family {
+                return None;
+            }
+            if !wanted.matches(ty) {
+                continue;
+            }
+            if found.is_some_and(|first| first.id != ty.id) {
+                return None;
+            }
+            found = Some(ty);
+        }
+        found
+    }
+
+    pub(crate) fn reject(&self, site: &Site, consumer: LinkUse, local: bool) {
         if let Some(links) = self.links {
-            links.rejected(site)
+            links.finish(
+                LinkRequest::new(site, consumer, LinkQuestion::Declarations, local),
+                false,
+            );
         }
     }
 
@@ -166,13 +200,17 @@ impl<'a> TypeSites<'a> {
         implementor: &Site,
         base: &Site,
         wanted: WantedType<'_>,
+        local: bool,
     ) -> Option<&'a TypeFact> {
         let links = self.links?;
-        if let Some(target) = self.referenced(base, false) {
-            return Some(target);
+        let name = wanted.name.rsplit('.').next()?;
+        if let Some(target) = self.referenced(base, LinkUse::Type, local, wanted) {
+            if target.name == name {
+                return Some(target);
+            }
+            self.reject(base, LinkUse::Type, local);
         }
         let targets = links.implementation_targets(implementor);
-        let name = wanted.name.rsplit('.').next()?;
         let mut matches = targets
             .iter()
             .filter_map(|site| self.declaration(site))

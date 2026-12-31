@@ -4,7 +4,9 @@ use crate::aliases::AliasLinks;
 use crate::collect::PendingFile;
 use crate::syntax::qualify;
 use crate::types::Supertype;
-use archmonitor_plugin_api::{LanguageFacts, Site, SourceLinks, TypeFact, TypeId};
+use archmonitor_plugin_api::{
+    LanguageFacts, LinkQuestion, LinkRequest, LinkUse, Site, SourceLinks, TypeFact, TypeId,
+};
 use std::collections::{HashMap, HashSet};
 
 pub(crate) struct TypeIndex<'a> {
@@ -120,7 +122,7 @@ impl<'a> TypeIndex<'a> {
         }
         let site = sites.get(name.matches('.').count())?;
         let links = self.links?;
-        let target = links.project_definition(site)?;
+        let target = links.reference(site, LinkUse::Import, true)?;
         if self
             .member_sites
             .get(&target)
@@ -130,7 +132,10 @@ impl<'a> TypeIndex<'a> {
         } else if let Some(Some(file)) = self.expanded.get(&(name.to_string(), target)) {
             Some(file.clone())
         } else {
-            links.rejected(site);
+            links.finish(
+                LinkRequest::new(site, LinkUse::Import, LinkQuestion::Definition, true),
+                false,
+            );
             None
         }
     }
@@ -156,12 +161,15 @@ impl<'a> TypeIndex<'a> {
         }
         let site = site?;
         let links = self.links?;
-        let target = links.project_definition(site)?;
+        let target = links.reference(site, LinkUse::Import, true)?;
         let found = self.declaration(&target).filter(|other| {
             other.qualified_name == ty.qualified_name && other.package_id == ty.package_id
         });
         if found.is_none() {
-            links.rejected(site);
+            links.finish(
+                LinkRequest::new(site, LinkUse::Import, LinkQuestion::Definition, true),
+                false,
+            );
         }
         found
     }
@@ -171,9 +179,11 @@ impl<'a> TypeIndex<'a> {
         parent: &Supertype,
         target: Option<&Site>,
         names: &[String],
+        stars: &[String],
         own: Option<&TypeFact>,
     ) -> Option<&TypeFact> {
-        if own.is_some_and(|ty| !self.has_copies(ty)) {
+        let star = own.is_some_and(|ty| stars.contains(&ty.qualified_name));
+        if !star && own.is_some_and(|ty| !self.has_copies(ty)) {
             return None;
         }
         let candidate = |ty: &&TypeFact| {
@@ -181,8 +191,9 @@ impl<'a> TypeIndex<'a> {
                 && own.map_or_else(
                     || names.contains(&ty.qualified_name),
                     |source| {
-                        ty.qualified_name == source.qualified_name
-                            && ty.package_id == source.package_id
+                        (ty.qualified_name == source.qualified_name
+                            && ty.package_id == source.package_id)
+                            || star && stars.contains(&ty.qualified_name)
                     },
                 )
         };

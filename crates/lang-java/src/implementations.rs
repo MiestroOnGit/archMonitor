@@ -200,11 +200,9 @@ fn push_resolved_contract(
         return;
     }
     let mut own = resolve_type_name(raw, implementor, walker).unwrap_or_default();
-    let names = names_in_scope(raw, implementor, walker);
-    if own.len() != 1 {
-        if let Some(found) = indexed_parent(walker.index, site, &contract, &own) {
-            own = vec![found.clone()];
-        }
+    let (names, stars) = names_in_scope(raw, implementor, walker);
+    if let Some(found) = indexed_parent(walker, site, &contract, &own, &stars) {
+        own = vec![found.clone()];
     }
     if own.iter().any(|own| own.id == implementor.id) {
         return;
@@ -223,6 +221,7 @@ fn push_resolved_contract(
         fact,
         &own,
         target,
+        stars,
         walker.index.links.zip(site),
         walker.facts,
     );
@@ -231,16 +230,33 @@ fn push_resolved_contract(
 /// Only a type declaration can settle a missing parent or select a copy.
 /// Compiler-generated method relationships never have such a site.
 fn indexed_parent<'a>(
-    index: &'a TypeIndex,
+    walker: &'a ImplWalker<'_>,
     implementor: Option<&Site>,
     parent: &Parent,
     copies: &[TypeFact],
+    stars: &[String],
 ) -> Option<&'a TypeFact> {
+    let index = walker.index;
+    let star = copies
+        .first()
+        .is_some_and(|ty| stars.contains(&ty.qualified_name));
+    let all = copies
+        .first()
+        .map(|ty| walker.types.copies(&ty.qualified_name));
+    if let [one] = copies {
+        let same_package = one.package_id.as_str().strip_prefix("java:") == Some(walker.package);
+        let imported_copy = !same_package && one.file != walker.file && all?.len() > 1;
+        if !imported_copy && (!star || stars.len() < 2) {
+            return None;
+        }
+    }
     // A nested type may be inherited. In Base.Port the compiler can
     // therefore identify Holder.Port even when Base declares no Port.
     let simple = parent.name.rsplit('.').next()?;
     let candidate = |ty: &&TypeFact| {
-        copies.iter().any(|copy| copy.id == ty.id) || copies.is_empty() && ty.name == simple
+        all.is_some_and(|copies| copies.iter().any(|copy| copy.id == ty.id))
+            || star && stars.contains(&ty.qualified_name)
+            || copies.is_empty() && ty.name == simple
     };
     let direct = index.definition(parent.site.as_ref()?).filter(candidate);
     direct.or_else(|| {

@@ -3,7 +3,7 @@ use crate::extract::{file_namespaces, Declared};
 use crate::imports::{file_usings, names_same, resolve_usings};
 use crate::index::TypeIndex;
 use crate::index::TypeSites;
-use crate::names::resolve_type_name;
+use crate::names::{alternatives, resolve_type_name};
 use crate::references::ReferenceScan;
 use crate::syntax::{
     base_name, child_of_kind, dotted_name, is_skipped_base, is_type_declaration, line_of,
@@ -12,7 +12,7 @@ use crate::syntax::{
 use crate::values::ValueNames;
 use crate::walker::ImplWalker;
 use archmonitor_plugin_api::{
-    ImplementationFact, LanguageFacts, LanguageId, Site, SourceFile, SourceLinks, TypeFact,
+    ImplementationFact, LanguageFacts, LanguageId, LinkUse, Site, SourceFile, SourceLinks, TypeFact,
 };
 use extract_common::{for_each_read, TypeLookup};
 use tree_sitter::{Node, Tree};
@@ -187,10 +187,26 @@ fn emit_contracts(
             continue;
         }
         let source = resolve_type_name(wanted, implementor, walker);
-        let contract = source.as_ref().or_else(|| {
+        let indexed = || {
+            if !walker.sites.indexed() {
+                return None;
+            }
             let site = Site::new(walker.file, base_name(ty)?.byte_range());
-            walker.sites.parent(declaration, &site, wanted)
-        });
+            let Some(source) = &source else {
+                return walker.sites.parent(declaration, &site, wanted, false);
+            };
+            let choices = alternatives(wanted, implementor, source, walker);
+            if choices.iter().all(|ty| ty.id == source.id) {
+                return None;
+            }
+            let target = walker.sites.parent(declaration, &site, wanted, true)?;
+            if !choices.iter().any(|choice| choice.id == target.id) {
+                walker.sites.reject(&site, LinkUse::Type, true);
+                return None;
+            }
+            Some(target)
+        };
+        let contract = indexed().or(source.as_ref());
         if let Some(contract) = contract.filter(|ty| ty.id != implementor.id) {
             walker.facts.implementations.push(ImplementationFact {
                 implementor: implementor.id.clone(),
