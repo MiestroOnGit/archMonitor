@@ -115,3 +115,116 @@ fn binding(node: Node<'_>) -> Option<Node<'_>> {
         _ => None,
     }
 }
+
+/// In Rust an assertion macro has a token tree instead of parsed expressions.
+/// A call still has a real identifier immediately followed by its argument group.
+pub(super) fn macro_argument(node: Node<'_>, source: &str, body: &mut Body) {
+    if !node.parent().is_some_and(|p| p.kind() == "token_tree") {
+        return;
+    }
+    let Some(args) = node.next_sibling() else {
+        return;
+    };
+    if node.end_byte() != args.start_byte()
+        || args.kind() != "token_tree"
+        || !node_text(args, source).starts_with('(')
+    {
+        return;
+    }
+    body.sites.push(Occurrence {
+        name: node_text(node, source).to_owned(),
+        bytes: node.byte_range(),
+        assertion: None,
+        on_self: false,
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::{extract_tests, FunctionSyntax, TestStyle};
+    use crate::ts::parse_source;
+    use archmonitor_plugin_api::{LanguageId, SourceFile, TestFact};
+
+    fn extract(text: &str, rust: bool) -> Vec<TestFact> {
+        let (language, grammar, style, kind) = if rust {
+            (
+                LanguageId::rust(),
+                tree_sitter_rust::LANGUAGE,
+                TestStyle::Attribute,
+                "function_item",
+            )
+        } else {
+            (
+                LanguageId::python(),
+                tree_sitter_python::LANGUAGE,
+                TestStyle::Name("test_"),
+                "function_definition",
+            )
+        };
+        let file = SourceFile {
+            path: "test".into(),
+            relative_path: "test".into(),
+            language,
+            contents: text.to_string(),
+        };
+        let syntax = FunctionSyntax {
+            function_kinds: if rust {
+                &["function_item"]
+            } else {
+                &["function_definition"]
+            },
+            outermost_kinds: &[],
+            nest_kinds: &[],
+            decision_kinds: &[],
+            branch_kinds: &[],
+            branch_group_kinds: &[],
+            catch_kinds: &[],
+            ternary_kinds: &[],
+            try_kinds: &[],
+            boolean_kinds: &[],
+        };
+        let tree = parse_source(grammar.into(), text).unwrap();
+        assert!(tree.root_node().to_sexp().contains(kind));
+        extract_tests(&file, &tree, &syntax, style)
+    }
+
+    #[test]
+    fn preserves_duplicate_token_ranges_and_source_assertions() {
+        let text = "def test_pay():
+    α.verify()
+    α.pay()
+    β.pay()
+    table[key]()
+";
+        let fact = &extract(text, false)[0];
+        let tokens = fact
+            .call_sites
+            .iter()
+            .map(|site| &text[site.bytes.clone()])
+            .collect::<Vec<_>>();
+        assert_eq!(tokens, ["verify", "pay", "pay"]);
+        assert_eq!(fact.call_sites[0].assertion, Some(0));
+        assert_eq!(fact.assertions.len(), 1);
+        assert_eq!(
+            fact.calls
+                .iter()
+                .filter(|name| name.as_str() == "pay")
+                .count(),
+            1
+        );
+        let json = serde_json::to_value(fact).unwrap();
+        assert!(json.get("declaration").is_none() && json.get("call_sites").is_none());
+    }
+
+    #[test]
+    fn rust_macro_arguments_require_a_real_token() {
+        let text = r#"#[test] fn test_pay() { assert_eq!(shop::total(), "fake()"); }"#;
+        let fact = &extract(text, true)[0];
+        let tokens = fact
+            .call_sites
+            .iter()
+            .map(|site| &text[site.bytes.clone()])
+            .collect::<Vec<_>>();
+        assert_eq!(tokens, ["total"]);
+    }
+}
