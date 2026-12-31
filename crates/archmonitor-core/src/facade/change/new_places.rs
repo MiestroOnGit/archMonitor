@@ -62,6 +62,7 @@ impl CheckFacade {
             after.config.clone(),
             files.collect(),
             Purpose::Check,
+            None,
         )?;
         Ok(self.judge(pipeline, None))
     }

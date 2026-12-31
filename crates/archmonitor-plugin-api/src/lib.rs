@@ -8,6 +8,8 @@ mod facts;
 mod frontend;
 mod ids;
 mod jsonc;
+mod links;
+pub use links::{Candidates, LinkQuestion, LinkRequest, LinkUse};
 mod protocol;
 
 pub use context::{physical_line_count, slash_path, ExtractContext, FileMetrics, SourceFile};

@@ -217,7 +217,7 @@ impl<'a> Judge<'a> {
                 continue;
             };
             if name.target == UseTarget::Mention {
-                mentions.insert(start);
+                mentions.insert((start, start + text.len()));
                 continue;
             }
             around.move_to(start);
@@ -231,7 +231,8 @@ impl<'a> Judge<'a> {
         }
 
         let mut around = Around::new(&self.facts.declarations, &declared);
-        let is_use = |place: &&Place| !place.is_definition && !mentions.contains(&place.start);
+        let is_use =
+            |place: &&Place| !place.is_definition && !mentions.contains(&(place.start, place.end));
         for place in places.iter().filter(is_use) {
             around.move_to(place.start);
             let member = self.member(place.symbol);
@@ -281,7 +282,7 @@ impl<'a> Judge<'a> {
         };
         if let Some(record) = self
             .record
-            .filter(|_| named.len() > 1 && name.target != UseTarget::Outside)
+            .filter(|_| !named.is_empty() && name.target != UseTarget::Outside)
         {
             let start = name.start as usize;
             let site = archmonitor_plugin_api::Site::new(
@@ -290,7 +291,7 @@ impl<'a> Judge<'a> {
             );
             record(
                 &site,
-                matches!(name.target, UseTarget::Declarations(_)),
+                named.len() > 1 && matches!(name.target, UseTarget::Declarations(_)),
                 is_known,
             );
         }
@@ -302,7 +303,7 @@ impl<'a> Judge<'a> {
                 .iter()
                 .any(|&i| self.facts.declarations[i].file == file);
         for index in named {
-            if scoped && self.is_indexed[index] {
+            if scoped && self.is_indexed[index] && self.facts.declarations[index].file != file {
                 continue;
             }
             let declaration = &self.facts.declarations[index];

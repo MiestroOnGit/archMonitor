@@ -15,7 +15,7 @@ pub(super) fn load(
 ) -> Result<Rc<Scip>, FacadeError> {
     let mode = config.raw.scip.as_ref().map(|s| s.mode).unwrap_or_default();
     let (mut paths, missing) = indexes(config, code, options, mode);
-    if !needs.graph && !needs.usage && !needs.required {
+    if !needs.graph && !needs.usage && !needs.tests && !needs.required {
         if !paths.is_empty() && !config.turns_on("weakened_tests") {
             notes.push("no enabled rule reads SCIP indexes".into());
         }

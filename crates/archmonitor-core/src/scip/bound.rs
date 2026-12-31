@@ -147,6 +147,29 @@ impl<'a> BoundScip<'a> {
         }
     }
 
+    pub(crate) fn mask_uses<'s>(
+        &mut self,
+        sites: impl Iterator<Item = &'s archmonitor_plugin_api::Site>,
+    ) {
+        let mut hidden: HashMap<_, HashSet<_>> = HashMap::new();
+        for site in sites {
+            hidden
+                .entry(&site.file)
+                .or_default()
+                .insert((site.bytes.start, site.bytes.end));
+        }
+        if hidden.is_empty() {
+            return;
+        }
+        for (i, places) in &mut self.places {
+            if let Some(ranges) = hidden.get(&self.files[*i].relative_path) {
+                places.retain(|p| p.is_definition || !ranges.contains(&(p.start, p.end)));
+                self.fallback_files.insert(*i);
+            }
+        }
+        self.lookup.take();
+    }
+
     pub(crate) fn retain_current_uses(&mut self) {
         if self.stale_indexes.is_empty() {
             return;

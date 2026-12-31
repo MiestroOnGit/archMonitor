@@ -82,31 +82,26 @@ impl CheckFacade {
         base: &Base,
     ) -> Result<CheckReport, FacadeError> {
         let indexes = IndexCache::default();
-        let project = &options.project_root;
-        let before = self.run_before(base_options, project, base, Vec::new(), &indexes)?;
+        let old = Code::before(options, base, &indexes, false);
         let now = Code::compared(options, &base.project_root, &indexes);
-        let after = self.run_pipeline_on(&now, options, Purpose::Change)?;
+        let before = self.prepare_view(&old, base_options)?;
+        let after = self.prepare_view(&now, options)?;
         let recorded = Accepted::beside(&before.config)?;
         let accepted_now = Accepted::beside(&after.config)?;
-        let response = before.config.raw.change_check.clone().unwrap_or_default();
 
         let is_same_config = before.config.asks_the_same_as(&after.config);
         let mut worse = Vec::new();
         let (old_rules, new_rules) = if is_same_config {
-            let after = self.judge(after, Some(before.as_earlier(base)));
-            (None, Comparison::new(before, after, base))
+            (None, self.judge_pair(before, after, base)?)
         } else {
-            let policy = &after.config;
-            let mut old_rules =
-                self.compare_by_old_rules(before, policy, options, base_options, base, &indexes)?;
+            let changed = Code::old_rules(options, base, &indexes, &after.config);
+            let by_old = self.prepare_view(&changed, base_options)?;
+            let mut old_rules = self.judge_pair(before, by_old, base)?;
             worse = old_rules.worse(&recorded);
             self.add_old_code_at_new_places(&mut old_rules, options, base, &indexes)?;
-            let back = base.renames.iter();
-            let back = back.map(|(old, new)| (new.as_path(), old.as_path()));
-            let back = back.collect();
-            let before = self.run_before(options, project, base, back, &indexes)?;
-            let after = self.judge(after, Some(before.as_earlier(base)));
-            let mut new_rules = Comparison::new(before, after, base);
+            let previous = Code::before(options, base, &indexes, true);
+            let by_new = self.prepare_view(&previous, options)?;
+            let mut new_rules = self.judge_pair(by_new, after, base)?;
             // What the old rules found in the old code is not new either. The new ones can
             // name its packages in a way that does not fit the old code.
             let found = old_rules.before.report.findings.iter();
@@ -114,6 +109,34 @@ impl CheckFacade {
             (Some(old_rules), new_rules)
         };
 
+        Ok(Self::changed_report(
+            base,
+            old_rules,
+            new_rules,
+            recorded,
+            accepted_now,
+            worse,
+        ))
+    }
+
+    fn changed_report(
+        base: &Base,
+        old_rules: Option<Comparison>,
+        new_rules: Comparison,
+        recorded: Accepted,
+        accepted_now: Accepted,
+        worse: Vec<Finding>,
+    ) -> CheckReport {
+        let response = old_rules
+            .as_ref()
+            .unwrap_or(&new_rules)
+            .before
+            .config
+            .raw
+            .change_check
+            .clone()
+            .unwrap_or_default();
+        let is_same_config = old_rules.is_none();
         let mut findings = new_rules.worse(&recorded);
         let all_now = new_rules.after.report.findings.clone();
         let mut loosened = Vec::new();
@@ -149,59 +172,17 @@ impl CheckFacade {
             list.extend(hidden);
         }
         report.known = count_unlisted(&all_now, &report);
-        Ok(report)
+        report
     }
 
-    /// Check the new code by the config from before the change. A file that moved is judged
-    /// by the settings of its new place.
-    fn compare_by_old_rules(
+    fn judge_pair(
         &self,
-        before: Checked,
-        new_config: &LoadedConfig,
-        options: &CheckOptions,
-        base_options: &CheckOptions,
+        before: super::view::View<'_>,
+        after: super::view::View<'_>,
         base: &Base,
-        indexes: &IndexCache,
     ) -> Result<Comparison, FacadeError> {
-        let root = &options.project_root;
-        let roots = new_config.raw.roots.iter();
-        let renames = base.renames.iter();
-        let now = Code {
-            root,
-            named_root: root,
-            has_all_roots: false,
-            moved: renames.map(|(old, new)| (&**old, &**new)).collect(),
-            is_changed: true,
-            new_roots: roots.map(|root| plain(Path::new(root))).collect(),
-            compared_with: Some((&base.project_root, indexes)),
-        };
-        let after = self.run_pipeline_on(&now, base_options, Purpose::Change)?;
-        let after = self.judge(after, Some(before.as_earlier(base)));
-        Ok(Comparison::new(before, after, base))
-    }
-
-    /// Check the old code, and name its files as the change does. `moved` is for the
-    /// config of the change, and `project` is the root of the new code.
-    fn run_before(
-        &self,
-        options: &CheckOptions,
-        project: &Path,
-        base: &Base,
-        moved: Vec<(&Path, &Path)>,
-        indexes: &IndexCache,
-    ) -> Result<Checked, FacadeError> {
-        let code = Code {
-            root: &base.project_root,
-            named_root: project,
-            has_all_roots: false,
-            moved,
-            is_changed: false,
-            new_roots: Vec::new(),
-            compared_with: Some((project, indexes)),
-        };
-        let view = self.prepare_view(&code, options)?;
-        let pipeline = self.extract_view(view, Purpose::Change)?;
-        let mut checked = self.judge(pipeline, None);
+        let (left, right) = self.extract_pair(before, after, base)?;
+        let mut checked = self.judge(left, None);
         let findings = checked.report.findings.iter_mut();
         for finding in findings.chain(checked.accepted.iter_mut().map(|(finding, _)| finding)) {
             follow_rename(finding, &base.renames);
@@ -218,7 +199,56 @@ impl CheckFacade {
                 file.clone_from(new);
             }
         }
-        Ok(checked)
+        let after = self.judge(right, Some(checked.as_earlier(base)));
+        Ok(Comparison::new(checked, after, base))
+    }
+}
+
+impl<'a> Code<'a> {
+    fn before(
+        options: &'a CheckOptions,
+        base: &'a Base,
+        indexes: &'a IndexCache,
+        moved: bool,
+    ) -> Self {
+        let project = &options.project_root;
+        let back = base
+            .renames
+            .iter()
+            .map(|(old, new)| (new.as_path(), old.as_path()));
+        Self {
+            root: &base.project_root,
+            named_root: project,
+            has_all_roots: false,
+            moved: if moved { back.collect() } else { Vec::new() },
+            is_changed: false,
+            new_roots: Vec::new(),
+            compared_with: Some((project, indexes)),
+        }
+    }
+
+    fn old_rules(
+        options: &'a CheckOptions,
+        base: &'a Base,
+        indexes: &'a IndexCache,
+        config: &LoadedConfig,
+    ) -> Self {
+        Self {
+            has_all_roots: false,
+            moved: base
+                .renames
+                .iter()
+                .map(|(old, new)| (old.as_path(), new.as_path()))
+                .collect(),
+            is_changed: true,
+            new_roots: config
+                .raw
+                .roots
+                .iter()
+                .map(|root| plain(Path::new(root)))
+                .collect(),
+            ..Self::compared(options, &base.project_root, indexes)
+        }
     }
 }
 
