@@ -25,6 +25,20 @@ impl Site {
 /// The frontend decides which source tokens may express a dependency.
 pub trait SourceLinks: Sync {
     fn definition(&self, use_site: &Site) -> Option<Site>;
+    /// All declarations of one symbol, for package names and partial types.
+    fn declarations(&self, site: &Site) -> Vec<Site> {
+        self.definition(site).into_iter().collect()
+    }
+    /// A local reference that needs the index to identify its declaration.
+    fn project_definition(&self, site: &Site) -> Option<Site> {
+        self.definition(site)
+    }
+    /// A local import that needs the index to identify its destination.
+    fn project_module(&self, site: &Site) -> Option<PathBuf> {
+        self.module_file(site)
+    }
+    /// An indexed destination failed the language's checks.
+    fn rejected(&self, _site: &Site) {}
     /// The file directly imported at the module specifier, including any quotes.
     fn module_file(&self, specifier: &Site) -> Option<PathBuf>;
     /// Each distinct declaration the type at this site implements.
