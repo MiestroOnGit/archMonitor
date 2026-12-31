@@ -1,5 +1,6 @@
 use super::links::Lookup;
 use super::{documents, Place, Scip, ScipError};
+use crate::scope::path_inside;
 use archmonitor_plugin_api::SourceFile;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::ffi::{OsStr, OsString};
@@ -28,7 +29,7 @@ impl ScipCoverage {
         let roots = scip
             .roots
             .iter()
-            .map(|r| Path::new(r).strip_prefix(root).ok().map(Path::to_path_buf))
+            .map(|r| path_inside(Path::new(r), root).map(PathBuf::from))
             .collect();
         Ok((Self::of(&scip, root, files), roots))
     }

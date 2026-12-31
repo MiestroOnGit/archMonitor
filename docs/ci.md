@@ -21,6 +21,8 @@ Open a pull request from your fork against `main`. A [code owner](../.github/COD
 - runs the Gradle fixture through the committed wrapper in `integrations/gradle`
 - installs the Maven plugin in `integrations/maven` before it runs the Maven fixture
 
+Clippy uses [`clippy.toml`](../clippy.toml) for function-length and nesting limits. File, type, and cyclomatic limits are enforced by `archmonitor check`.
+
 The same workflow also tests, builds, self-checks, and packages these platforms:
 
 - Linux ARM64 (`linux-aarch64`)
@@ -28,6 +30,8 @@ The same workflow also tests, builds, self-checks, and packages these platforms:
 - Windows ARM64 (`windows-aarch64`)
 
 Two more jobs build with the oldest supported Rust version (`rust-version` in `Cargo.toml`) and run the [GitHub Action](integrations/github-actions.md) on Linux and Windows. The action installs release 0.2.0 there and on macOS, so do not delete that release.
+
+[`.github/workflows/macos.yml`](../.github/workflows/macos.yml) also runs on every pull request. It tests, builds, self-checks, and packages on Apple Silicon and Intel, and runs the GitHub Action on macOS. To test a branch manually, open **Actions → macOS → Run workflow** and pick the branch.
 
 ## SCIP in change checks
 
@@ -52,23 +56,13 @@ An export includes source information and should come only from a trusted build.
 
 ## Merges
 
-When a change lands on `main` or `master`, `ci.yml` runs again, and the Linux x86_64 job also builds and packages the static binaries. The macOS checks below run too. Merges that only touch documentation skip both. A merge does not publish a release.
+When a change lands on `main` or `master`, `ci.yml` and `macos.yml` run again. The Linux x86_64 job also builds and packages the static binaries. Merges that only touch documentation skip both workflows. A merge does not publish a release.
 
 ## Dependency audit
 
 [`.github/workflows/audit.yml`](../.github/workflows/audit.yml) runs `cargo audit` once a week, and on pull requests that change `Cargo.lock` or a `Cargo.toml`. It fails when a crate in `Cargo.lock` has a known vulnerability. A new advisory can fail it without any change in the repository, so it is a workflow of its own and other pull requests do not wait for it.
 
 The same workflow runs `python3 scripts/third-party-licenses.py --check`. It fails when a crate in the binaries has a license that is not on the list in that script.
-
-## macOS
-
-Pull requests do not run on macOS. GitHub gives an account five macOS jobs at once, so several open pull requests would wait on each other.
-
-After a merge, [`.github/workflows/macos.yml`](../.github/workflows/macos.yml) tests, builds, self-checks, and packages on Apple Silicon and Intel, and runs the GitHub Action on macOS.
-
-To test a branch on macOS before merging it, open **Actions → macOS → Run workflow** and pick the branch. Do this for changes to file paths, plugins, or `install.sh`. The branch has to contain `macos.yml`.
-
-Clippy uses [`clippy.toml`](../clippy.toml) for function-length and nesting limits. File, type, and cyclomatic limits are enforced by `archmonitor check`.
 
 ## Documentation site
 

@@ -170,7 +170,7 @@ def main():
     if refused:
         return 1
     if arguments.output:
-        arguments.output.write_text(notices(crates), encoding="utf-8", newline="\n")
+        arguments.output.write_bytes(notices(crates).encode("utf-8"))
     print(f"{len(crates)} third-party crates have an allowed license")
     return 0
 

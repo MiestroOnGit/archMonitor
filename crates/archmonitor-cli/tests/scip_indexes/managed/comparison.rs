@@ -153,7 +153,10 @@ fn add_client(p: &Project) -> String {
     );
     p.write("client/package.json", b"{}");
     p.write("client/src/shop.js", SHOP.as_bytes());
-    let root = format!("file://{}", p.0.path().display());
+    // The indexer can see the checkout through a symlink, like /var on macOS.
+    let link = p.1.path().join("checkout");
+    std::os::unix::fs::symlink(p.0.path(), &link).unwrap();
+    let root = format!("file://{}", link.display());
     let client = format!("{root}/client");
     p.write("client/sample", &index(&client, &[super::shop()]));
     p.executable(
