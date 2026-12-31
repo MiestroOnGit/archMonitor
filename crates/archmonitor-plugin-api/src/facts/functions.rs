@@ -17,4 +17,7 @@ pub struct FunctionFact {
     /// Original declaration token and parameter signature for test comparisons.
     #[serde(skip)]
     pub declaration: Option<(std::ops::Range<usize>, String)>,
+    /// An indexed test may call a helper whose last assertion was removed.
+    #[serde(skip)]
+    pub empty_body: bool,
 }

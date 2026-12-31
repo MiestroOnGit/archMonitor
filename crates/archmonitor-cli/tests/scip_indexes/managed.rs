@@ -395,3 +395,5 @@ fn exported_indexes_have_a_manifest_but_no_build_permission() {
 }
 #[path = "managed/comparison.rs"]
 mod comparison;
+#[path = "managed/helpers.rs"]
+mod helpers;
