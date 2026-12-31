@@ -218,3 +218,40 @@ fn a_missing_link_elsewhere_in_the_same_job_keeps_the_unused_overload() {
         .code(1)
         .stdout(only_cart());
 }
+
+#[test]
+fn a_new_independent_job_keeps_the_original_paired_answers() {
+    let p = initial();
+    let dir = p.1.path().join("export");
+    p.command("index")
+        .arg("--export")
+        .arg(&dir)
+        .assert()
+        .success();
+    p.write("src/shop.js", SHOP.as_bytes());
+    let root = format!("file://{}", p.0.path().display());
+    p.write("sample", &index(&root, &[super::shop()]));
+    p.write("src/client/package.json", b"{}");
+    p.write("src/client/fresh.js", b"export const fresh = 1;\n");
+    let file = Document::new(
+        "fresh.js",
+        &[crate::index::token(0, 13, 18, "local 0", true)],
+    );
+    p.write(
+        "src/client/sample",
+        &index(&format!("{root}/src/client"), &[file]),
+    );
+    p.executable(
+        "tools/scip-typescript",
+        r#"#!/bin/sh
+for arg do last="$arg"; done
+/bin/cp sample "$last"
+"#,
+    );
+    // New jobs always need an explicit opt-in in the checkout.
+    p.command("index").assert().success();
+    compare(&p, Some(&dir))
+        .code(1)
+        .stdout(only_cart())
+        .stdout(contains("unmatched"));
+}
