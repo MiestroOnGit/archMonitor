@@ -204,6 +204,9 @@ impl Reader<'_> {
         }
         let created = assertions::created_type(node, self.source);
         body.calls.extend(created.map(str::to_string));
+        if node.kind() == "identifier" {
+            calls::macro_argument(node, self.source, body);
+        }
         if node.kind() == "macro_invocation" {
             // The arguments of a Rust macro are loose tokens.
             body.calls
