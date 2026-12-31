@@ -135,6 +135,9 @@ impl ModuleIndex {
         };
         // Try the actual ranges emitted by Python indexers. Only one question
         // is required for an ambiguous import. Disagreement invalidates it.
+        if import.type_only {
+            links.type_only_import(origin);
+        }
         let request = LinkRequest::new(origin, LinkUse::Import, LinkQuestion::Module, false);
         let answers: Vec<_> = sites
             .iter()

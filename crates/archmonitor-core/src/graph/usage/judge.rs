@@ -3,10 +3,10 @@
 //! The source tells for each name which declarations it may stand for. Where an index knows
 //! the name at the same place, the index decides.
 
-use super::families::Families;
-use super::UnusedFunction;
+use super::{families::Families, UnusedFunction};
 use crate::scip::{BoundScip, Place, Scip};
 use archmonitor_plugin_api::{FunctionDeclaration, NameUse, SourceFile, UsageFacts, UseTarget};
+use archmonitor_plugin_api::{LinkQuestion, LinkRequest, LinkUse, Site};
 use std::collections::{HashMap, HashSet};
 
 pub(super) struct Judge<'a> {
@@ -155,8 +155,7 @@ impl<'a> Judge<'a> {
 
     /// Join each symbol with its declaration and with the symbols that it implements.
     fn link_symbols(&mut self, bound: &BoundScip<'_>) {
-        let facts = self.facts;
-        let known = facts.declarations.iter().enumerate();
+        let known = self.facts.declarations.iter().enumerate();
         let by_place: HashMap<(usize, usize, usize), usize> = known
             .map(|(index, it)| {
                 (
@@ -171,7 +170,12 @@ impl<'a> Judge<'a> {
                 self.define(place, declaration.filter(|_| place.has_name).copied());
             }
         }
-        for (from, to) in bound.usage_relations() {
+        let relations: Vec<_> = bound.usage_relations().collect();
+        let blocked = self.unpaired_families(bound, &relations);
+        for (from, to) in relations {
+            if matches!(self.origins[from], Origin::Declaration(d) if blocked.contains(&d)) {
+                continue;
+            }
             let (symbol, above) = (self.member(from), self.member(to));
             self.families.join(symbol, above);
             if self.origins[to] == Origin::Outside {
@@ -179,6 +183,33 @@ impl<'a> Judge<'a> {
                 self.families.mark_used(symbol);
             }
         }
+    }
+
+    // Losing a relationship in one index must not make an unchanged override unused.
+    fn unpaired_families(&self, bound: &BoundScip, relations: &[(usize, usize)]) -> HashSet<usize> {
+        let Some(record) = self.record.filter(|_| bound.is_snapshot()) else {
+            return HashSet::new();
+        };
+        let linked: HashSet<_> = relations
+            .iter()
+            .filter_map(|&(from, _)| match self.origins[from] {
+                Origin::Declaration(d) => Some(d),
+                _ => None,
+            })
+            .collect();
+        let mut blocked = HashSet::new();
+        for (i, decl) in self.facts.declarations.iter().enumerate() {
+            let site = Site::new(
+                &self.files[decl.file].relative_path,
+                decl.name_start..decl.name_start + decl.name.len(),
+            );
+            let request =
+                LinkRequest::new(&site, LinkUse::Usage, LinkQuestion::Implementations, false);
+            if !record(request, linked.contains(&i)) {
+                blocked.insert(i);
+            }
+        }
+        blocked
     }
 
     /// Take over where the index says that a symbol is declared.
@@ -324,9 +355,9 @@ impl<'a> Judge<'a> {
                 &self.files[file].relative_path,
                 start..start + text.len(),
             );
+            let local = candidates > 1 && matches!(name.target, UseTarget::Declarations(_));
             record(
-                &site,
-                candidates > 1 && matches!(name.target, UseTarget::Declarations(_)),
+                LinkRequest::new(&site, LinkUse::Usage, LinkQuestion::Definition, local),
                 is_known,
             );
         }

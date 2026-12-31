@@ -139,8 +139,12 @@ impl<'a> BoundScip<'a> {
         })
     }
 
+    pub(crate) fn is_snapshot(&self) -> bool {
+        self.scip.verified.is_some()
+    }
+
     pub(crate) fn skip_unpaired(&mut self) {
-        if self.scip.verified.is_some() {
+        if self.is_snapshot() {
             self.fallback_files
                 .extend((0..self.files.len()).filter(|f| !self.places.contains_key(f)));
         }

@@ -10,6 +10,7 @@ use std::path::PathBuf;
 struct Summary {
     asked: usize,
     resolved: usize,
+    advisory_missing: usize,
     missing: BTreeMap<&'static str, (usize, String)>,
 }
 
@@ -58,10 +59,14 @@ impl Decisions {
         let type_only = self.type_only.into_inner().unwrap();
         let mut unique = HashMap::<_, Decision>::new();
         for (key, d) in self.queries.into_inner().unwrap() {
-            if by_path
-                .get(&key.origin.file)
-                .is_some_and(|f| key.kind.active(policies, f, type_only.contains(&key.site)))
-            {
+            // A relationship is optional. Its absence matters only for pairing.
+            if key.kind == Kind::Usage && key.question == LinkQuestion::Implementations {
+                continue;
+            }
+            if by_path.get(&key.origin.file).is_some_and(|f| {
+                key.kind
+                    .active(policies, f, type_only.contains(&key.origin))
+            }) {
                 let entry = unique
                     .entry((key.site, key.kind, key.question))
                     .or_insert(Decision {
@@ -107,6 +112,7 @@ impl Decisions {
                 summary.resolved += 1;
                 continue;
             };
+            summary.advisory_missing += usize::from(!answer.local);
             let entry = summary.missing.entry(reason).or_default();
             entry.0 += 1;
             if entry.1.is_empty() {
@@ -145,6 +151,9 @@ impl Decisions {
             );
             for (reason, (count, location)) in s.missing {
                 message.push_str(&format!(", {count} {reason} (e.g. {location})"));
+            }
+            if s.advisory_missing > 0 {
+                message.push_str(&format!(", optional misses: {}", s.advisory_missing));
             }
             notes.push(message);
         }

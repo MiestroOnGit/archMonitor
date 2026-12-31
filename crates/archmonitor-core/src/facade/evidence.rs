@@ -199,7 +199,7 @@ impl CheckFacade {
                     &self.frontends,
                     bound,
                     Some(&traced),
-                    Some(&|site, local, found| traced.usage(site, local, found)),
+                    Some(&|request, found| traced.record(request, found)),
                 )
             }
             None => find_unused(files, &self.frontends, bound, None, None),

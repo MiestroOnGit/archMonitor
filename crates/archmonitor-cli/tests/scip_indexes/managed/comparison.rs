@@ -347,3 +347,21 @@ fn narrowing_the_policy_keeps_links_for_the_remaining_files() {
         .code(1)
         .stdout(only_cart());
 }
+
+#[test]
+fn a_lost_library_relationship_alone_is_not_a_change_to_the_code() {
+    let p = Project::managed();
+    let mut shop = super::shop();
+    let library = "scip-typescript npm library 1.0.0 `index.d.ts`/Price#total().";
+    shop.relations
+        .push(crate::index::relation(CART_TOTAL, library));
+    p.write("sample", &index("file:///code", &[shop]));
+    commit(&p);
+    p.build_index();
+    p.write(
+        "src/shop.js",
+        format!("{SHOP}// unrelated edit\n").as_bytes(),
+    );
+    p.write("sample", &index("file:///code", &[super::shop()]));
+    compare(&p, None).success();
+}

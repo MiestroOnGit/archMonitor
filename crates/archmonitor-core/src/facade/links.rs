@@ -89,13 +89,6 @@ pub(super) struct Traced<'a, 'data> {
 }
 
 impl Traced<'_, '_> {
-    pub(super) fn usage(&self, site: &Site, local: bool, found: bool) {
-        self.record(
-            LinkRequest::new(site, Kind::Usage, LinkQuestion::Definition, local),
-            found,
-        );
-    }
-
     fn kind(&self) -> Kind {
         if self.usage_only {
             Kind::Alias
@@ -104,11 +97,16 @@ impl Traced<'_, '_> {
         }
     }
 
-    fn record(&self, request: LinkRequest<'_>, found: bool) -> bool {
+    pub(super) fn record(&self, request: LinkRequest<'_>, found: bool) -> bool {
         let key = Key::from(request);
         let blocked = self.decisions.blocked.contains(&key);
         let reason = if blocked {
             Some("missing comparison evidence")
+        } else if !found
+            && request.origin != request.token
+            && matches!(request.consumer, Kind::Type | Kind::Injection)
+        {
+            Some("unresolved alias")
         } else if !found {
             Some(self.bound.declined(request.token))
         } else {

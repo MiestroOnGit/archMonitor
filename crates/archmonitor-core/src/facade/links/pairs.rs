@@ -135,6 +135,13 @@ fn match_sites(left: &[Entry<'_>], right: &[Entry<'_>], gaps: &mut [HashSet<Key>
             unmatched.push(a);
         }
     }
+    // A changed declaration can legitimately stop implementing a library method.
+    if left.first().is_some_and(|e| {
+        e.key.kind == Kind::Usage
+            && e.key.question == archmonitor_plugin_api::LinkQuestion::Implementations
+    }) {
+        return;
+    }
     let remaining = right
         .iter()
         .enumerate()
@@ -190,7 +197,10 @@ impl Decisions {
     pub(in crate::facade) fn masked_uses(&self) -> impl Iterator<Item = &Site> {
         self.blocked
             .iter()
-            .filter(|k| matches!(k.kind, Kind::Usage | Kind::Alias))
+            .filter(|k| {
+                matches!(k.kind, Kind::Usage | Kind::Alias)
+                    && k.question != archmonitor_plugin_api::LinkQuestion::Implementations
+            })
             .map(|k| &k.site)
     }
 }
