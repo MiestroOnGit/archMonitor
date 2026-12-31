@@ -1,6 +1,8 @@
 //! The tests of a file, and the helpers that they call.
 
 mod assertions;
+mod calls;
+pub(super) use calls::declaration;
 mod lost;
 mod marks;
 mod names;
@@ -13,7 +15,6 @@ use crate::ts::node_text;
 use archmonitor_plugin_api::{AssertionFact, SourceFile, Strength, TestFact};
 use assertions::{assertion_at, callee_text, CALL_KINDS};
 use marks::Marks;
-use names::last_name;
 use tree_sitter::{Node, Tree};
 
 /// How a language says that a function is a test.
@@ -122,7 +123,7 @@ impl Reader<'_> {
         body.calls.dedup();
         let around = skipped.then(|| "the suite around it is skipped".to_string());
         let name = marks.name.clone().filter(|_| marks.is_test);
-        TestFact {
+        let mut fact = TestFact {
             name: name.unwrap_or_else(|| super::function_name(node, self.source)),
             scope: marks.scope(scope),
             file: self.file.relative_path.clone(),
@@ -137,7 +138,13 @@ impl Reader<'_> {
                 .collect(),
             assertions: body.assertions,
             calls: body.calls,
+            declaration: declaration(node, self.file).map(|(range, _)| range),
+            call_sites: Vec::new(),
+        };
+        for call in body.sites {
+            fact.add_call_site(call.name, call.bytes, call.assertion, call.on_self);
         }
+        fact
     }
 
     /// Read what the function around `block` does. A test inside it has a fact of its own.
@@ -151,6 +158,7 @@ impl Reader<'_> {
             if lost {
                 assertion.strength = Strength::Constant;
             } else {
+                calls::possible_helper(node, self.source, body);
                 // Its arguments call the code under test.
                 self.read_calls(outermost, body);
             }
@@ -184,14 +192,15 @@ impl Reader<'_> {
             }
             return;
         }
-        body.calls.extend(last_name(&callee).map(str::to_string));
+        calls::record(call, self.source, &callee, body, None);
     }
 
     fn read_calls(&self, node: Node<'_>, body: &mut Body) {
         if kind_in(node.kind(), CALL_KINDS) {
             let callee = callee_text(node, self.source);
-            let name = last_name(&callee).filter(|_| !assertions::chain_asserts(node, self.source));
-            body.calls.extend(name.map(str::to_string));
+            if !assertions::chain_asserts(node, self.source) {
+                calls::record(node, self.source, &callee, body, None);
+            }
         }
         let created = assertions::created_type(node, self.source);
         body.calls.extend(created.map(str::to_string));
@@ -222,6 +231,7 @@ struct Body {
     stops_when: Vec<String>,
     assertions: Vec<AssertionFact>,
     calls: Vec<String>,
+    sites: Vec<calls::Occurrence>,
 }
 
 /// The text without spaces outside of words, so that formatting does not matter.

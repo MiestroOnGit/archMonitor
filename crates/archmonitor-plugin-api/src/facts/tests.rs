@@ -1,4 +1,7 @@
+use crate::{FunctionFact, Site, SourceFile, SourceLinks};
 use serde::{Deserialize, Serialize};
+use std::collections::{HashMap, HashSet};
+use std::ops::Range;
 use std::path::PathBuf;
 
 /// A test, or a function of test code that tests may call.
@@ -24,6 +27,100 @@ pub struct TestFact {
     /// The names of the functions that it calls, without those that assert.
     #[serde(default)]
     pub calls: Vec<String>,
+    /// Native parser evidence only. JSON plugins retain the name-based path.
+    #[serde(skip)]
+    pub declaration: Option<Range<usize>>,
+    #[serde(skip)]
+    pub call_sites: Vec<TestCall>,
+}
+
+/// A single occurrence before the spelling list is deduplicated.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TestCall {
+    pub name: String,
+    pub bytes: Range<usize>,
+    pub target: Option<Site>,
+    /// A project helper such as `verify` can look like a library assertion.
+    pub assertion: Option<usize>,
+    on_self: bool,
+}
+
+impl TestFact {
+    pub fn add_call_site(
+        &mut self,
+        name: String,
+        bytes: Range<usize>,
+        assertion: Option<usize>,
+        on_self: bool,
+    ) {
+        self.call_sites.push(TestCall {
+            name,
+            bytes,
+            assertion,
+            on_self,
+            target: None,
+        });
+    }
+
+    /// Accept only a concrete declaration the native parser also found. A same-name
+    /// function elsewhere in the project is no reason to require a local answer.
+    pub fn resolve_project(
+        tests: &mut Option<Vec<Self>>,
+        functions: &[FunctionFact],
+        files: &[SourceFile],
+        links: &dyn SourceLinks,
+    ) {
+        let Some(tests) = tests else { return };
+        let sources: HashMap<_, _> = files
+            .iter()
+            .filter(|f| {
+                !matches!(
+                    f.relative_path.extension().and_then(|e| e.to_str()),
+                    Some("vue" | "svelte")
+                )
+            })
+            .map(|f| (&f.relative_path, f.contents.as_str()))
+            .collect();
+        let original = |path: &PathBuf, range: &Range<usize>, name: &str| {
+            sources
+                .get(path)
+                .and_then(|source| source.get(range.clone()))
+                == Some(name)
+        };
+        let mut declarations = HashSet::new();
+        let mut members = HashSet::new();
+        for function in functions {
+            let Some((range, _)) = &function.declaration else {
+                continue;
+            };
+            if !original(&function.file, range, &function.name) {
+                continue;
+            }
+            declarations.insert((&function.file, range));
+            if let Some(scope) = function.scope.as_deref() {
+                members.insert((&function.file, scope, function.name.as_str()));
+            }
+        }
+        let resolve = |file: &PathBuf, scope: Option<&str>, call: &TestCall| {
+            if !original(file, &call.bytes, &call.name) {
+                return None;
+            }
+            let site = Site::new(file, call.bytes.clone());
+            let local = call.on_self
+                && scope.is_some_and(|scope| members.contains(&(file, scope, call.name.as_str())));
+            let target = links.test_target(&site, local)?;
+            if !declarations.contains(&(&target.file, &target.bytes)) {
+                links.rejected(&site);
+                return None;
+            }
+            Some(target)
+        };
+        for test in tests {
+            for call in &mut test.call_sites {
+                call.target = resolve(&test.file, test.scope.as_deref(), call);
+            }
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

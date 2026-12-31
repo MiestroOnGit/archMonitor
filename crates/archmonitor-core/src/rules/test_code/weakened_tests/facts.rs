@@ -1,11 +1,13 @@
 //! What the tests that a change touches say, on both sides, and what the rest of the code
 //! has to do with them. Loading all tests of a large project would take far longer.
 
+mod links;
 use crate::graph::{ArchGraph, Earlier};
 use crate::policy::PolicyIndex;
 use crate::rules::test_code::test_files;
 use archmonitor_plugin_api::{slash_path, LanguageId, Strength, TestFact};
 use archmonitor_queries::{Cell, Database, QueryError};
+use links::Links;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -30,6 +32,7 @@ struct Side<'a> {
     /// The functions and types with a name that a test calls, each with its file.
     functions: Vec<(&'a str, &'a Path)>,
     test_files: HashSet<&'a Path>,
+    links: Links<'a>,
 }
 
 impl<'a> Touched<'a> {
@@ -42,28 +45,43 @@ impl<'a> Touched<'a> {
         let moved = &earlier.renames;
         let place = |file: &'a Path| moved.get(file).map_or(file, PathBuf::as_path);
         let (old, new) = (by_file(before, place), by_file(after, |file| file));
+        let old_files = test_files(before, policies);
+        let new_files = test_files(after, policies);
+        let (left, right) = Links::paired(before, after, moved, &old_files, &new_files);
         let files: BTreeSet<&Path> = old.keys().chain(new.keys()).copied().collect();
         let is_changed = |file: &&Path| match (old.get(file), new.get(file)) {
-            (Some(old), Some(new)) => !are_same(old, new),
+            (Some(old), Some(new)) => {
+                !are_same(old, new)
+                    || old
+                        .iter()
+                        .zip(new)
+                        .any(|(a, b)| left.changed(a.1, &right, b.1))
+            }
             _ => true,
         };
-        let changed: HashSet<&Path> = files.into_iter().filter(is_changed).collect();
+        let mut changed: HashSet<&Path> = files.into_iter().filter(is_changed).collect();
+        include_callers(&mut changed, &old, &left, place);
+        include_callers(&mut changed, &new, &right, |file| file);
 
         let pick = |files: &BTreeMap<&'a Path, Vec<Test<'a>>>| -> Vec<Test<'a>> {
             let files = files.iter().filter(|(file, _)| changed.contains(*file));
             files.flat_map(|(_, tests)| tests.iter().copied()).collect()
         };
-        let mut tests = [pick(&old), pick(&new)];
+        let tests = [pick(&old), pick(&new)];
         let called: HashSet<&str> = calls(tests.iter().flatten().copied()).collect();
-        let same = new.iter().filter(|(file, _)| !changed.contains(*file));
-        let same: Vec<Test<'a>> = same.flat_map(|(_, tests)| tests.iter().copied()).collect();
-        let test_files_after = test_files(after, policies);
-        let in_test = |test: &&Test<'a>| is_in_test(test.1, &test_files_after);
-        let same: Vec<Test<'a>> = same.iter().filter(in_test).copied().collect();
-        let helpers = helpers(&same, called.clone());
-        for side in &mut tests {
-            side.extend(&helpers);
-        }
+        let extend = |mut tests: Vec<Test<'a>>,
+                      files: &BTreeMap<&'a Path, Vec<Test<'a>>>,
+                      paths: &HashSet<&Path>,
+                      links: &Links<'a>| {
+            let same = files.iter().filter(|(file, _)| !changed.contains(*file));
+            let same = same.flat_map(|(_, tests)| tests.iter().copied());
+            let same = same
+                .filter(|(_, test)| is_in_test(test, paths))
+                .collect::<Vec<_>>();
+            let helpers = helpers(&same, called.clone(), links, &tests);
+            tests.extend(helpers);
+            tests
+        };
         let named = |graph: &'a ArchGraph| {
             let functions = graph.functions.iter().map(|it| (&it.name, &it.file));
             let types = graph.types.values().map(|it| (&it.name, &it.file));
@@ -75,15 +93,17 @@ impl<'a> Touched<'a> {
         Self {
             before: Side {
                 name: "before",
-                tests: tests_before,
+                tests: extend(tests_before, &old, &old_files, &left),
+                links: left,
                 functions: named(before),
-                test_files: test_files(before, policies),
+                test_files: old_files,
             },
             after: Side {
                 name: "after",
-                tests: tests_after,
+                tests: extend(tests_after, &new, &new_files, &right),
+                links: right,
                 functions: named(after),
-                test_files: test_files_after,
+                test_files: new_files,
             },
             moved,
         }
@@ -164,30 +184,35 @@ impl<'a> Touched<'a> {
         database.add_table("stop", ["side", "test", "condition"], stops)?;
 
         let assertions = self.numbered().flat_map(|(side, id, (_, test))| {
-            test.assertions.iter().map(move |assertion| {
-                [
-                    Cell::Text(side.name),
-                    id,
-                    Cell::Number(assertion.line.into()),
-                    Cell::Text(&assertion.text),
-                    Cell::Text(match assertion.strength {
-                        Strength::Constant => "constant",
-                        Strength::Presence => "presence",
-                        Strength::Value => "value",
-                    }),
-                ]
-            })
+            let calls = side.links.get(test);
+            test.assertions
+                .iter()
+                .enumerate()
+                .filter(move |(i, _)| !calls.iter().any(|call| call.assertion == Some(*i)))
+                .map(move |(_, assertion)| {
+                    [
+                        Cell::Text(side.name),
+                        id,
+                        Cell::Number(assertion.line.into()),
+                        Cell::Text(&assertion.text),
+                        Cell::Text(match assertion.strength {
+                            Strength::Constant => "constant",
+                            Strength::Presence => "presence",
+                            Strength::Value => "value",
+                        }),
+                    ]
+                })
         });
         let columns = ["side", "test", "line", "text", "strength"];
         database.add_table("assertion", columns, assertions)
     }
 
     fn add_calls(&self, database: &mut Database) -> Result<(), QueryError> {
-        let calls = self.numbered().flat_map(|(side, id, (_, test))| {
-            let calls = test.calls.iter();
-            calls.map(move |name| [Cell::Text(side.name), id, Cell::Text(name)])
-        });
-        database.add_table("call", ["side", "test", "name"], calls)
+        let mut rows = Vec::new();
+        for side in self.sides() {
+            add_rows(side, &mut rows);
+        }
+        database.add_table("call", ["side", "test", "name", "target", "remains"], rows)
     }
 }
 
@@ -238,23 +263,38 @@ fn calls<'a>(tests: impl IntoIterator<Item = Test<'a>>) -> impl Iterator<Item = 
 }
 
 /// The helpers in `tests` with one of these names, and those that they call in turn.
-fn helpers<'a>(tests: &[Test<'a>], names: HashSet<&'a str>) -> Vec<Test<'a>> {
+fn helpers<'a>(
+    tests: &[Test<'a>],
+    names: HashSet<&'a str>,
+    links: &Links<'a>,
+    roots: &[Test<'a>],
+) -> Vec<Test<'a>> {
     let mut by_name: HashMap<&str, Vec<Test<'a>>> = HashMap::new();
     for test in tests {
         by_name.entry(&test.1.name).or_default().push(*test);
     }
     let mut found = Vec::new();
+    let mut callers = roots;
+    let mut visited = HashSet::new();
+    let included: HashSet<_> = tests.iter().map(|(_, t)| t.file.as_path()).collect();
     let (mut seen, mut todo) = (names.clone(), names);
     for _ in 0..MOST_STEPS {
         let places = todo.iter().filter_map(|name| by_name.get(name));
         let places = places.filter(|places| places.len() <= MOST_PLACES);
         let mut new: Vec<Test<'a>> = places.flatten().copied().collect();
-        new.retain(|(_, test)| !test.is_test);
+        let exact = callers
+            .iter()
+            .flat_map(|(_, t)| links.get(t))
+            .filter_map(|c| c.helper);
+        new.extend(exact.filter(|(_, t)| included.contains(t.file.as_path())));
+        new.retain(|(_, test)| !test.is_test && visited.insert(std::ptr::from_ref(*test)));
         todo = calls(new.iter().copied())
             .filter(|name| !seen.contains(name))
             .collect();
         seen.extend(&todo);
+        let start = found.len();
         found.extend(new);
+        callers = &found[start..];
     }
     found.sort_by_key(|(_, test)| (&test.file, test.line, &test.name));
     found
@@ -271,4 +311,61 @@ fn is_in_test(test: &TestFact, test_files: &HashSet<&Path>) -> bool {
 /// `add` of `Cart.add`.
 fn last_name(name: &str) -> &str {
     name.rsplit('.').next().unwrap_or(name)
+}
+
+/// A helper can lose an assertion while the file that calls it stays unchanged.
+fn include_callers<'a>(
+    changed: &mut HashSet<&'a Path>,
+    files: &BTreeMap<&'a Path, Vec<Test<'a>>>,
+    links: &Links<'a>,
+    place: impl Fn(&'a Path) -> &'a Path,
+) {
+    for _ in 0..MOST_STEPS {
+        let count = changed.len();
+        for (file, tests) in files {
+            let calls = tests.iter().flat_map(|(_, test)| links.get(test));
+            let mut helpers = calls.filter_map(|call| call.helper);
+            if helpers.any(|(_, test)| changed.contains(place(&test.file))) {
+                changed.insert(*file);
+            }
+        }
+        if changed.len() == count {
+            break;
+        }
+    }
+}
+
+fn add_rows<'a>(side: &Side<'a>, rows: &mut Vec<[Cell<'a>; 5]>) {
+    let mut ids = HashMap::new();
+    for (_, id, (_, test)) in side.numbered() {
+        if let Some(span) = &test.declaration {
+            ids.insert((&test.file, span), id);
+        }
+    }
+    for (_, id, (_, test)) in side.numbered() {
+        let calls = side.links.get(test);
+        let text = Cell::Text(side.name);
+        for name in &test.calls {
+            if !calls.iter().any(|call| call.name == name) {
+                rows.push([text, id, Cell::Text(name), Cell::Missing, Cell::Missing]);
+            }
+        }
+        for call in calls {
+            let helper = call
+                .helper
+                .and_then(|(_, h)| ids.get(&(&h.file, h.declaration.as_ref()?)));
+            let remains = if call.helper.is_some() {
+                Cell::Missing
+            } else {
+                Cell::Flag(call.remains)
+            };
+            rows.push([
+                text,
+                id,
+                Cell::Text(call.name),
+                helper.copied().unwrap_or(Cell::Number(-1)),
+                remains,
+            ]);
+        }
+    }
 }

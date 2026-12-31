@@ -107,6 +107,7 @@ pub struct GraphFunction {
     pub line_count: u32,
     pub nesting_depth: u32,
     pub cyclomatic_complexity: u32,
+    pub declaration: Option<(std::ops::Range<usize>, String)>,
 }
 
 #[derive(Clone, Debug)]
@@ -377,5 +378,6 @@ fn graph_function(item: &LanguageFacts, function: &FunctionFact) -> GraphFunctio
         line_count: function.line_count,
         nesting_depth: function.nesting_depth,
         cyclomatic_complexity: function.cyclomatic_complexity,
+        declaration: function.declaration.clone(),
     }
 }

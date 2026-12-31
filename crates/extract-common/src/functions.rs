@@ -90,6 +90,7 @@ fn score_function(node: Node<'_>, file: &SourceFile, syntax: &FunctionSyntax) ->
         line_count: spanned_lines(node),
         nesting_depth: metrics.nesting_depth,
         cyclomatic_complexity: metrics.cyclomatic,
+        declaration: test_code::declaration(node, file),
     }
 }
 

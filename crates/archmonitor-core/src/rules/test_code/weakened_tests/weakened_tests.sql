@@ -9,8 +9,8 @@ CREATE INDEX call_name ON call (side, name);
 CREATE INDEX call_test ON call (side, test);
 CREATE INDEX function_name ON function (side, name);
 
--- Who calls which helper. It is known by its name, so one that many helpers share only
--- counts within its file.
+-- Exact local calls take precedence. Unresolved calls continue to use a name
+-- shared by at most three helpers or one declared in the caller’s file.
 CREATE TEMP TABLE helper AS
 SELECT side, id, name, file, count(*) OVER (PARTITION BY side, name) AS places
 FROM test WHERE in_test AND NOT is_test;
@@ -19,7 +19,9 @@ CREATE TEMP TABLE uses AS
 SELECT DISTINCT c.side, c.test AS caller, h.id AS helper
 FROM call c CROSS JOIN helper h ON h.side = c.side AND h.name = c.name
 JOIN test t ON t.side = c.side AND t.id = c.test
-WHERE h.places <= 3 OR h.file = t.file;
+WHERE c.target IS NULL AND (h.places <= 3 OR h.file = t.file)
+UNION
+SELECT side, test, target FROM call WHERE target >= 0;
 CREATE INDEX uses_caller ON uses (side, caller);
 
 -- A test and the helpers that it calls, over any number of steps.
@@ -151,11 +153,11 @@ INSERT INTO finding
 SELECT 'removed', b.language, coalesce((SELECT after FROM moved WHERE before = b.file), b.file), NULL, b.name, group_concat(DISTINCT c.name)
 FROM test b
 JOIN call c ON c.side = 'before' AND c.test = b.id
-JOIN code k ON k.name = c.name AND k.was
-WHERE b.side = 'before' AND b.is_test AND b.skipped IS NULL
+LEFT JOIN code k ON c.target IS NULL AND k.name = c.name AND k.was
+WHERE (k.was OR c.remains IS NOT NULL) AND b.side = 'before' AND b.is_test AND b.skipped IS NULL
   AND b.id NOT IN (SELECT before FROM pair)
   AND EXISTS (SELECT 1 FROM asserted WHERE side = 'before' AND test = b.id AND strength <> 'constant')
-GROUP BY b.id HAVING min(k.remains);
+GROUP BY b.id HAVING min(coalesce(c.remains, k.remains));
 
 -- 4. It has lost all of its assertions.
 INSERT INTO finding

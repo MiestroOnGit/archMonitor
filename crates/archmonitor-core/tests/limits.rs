@@ -49,6 +49,7 @@ fn rust_function(name: &str, file: &str, lines: u32, nest: u32, cyclo: u32) -> G
         line: 1,
         line_count: lines,
         nesting_depth: nest,
+        declaration: None,
         cyclomatic_complexity: cyclo,
     }
 }
@@ -164,6 +165,7 @@ fn stub_skips_function_limit_rules() {
         line: 1,
         line_count: 90,
         nesting_depth: 5,
+        declaration: None,
         cyclomatic_complexity: 16,
     });
     let findings = evaluate(
