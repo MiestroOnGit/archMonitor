@@ -96,12 +96,17 @@ fn implementations(
         .filter(|ty| links.is_some() && is_class_like(ty))
         .map(|ty| (&pending.declarations[&ty.id], &ty.id))
         .collect();
+    let aliases: HashMap<_, _> = pending
+        .aliases
+        .iter()
+        .map(|(name, rhs)| (name, rhs))
+        .collect();
     let mut seen = HashSet::new();
     pending
         .bases
         .iter()
         .filter_map(|base| {
-            let indexed = || indexed_base(links?, pending, &classes, base);
+            let indexed = || indexed_base(links?, pending, &classes, &aliases, base);
             let contract = lookup_with(facts, &base.site.file, &base.base, indexed)?;
             if contract == base.implementor || !seen.insert((&base.implementor, contract.clone())) {
                 return None;
@@ -120,12 +125,24 @@ fn indexed_base(
     links: &dyn SourceLinks,
     pending: &Pending,
     classes: &HashMap<&Site, &TypeId>,
+    aliases: &HashMap<&Site, &Site>,
     base: &PendingBase,
 ) -> Option<TypeId> {
     let class = pending.declarations.get(&base.implementor)?;
     classes.get(class)?;
-    if let Some(target) = links.definition(&base.site).and_then(|s| classes.get(&s)) {
-        return Some((*target).clone());
+    let mut name = &base.site;
+    let mut visited = HashSet::new();
+    while let Some(target) = links.definition(name) {
+        if let Some(id) = classes.get(&target) {
+            return Some((*id).clone());
+        }
+        let Some(rhs) = aliases.get(&target) else {
+            break;
+        };
+        if !visited.insert(*rhs) {
+            return None;
+        }
+        name = rhs;
     }
     // Through a using-alias the name leads to the alias. scip-clang also links
     // the class to its actual base. Never guess between several bases.

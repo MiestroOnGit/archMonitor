@@ -3,13 +3,13 @@ use archmonitor_plugin_api::{ExtractContext, LanguageFrontend, LanguageId, Site,
 use lang_c::CFrontend;
 use std::path::{Path, PathBuf};
 
-struct Headers;
+struct Headers(&'static str);
 
 impl SourceLinks for Headers {
     fn module_file(&self, site: &Site) -> Option<PathBuf> {
         // scip-clang 0.4.3 includes the quotes in its reference to the header.
         assert_eq!(*site, Site::new(Path::new("src/a.c"), 9..19));
-        Some("api/helper.h".into())
+        Some(self.0.into())
     }
 
     fn definition(&self, _: &Site) -> Option<Site> {
@@ -39,7 +39,9 @@ fn only_an_unresolved_literal_can_use_the_indexed_project_header() {
     header.language = LanguageId::cpp();
     cx.files.push(header);
     assert_eq!(CFrontend.extract(&cx, &files).unwrap().edges.len(), 1);
-    let facts = CFrontend.extract_with_links(&cx, &files, &Headers).unwrap();
+    let facts = CFrontend
+        .extract_with_links(&cx, &files, &Headers("api/helper.h"))
+        .unwrap();
     assert_eq!(facts.edges.len(), 2);
     let edge = &facts.edges[0];
     assert_eq!(edge.to_package.as_str(), "cpp:api");
@@ -48,4 +50,31 @@ fn only_an_unresolved_literal_can_use_the_indexed_project_header() {
     assert_eq!(facts.unresolved.len(), 2);
     assert!(facts.unresolved[0].external);
     assert_eq!(facts.unresolved[1].target, "HEADER");
+}
+
+#[test]
+fn a_suffix_match_is_only_a_guess_when_the_build_uses_a_header_map() {
+    let files = vec![
+        source("src/a.c", "#include \"helper.h\"\n"),
+        source("old/helper.h", ""),
+        source("api/mapped.h", ""),
+    ];
+    let cx = ExtractContext {
+        project_root: "/project".into(),
+        roots: vec!["/project".into()],
+        files,
+        with_tests: false,
+    };
+    let plain = CFrontend.extract(&cx, &cx.files).unwrap();
+    assert_eq!(
+        plain.edges[0].to_file.as_deref(),
+        Some(Path::new("old/helper.h"))
+    );
+    let indexed = CFrontend
+        .extract_with_links(&cx, &cx.files, &Headers("api/mapped.h"))
+        .unwrap();
+    assert_eq!(
+        indexed.edges[0].to_file.as_deref(),
+        Some(Path::new("api/mapped.h"))
+    );
 }

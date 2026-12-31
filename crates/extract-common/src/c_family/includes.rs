@@ -42,9 +42,18 @@ impl PendingInclude {
         }
         // scip-clang spans the quotes or brackets too. A macro has no literal here.
         let site = Site::new(&self.from_file, self.literal.clone()?);
-        let target = links.module_file(&site)?;
-        let language = index.language_of(&target)?;
-        (target != self.from_file && matches!(language.as_str(), "c" | "cpp")).then_some(target)
+        let target = if index.has_candidates(&self.raw) {
+            links.project_module(&site)?
+        } else {
+            links.module_file(&site)?
+        };
+        let language = index.language_of(&target).map(LanguageId::as_str);
+        if target != self.from_file && matches!(language, Some("c" | "cpp")) {
+            Some(target)
+        } else {
+            links.rejected(&site);
+            None
+        }
     }
 }
 
@@ -82,8 +91,7 @@ fn record_include_resolution(
     links: Option<&dyn SourceLinks>,
     facts: &mut LanguageFacts,
 ) {
-    let target =
-        resolve_one(index, commands, include).or_else(|| include.indexed_header(index, links?));
+    let target = resolve_one(index, commands, include, links);
     match target {
         Some(target) => {
             // Headers go to C++ when the project has any, and package ids name the
@@ -127,6 +135,7 @@ fn resolve_one(
     index: &FileIndex,
     commands: Option<&CompileCommands>,
     include: &PendingInclude,
+    links: Option<&dyn SourceLinks>,
 ) -> Option<PathBuf> {
     if include.raw.is_empty() {
         return None;
@@ -136,15 +145,22 @@ fn resolve_one(
             return Some(found);
         }
     }
-    if let Some(commands) = commands {
-        return resolve_with_commands(index, commands, include);
+    if let Some(found) = commands.and_then(|c| resolve_with_commands(index, c, include)) {
+        return Some(found);
     }
     // `<string.h>` is the header of the system. A project file of that name is
     // only found through an include path, which is not known here.
     if include.angled && is_system_header(&include.raw) {
         return None;
     }
-    index.suffix_match(&include.raw)
+    links
+        .and_then(|links| include.indexed_header(index, links))
+        .or_else(|| {
+            commands
+                .is_none()
+                .then(|| index.suffix_match(&include.raw))
+                .flatten()
+        })
 }
 
 fn resolve_with_commands(
@@ -210,6 +226,12 @@ impl FileIndex {
             .get(&key)
             .cloned()
             .or_else(|| self.by_relative.get(key.trim_start_matches("./")).cloned())
+    }
+
+    fn has_candidates(&self, include: &str) -> bool {
+        self.by_file_name
+            .get(file_name(include))
+            .is_some_and(|files| files.iter().any(|file| path_matches_suffix(file, include)))
     }
 
     fn suffix_match(&self, include: &str) -> Option<PathBuf> {

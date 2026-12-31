@@ -274,6 +274,7 @@ impl FileCollector<'_> {
 
     fn record_member_constructor(&mut self, node: Node<'_>, class_name: &str, info: FunctionInfo) {
         self.pending.constructors.push(PendingCtor {
+            owner: None,
             class_name: class_name.to_string(),
             qualified_class: self.current_qualified_class(class_name),
             file: self.file.relative_path.clone(),
@@ -305,6 +306,9 @@ impl FileCollector<'_> {
             return;
         }
         self.pending.constructors.push(PendingCtor {
+            owner: info
+                .owner
+                .map(|span| Site::new(&self.file.relative_path, span)),
             class_name: info.class_name.clone().unwrap_or(info.name.clone()),
             qualified_class: info
                 .qualified_class
