@@ -33,6 +33,8 @@ use extract_common::{
     FunctionSyntax, TestStyle,
 };
 use std::cell::RefCell;
+use std::collections::HashMap;
+use std::path::PathBuf;
 use tree_sitter::{Language, Tree};
 
 pub struct TypeScriptFrontend;
@@ -113,18 +115,20 @@ fn extract(
     files: &[SourceFile],
     links: Option<&dyn SourceLinks>,
 ) -> Result<LanguageFacts, FrontendError> {
-    let files = &component::script_only(files);
+    let (files, scripts) = component::script_only(files);
     let hooks = TypeScriptHooks {
         links,
+        scripts,
         pending: RefCell::new(PendingFacts {
-            packages: collect_packages(files, &LanguageId::typescript()),
+            packages: collect_packages(&files, &LanguageId::typescript()),
             ..PendingFacts::default()
         }),
     };
-    run_frontend_pipeline(&hooks, cx, files)
+    run_frontend_pipeline(&hooks, cx, &files)
 }
 
 struct TypeScriptHooks<'a> {
+    scripts: HashMap<PathBuf, component::ScriptMap>,
     links: Option<&'a dyn SourceLinks>,
     pending: RefCell<PendingFacts>,
 }
@@ -150,7 +154,8 @@ impl FrontendHooks for TypeScriptHooks<'_> {
             tree,
             &LanguageId::typescript(),
             &mut self.pending.borrow_mut(),
-            self.links.filter(|_| !component::is_component(file)),
+            self.links,
+            self.scripts.get(&file.relative_path),
         );
         Ok(())
     }

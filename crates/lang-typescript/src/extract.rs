@@ -1,5 +1,6 @@
 //! Tree-sitter extraction of TypeScript packages, types, imports, and injection.
 
+use crate::component::ScriptMap;
 use crate::heritage::collect_heritage;
 use crate::imports::{
     collect_call_import, collect_export_source, collect_import_require, collect_import_statement,
@@ -22,11 +23,13 @@ pub fn collect_file(
     language: &LanguageId,
     pending: &mut PendingFacts,
     links: Option<&dyn SourceLinks>,
+    script: Option<&ScriptMap>,
 ) {
     let dir = parent_dir(&file.relative_path);
     let package_id = PackageId::new(language, &package_name(&dir));
     let ctx = WalkCtx {
         links,
+        script,
         package_id,
         file: file.relative_path.clone(),
         name_prefix: String::new(),

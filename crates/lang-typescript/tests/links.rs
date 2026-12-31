@@ -32,10 +32,27 @@ impl SourceLinks for Links {
     }
 }
 
+const PAGE: &str =
+    "<p>é</p>\r\n<script context='module'>import './title';</script>\r\n<script lang='ts'>
+            import { Port } from './missing';
+            class Impl implements Port { constructor(value: Config) {} }
+        </script>";
+const VIEW: &str = "<template>😀</template><script src='./controller'></script>";
+
 fn assert_original(site: &Site) {
-    assert_eq!(
-        site.file.extension().unwrap(),
-        "ts",
+    let text = match site.file.to_str().unwrap() {
+        "src/Page.svelte" => PAGE,
+        "src/View.vue" => VIEW,
+        _ => {
+            assert_eq!(site.file.extension().unwrap(), "ts");
+            return;
+        }
+    };
+    assert!(
+        matches!(
+            &text[site.bytes.clone()],
+            "'./controller'" | "'./title'" | "'./missing'" | "Port" | "Impl" | "Config"
+        ),
         "component offset: {site:?}"
     );
 }
@@ -243,21 +260,39 @@ class Other implements Alias { act() {} }",
 }
 
 #[test]
-fn generated_component_offsets_are_never_queried() {
-    let cx = project(vec![
-        source("src/View.vue", "<script src='./controller'></script>"),
-        source(
-            "src/Page.svelte",
-            "<p>é</p><script lang='ts'>
-            import { Port } from './missing';
-            class Impl implements Port { constructor(value: Config) {} }
-        </script>",
-        ),
-    ]);
+fn only_original_component_offsets_are_queried() {
+    let view = source("src/View.vue", VIEW);
+    let page = source("src/Page.svelte", PAGE);
+    let api = source(
+        "generated/api.ts",
+        "export interface Base { run(): void }
+export interface Options { n: number }",
+    );
+    let mut links = Links::default();
+    for site in [
+        token(&view, "'./controller'"),
+        token(&page, "'./title'"),
+        token(&page, "'./missing'"),
+    ] {
+        links.modules.insert(site, api.relative_path.clone());
+    }
+    links
+        .definitions
+        .insert(token(&page, "Port"), token(&api, "Base"));
+    links
+        .definitions
+        .insert(token(&page, "Config"), token(&api, "Options"));
+    let cx = project(vec![view, page, api]);
     let original = TypeScriptFrontend.extract(&cx, &cx.files).unwrap();
-    assert_eq!(original.unresolved.len(), 2);
-    assert_eq!(original.injections.len(), 1);
+    assert_eq!(original.unresolved.len(), 3);
+    assert_eq!(original.injections[0].collaborator_count, 1);
     assert_eq!(indexed(&cx, &Links::default()), original);
+    let facts = indexed(&cx, &links);
+    assert_eq!(facts.implementations.len(), 1);
+    assert_eq!(facts.injections[0].collaborator_count, 0);
+    assert!(facts.unresolved.is_empty());
+    let lines: Vec<_> = facts.edges.iter().map(|edge| edge.line).collect();
+    assert_eq!(lines, [1, 2, 4]);
 }
 
 #[test]

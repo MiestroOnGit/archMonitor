@@ -134,7 +134,9 @@ fn is_plain(declaration: Node<'_>, source: &str, ctx: &WalkCtx) -> bool {
 /// declarations are available to distinguish data from services.
 fn has_project_type(ty: Node<'_>, source: &str, ctx: &WalkCtx) -> bool {
     let Some(links) = ctx.links else { return false };
-    let site = Site::new(&ctx.file, ty.byte_range());
+    let Some(site) = ctx.site(ty.byte_range()) else {
+        return false;
+    };
     PLAIN_TYPES.has_project_type(node_text(ty, source), &site, links)
 }
 

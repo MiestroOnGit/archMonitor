@@ -1,5 +1,6 @@
 //! Pending TypeScript facts collected before import and implementation resolution.
 
+use crate::component::ScriptMap;
 use archmonitor_plugin_api::{
     InjectionFact, PackageFact, PackageId, Site, SourceLinks, TypeFact, TypeId,
 };
@@ -52,6 +53,7 @@ pub struct PendingFacts {
 pub(crate) struct WalkCtx<'a> {
     pub(crate) package_id: PackageId,
     pub(crate) links: Option<&'a dyn SourceLinks>,
+    pub(crate) script: Option<&'a ScriptMap>,
     pub(crate) file: PathBuf,
     pub(crate) name_prefix: String,
     pub(crate) parent_type: Option<TypeId>,
@@ -63,6 +65,11 @@ pub(crate) struct WalkCtx<'a> {
 
 impl WalkCtx<'_> {
     pub(crate) fn site(&self, bytes: std::ops::Range<usize>) -> Option<Site> {
-        self.links.map(|_| Site::new(&self.file, bytes))
+        self.links?;
+        let bytes = match self.script {
+            Some(map) => map.original(bytes)?,
+            None => bytes,
+        };
+        Some(Site::new(&self.file, bytes))
     }
 }

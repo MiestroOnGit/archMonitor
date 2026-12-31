@@ -1,6 +1,9 @@
 //! Vue and Svelte components, reduced to the code in their `<script>` blocks.
 
 use archmonitor_plugin_api::{SourceComment, SourceFile};
+use std::collections::HashMap;
+use std::ops::Range;
+use std::path::PathBuf;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Kind {
@@ -8,33 +11,71 @@ enum Kind {
     Svelte,
 }
 
+/// Pairs of script ranges and the byte where each begins in the component.
+#[derive(Default)]
+pub(crate) struct ScriptMap(Vec<(Range<usize>, usize)>);
+
+impl ScriptMap {
+    pub(crate) fn original(&self, bytes: Range<usize>) -> Option<Range<usize>> {
+        let (range, start) = self
+            .0
+            .iter()
+            .find(|(range, _)| range.start <= bytes.start && bytes.end <= range.end)?;
+        let offset = start + (bytes.start - range.start);
+        Some(offset..offset + bytes.len())
+    }
+}
+
 /// Files with everything outside `<script>` blanked. Lines keep their numbers.
-pub(crate) fn script_only(files: &[SourceFile]) -> Vec<SourceFile> {
-    files
+pub(crate) fn script_only(files: &[SourceFile]) -> (Vec<SourceFile>, HashMap<PathBuf, ScriptMap>) {
+    let mut maps = HashMap::new();
+    let compiled = files
         .iter()
-        .map(|file| SourceFile {
-            contents: script_source(file).unwrap_or_else(|| file.contents.clone()),
-            ..file.clone()
+        .map(|file| {
+            let Some((contents, map)) = script(file) else {
+                return file.clone();
+            };
+            maps.insert(file.relative_path.clone(), map);
+            SourceFile {
+                contents,
+                ..file.clone()
+            }
         })
-        .collect()
+        .collect();
+    (compiled, maps)
 }
 
 /// The script code of a component. `None` for a plain module.
 pub(crate) fn script_source(file: &SourceFile) -> Option<String> {
+    script(file).map(|(text, _)| text)
+}
+
+fn script(file: &SourceFile) -> Option<(String, ScriptMap)> {
     let kind = component_kind(file)?;
+    let mut map = ScriptMap::default();
     let mut out = String::with_capacity(file.contents.len());
     let mut done = 0;
     for script in scripts(&file.contents, kind) {
         push_blank(&mut out, &file.contents[done..script.start]);
         if let Some(module) = script.src.filter(|_| kind == Kind::Vue) {
             // The file that `src` names stands in for the block.
-            out.push_str(&format!("import {module:?};"));
+            out.push_str("import ");
+            let start = out.len();
+            out.push_str(&format!("{module:?}"));
+            // Only the original quoted literal has an indexed counterpart.
+            if out.len() == start + module.len() + 2 {
+                let original = module.as_ptr() as usize - file.contents.as_ptr() as usize - 1;
+                map.0.push((start..out.len(), original));
+            }
+            out.push(';');
         }
+        let start = out.len();
         out.push_str(&file.contents[script.start..script.end]);
+        map.0.push((start..out.len(), script.start));
         done = script.end;
     }
     push_blank(&mut out, &file.contents[done..]);
-    Some(out)
+    Some((out, map))
 }
 
 /// The script code of a component, with each byte in its place. `None` for a plain module.
@@ -85,11 +126,6 @@ pub(crate) fn markup_comments(file: &SourceFile) -> Vec<SourceComment> {
         }
     }
     found
-}
-
-/// Script extraction can move byte offsets and synthesize imports.
-pub(crate) fn is_component(file: &SourceFile) -> bool {
-    component_kind(file).is_some()
 }
 
 fn component_kind(file: &SourceFile) -> Option<Kind> {
