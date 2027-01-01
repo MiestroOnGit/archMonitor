@@ -1,71 +1,98 @@
-<p>archMonitor reads a declarative config file at the root of a project. <a href="nested.html">Nested configs</a> adjust it for single modules. Write it in YAML or TOML. Both formats have the same settings. The examples on this site use YAML, and <a href="#toml">TOML</a> shows how the same settings look there.</p>
+<p>Configure built-in rules in YAML or <a href="#toml">TOML</a>. <a href="nested.html">Nested configs</a> let a module change the project defaults.</p>
 
 <h2>Discovery</h2>
-<p><code>archmonitor check</code> looks in the project root unless <code>--config</code> is set:</p>
+<p><code>archmonitor check</code>, <code>baseline</code>, and <code>graph</code> search from the current directory up to the Git root. The directory with the nearest config becomes the project root. In each directory, archMonitor tries these files in order.</p>
 <ol>
 	<li><code>archmonitor.yaml</code></li>
 	<li><code>archmonitor.yml</code></li>
 	<li><code>archmonitor.toml</code></li>
 </ol>
-<p>Without a config in the current directory, <code>check</code>, <code>baseline</code>, and <code>graph</code> look in each parent directory up to the root of the Git repository. The directory that holds the config is the project root. With <code>--config</code>, the current directory is the project root, wherever the config is, and paths in the config are relative to it.</p>
+<p>If both formats exist, YAML wins and archMonitor reports the ignored TOML file. <code>--config</code> skips the search and the note. The current directory then becomes the project root, even if the config is elsewhere.</p>
+<p><code>archmonitor init</code> writes YAML by default. Use <code>archmonitor init --format toml</code> for TOML. It refuses to overwrite any of the three config files.</p>
 
 <h2>Editor completion</h2>
-<p>The config has a JSON Schema. It describes the YAML and TOML formats alike. <code>init</code> writes the comment that points your editor at it. The YAML language server reads this one:</p>
+<p>YAML and TOML share a JSON Schema. <code>init</code> adds a schema comment for your editor. The YAML language server reads the <code>$schema</code> setting.</p>
 <pre><code># yaml-language-server: $schema=https://miestroongit.github.io/archMonitor/assets/archmonitor.schema.json</code></pre>
-<p>Taplo, which the Even Better TOML extension uses, reads this one at the top of a TOML file:</p>
+<p>For Taplo, used by Even Better TOML, put the schema comment at the top of the TOML file.</p>
 <pre><code>#:schema https://miestroongit.github.io/archMonitor/assets/archmonitor.schema.json</code></pre>
-<p><code>archmonitor schema</code> prints the schema of the installed version.</p>
+<p><code>archmonitor schema</code> prints the schema for the installed version.</p>
 
 <h2>Version</h2>
-<p>Config schema version for v1 is <code>1</code>. Any other <code>version</code> is a config error.</p>
+<p><code>version</code> defaults to <code>1</code>. Any other value is a config error.</p>
 
 <h2>Top-level fields</h2>
+<p>This example checks <code>src</code>. Uncomment <code>exclude_from</code> if you have an <code>archmonitor.exclude</code> file.</p>
+<pre><code>version: 1
+roots: [src]
+severity: warn
+exclude:
+  - "**/node_modules/**"
+  - "**/target/**"
+  - "**/build/**"
+  - "**/dist/**"
+  - "**/obj/**"
+  - "**/.venv/**"
+  - "**/venv/**"
+# exclude_from: archmonitor.exclude
+rules:
+  min_interface_implementations:
+    min: 1
+  max_package_width: 20
+  max_package_depth: 8
+  max_injected_dependencies: 8
+  no_package_cycles: true
+  # no_internal_imports: true
+  # no_nested_types: true
+  # max_package_fan_out: 12
+  # max_types_per_file: 8
+  # max_lines_per_file: 400
+  # max_function_lines: 80
+  # max_nesting_depth: 4
+  # max_cyclomatic_complexity: 15
+  # package_dependency_direction:
+  #   layers: []</code></pre>
 <table>
 	<thead>
-		<tr><th>Field</th><th>Role</th></tr>
+		<tr><th>Field</th><th>What it sets</th></tr>
 	</thead>
 	<tbody>
-		<tr><td><code>version</code></td><td>Config schema version. v1 uses <code>1</code>.</td></tr>
-		<tr><td><code>roots</code></td><td>Source roots to walk. Empty means the project root.</td></tr>
-		<tr><td><code>severity</code></td><td>Default severity inherited by rules: <code>error</code>, <code>warn</code>, or <code>off</code>. Default is <code>warn</code>.</td></tr>
-		<tr><td><code>exclude</code></td><td>Glob list skipped by discovery and package metrics.</td></tr>
-		<tr><td><code>exclude_from</code></td><td>Newline-delimited exclude file for long legacy path lists.</td></tr>
-		<tr><td><code>respect_gitignore</code></td><td>Skip files that <code>.gitignore</code> names. Default is <code>true</code>.</td></tr>
-		<tr><td><code>rules</code></td><td>Default policy for every language and path.</td></tr>
-		<tr><td><code>overrides</code></td><td>Language and path replacements for selected rules and encapsulation.</td></tr>
-		<tr><td><code>encapsulation</code></td><td>Public entry points and internal names used by <code>no_internal_imports</code>.</td></tr>
-		<tr><td><code>scip</code></td><td><a href="#scip-indexes">Indexes</a> for <code>no_unused_code</code> and when to require them.</td></tr>
+		<tr><td><code>version</code></td><td>Schema version. Defaults to <code>1</code>, the only valid value.</td></tr>
+		<tr><td><code>roots</code></td><td>Source directories. An empty list checks the project root.</td></tr>
+		<tr><td><code>severity</code></td><td>Rule severity. Use <code>warn</code> (default), <code>error</code>, or <code>off</code>.</td></tr>
+		<tr><td><code>exclude</code></td><td>Paths to skip in all checks and package metrics.</td></tr>
+		<tr><td><code>exclude_from</code></td><td>File of additional exclusions, one path or glob per line.</td></tr>
+		<tr><td><code>respect_gitignore</code></td><td>Skip files listed in <code>.gitignore</code>. Defaults to <code>true</code>.</td></tr>
+		<tr><td><code>rules</code></td><td>Rules for all languages and paths.</td></tr>
+		<tr><td><code>overrides</code></td><td>Changes to rules or encapsulation by language or path.</td></tr>
+		<tr><td><code>encapsulation</code></td><td>Public entry points and internal names for <code>no_internal_imports</code>.</td></tr>
+		<tr><td><code>scip</code></td><td><a href="#scip-indexes">Indexes</a> for architecture rules, unused code, and test calls.</td></tr>
+		<tr><td><code>baseline</code></td><td>How much <a href="accept.html">accepted findings</a> may grow.</td></tr>
+		<tr><td><code>change_check</code></td><td>How <a href="check-change.html"><code>check --base</code></a> handles loosened rules and new ignore comments.</td></tr>
 	</tbody>
 </table>
 
 <h2>Paths and globs</h2>
-<p>Paths and globs are relative to the project root, and in a <a href="nested.html">nested config</a> to its directory. A trailing <code>/</code> and a leading <code>./</code> make no difference: <code>src/api</code>, <code>./src/api</code>, and <code>src/api/</code> mean the same. A leading <code>/</code> is ignored in globs, but in <code>roots</code> it starts an absolute path.</p>
+<p>Paths and globs start at the project root or the <a href="nested.html">nested config</a> directory. <code>src/api</code>, <code>./src/api</code>, and <code>src/api/</code> are equivalent. A leading <code>/</code> starts an absolute path in <code>roots</code>. Globs ignore it.</p>
 <ul>
-	<li><code>*</code> also matches <code>/</code>, so <code>src/*.java</code> covers files in subdirectories.</li>
-	<li>A path without wildcards covers everything below it.</li>
-	<li>In the top-level <code>exclude</code> and in <code>exclude_from</code>, a path without wildcards matches at any depth: <code>src/legacy</code> also excludes <code>other/src/legacy</code>.</li>
-	<li>In the <code>exclude</code> of a rule, only a single name such as <code>legacy</code> matches at any depth. In the <code>paths</code> of an override, write <code>**/legacy/**</code> for that.</li>
+	<li><code>*</code> matches <code>/</code>, so <code>src/*.java</code> includes files in subdirectories.</li>
+	<li>A path without wildcards includes everything below it.</li>
+	<li>In top-level <code>exclude</code> and <code>exclude_from</code>, plain paths match at any depth. For example, <code>src/legacy</code> also excludes <code>other/src/legacy</code>.</li>
+	<li>For <code>exclude</code> on a rule, only a single name like <code>legacy</code> matches at any depth without wildcards. In override <code>paths</code>, use <code>**/legacy/**</code>.</li>
 </ul>
 
 <h2>Validation</h2>
-<p>The config is checked before anything runs. These are config errors with exit code <code>2</code>:</p>
+<p>archMonitor exits with code <code>2</code> for unknown fields or rule IDs, invalid globs, and missing source roots. It also rejects settings a rule cannot use, such as <code>min</code> on <code>max_lines_per_file</code>.</p>
+<p>archMonitor prints a note and continues if it cannot check everything.</p>
 <ul>
-	<li>an unknown field, or an unknown rule id</li>
-	<li>a setting that a rule does not read, such as <code>min</code> on <code>max_lines_per_file</code></li>
-	<li>a glob that does not compile</li>
-	<li>a root that does not exist</li>
+	<li>No source files match, or no rules are enabled.</li>
+	<li>An override names an unsupported language or a path that matches no file.</li>
+	<li>A layer or <code>forbidden_dependencies</code> glob matches no package, or <code>test_paths</code> matches no file.</li>
+	<li>archMonitor cannot read a directory. The note names the directory it skipped.</li>
 </ul>
-<p>These settings load, but they leave something unchecked. The run completes and prints a note:</p>
-<ul>
-	<li>the roots hold no source files, or the config enables no rule</li>
-	<li>an override names a language that no frontend provides, or a path that matches no file</li>
-	<li>a layer, or a <code>forbidden_dependencies</code> glob, matches no package, or <code>test_paths</code> matches no file</li>
-</ul>
-<p>A run that cannot read a directory completes, too. A note names the directory, and its files are not checked.</p>
-<p>With <code>--fail-on warn</code>, a run that finds no source files exits with code <code>1</code>.</p>
+<p>With <code>--fail-on warn</code>, a check that finds no source files exits with code <code>1</code>.</p>
 
 <h2>Rule values</h2>
-<p>A rule entry may be a boolean, a number, or a table.</p>
+<p>Enable a rule with <code>true</code>, a limit, or a table. Only rules with <code>min</code> or <code>max</code> accept numbers. Omitted rules start disabled.</p>
 <pre><code>rules:
   no_package_cycles: true
   max_package_width: 20
@@ -75,106 +102,167 @@
     exclude: ["**/generated/**"]</code></pre>
 <table>
 	<thead>
-		<tr><th>Table field</th><th>Role</th></tr>
+		<tr><th>Table field</th><th>What it sets</th></tr>
 	</thead>
 	<tbody>
-		<tr><td><code>enabled</code></td><td>Turn the rule on or off.</td></tr>
-		<tr><td><code>severity</code></td><td><code>error</code>, <code>warn</code>, or <code>off</code>. Omitted severity inherits the top-level value. <code>off</code> turns the rule off, as <code>enabled: false</code> does.</td></tr>
-		<tr><td><code>exclude</code></td><td>Path globs skipped by this rule. For a dependency, the importing file counts.</td></tr>
-		<tr><td><code>min</code> and <code>max</code></td><td>Numeric thresholds.</td></tr>
-		<tr><td><code>allow_static_nested</code></td><td>Used by <code>no_nested_types</code>.</td></tr>
-		<tr><td><code>allow_parent</code></td><td>Used by <code>no_internal_imports</code>. Default <code>true</code> lets a package import the internal packages right below it.</td></tr>
-		<tr><td><code>allow_within</code></td><td>Used by <code>no_internal_imports</code>. Default <code>true</code> lets packages inside one internal package import each other.</td></tr>
-		<tr><td><code>skip_comments</code></td><td>Used by <code>max_lines_per_file</code>. Default <code>true</code> omits comment-only lines.</td></tr>
-		<tr><td><code>skip_tests</code></td><td>Used by <code>package_dependency_direction</code>, <code>forbidden_dependencies</code>, <code>no_duplicate_code</code>, and <code>no_unused_code</code>. Default <code>true</code> skips test code.</td></tr>
-		<tr><td><code>skip_type_imports</code></td><td>Used by <code>no_package_cycles</code>. <code>true</code> skips imports that only serve type checks. Default <code>false</code>.</td></tr>
-		<tr><td><code>test_paths</code></td><td>Globs of test files, set on <code>no_production_depends_on_test</code> for every rule that tells test code apart. They replace the built-in names.</td></tr>
-		<tr><td><code>layers</code></td><td>Ordered layers for <code>package_dependency_direction</code>.</td></tr>
-		<tr><td><code>may_depend_on</code></td><td>Explicit allowed edges for <code>package_dependency_direction</code>.</td></tr>
-		<tr><td><code>forbidden</code></td><td><code>from</code> with <code>to</code> or <code>external</code>, for <code>forbidden_dependencies</code>.</td></tr>
-		<tr><td><code>min_tokens</code></td><td>Used by <code>no_duplicate_code</code>. The shortest block that counts as a copy. Default <code>100</code>, at least <code>20</code>.</td></tr>
-		<tr><td><code>ignore_names</code></td><td>Used by <code>no_duplicate_code</code>. <code>true</code> also finds copies with other names and values. Default <code>false</code>.</td></tr>
-		<tr><td><code>entry_points</code></td><td>Used by <code>no_unused_code</code>. Globs for the full names of functions that code outside the project calls, such as <code>shop.api.**</code>.</td></tr>
+		<tr><td><code>enabled</code></td><td>Set to <code>false</code> to turn the rule off.</td></tr>
+		<tr><td><code>severity</code></td><td>Override the default with <code>error</code>, <code>warn</code>, or <code>off</code>. On a rule, <code>off</code> disables it.</td></tr>
+		<tr><td><code>exclude</code></td><td>Paths this rule skips. For dependencies, match the importing file.</td></tr>
+		<tr><td><code>min</code> and <code>max</code></td><td>Lower and upper limits.</td></tr>
+		<tr><td><code>allow_static_nested</code></td><td>Allow static nested types in <code>no_nested_types</code>. Defaults to <code>false</code>.</td></tr>
+		<tr><td><code>allow_parent</code></td><td>Let a package import internal packages directly below it. Defaults to <code>true</code> for <code>no_internal_imports</code>.</td></tr>
+		<tr><td><code>allow_within</code></td><td>Let packages in the same internal package import each other. Defaults to <code>true</code> for <code>no_internal_imports</code>.</td></tr>
+		<tr><td><code>skip_comments</code></td><td>Omit comment-only lines from <code>max_lines_per_file</code>. Defaults to <code>true</code>.</td></tr>
+		<tr><td><code>skip_tests</code></td><td>Skip test code in <code>package_dependency_direction</code>, <code>forbidden_dependencies</code>, <code>no_duplicate_code</code>, and <code>no_unused_code</code>. Defaults to <code>true</code>.</td></tr>
+		<tr><td><code>skip_type_imports</code></td><td>Omit type-only imports from <code>no_package_cycles</code>. Defaults to <code>false</code>.</td></tr>
+		<tr><td><code>test_paths</code></td><td>Set globs on <code>no_production_depends_on_test</code> to replace the built-in test names for all rules that identify tests.</td></tr>
+		<tr><td><code>layers</code></td><td>Layer order for <code>package_dependency_direction</code>.</td></tr>
+		<tr><td><code>may_depend_on</code></td><td>Allowed dependencies by package for <code>package_dependency_direction</code>.</td></tr>
+		<tr><td><code>forbidden</code></td><td>Pairs of <code>from</code> and either <code>to</code> or <code>external</code> for <code>forbidden_dependencies</code>. Add <code>indirect: true</code> to include paths through other packages.</td></tr>
+		<tr><td><code>min_tokens</code></td><td>Shortest block <code>no_duplicate_code</code> checks. Defaults to <code>100</code> tokens, with a minimum of <code>20</code>.</td></tr>
+		<tr><td><code>ignore_names</code></td><td>Let <code>no_duplicate_code</code> match blocks with different names and literals. Defaults to <code>false</code>.</td></tr>
+		<tr><td><code>entry_points</code></td><td>Globs for externally called functions, such as <code>shop.api.**</code>. <code>no_unused_code</code> matches their full names.</td></tr>
 	</tbody>
 </table>
-<p>A rule starts disabled unless the config enables it. <code>severity: off</code> in its table disables it. Numeric defaults fill in only for enabled rules that omit <code>min</code> or <code>max</code>.</p>
+<p><code>weakened_tests</code> and <code>missed_edits</code> only warn. Setting <code>severity: error</code> directly on either rule is a config error.</p>
+<p>If you omit a limit, the rule inherits it or uses its default.</p>
+<table>
+	<thead>
+		<tr><th>Rule</th><th>Default</th></tr>
+	</thead>
+	<tbody>
+		<tr><td><code>min_interface_implementations</code></td><td><code>min: 1</code></td></tr>
+		<tr><td><code>max_package_width</code></td><td><code>max: 20</code></td></tr>
+		<tr><td><code>max_package_depth</code></td><td><code>max: 8</code></td></tr>
+		<tr><td><code>max_injected_dependencies</code></td><td><code>max: 8</code></td></tr>
+		<tr><td><code>max_package_fan_out</code></td><td><code>max: 12</code></td></tr>
+		<tr><td><code>max_types_per_package</code></td><td><code>max: 12</code></td></tr>
+		<tr><td><code>max_types_per_file</code></td><td><code>max: 8</code></td></tr>
+		<tr><td><code>max_lines_per_file</code></td><td><code>max: 400</code></td></tr>
+		<tr><td><code>max_function_lines</code></td><td><code>max: 80</code></td></tr>
+		<tr><td><code>max_nesting_depth</code></td><td><code>max: 4</code></td></tr>
+		<tr><td><code>max_cyclomatic_complexity</code></td><td><code>max: 15</code></td></tr>
+	</tbody>
+</table>
 
 <h2>Init defaults</h2>
-<ul>
-	<li><code>max_package_width</code>: 20</li>
-	<li><code>max_package_depth</code>: 8</li>
-	<li><code>max_injected_dependencies</code>: 8</li>
-	<li><code>min_interface_implementations</code>: 1</li>
-	<li>top-level <code>severity</code>: <code>warn</code></li>
-	<li><code>no_package_cycles</code>: on</li>
-	<li>file, function, fan-out, nested-type, encapsulation, and direction rules: commented out</li>
-</ul>
+<p><code>init</code> uses <code>src</code> when that directory exists. Otherwise it uses the project root (<code>.</code>). It sets <code>severity: warn</code> and enables the five uncommented rules in the <a href="#top-level-fields">example</a>. Every other built-in rule appears in a comment with its defaults.</p>
 
 <h2>Overrides</h2>
-<p>See <a href="overrides.html">set language and path overrides</a>, <a href="nested.html">nested configs</a>, and <a href="policy.html">policy resolution</a>.</p>
+<p>Use <a href="overrides.html">overrides</a> for languages and paths or <a href="nested.html">nested configs</a> for modules. <a href="policy.html">Policy resolution</a> explains which settings win.</p>
 
 <h2>SCIP indexes</h2>
-<p>Eight architecture rules can use an index even with <a href="rules/no-unused-code.html#scip"><code>no_unused_code</code></a> off.</p>
-<ul>
-	<li><code>no_package_cycles</code>, <code>forbidden_dependencies</code>, <code>max_package_fan_out</code>, <code>package_dependency_direction</code>, <code>no_internal_imports</code> and <code>no_production_depends_on_test</code> can use the file an import names. If it re-exports a type, the import still goes to that file.</li>
-	<li><code>min_interface_implementations</code> can follow an alias to the contract a class implements.</li>
-	<li><code>max_injected_dependencies</code> can tell whether an alias names data or a service.</li>
-</ul>
-<p>Each lookup needs a matching token and a declaration in the checked files. If a link is missing or ambiguous, the source decides. Full coverage does not guarantee a link for every name.</p>
-<table>
-	<thead><tr><th>Language</th><th>What an index can resolve</th></tr></thead>
-	<tbody>
-		<tr><td>TypeScript</td><td>Module files, package self-references, workspace imports, aliases of contracts and nested data types</td></tr>
-		<tr><td>JavaScript</td><td>Module files, package self-references and workspace imports. Untyped parameters and JSDoc without type occurrences still count.</td></tr>
-		<tr><td>Java, Kotlin</td><td>Import owners, supertypes and injected types, including peers in a joint JVM index</td></tr>
-		<tr><td>C#</td><td>Type aliases, static imports, partial types, supertypes and injected types. Namespace imports still name packages.</td></tr>
-		<tr><td>Python</td><td>Individual module names, ABC registrations, base classes and quoted data annotations</td></tr>
-		<tr><td>Go</td><td>Package imports across multiple files, implementations and constructor parameters. A package import names no single file.</td></tr>
-		<tr><td>Rust</td><td>Direct module paths and simple type aliases in explicit implementations and constructors</td></tr>
-		<tr><td>C</td><td>Included project headers</td></tr>
-		<tr><td>C++</td><td>Included project headers, aliased bases and out-of-line constructors</td></tr>
-	</tbody>
-</table>
-<p>To build indexes, run these commands in a checkout you trust.</p>
+<p>Eight architecture rules use SCIP to resolve imports, implementations, and injected types, even with <a href="rules/no-unused-code.html#scip"><code>no_unused_code</code></a> off. <code>no_unused_code</code> uses indexes to identify the function a call reaches. In change checks, <a href="rules/weakened-tests.html"><code>weakened_tests</code></a> uses them to distinguish test helpers with the same name.</p>
+<p>Set <code>scip</code> in the root config. archMonitor ignores it in a <a href="nested.html">nested config</a> and prints a note.</p>
+
+<h3>Build and refresh indexes</h3>
+<p><code>archmonitor index</code> can install tools and run build scripts. Run it only in a trusted checkout. This example checks package cycles.</p>
 <pre><code>rules:
   no_package_cycles: true
 scip:
   mode: auto</code></pre>
 <pre><code>archmonitor index
 archmonitor check</code></pre>
-<p><code>archmonitor index</code> can install tools and run project build scripts. It enables automatic refresh for the builds it indexes in this checkout, including after a branch switch. A config alone never enables builds. The command exits with code <code>2</code> if it cannot generate any usable index. In <code>auto</code>, a partial build succeeds with a note about coverage. In CI, restore dependencies first and run <code>archmonitor index</code> in the same job as the check.</p>
-<ul>
-	<li><code>auto</code> (default) uses available indexes for any of these eight rules or <code>no_unused_code</code>, plus <code>weakened_tests</code> in comparisons. If a refresh fails, the check reports why and uses source where the index is missing.</li>
-	<li><code>off</code> uses only source, even with <code>--scip</code>. The <code>index</code> command exits with code <code>2</code>.</li>
-	<li><code>required</code> exits with code <code>2</code> if a named index is missing, an index looks stale, or any source file in the check lacks indexed symbols. This also applies with <code>--fail-on never</code> and when all ten rules are off.</li>
-</ul>
-<p><code>check</code> and <code>baseline</code> refresh indexes after changes to source files, their paths, or the build manifests and lockfiles archMonitor reads. Run <code>archmonitor index</code> again for a new build, a toolchain change, or a change to dependencies outside the checkout. The command prints the paths it wrote. Tools and indexes go under <code>archmonitor/scip</code> in <code>XDG_CACHE_HOME</code>, <code>LOCALAPPDATA</code>, or <code>~/.cache</code>, in that order.</p>
-<p>If your build already writes indexes, name them relative to the project root.</p>
+<p><code>archmonitor index</code> enables automatic refresh for each build it indexes in this checkout, even after a branch switch. A config alone cannot enable builds. In CI, restore dependencies first and run <code>archmonitor index</code> in the same job as <code>check</code>.</p>
+<p><code>index</code> prints the paths it writes. It exits with code <code>2</code> if it cannot build a usable index. In <code>auto</code> mode, a partial build succeeds with a note about coverage.</p>
+<table>
+	<thead>
+		<tr><th><code>scip.mode</code></th><th>Behavior</th></tr>
+	</thead>
+	<tbody>
+		<tr><td><code>auto</code> (default)</td><td>Read indexes as needed, including for overrides and nested configs. Use source for gaps. A note reports failed refreshes and missing or unreadable configured indexes.</td></tr>
+		<tr><td><code>off</code></td><td>Use source only, even with <code>--scip</code>. The <code>index</code> command exits with code <code>2</code>.</td></tr>
+		<tr><td><code>required</code></td><td>Exit with code <code>2</code> if a named index is missing, an index appears stale, or any checked source file lacks indexed symbols. This applies even with <code>--fail-on never</code> or all ten rules off.</td></tr>
+	</tbody>
+</table>
+<p><code>check</code> and <code>baseline</code> refresh managed indexes when source files, paths, or recognized build manifests and lockfiles change. Rerun <code>archmonitor index</code> for new builds, toolchain changes, or dependency changes outside the checkout.</p>
+<p>archMonitor stores tools and indexes under <code>archmonitor/scip</code>. It looks for the cache in <code>XDG_CACHE_HOME</code>, <code>LOCALAPPDATA</code>, and <code>~/.cache</code>, in that order.</p>
+
+<h3>Use existing indexes</h3>
+<p>If your build produces indexes, list their paths relative to the project root.</p>
 <pre><code>scip:
   indexes: ["build/index.scip"]</code></pre>
-<p>Use <code>--scip &lt;file&gt;</code> with <code>check</code>, <code>baseline</code>, <code>graph</code> or <code>allows</code> to add an index relative to the current directory. Repeat the flag for more files.</p>
-<p><code>graph</code> and <code>allows</code> read current indexes without running an indexer, even when no rules are on. Notes go to standard error.</p>
-<p>With <code>check --base</code>, coverage is checked against the current checkout. The cache keeps one previous complete build. Matching snapshots let each revision resolve its own calls and types. When only one side can resolve an unchanged call, both use source for that call. Adding a build leaves other matching builds usable if they share no checked files with it. Without a pair, direct module links can still be used if their endpoints, build settings and possible targets agree.</p>
-<p>For separate jobs, run <code>archmonitor index --export ../base-scip</code> at the merge base. Restore the directory beside the current checkout, run <code>archmonitor index</code>, then <code>archmonitor check --base main --base-scip ../base-scip --verbose</code>. Use trusted artifacts. An invalid snapshot or a pair with no independent build in common exits with code <code>2</code>. The check never builds the base.</p>
-<p><code>check --verbose</code> lists accepted and missing links by language and revision. Use <code>--require-scip-links</code> on <code>check</code> or <code>baseline</code> to require file coverage and supported project-local links for active checks. A missing link in a local alias chain can fail the check. External packages, unsupported syntax and imports skipped by every active rule are exempt. A missing required link exits with code <code>2</code> even with <code>--fail-on never</code>. The flag conflicts with <code>off</code>.</p>
-<p>With no managed or named index, the CLI looks for <code>index.scip</code> in the project root. Build external indexes from the same revision you check. archMonitor can spot declarations that no longer match the source, but an external index has no record of the inputs archMonitor tracks for its own builds.</p>
-<p>A <a href="nested.html">nested config</a> that sets <code>scip</code> gets a note, because the indexes are for the whole project.</p>
+<p>Use <code>--scip &lt;file&gt;</code> with <code>check</code>, <code>baseline</code>, <code>graph</code>, or <code>allows</code>. Repeat the flag for each index. Paths start at the current directory. When indexing is active, a missing or unreadable command-line index causes exit code <code>2</code>, even in <code>auto</code> mode. Without managed or named indexes, archMonitor looks for <code>index.scip</code> in the project root.</p>
+<p>Build external indexes from the revision you check. archMonitor can spot some stale declarations but tracks build inputs only for managed indexes.</p>
+<p><code>graph</code> and <code>allows</code> read indexes even with all rules off. They require matching receipts, inputs, and contents for managed indexes. Neither command runs an indexer. Both send notes to standard error.</p>
+
+<h3>What an index resolves</h3>
+<ul>
+	<li><code>no_package_cycles</code>, <code>forbidden_dependencies</code>, <code>max_package_fan_out</code>, <code>package_dependency_direction</code>, <code>no_internal_imports</code>, and <code>no_production_depends_on_test</code> use the file named by the import. If <code>orders</code> imports <code>common</code> and <code>common</code> re-exports a type from <code>api</code>, the direct dependency is on <code>common</code>. To ban the path from <code>orders</code> to <code>api</code>, set <code>indirect: true</code>.</li>
+	<li><code>min_interface_implementations</code> recognizes a contract under an alias. Overriding a method adds no implementing class.</li>
+	<li><code>max_injected_dependencies</code> recognizes data types behind aliases. Two parameters of the same service type still count twice.</li>
+</ul>
+<p>Each link must match an original token and a declaration in the checked files. For missing or ambiguous links, archMonitor uses source. Vue and Svelte scripts can use links where extraction preserves the original byte ranges. Generated tokens use source.</p>
+<table>
+	<thead>
+		<tr><th>Language</th><th>What an index can resolve</th></tr>
+	</thead>
+	<tbody>
+		<tr><td>TypeScript</td><td>Module files, package self-references, workspace imports, and aliases of contracts and nested data types.</td></tr>
+		<tr><td>JavaScript</td><td>Module files, package self-references, and workspace imports. Untyped parameters and JSDoc without type occurrences still count.</td></tr>
+		<tr><td>Java and Kotlin</td><td>Import owners, supertypes, and injected types, including peers in a shared JVM index.</td></tr>
+		<tr><td>C#</td><td>Type aliases, static imports, partial types, supertypes, and injected types. Namespace imports still name packages.</td></tr>
+		<tr><td>Python</td><td>Module names, ABC registrations, base classes, and quoted data annotations.</td></tr>
+		<tr><td>Go</td><td>Package imports across files, implementations, and constructor parameters. A package import has no single target file.</td></tr>
+		<tr><td>Rust</td><td>Direct module paths and simple type aliases in explicit implementations and constructors.</td></tr>
+		<tr><td>C</td><td>Included project headers.</td></tr>
+		<tr><td>C++</td><td>Included project headers, aliased bases, and out-of-line constructors.</td></tr>
+	</tbody>
+</table>
+
+<h3>Check coverage and links</h3>
+<p>An indexed file can still lack a link for an import. <code>archmonitor check --verbose</code> lists lookups and accepted links by revision, language, and kind. It gives examples of missing or rejected links and counts optional misses separately.</p>
+<p>Add <code>--require-scip-links</code> to <code>check</code> or <code>baseline</code> to require file coverage and the supported local links active rules need. A missing link in a chain of aliases can fail the check.</p>
+<ul>
+	<li>Exact answers from source, external packages, and unsupported syntax need no links.</li>
+	<li>If <code>no_package_cycles</code> skips a type-only import under <code>skip_type_imports</code>, only another active rule can require that link.</li>
+	<li>A missing required link causes exit code <code>2</code> even with <code>--fail-on never</code>. A failed run writes no baseline. The flag conflicts with <code>scip.mode: off</code>.</li>
+</ul>
+
+<h3>Compare revisions</h3>
+<p><code>check --base</code> checks file coverage in the current checkout. archMonitor keeps the current and previous complete managed builds. It resolves each revision separately and never runs an indexer in the base checkout.</p>
+<ul>
+	<li>If only one index resolves an unchanged call, both revisions use source for that call. Other calls keep their links.</li>
+	<li>When a build appears in only one revision, matching builds keep their links if they share no checked files with an unmatched build.</li>
+	<li>Without a matching pair, direct module links still work when both revisions agree on the endpoints, build inputs, and possible targets. Type and usage links then require unchanged sources.</li>
+</ul>
+<p>For <a href="ci.html#compare-scip-indexes">separate CI jobs</a>, run <code>archmonitor index --export ../base-scip</code> at the merge base. Restore the trusted export beside the current checkout. Then run <code>archmonitor index</code> followed by <code>archmonitor check --base main --base-scip ../base-scip --verbose</code>.</p>
+<p><code>--base-scip</code> requires managed indexes. Use raw <code>--scip</code> files or configured indexes separately. The check exits with code <code>2</code> if the snapshot is missing, damaged, or mismatched, or if the revisions share no independent build.</p>
 
 <h2>Encapsulation</h2>
-<p>Frontends emit paths and module names. Core classifies a unit as public or internal from <code>encapsulation</code>.</p>
-<ul>
-	<li>TypeScript and JavaScript public entries: <code>index.ts</code>, <code>index.js</code>, <code>index.tsx</code></li>
-	<li>Python public entries: <code>__init__.py</code></li>
-	<li>Go: <code>x/internal</code> is open to packages below <code>x</code>, as in Go itself</li>
-	<li>Java, C#, Go, Kotlin, and Rust packages are otherwise public unless an internal name marks them</li>
-	<li>C and C++: headers are public, source files are not</li>
-	<li>Java and C#: a type in a directory below other files of its package or namespace is internal</li>
-	<li>Internal directory and file names: <code>internal</code>, <code>impl</code>, and in C# also <code>Internal</code>. Your own <code>internal_names</code> replace them.</li>
-</ul>
-<p>A name matches a path segment or a file stem. <code>internal_names: [detail]</code> matches <code>detail/</code> and <code>detail.rs</code>. It does not match <code>OrderDetail</code> as a type-name substring. <code>internal_names: []</code> means that no name is internal. A package with no declared or default entry point is treated as fully public.</p>
+<p><code>no_internal_imports</code> checks paths and module names. By default, <code>internal</code> and <code>impl</code> mark internal directories and files. C# also recognizes <code>Internal</code>.</p>
+<table>
+	<thead>
+		<tr><th>Language</th><th>Default visibility</th></tr>
+	</thead>
+	<tbody>
+		<tr><td>TypeScript and JavaScript</td><td>Public entries are <code>index.ts</code>, <code>index.js</code>, and <code>index.tsx</code>.</td></tr>
+		<tr><td>Python</td><td>The public entry is <code>__init__.py</code>.</td></tr>
+		<tr><td>Rust</td><td>Public entries are <code>lib.rs</code>, <code>mod.rs</code>, and <code>main.rs</code>.</td></tr>
+		<tr><td>Go</td><td>Packages under <code>x</code> may import <code>x/internal</code>. Packages are otherwise public unless marked internal.</td></tr>
+		<tr><td>Java and C#</td><td>A type is internal if a parent directory holds files from the same package or namespace. Other types are public unless marked internal.</td></tr>
+		<tr><td>Kotlin</td><td>Packages are public unless marked internal.</td></tr>
+		<tr><td>C and C++</td><td>Headers in the package root or under <code>include/</code> are public. Source files are internal.</td></tr>
+	</tbody>
+</table>
+<p>In languages that use entry files, a package without a matching file is public unless marked internal.</p>
+<pre><code>encapsulation:
+  internal_names: [internal, impl]
+  public_entries:
+    typescript: [index.ts, index.tsx, api.ts]
+    rust: [lib.rs, mod.rs]
+overrides:
+  - languages: [java]
+    encapsulation:
+      internal_names: [internal, spi, hidden]
+  - paths: ["frontend/**"]
+    encapsulation:
+      public_entries:
+        typescript: [index.ts, public.ts]</code></pre>
+<p><code>internal_names</code> replaces the defaults. Names match whole path segments or file stems. For example, <code>internal_names: [detail]</code> matches <code>detail/</code> and <code>detail.rs</code>. It ignores type names like <code>OrderDetail</code>. Set <code>internal_names: []</code> to clear the list.</p>
 
 <h2>TOML</h2>
-<p>TOML supports every setting that YAML does, under the same names and with the same checks. <code>archmonitor init --format toml</code> writes a TOML config. This one uses each kind of setting:</p>
+<p>Run <code>archmonitor init --format toml</code> for TOML. Field names and validation match YAML. Here, Python files under <code>src/scripts</code> get an 800-line limit. Other files get 400.</p>
 <pre><code>version = 1
 roots = ["src"]
 severity = "warn"
@@ -194,7 +282,7 @@ to = "**/db/**"
 
 [[overrides]]
 languages = ["python"]
-paths = ["scripts/**"]
+paths = ["src/scripts/**"]
 rules = { max_lines_per_file = 800 }
 
 [encapsulation]

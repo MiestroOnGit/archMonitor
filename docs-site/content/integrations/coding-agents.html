@@ -1,33 +1,34 @@
-<p>A coding agent can ask before it adds a dependency, and check its change afterwards. The commands are plain ones, so they work for any agent, for scripts, and for people.</p>
+<p>Agents can check a proposed dependency before editing and compare the change with the base branch afterward.</p>
 
 <h2>Set it up</h2>
-<pre><code>archmonitor agent-setup
-archmonitor agent-setup --base origin/develop</code></pre>
-<p>This adds a short section to <code>AGENTS.md</code> in the project root, which many agents read. It names the commands below, and not the rules, so it does not go out of date. The section stands between two markers. Running the command again replaces that section and leaves the rest of the file alone.</p>
-<p><code>--base</code> is the branch that the agent compares its change with, <code>origin/main</code> by default. Claude Code reads <code>CLAUDE.md</code> instead when a project has one. The command then asks you to add the line <code>@AGENTS.md</code> there.</p>
+<pre><code>archmonitor agent-setup</code></pre>
+<p>This adds instructions to <code>AGENTS.md</code> at the project root. Running it again replaces only the section between the markers. The instructions point to commands that read the current rules.</p>
+<p>The default base is <code>origin/main</code>. For another branch, run <code>archmonitor agent-setup --base origin/develop</code>. If the project has a <code>CLAUDE.md</code>, add <code>@AGENTS.md</code> there so Claude Code reads the instructions.</p>
 
 <h2>Ask before a change</h2>
-<pre><code>archmonitor allows src/api src/domain
+<p>The first argument to <code>allows</code> is the importer. The second names a project dependency. Use <code>--external</code> for a library.</p>
+<pre><code>archmonitor allows src/domain src/api
 archmonitor allows src/domain --external django</code></pre>
-<p>The command adds the dependency to the graph and runs the rules of the config on it, so the answer is that of a later check:</p>
+<p>With <a href="../rules/package-dependency-direction.html">layers</a> ordered <code>[api, domain]</code> and <code>severity: error</code>, the first command reports the forbidden import.</p>
 <pre><code>no: src/domain may not use src/api
 error package_dependency_direction src/domain/order.py package src/domain: package src/domain may not depend on package src/api</code></pre>
-<p>It also finds a cycle that the dependency would close, or a path to a <a href="../rules/forbidden-dependencies.html">forbidden package</a>. A finding of any severity is a no. So is a second path from the package that you ask about to a forbidden one that it reaches already. A new path of another package through it counts only if that package had none.</p>
+<p><code>allows</code> tests the import in the graph. Any finding, even a warning, means no. This includes cycles and paths to <a href="../rules/forbidden-dependencies.html">forbidden packages</a>. A second path from the importer counts even if it already reaches the forbidden package. For other packages that depend on the importer, only the first path counts.</p>
 <ul>
-	<li>A package goes by its name, its path, or the last part of its name if only one package has it. A file goes by its path.</li>
-	<li>A package or file that does not exist yet goes by its path, from the current directory or from the project root. It gets the package name that the packages around it suggest.</li>
-	<li>For a package, the answer is yes only if each of its files may have the import. Test files do not count.</li>
-	<li>The exit code is <code>0</code> for yes, <code>1</code> for no, and <code>2</code> for a name that fits nothing or several packages.</li>
+	<li>Name a package by its full name, path, or unique last component. Use a path for a file.</li>
+	<li>For a new package or file, give its path relative to the current directory or project root. archMonitor infers the package name from nearby packages.</li>
+	<li>For a package, every non-test file must allow the import. If the package has only tests, archMonitor checks those files.</li>
 </ul>
-<p><code>archmonitor rules --active</code> prints the rules that are on, with their limits and layers. With a path, it prints those for a file or directory, with overrides and nested configs applied:</p>
+<p><code>allows</code> exits <code>0</code> for yes, <code>1</code> for no, and <code>2</code> for errors such as an unknown or ambiguous name.</p>
+<p><code>archmonitor rules --active</code> lists the enabled rules, limits, and layers. Add a path to see the overrides and nested configs for a file or directory.</p>
 <pre><code>archmonitor rules --active src/api</code></pre>
 
 <h2>Check after a change</h2>
 <pre><code>archmonitor check --base origin/main</code></pre>
-<p>This reports what the change makes worse, and what it hides with new rules, a new baseline, or ignore comments. See <a href="../check-change.html">Check a change</a>.</p>
+<p>This reports new or worse findings, including ones hidden by config changes, baseline updates, or ignore comments. See <a href="../check-change.html">Check a change</a>.</p>
 
 <h2>Let Claude Code check before it finishes</h2>
 <pre><code>archmonitor agent-setup --claude-hook</code></pre>
-<p>This also writes <code>.claude/settings.json</code> with a <a href="https://code.claude.com/docs/en/hooks#stop">Stop hook</a>. When the file exists, the command prints the hook for you to add, and changes nothing.</p>
-<p>The hook runs <code>archmonitor agent-hook</code>, which makes the same check when Claude Code wants to finish. When it finds errors, Claude Code gets them and goes on working. The agent gets each finding once in a turn. If only errors are left that it got before, Claude Code finishes and the person sees them. A finding that was fixed and comes back in a later turn is new. The hook remembers the findings of a session in the temporary directory of the system. A check that cannot run, for example without the base branch, does not hold up Claude Code either.</p>
-<p>An agent can edit its own instructions and hooks. They help it to get things right early. The check that counts is the one <a href="github-actions.html#check-only-what-a-pull-request-changes">in CI</a>.</p>
+<p>This updates <code>AGENTS.md</code> and adds a <a href="https://code.claude.com/docs/en/hooks#stop">Stop hook</a> to <code>.claude/settings.json</code>. If that file exists, setup leaves it alone and prints the hook for you to add.</p>
+<p>When Claude Code tries to finish, <code>archmonitor agent-hook</code> checks the change. New errors send it back to work. Each finding blocks it once per turn. If only repeat errors remain, Claude Code can finish and shows them to you. A fixed finding that returns in a later turn counts as new.</p>
+<p>The hook stores session history in the system temporary directory. If the check cannot run, for example because the base branch is missing, Claude Code can still finish.</p>
+<p>Agents can edit their own instructions and hooks. Enforce the rules <a href="github-actions.html#check-only-what-a-pull-request-changes">in CI</a>.</p>

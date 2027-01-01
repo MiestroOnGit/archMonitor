@@ -1,12 +1,10 @@
 # Gradle
 
-The plugin id is `dev.archmonitor`. It registers `archMonitorCheck` and wires that task into `check`. The task execs `archmonitor check`.
-
-Plugin sources and a fixture project live in [`integrations/gradle`](../../integrations/gradle). The plugin is not on the Gradle Plugin Portal. Consume it as an included build.
+Use the `dev.archmonitor` plugin or the [init hook](#init-hook). Both register `archMonitorCheck`, which runs `archmonitor check`.
 
 ## Apply the plugin
 
-`settings.gradle`:
+The [plugin](../../integrations/gradle) is not on the Gradle Plugin Portal. Include its build in `settings.gradle`.
 
 ```groovy
 pluginManagement {
@@ -14,7 +12,7 @@ pluginManagement {
 }
 ```
 
-`build.gradle`:
+Apply and configure the plugin in `build.gradle`.
 
 ```groovy
 plugins {
@@ -30,45 +28,32 @@ archMonitor {
 }
 ```
 
-`workingDirectory` is the directory that the CLI runs in. It defaults to the directory of the project that applies the plugin.
-
-Then:
+`workingDirectory` defaults to the directory of the project that applies the plugin. Run `check` for all checks or `archMonitorCheck` for just this one.
 
 ```bash
 ./gradlew check
 ./gradlew archMonitorCheck
 ```
 
-`check` depends on `archMonitorCheck`, so a normal verification build runs the architecture check.
-
 ## Init hook
 
-When `archmonitor init` finds `build.gradle` or `build.gradle.kts` at the project root, it writes `archmonitor.gradle` and applies that script from the build file. The script registers `archMonitorCheck` and execs `archmonitor check`. Use `archmonitor init --no-hooks` to skip those files.
-
-The included-build plugin remains available when you want the `dev.archmonitor` plugin id and `archMonitor { }` configuration.
+When the project root has `build.gradle` or `build.gradle.kts`, `archmonitor init` writes `archmonitor.gradle` and applies it from the build file. Use `archmonitor init --no-hooks` if you want the plugin and its `archMonitor { }` configuration.
 
 ## Binary lookup
 
-The plugin resolves the native binary in this order:
+The plugin checks these locations in order.
 
-1. `archMonitor.binary` when it is an explicit path
+1. `archMonitor.binary` if set to a path or a command other than `archmonitor`
 2. `ARCHMONITOR_BIN`
 3. `archmonitor` on `PATH`
 4. `target/release/archmonitor` or `target/debug/archmonitor` under the root project
-5. `$CARGO_TARGET_DIR/release/archmonitor` or `$CARGO_TARGET_DIR/debug/archmonitor`
-
-Install the CLI first:
-
-```bash
-cargo build --release
-export PATH="$PWD/target/release:$PATH"
-```
+5. `release/archmonitor` or `debug/archmonitor` under `$CARGO_TARGET_DIR`
 
 ## Fixture
+
+[Install the CLI](README.md#install-the-cli), then run the fixture from an archMonitor checkout. It includes the plugin build from `..`.
 
 ```bash
 cd integrations/gradle/fixture
 sh ../gradlew check
 ```
-
-The fixture includes the plugin build from `..` and applies `dev.archmonitor`.

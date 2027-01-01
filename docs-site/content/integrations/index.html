@@ -1,9 +1,10 @@
-<p>Every adapter is a thin wrapper around <code>archmonitor check</code>. Adapters look for the native binary on <code>PATH</code>, in <code>ARCHMONITOR_BIN</code>, or at a configured path. Analysis stays in the CLI.</p>
+<p>Build tools run <code>archmonitor check</code> and use its <a href="../first-check.html#read-the-exit-code">exit code</a> to pass or fail the build.</p>
 
 <h2>Install the CLI</h2>
+<p><a href="../first-check.html">Install a release</a> or build both <code>archmonitor</code> and <code>cargo-archmonitor</code> from an archMonitor checkout.</p>
 <pre><code>cargo build --release
 export PATH="$PWD/target/release:$PATH"</code></pre>
-<p>The release directory contains <code>archmonitor</code> and <code>cargo-archmonitor</code>.</p>
+<p>Most adapters also accept <code>ARCHMONITOR_BIN</code> or a path in the build config.</p>
 
 <h2>Choose a build tool</h2>
 <ul>

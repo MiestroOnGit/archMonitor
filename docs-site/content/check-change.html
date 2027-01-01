@@ -1,45 +1,44 @@
-<p>A baseline and ignore comments help a person adopt the rules. The author of a change, a coding agent for example, can also use them to get a failing check to pass. <code>--base</code> compares a change with the code it started from, and judges it by the rules from there:</p>
+<p>A change can hide new findings by editing the rules, updating the baseline, or adding ignore comments. Use <code>--base</code> to check the change against both the original and current rules.</p>
 <pre><code>archmonitor check --base origin/main</code></pre>
-<p>The base is the commit in which the current branch left <code>origin/main</code>. Any branch, tag, or commit works. The check includes files that are not committed yet, and leaves the working tree and the index alone. Files that Git ignores, such as generated ones, are no part of the change and count for both versions. An ignored baseline is the exception, because it accepts findings. It runs the <code>git</code> program.</p>
+<p>The check runs <code>git</code> to find the merge base of the current branch and <code>origin/main</code>. You can specify any branch, tag, or commit. It includes uncommitted files and leaves the working tree and Git index untouched.</p>
 
 <h2>What is reported</h2>
 <ul>
-	<li>A finding that the base does not have.</li>
-	<li>A finding that got worse. It may grow by <a href="accept.html#what-counts-as-the-same-finding"><code>baseline.growth</code></a>, 10% unless the base sets something else. The allowance counts from the value in the baseline of the base, or from the value in the base when no baseline has it.</li>
+	<li>New findings, including previously fixed findings that return.</li>
+	<li>Findings that exceed the allowance in <a href="accept.html#what-counts-as-the-same-finding"><code>baseline.growth</code></a>, 10% by default. The base commit sets the allowance. It applies to the recorded baseline value or, if missing, the value measured at that commit.</li>
 </ul>
-<p>With <a href="rules/weakened-tests.html"><code>weakened_tests</code></a> on, the check also warns about tests that check less than in the base. With <a href="rules/missed-edits.html"><code>missed_edits</code></a> on, it warns about files that nearly always change with a file of the change and are not in it. These warnings never fail it.</p>
-<p>The summary line counts the findings from before the change. The baseline accepts nothing else here, so a finding that was fixed and comes back is new.</p>
+<p>The summary counts existing findings. Two optional rules can warn without failing the check. <a href="rules/weakened-tests.html"><code>weakened_tests</code></a> flags tests that check less than before. <a href="rules/missed-edits.html"><code>missed_edits</code></a> flags files usually edited together when one is missing from the change.</p>
 
 <h2>Loosened rules</h2>
-<p>When the change edits a config, the check applies the old and the new one. A finding that only the old config or baseline reports is still listed, and says why the plain check does not:</p>
+<p>The report explains which config change, baseline update, or ignore comment hid a new finding or lowered its severity.</p>
 <pre><code>error max_function_lines src/load.py:1 function load has 31 line(s); maximum is 10; the changed config accepts it
   fix: Take back what this change does to the config or the baseline.
 error max_function_lines src/save.py:1 function save has 40 line(s); maximum is 10; the changed baseline accepts it
   fix: Take back what this change does to the config or the baseline.
 error max_function_lines src/send.py:2 function send has 25 line(s); maximum is 10; a new comment accepts it
   fix: Remove the new ignore comment.</code></pre>
-<p>A config change that hides no new finding is a note. A comment on a finding that the base has is fine. When a source root or the directory of the project moves, the old rules move with it. A file that moves by itself is judged by the settings of its new place.</p>
+<p>A config change that hides no new finding gets a note. A comment can accept a finding already present in the base. When a project or source root moves, the old rules follow it. A file moved on its own uses the settings at its new path.</p>
 
-<h2>Allow it</h2>
-<p>All of these fail the check. When the change is right, a person can accept what it hides:</p>
+<h2 id="allow-it">Allow an exception</h2>
+<p>Hidden findings follow the usual <code>--fail-on</code> setting. After review, accept them for one run with <code>--allow-loosened</code>.</p>
 <pre><code>archmonitor check --base origin/main --allow-loosened</code></pre>
-<p>The report then lists these findings as <code>allowed</code>, and they do not count. New findings that nothing hides still do.</p>
-<p>A repository can choose to only list them, for every change:</p>
+<p>The report lists these findings as <code>allowed</code> and omits them from the exit code. Other findings still count. If the new rules lower an error to a warning, <code>--fail-on warn</code> can still fail the check.</p>
+<p>To allow these exceptions on every change, set either or both options to <code>report</code> in the root config.</p>
 <pre><code>change_check:
   loosened_rules: report    # changed configs and baselines
   ignore_comments: report   # new archmonitor:ignore comments</code></pre>
-<p>Both are <code>fail</code> when not set. The check reads them from the config of the base, so they take effect once they are merged. Only the config of the project root can set them.</p>
+<p>Both default to <code>fail</code>. The check reads these options from the base, so changes take effect after the merge.</p>
 
 <h2>In CI</h2>
-<p>The job needs the history of the branch. See <a href="integrations/github-actions.html#check-only-what-a-pull-request-changes">GitHub Actions</a>.</p>
-<p>A change can also edit the workflow that runs the check. Protect the main branch, and require a review for the workflow, the configs, and the baseline.</p>
+<p>Fetch the branch history so Git can find the merge base. See <a href="integrations/github-actions.html#check-only-what-a-pull-request-changes">GitHub Actions</a>.</p>
+<p>Protect the main branch and require review of the workflow, configs, and baseline. A change can edit any of them.</p>
 
 <h2>Limits</h2>
 <ul>
-	<li>A renamed file keeps its findings when Git detects the rename, and so does a package when most of its files moved with it. The findings of a renamed type or function are new.</li>
-	<li>Files that Git ignores count as part of both versions, such as a <code>tsconfig.json</code> or a <code>compile_commands.json</code> that a build writes.</li>
-	<li>The rules of the base come from the project that held the code there. When the change adds a config in a directory below it, the check covers that whole project, and a note says so.</li>
-	<li>Submodules are not part of the base, so their findings are new. Exclude them.</li>
-	<li>A file that a change adds to <code>.gitignore</code> is not checked, even when it is committed.</li>
-	<li>The check runs twice, or four times when the config changed.</li>
+	<li>A file keeps its findings when Git detects a rename. A package keeps them when most of its files move with it. Findings on renamed types or functions count as new.</li>
+	<li>Both revisions use ignored files the check needs, such as generated <code>tsconfig.json</code> or <code>compile_commands.json</code> files. An ignored baseline applies only to the current checkout.</li>
+	<li>By default, adding a file to <code>.gitignore</code> skips it even if Git tracks it.</li>
+	<li>If a change adds a config below the original project root, the check still covers the original project and prints a note.</li>
+	<li>The base omits submodules, so their findings count as new. Exclude them to avoid this.</li>
+	<li>archMonitor runs two checks, one per revision. If the rules changed, it checks both revisions under both configs for a total of four.</li>
 </ul>

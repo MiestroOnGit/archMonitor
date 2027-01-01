@@ -1,21 +1,26 @@
-<p>The smallest integration is the CLI itself:</p>
+<p>Run the CLI at the project root.</p>
 <pre><code>archmonitor check
 archmonitor check --format json
+archmonitor check --format sarif --output report.sarif
 archmonitor check --config archmonitor.yaml</code></pre>
-<p>Exit <code>0</code> means the check completed without error-severity findings. Exit <code>1</code> means architecture violations. Exit <code>2</code> means a config or tool error.</p>
+<p>By default, the check exits <code>0</code> for a clean run or warnings, <code>1</code> for error findings, and <code>2</code> for config or tool errors. See <a href="../first-check.html#read-the-exit-code">exit codes</a> for <code>--fail-on</code>.</p>
 
 <h2>Make</h2>
-<pre><code>.PHONY: archmonitor
-archmonitor:
-	archmonitor check</code></pre>
-<p>A copy-ready snippet lives in <code>integrations/shell/Makefile.example</code>.</p>
+<p>Add a target to your Makefile. Set <code>ARCHMONITOR</code> to override the binary.</p>
 <pre><code>ARCHMONITOR ?= archmonitor
 .PHONY: archmonitor
 archmonitor:
 	$(ARCHMONITOR) check</code></pre>
+<p>See <a href="https://github.com/MiestroOnGit/archMonitor/blob/main/integrations/shell/Makefile.example">Makefile.example</a>.</p>
 
 <h2>CI script</h2>
-<p><code>integrations/shell/ci.sh</code> locates the binary and execs <code>archmonitor check</code>:</p>
+<p><a href="https://github.com/MiestroOnGit/archMonitor/blob/main/integrations/shell/ci.sh">ci.sh</a> finds the binary and passes arguments to <code>archmonitor check</code>.</p>
 <pre><code>integrations/shell/ci.sh
 integrations/shell/ci.sh --format sarif
 ARCHMONITOR_BIN=/opt/archmonitor integrations/shell/ci.sh</code></pre>
+
+<h2>Generic CI step</h2>
+<p>With the CLI on <code>PATH</code>, run <code>archmonitor check</code>. For an archMonitor checkout, build the CLI first.</p>
+<pre><code>cargo build --release
+export PATH="$PWD/target/release:$PATH"
+archmonitor check</code></pre>

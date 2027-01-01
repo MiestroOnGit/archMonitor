@@ -1,27 +1,36 @@
 # Configuration
 
-archMonitor reads a declarative config file at the root of a project. [Nested configs](#nested-configs) adjust it for single modules. YAML is the primary format (`archmonitor.yaml` or `archmonitor.yml`). TOML is also accepted (`archmonitor.toml`).
-
-Rules are data. Built-in checks do not require rule code.
+Configure built-in rules in YAML or [TOML](#toml). [Nested configs](#nested-configs) let a module change the project defaults.
 
 ## Discovery
 
-`archmonitor check` looks for config in the project root unless `--config` is set:
+`archmonitor check`, `baseline`, and `graph` search from the current directory up to the Git root. The directory with the nearest config becomes the project root. In each directory, archMonitor tries these files in order.
 
 1. `archmonitor.yaml`
 2. `archmonitor.yml`
 3. `archmonitor.toml`
 
-Without a config in the current directory, `check`, `baseline`, and `graph` look in each parent directory up to the root of the Git repository. The directory that holds the config is the project root. With `--config`, the current directory is the project root, wherever the config is, and paths in the config are relative to it.
+If both formats exist, YAML wins and archMonitor reports the ignored TOML file. `--config` skips the search and the note. The current directory then becomes the project root, even if the config is elsewhere.
+
+`archmonitor init` writes YAML by default. Use `archmonitor init --format toml` for TOML. It refuses to overwrite any of the three config files.
 
 ## Top-level fields
+
+This example checks `src`. Uncomment `exclude_from` if you have an `archmonitor.exclude` file.
 
 ```yaml
 version: 1
 roots: [src]
 severity: warn
-exclude: ["**/node_modules/**", "**/target/**", "**/build/**", "**/dist/**", "**/obj/**", "**/.venv/**", "**/venv/**"]
-exclude_from: archmonitor.exclude
+exclude:
+  - "**/node_modules/**"
+  - "**/target/**"
+  - "**/build/**"
+  - "**/dist/**"
+  - "**/obj/**"
+  - "**/.venv/**"
+  - "**/venv/**"
+# exclude_from: archmonitor.exclude
 rules:
   min_interface_implementations:
     min: 1
@@ -41,36 +50,50 @@ rules:
   #   layers: []
 ```
 
-| Field | Role |
+| Field | What it sets |
 | --- | --- |
-| `version` | Config schema version. v1 uses `1`. |
-| `roots` | Source roots to walk. Empty means the project root. |
-| `severity` | Default severity inherited by rules: `error`, `warn`, or `off`. Default is `warn`. |
-| `exclude` | Glob list skipped by discovery and package metrics. |
-| `exclude_from` | Newline-delimited exclude file for long legacy path lists. |
-| `respect_gitignore` | Skip files that `.gitignore` names. Default is `true`. |
-| `rules` | Default policy for every language and path. |
-| `overrides` | Language and/or path replacements for selected rules and encapsulation. |
-| `encapsulation` | Public entry points and internal names used by `no_internal_imports`. |
-| `scip` | [Indexes](#scip-indexes) for architecture rules, unused code and test calls. |
+| `version` | Schema version. Defaults to `1`, the only valid value. |
+| `roots` | Source directories. An empty list checks the project root. |
+| `severity` | Rule severity. Use `warn` (default), `error`, or `off`. |
+| `exclude` | Paths to skip in all checks and package metrics. |
+| `exclude_from` | File of additional exclusions, one path or glob per line. |
+| `respect_gitignore` | Skip files listed in `.gitignore`. Defaults to `true`. |
+| `rules` | Rules for all languages and paths. |
+| `overrides` | Changes to rules or encapsulation by language or path. |
+| `encapsulation` | Public entry points and internal names for `no_internal_imports`. |
+| `scip` | [Indexes](#scip-indexes) for architecture rules, unused code, and test calls. |
+| `baseline` | How much [accepted findings](#accept-existing-findings) may grow. |
+| `change_check` | How [`check --base`](#check-a-change) handles loosened rules and new ignore comments. |
 
-The config is checked before anything runs. An unknown field, an unknown rule id, a setting that a rule does not read, a glob that does not compile, or a root that does not exist is a config error with exit code `2`. A run that finds no source files, or an override for a language that no frontend provides, still completes and prints a note. So does a run that cannot read a directory: the note names the directory, and its files are not checked. With `--fail-on warn`, a run that finds no source files exits with code `1`.
+## Paths and globs
 
-`init` writes every built-in rule. Enabled rules are uncommented. Rules that start off stay commented with their defaults.
+Paths and globs start at the project root or the [nested config](#nested-configs) directory. `src/api`, `./src/api`, and `src/api/` are equivalent. A leading `/` starts an absolute path in `roots`. Globs ignore it.
 
-Loose defaults written by `init`:
+- `*` matches `/`, so `src/*.java` includes files in subdirectories.
+- A path without wildcards includes everything below it.
+- In top-level `exclude` and `exclude_from`, plain paths match at any depth. For example, `src/legacy` also excludes `other/src/legacy`.
+- For `exclude` on a rule, only a single name like `legacy` matches at any depth without wildcards. In override `paths`, use `**/legacy/**`.
 
-- `max_package_width`: 20
-- `max_package_depth`: 8
-- `max_injected_dependencies`: 8
-- `min_interface_implementations`: 1
-- top-level `severity`: `warn`
-- `no_package_cycles`: on
-- `no_nested_types`: off
+## Validation
+
+archMonitor exits with code `2` for unknown fields or rule IDs, invalid globs, and missing source roots. It also rejects settings a rule cannot use, such as `min` on `max_lines_per_file`.
+
+archMonitor prints a note and continues if it cannot check everything.
+
+- No source files match, or no rules are enabled.
+- An override names an unsupported language or a path that matches no file.
+- A layer or `forbidden_dependencies` glob matches no package, or `test_paths` matches no file.
+- archMonitor cannot read a directory. The note names the directory it skipped.
+
+With `--fail-on warn`, a check that finds no source files exits with code `1`.
+
+## Init defaults
+
+`init` uses `src` when that directory exists. Otherwise it uses the project root (`.`). It sets `severity: warn` and enables the five uncommented rules in the [example](#top-level-fields). Every other built-in rule appears in a comment with its defaults.
 
 ## Rule values
 
-A rule entry may be a boolean, a number, or a table:
+Enable a rule with `true`, a limit, or a table. Only rules with `min` or `max` accept numbers. Omitted rules start disabled.
 
 ```yaml
 rules:
@@ -82,31 +105,29 @@ rules:
     exclude: ["**/generated/**"]
 ```
 
-Table fields:
-
-| Field | Role |
+| Table field | What it sets |
 | --- | --- |
-| `enabled` | Turn the rule on or off. |
-| `severity` | `error`, `warn`, or `off`. Omitted severity inherits the top-level value. `off` turns the rule off, as `enabled: false` does. |
-| `exclude` | Path globs skipped by this rule. For a dependency, the importing file counts. |
-| `min` / `max` | Numeric thresholds. |
-| `allow_static_nested` | Used by `no_nested_types`. |
-| `allow_parent` | Used by `no_internal_imports`. Default `true` lets a package import the internal packages right below it. |
-| `allow_within` | Used by `no_internal_imports`. Default `true` lets packages inside one internal package import each other. |
-| `skip_comments` | Used by `max_lines_per_file`. Default `true` omits comment-only lines. |
-| `skip_tests` | Used by `package_dependency_direction`, `forbidden_dependencies`, `no_duplicate_code`, and `no_unused_code`. Default `true` skips test code. |
-| `skip_type_imports` | Used by `no_package_cycles`. `true` skips imports that only serve type checks. Default `false`. |
-| `test_paths` | Globs of test files, set on `no_production_depends_on_test` for every rule that tells test code apart. They replace the built-in names. |
-| `layers` | Ordered layers for `package_dependency_direction`. |
-| `may_depend_on` | Explicit allowed edges for `package_dependency_direction`. |
-| `forbidden` | `{from, to}` or `{from, external}` pairs for `forbidden_dependencies`. |
-| `min_tokens` | Used by `no_duplicate_code`. The shortest block that counts as a copy. Default `100`, at least `20`. |
-| `ignore_names` | Used by `no_duplicate_code`. `true` also finds copies with other names and values. Default `false`. |
-| `entry_points` | Used by `no_unused_code`. Globs for the full names of functions that code outside the project calls, such as `shop.api.**`. |
+| `enabled` | Set to `false` to turn the rule off. |
+| `severity` | Override the default with `error`, `warn`, or `off`. On a rule, `off` disables it. |
+| `exclude` | Paths this rule skips. For dependencies, match the importing file. |
+| `min` and `max` | Lower and upper limits. |
+| `allow_static_nested` | Allow static nested types in `no_nested_types`. Defaults to `false`. |
+| `allow_parent` | Let a package import internal packages directly below it. Defaults to `true` for `no_internal_imports`. |
+| `allow_within` | Let packages in the same internal package import each other. Defaults to `true` for `no_internal_imports`. |
+| `skip_comments` | Omit comment-only lines from `max_lines_per_file`. Defaults to `true`. |
+| `skip_tests` | Skip test code in `package_dependency_direction`, `forbidden_dependencies`, `no_duplicate_code`, and `no_unused_code`. Defaults to `true`. |
+| `skip_type_imports` | Omit type-only imports from `no_package_cycles`. Defaults to `false`. |
+| `test_paths` | Set globs on `no_production_depends_on_test` to replace the built-in test names for all rules that identify tests. |
+| `layers` | Layer order for `package_dependency_direction`. |
+| `may_depend_on` | Allowed dependencies by package for `package_dependency_direction`. |
+| `forbidden` | Pairs of `from` and either `to` or `external` for `forbidden_dependencies`. Add `indirect: true` to include paths through other packages. |
+| `min_tokens` | Shortest block `no_duplicate_code` checks. Defaults to `100` tokens, with a minimum of `20`. |
+| `ignore_names` | Let `no_duplicate_code` match blocks with different names and literals. Defaults to `false`. |
+| `entry_points` | Globs for externally called functions, such as `shop.api.**`. `no_unused_code` matches their full names. |
 
-Every rule starts disabled. `true`, a number, or a table enables it, unless the table sets `enabled: false`. `severity: off` disables it.
+`weakened_tests` and `missed_edits` only warn. Setting `severity: error` directly on either rule is a config error.
 
-An enabled rule that sets no `min` or `max` gets this one:
+If you omit a limit, the rule inherits it or uses its default.
 
 | Rule | Default |
 | --- | --- |
@@ -124,7 +145,7 @@ An enabled rule that sets no `min` or `max` gets this one:
 
 ## Overrides
 
-Top-level `rules` are the default policy. `overrides` replace selected values for matching languages and/or paths.
+Use `overrides` to change rules for a language, a path, or both.
 
 ```yaml
 rules:
@@ -149,26 +170,26 @@ overrides:
         severity: warn
 ```
 
-Resolution for each package or type:
+archMonitor applies the top-level rules first, then language overrides, path overrides, and finally overrides matching both.
 
-1. Start with top-level `rules`.
-2. Apply matching overrides from least specific to most specific: language, then path, then language + path.
-3. Within the same specificity, later overrides win.
-4. Unmentioned keys inherit the current resolved value.
+Within each group, later settings win. Omitted fields keep their values. Here, TypeScript under `frontend/src/legacy` gets a package width of `20` and a limit of `15` types per package.
 
-`severity` in an override applies to every rule that is on for the matching code, including rules that set their own severity at the top level. To change one rule, set `severity` in the table of that rule.
+Setting `severity` on an override affects every enabled rule it matches, even those with their own severity. To change one rule, set `severity` inside it.
 
-It does not turn a rule on. A rule that is off, through `false`, `enabled: false`, or its own `severity: off`, stays off until an override or a nested config names that rule again. Top-level `severity: off` is different: it leaves the rules on and silent, so an override with another `severity` makes them report for its code.
+A rule set to `false`, `enabled: false`, or `severity: off` stays off until an override or nested config enables it by name. Top-level `severity: off` silences rules that inherit it. Changing `severity` alone makes those rules report again.
 
-Packages are language-scoped. A Java package uses the Java-resolved limits. A TypeScript directory uses the TypeScript-resolved limits. Type-level rules such as `max_injected_dependencies` resolve against the type’s language and file path.
+| What the rule checks | Which settings apply |
+| --- | --- |
+| Package | Package language and path. Java packages, C# namespaces, and TypeScript directories each use their own settings. |
+| Type, file, or function | File language and path. This includes `max_injected_dependencies`. |
+| Dependency | The importing package. |
+| Cycle | Sort the group by package name and use the first package with the rule enabled. |
 
-Overrides may also replace `encapsulation.internal_names` and `encapsulation.public_entries`.
-
-`init` writes only top-level defaults. It adds commented override examples when it detects more than one language.
+Overrides can also replace `encapsulation.internal_names` and `encapsulation.public_entries`. `init` writes only top-level defaults. If it detects multiple languages, it adds commented override examples.
 
 ## Nested configs
 
-A module can keep its own rules beside its code. Put a config in its directory, with the settings that differ:
+Put `archmonitor.yaml`, `archmonitor.yml`, or `archmonitor.toml` in the module directory. List only the settings that differ. Here they apply to `modules/billing` and its subdirectories.
 
 ```yaml
 # modules/billing/archmonitor.yaml
@@ -178,15 +199,13 @@ rules:
     layers: [api, domain, db]
 ```
 
-A check of the project applies it to `modules/billing` and everything below. It works like an override for that directory:
+archMonitor starts at the project root and applies each config on the way to the file. Each config applies its settings first, then its overrides. The closest config wins.
 
-1. The root config applies first, with all its overrides.
-2. Each nested config on the way down to the file applies next, so the one closest to the file wins. Its top-level settings come before its own `overrides`.
-3. Unmentioned rules and settings inherit the current resolved value. So does `encapsulation`: a nested config without `internal_names` of its own keeps the names from above. A list such as `layers` or `forbidden` replaces the inherited one. An empty list, as in `layers: []`, clears it.
+Omitted settings keep their inherited values, including `encapsulation.internal_names`. A list such as `layers` or `forbidden` replaces the inherited list. Use `layers: []` to clear it.
 
-A nested config can therefore relax a rule of the root config, or turn it off. Its `severity` applies to every rule that is on in the directory, inherited ones included. As in an override, it does not turn on a rule that is off.
+A module can relax or disable inherited rules. Its `severity` applies to every enabled rule and leaves disabled rules off.
 
-Paths and globs are relative to the directory of the nested config. `../` reaches other modules, and a plain name matches a package of that name anywhere:
+Paths and globs start at the module directory. Use `../` to reach another module. A plain package name matches that name at any depth.
 
 ```yaml
 # modules/billing/archmonitor.yaml
@@ -196,25 +215,27 @@ rules:
       - {from: "**", to: "../legacy/**"}
 ```
 
-`exclude` and `exclude_from` add to the excluded files of the root config. `roots`, `respect_gitignore`, and `scip` apply to the whole project, so a nested config that sets them gets a note. The baseline stays beside the root config.
+- `exclude` and `exclude_from` add to the root exclusions.
+- Only the root config controls `roots`, `respect_gitignore`, `scip`, `baseline`, and `change_check`. archMonitor notes attempts to override them. The baseline stays beside the root config.
+- Nested configs still apply with `--config`. By default, archMonitor skips configs matched by `exclude` or `.gitignore`. To skip all nested configs, add `**/archmonitor.yaml`, `**/archmonitor.yml`, and `**/archmonitor.toml` to the root `exclude` list.
 
-A nested config that `exclude` or `.gitignore` names does not apply. To turn all of them off, add `**/archmonitor.yaml`, `**/archmonitor.yml`, and `**/archmonitor.toml` to `exclude` in the root config. With `--config`, nested configs still apply.
-
-A check that starts in the directory of a nested config, or below it, uses that config as the root config. It checks this module alone and does not read the configs above it. Run the check from the project root to apply them all.
+Run `archmonitor check` from the project root to apply all configs. Run it inside a module with its own config to check just that module and skip configs above it.
 
 ## Encapsulation
 
-Frontends emit paths and module names. Core classifies a unit as public or internal from `encapsulation` config.
+`no_internal_imports` checks paths and module names. By default, `internal` and `impl` mark internal directories and files. C# also recognizes `Internal`.
 
-Defaults:
+| Language | Default visibility |
+| --- | --- |
+| TypeScript and JavaScript | Public entries are `index.ts`, `index.js`, and `index.tsx`. |
+| Python | The public entry is `__init__.py`. |
+| Rust | Public entries are `lib.rs`, `mod.rs`, and `main.rs`. |
+| Go | Packages under `x` may import `x/internal`. Packages are otherwise public unless marked internal. |
+| Java and C# | A type is internal if a parent directory holds files from the same package or namespace. Other types are public unless marked internal. |
+| Kotlin | Packages are public unless marked internal. |
+| C and C++ | Headers in the package root or under `include/` are public. Source files are internal. |
 
-- TypeScript/JavaScript public entries: `index.ts`, `index.js`, `index.tsx`
-- Python public entries: `__init__.py`
-- Go: `x/internal` is open to packages below `x`, as in Go itself
-- Java, C#, Go, Kotlin, and Rust packages are otherwise public unless an internal name marks them
-- C/C++: headers are public, source files are not
-- Java and C#: a type in a directory below other files of its package or namespace is internal
-- Internal directory/file names: `internal`, `impl`, and in C# also `Internal`. Your own `internal_names` replace them.
+In languages that use entry files, a package without a matching file is public unless marked internal.
 
 ```yaml
 encapsulation:
@@ -232,15 +253,15 @@ overrides:
         typescript: [index.ts, public.ts]
 ```
 
-A name matches a path segment or a file stem. `internal_names: [detail]` matches `detail/` and `detail.rs`. It does not match `OrderDetail` as a type-name substring. `internal_names: []` means that no name is internal.
-
-A package with no declared or default entry point is treated as fully public.
+`internal_names` replaces the defaults. Names match whole path segments or file stems. For example, `internal_names: [detail]` matches `detail/` and `detail.rs`. It ignores type names like `OrderDetail`. Set `internal_names: []` to clear the list.
 
 ## SCIP indexes
 
-[`no_unused_code`](rules.md#no_unused_code) uses an index to tell which function a call reaches. [Eight architecture rules](rules.md#scip-and-the-architecture-graph) use SCIP to resolve imports, implementations and injected types. They work with `no_unused_code` off. In a change check, `weakened_tests` can also use indexes to tell same-named helpers apart.
+[Eight architecture rules](rules.md#scip-and-the-architecture-graph) use SCIP to resolve imports, implementations, and injected types, even with [`no_unused_code`](rules.md#no_unused_code) off. `no_unused_code` uses indexes to identify the function a call reaches. In change checks, `weakened_tests` uses them to distinguish test helpers with the same name.
 
-For example, turn on the cycle check and build indexes in a checkout you trust.
+### Build and refresh indexes
+
+`archmonitor index` can install tools and run build scripts. Run it only in a trusted checkout. This example checks package cycles.
 
 ```yaml
 rules:
@@ -254,90 +275,130 @@ archmonitor index
 archmonitor check
 ```
 
-`archmonitor index` can install tools and run project build scripts. It enables automatic refresh for the builds it indexes in this checkout, including after a branch switch. A config alone never enables builds. The command exits with code `2` if it cannot generate any usable index. In `auto`, a partial build succeeds with a note about coverage. In CI, restore dependencies first and run `archmonitor index` in the same job as the check.
+`archmonitor index` enables automatic refresh for each build it indexes in this checkout, even after a branch switch. A config alone cannot enable builds. In CI, restore dependencies first and run `archmonitor index` in the same job as `check`.
 
-| `scip.mode` | What happens |
+`index` prints the paths it writes. It exits with code `2` if it cannot build a usable index. In `auto` mode, a partial build succeeds with a note about coverage.
+
+| `scip.mode` | Behavior |
 | --- | --- |
-| `auto` (default) | Read indexes when a rule needs them, including in an override or a nested config. Where coverage is missing, use the source. |
-| `off` | Use only source, even with `--scip`. The `index` command exits with code `2`. |
-| `required` | Exit with code `2` if a named index is missing, an index looks stale, or any source file in the check lacks indexed symbols. This also applies with `--fail-on never` and when all ten rules are off. Full coverage does not guarantee a link for every name. |
+| `auto` (default) | Read indexes as needed, including for overrides and nested configs. Use source for gaps. A note reports failed refreshes and missing or unreadable configured indexes. |
+| `off` | Use source only, even with `--scip`. The `index` command exits with code `2`. |
+| `required` | Exit with code `2` if a named index is missing, an index appears stale, or any checked source file lacks indexed symbols. This applies even with `--fail-on never` or all ten rules off. |
 
-`check` and `baseline` reuse the indexes. Changes to the source files, their paths, or the build manifests and lockfiles archMonitor reads trigger a refresh. Run `archmonitor index` again for a new build, a toolchain change, or a change to dependencies outside the checkout. The command prints the paths it wrote. Tools and indexes go under `archmonitor/scip` in `XDG_CACHE_HOME`, `LOCALAPPDATA`, or `~/.cache`, in that order.
+`check` and `baseline` refresh managed indexes when source files, paths, or recognized build manifests and lockfiles change. Rerun `archmonitor index` for new builds, toolchain changes, or dependency changes outside the checkout.
 
-To find out which links a check used, run `archmonitor check --verbose`. It lists lookups and accepted answers by revision, language and kind, with examples of missing or rejected links. A file can have indexed symbols and still lack the link for an import.
+archMonitor stores tools and indexes under `archmonitor/scip`. It looks for the cache in `XDG_CACHE_HOME`, `LOCALAPPDATA`, and `~/.cache`, in that order.
 
-Use `--require-scip-links` on `check` or `baseline` to require file coverage and the supported project-local lookups requested by active rules. For instance, a missing link inside a local alias chain can fail the check. Exact source answers, external packages and unsupported syntax do not need links. The verbose report counts optional misses separately. An import skipped by `no_package_cycles` under `skip_type_imports` needs a link only if another active rule checks it. A missing required answer exits with code `2` even with `--fail-on never`. A failed check writes no baseline. The flag conflicts with `scip.mode: off`.
+### Use existing indexes
 
-If your build already writes indexes, name them relative to the project root.
+If your build produces indexes, list their paths relative to the project root.
 
 ```yaml
 scip:
   indexes: ["build/index.scip"]
 ```
 
-In `auto`, a failed refresh or an unreadable or missing configured index gives a note. Use `--scip <file>` on `check`, `baseline`, `graph` or `allows` to add an index relative to the current directory. Repeat the flag for more files. When indexing is active, an unreadable or missing command-line index exits with code `2`. With no managed or named index, the CLI looks for `index.scip` in the project root.
+Use `--scip <file>` with `check`, `baseline`, `graph`, or `allows`. Repeat the flag for each index. Paths start at the current directory. When indexing is active, a missing or unreadable command-line index causes exit code `2`, even in `auto` mode. Without managed or named indexes, archMonitor looks for `index.scip` in the project root.
 
-Build external indexes from the same revision you check. archMonitor can spot declarations that no longer match the source, but an external index has no record of the inputs archMonitor tracks for its own builds.
+Build external indexes from the revision you check. archMonitor can spot some stale declarations but tracks build inputs only for managed indexes.
 
-`graph` and `allows` read available indexes even when no rules are on. They only reuse a managed index if its receipt, inputs and file contents still match. They never run an indexer. Notes go to standard error.
+`graph` and `allows` read indexes even with all rules off. They require matching receipts, inputs, and contents for managed indexes. Neither command runs an indexer. Both send notes to standard error.
 
-With `check --base`, file coverage applies to the current checkout. archMonitor keeps the current and one previous complete managed build. Each revision resolves its own declarations. If only one index resolves an unchanged call, both sides use source for that call. Other calls keep their links. If a project adds or removes a build, archMonitor keeps the matching builds that share no checked files with an unmatched build. Without a matching pair, a direct module link can still be used when its endpoints, build inputs and possible targets agree. Type and usage links need unchanged sources in that case.
+### Check coverage and links
 
-For [separate CI jobs](ci.md#scip-in-change-checks), use `index --export DIR` and `check --base main --base-scip DIR`. This requires managed indexes on the current checkout and an export for the actual merge base. Use raw `--scip` files or named indexes separately. A missing, damaged or mismatched explicit snapshot exits with code `2`. This includes a pair with no independent build in common. The comparison never runs an indexer in the old checkout.
+An indexed file can still lack a link for an import. `archmonitor check --verbose` lists lookups and accepted links by revision, language, and kind. It gives examples of missing or rejected links and counts optional misses separately.
+
+Add `--require-scip-links` to `check` or `baseline` to require file coverage and the supported local links active rules need. A missing link in a chain of aliases can fail the check.
+
+- Exact answers from source, external packages, and unsupported syntax need no links.
+- If `no_package_cycles` skips a type-only import under `skip_type_imports`, only another active rule can require that link.
+- A missing required link causes exit code `2` even with `--fail-on never`. A failed run writes no baseline. The flag conflicts with `scip.mode: off`.
+
+### Compare revisions
+
+`check --base` checks file coverage in the current checkout. archMonitor keeps the current and previous complete managed builds. It resolves each revision separately and never runs an indexer in the base checkout.
+
+- If only one index resolves an unchanged call, both revisions use source for that call. Other calls keep their links.
+- When a build appears in only one revision, matching builds keep their links if they share no checked files with an unmatched build.
+- Without a matching pair, direct module links still work when both revisions agree on the endpoints, build inputs, and possible targets. Type and usage links then require unchanged sources.
+
+For [separate CI jobs](ci.md#scip-in-change-checks), run `archmonitor index --export ../base-scip` at the merge base. Restore the trusted export beside the current checkout. Then run `archmonitor index` followed by `archmonitor check --base main --base-scip ../base-scip --verbose`.
+
+`--base-scip` requires managed indexes. Use raw `--scip` files or configured indexes separately. The check exits with code `2` if the snapshot is missing, damaged, or mismatched, or if the revisions share no independent build.
 
 ## Legacy exclusions
 
+Top-level exclusions skip files in all checks and package metrics.
+
 ```yaml
-exclude: ["**/node_modules/**", "**/generated/**"]
+exclude:
+  - "**/node_modules/**"
+  - "**/target/**"
+  - "**/generated/**"
+```
+
+Setting `exclude` replaces the defaults. Repeat the patterns you need, or use `exclude: []` to clear them all. The defaults are `**/node_modules/**`, `**/target/**`, `**/build/**`, `**/dist/**`, `**/obj/**`, `**/.venv/**`, and `**/venv/**`.
+
+Use `exclude_from` to add paths from a file.
+
+```yaml
 exclude_from: archmonitor.exclude
 ```
 
-If `exclude` is not set, discovery uses `**/node_modules/**`, `**/target/**`, `**/build/**`, `**/dist/**`, `**/obj/**`, `**/.venv/**`, and `**/venv/**`. Your own `exclude` list replaces these defaults, so repeat the ones you need. An empty list, `exclude: []`, turns them off. Globs in `exclude_from` are added to the list.
+Put one path or glob per line. Blank lines and lines starting with `#` are ignored. `init` creates `archmonitor.exclude` if missing. archMonitor looks beside the config first, then in the project root. A missing file is an error.
 
-Files that `.gitignore` names are skipped too. Like Git, archMonitor reads each `.gitignore` from the file up to the root of its repository, and none above that. The patterns mean what they mean to Git, so braces in them are plain characters. A glob in `exclude` expands braces: `src/{gen,tmp}` names both directories. A `.gitignore` that is a link does not count, and neither do global ignore files, so every machine checks the same files. Set `respect_gitignore: false` to check ignored files.
+Set `exclude` on one rule to skip matching files for that rule alone. Other rules still check them unless a top-level exclusion also matches.
 
-A link to a file is checked like the file, unless the file itself is in the project too. Links to directories are not followed. A root is the exception: `roots: [src]` is walked when `src`, or a directory above it, is a link. The `.gitignore` files that count there are those of the directory that the link points to.
+### Ignored files and links
 
-`archmonitor.exclude` is a newline-delimited list. Each line is a glob or a concrete path. Blank lines and `#` comments are ignored.
+By default, archMonitor reads each `.gitignore` up to the Git root, or the project root outside a repository. It skips global ignore files and symlinked `.gitignore` files. Git patterns treat braces literally. In `exclude`, `src/{gen,tmp}` matches both directories. Set `respect_gitignore: false` to check ignored files.
 
-A finding in an excluded file is omitted. Package metrics ignore excluded files.
+archMonitor checks file symlinks unless it already checks the target. It skips directory symlinks except in a source root path. With `roots: [src]`, it follows symlinks at `src` or above it and uses the `.gitignore` files at the target.
 
-archMonitor does not read a directory that `exclude` names. `archmonitor check --verbose` lists each of these directories, and each source file that an exclude names on its own, as `**/*.generated.ts` does. A source file is a file that one of the languages reads.
+### See what is excluded
+
+`archmonitor check --verbose` lists skipped directories and individual source files matched by exclusions such as `**/*.generated.ts`.
 
 ```text
 note excluded_directory build
 note excluded_file src/api/client.generated.ts
 ```
 
-The JSON report has their numbers as `directories_excluded` and `files_excluded`. The files in an excluded directory are not counted, because nothing reads them. A directory or file that `.gitignore` names does not count either.
+In JSON, `directories_excluded` counts skipped directories. `files_excluded` counts individual files in supported languages. Neither includes paths skipped by `.gitignore` or the contents of excluded directories, which archMonitor never reads.
 
-The default excludes can hide code that you want checked, such as a Python package named `build`. When `exclude` is not set and they leave something out, the report says so:
+The default patterns can skip your own code, such as a Python package named `build`. The report tells you how much they skipped.
 
 ```text
 note the default excludes left out 2 directories; list them with --verbose
 ```
 
-A root is walked even when it lies in one of these directories, as `roots: [build]` does. Each of its source files is then left out, and the note gives their number as well:
+An explicit source root is an exception. With `roots: [build]`, archMonitor scans `build` but excludes its source files individually. The note counts them too.
 
 ```text
 note the default excludes left out 1 directory and 2 source file(s); list them with --verbose
 ```
 
-Set `exclude` to make the choice your own. The note is then gone.
+Setting `exclude` explicitly removes this note.
 
 ## Editor completion
 
-The config has a JSON Schema. `init` writes this comment, which the YAML language server reads:
+YAML and TOML share a JSON Schema. `init` adds a schema comment for your editor. The YAML language server reads the `$schema` setting.
 
 ```yaml
 # yaml-language-server: $schema=https://miestroongit.github.io/archMonitor/assets/archmonitor.schema.json
 ```
 
-`archmonitor schema` prints the schema of the installed version.
+For Taplo, used by Even Better TOML, put the schema comment at the top of the TOML file.
+
+```toml
+#:schema https://miestroongit.github.io/archMonitor/assets/archmonitor.schema.json
+```
+
+`archmonitor schema` prints the schema for the installed version.
 
 ## Accept existing findings
 
-`archmonitor baseline` writes the current findings to `archmonitor.baseline.json` beside the config. Another config has its own baseline: `strict.yaml` uses `strict.baseline.json`. Commit the file. Later checks leave those findings out of the report and the exit code, and count them in the summary line.
+Use a baseline to accept current findings and keep checking for new ones.
 
 ```bash
 archmonitor baseline
@@ -345,58 +406,74 @@ archmonitor check
 archmonitor check --no-baseline
 ```
 
-A finding stays accepted when its line number changes. One more finding of the same kind in the same place is new. Functions of the same name are told apart by the class or function around them, and a JavaScript callback by its call, as in `it('adds', …)`. Functions that share all of that, such as overloads, the methods of two unnamed classes in one function, or callbacks without a label as in `each(…)`, share their recorded values too. A function whose class or label has a new name takes over the recorded value of a function that is gone. When accepted findings are fixed, the check says so, and running `archmonitor baseline` again drops them.
+`archmonitor baseline` writes `archmonitor.baseline.json` beside the config. Other configs get their own files, so `strict.yaml` uses `strict.baseline.json`. Commit the baseline.
 
-For a rule with a limit, the baseline records the measured value. An accepted finding may get 10% worse than that. Beyond it, the check reports the finding again and names the recorded value:
+`check` counts accepted findings in the summary but omits them from the report and exit code. Use `--no-baseline` to see them. When the check reports fixes, run `archmonitor baseline` again to drop those entries.
+
+### What counts as the same finding
+
+Line numbers can change. An extra finding of the same kind in the same place counts as new.
+
+archMonitor distinguishes functions by name and enclosing class or function. For JavaScript callbacks, it also uses the call and label, as in `it('adds', …)`. Overloads, methods in unnamed classes inside one function, and unlabeled callbacks like `each(…)` can share values. Renaming a class or label can transfer the old record to the new name.
+
+The baseline records every dependency in a group of packages linked by cycles. If the group gains dependencies, the report shows the shortest cycle and lists all new dependencies, even those outside that cycle.
+
+### How much a finding can grow
+
+For rules with limits, the baseline records the measured value. The default allowance is 10%, so a function accepted at 100 lines can grow to 110. Beyond that, the check reports the finding again.
 
 ```text
 error max_function_lines src/load.py:1 function load has 131 line(s); maximum is 80, and the baseline accepted 100
 ```
 
-The allowance is rounded down, so a function that was accepted at a nesting depth of 5 may not reach 6. It always counts from the recorded value, so small steps do not add up. With `check --base`, a value that has become better than the recorded one is the new limit, so it cannot climb back. Writing the baseline again keeps the recorded value of a finding that got worse within the allowance. To accept its current value, delete the file first. A finding beyond the allowance is recorded at its current value. `growth` sets another percentage, `0` allows none, and `any` lets accepted findings grow without a limit:
+archMonitor rounds the allowance down, so a nesting depth of 5 cannot grow to 6. Small increases count toward the same limit.
+
+Set `baseline.growth` in the root config to a whole percentage, `0` for no increase, or `any` for unlimited growth.
 
 ```yaml
 baseline:
   growth: 25
 ```
 
-Only the config of the project root can set it. A baseline that 0.6.0 or earlier wrote has no values. Its findings may keep growing until `archmonitor baseline` runs again, and a note says how many there are. 0.6.0 does not read the baselines of later versions.
+- With `check --base`, an improved value in the base becomes the new limit unless `growth` is `any`. If a function shrank from 100 lines to 90, it must stay at 90 or fewer.
+- Rerunning `archmonitor baseline` keeps the old value for increases within the allowance. It records improvements and increases beyond the allowance at their current values. To reset all values, delete the baseline before regenerating it.
+- Baselines from 0.6.0 and earlier lack measurements. A note counts findings that can grow freely until you regenerate the file. Version 0.6.0 cannot read newer baselines.
 
 ## Suppress one finding
 
-A comment accepts a finding and says why:
+List rule IDs separated by commas. Give a reason after `--`.
 
 ```ts
 // archmonitor:ignore no_nested_types -- mirrors the wire format
 // archmonitor:ignore-file max_lines_per_file -- generated table
 ```
 
-`archmonitor:ignore` covers its own line, or the item directly below it, without a blank line, when the comment stands alone. Decorators, attributes, and other comments may stand in between. `archmonitor:ignore-file` covers the whole file. For `no_package_cycles`, a comment on an import accepts that dependency between the two packages, and cycles that do not need it are still reported. Separate several rules with commas. The reason after `--` is required: a comment without one, or with an unknown rule, suppresses nothing and is reported. A comment that matches no finding is named in a note.
+- An inline `archmonitor:ignore` covers its own line. On a line by itself, it covers the next item. Comments, decorators, and attributes can go between them. A blank line breaks the match.
+- `archmonitor:ignore-file` covers the whole file. For a package finding with no line number, put it in any file in the package or use an [override](#overrides).
+- For `no_package_cycles`, a comment on an import accepts that dependency between packages. The check still reports cycles that do not need it.
 
-Findings about a whole package have no line. Use `archmonitor:ignore-file` in any file of the package, or an override.
+archMonitor reports comments with an unknown rule or no reason. They suppress nothing. A note lists comments that match no finding.
 
 ## Check a change
 
-A baseline and ignore comments help a person adopt the rules. The author of a change, a coding agent for example, can also use them to get a failing check to pass. `--base` compares a change with the code it started from, and judges it by the rules from there:
+A change can hide new findings by editing the rules, updating the baseline, or adding ignore comments. Use `--base` to check the change against both the original and current rules.
 
 ```bash
 archmonitor check --base origin/main
 ```
 
-The base is the commit in which the current branch left `origin/main`. Any branch, tag, or commit works. The check includes files that are not committed yet, and leaves the working tree and the index alone. Files that Git ignores, such as generated ones, are no part of the change and count for both versions. An ignored baseline is the exception, because it accepts findings. It runs the `git` program.
+The check runs `git` to find the merge base of the current branch and `origin/main`. You can specify any branch, tag, or commit. It includes uncommitted files and leaves the working tree and Git index untouched.
 
 ### What is reported
 
-- A finding that the base does not have.
-- A finding that got worse. It may grow by [`baseline.growth`](#accept-existing-findings), 10% unless the base sets something else. The allowance counts from the value in the baseline of the base, or from the value in the base when no baseline has it.
+- New findings, including previously fixed findings that return.
+- Findings that exceed the allowance in [`baseline.growth`](#accept-existing-findings), 10% by default. The base commit sets the allowance. It applies to the recorded baseline value or, if missing, the value measured at that commit.
 
-With [`weakened_tests`](rules.md#weakened_tests) on, the check also warns about tests that check less than in the base. With [`missed_edits`](rules.md#missed_edits) on, it warns about files that nearly always change with a file of the change and are not in it. These warnings never fail it.
-
-The summary line counts the findings from before the change. The baseline accepts nothing else here, so a finding that was fixed and comes back is new.
+The summary counts existing findings. Two optional rules can warn without failing the check. [`weakened_tests`](rules.md#weakened_tests) flags tests that check less than before. [`missed_edits`](rules.md#missed_edits) flags files usually edited together when one is missing from the change.
 
 ### Loosened rules
 
-When the change edits a config, the check applies the old and the new one. A finding that only the old config or baseline reports is still listed, and says why the plain check does not:
+The report explains which config change, baseline update, or ignore comment hid a new finding or lowered its severity.
 
 ```text
 error max_function_lines src/load.py:1 function load has 31 line(s); maximum is 10; the changed config accepts it
@@ -407,19 +484,19 @@ error max_function_lines src/send.py:2 function send has 25 line(s); maximum is 
   fix: Remove the new ignore comment.
 ```
 
-A config change that hides no new finding is a note. A comment on a finding that the base has is fine. When a source root or the directory of the project moves, the old rules move with it. A file that moves by itself is judged by the settings of its new place.
+A config change that hides no new finding gets a note. A comment can accept a finding already present in the base. When a project or source root moves, the old rules follow it. A file moved on its own uses the settings at its new path.
 
 ### Allow it
 
-All of these fail the check. When the change is right, a person can accept what it hides:
+Hidden findings follow the usual `--fail-on` setting. After review, accept them for one run with `--allow-loosened`.
 
 ```bash
 archmonitor check --base origin/main --allow-loosened
 ```
 
-The report then lists these findings as `allowed`, and they do not count. New findings that nothing hides still do.
+The report lists these findings as `allowed` and omits them from the exit code. Other findings still count. If the new rules lower an error to a warning, `--fail-on warn` can still fail the check.
 
-A repository can choose to only list them, for every change:
+To allow these exceptions on every change, set either or both options to `report` in the root config.
 
 ```yaml
 change_check:
@@ -427,26 +504,26 @@ change_check:
   ignore_comments: report   # new archmonitor:ignore comments
 ```
 
-Both are `fail` when not set. The check reads them from the config of the base, so they take effect once they are merged. Only the config of the project root can set them.
+Both default to `fail`. The check reads these options from the base, so changes take effect after the merge.
 
 ### In CI
 
-The job needs the history of the branch. See [GitHub Actions](integrations/github-actions.md#check-only-what-a-pull-request-changes).
+Fetch the branch history so Git can find the merge base. See [GitHub Actions](integrations/github-actions.md#check-only-what-a-pull-request-changes).
 
-A change can also edit the workflow that runs the check. Protect the main branch, and require a review for the workflow, the configs, and the baseline.
+Protect the main branch and require review of the workflow, configs, and baseline. A change can edit any of them.
 
 ### Limits
 
-- A renamed file keeps its findings when Git detects the rename, and so does a package when most of its files moved with it. The findings of a renamed type or function are new.
-- Files that Git ignores count as part of both versions, such as a `tsconfig.json` or a `compile_commands.json` that a build writes.
-- The rules of the base come from the project that held the code there. When the change adds a config in a directory below it, the check covers that whole project, and a note says so.
-- Submodules are not part of the base, so their findings are new. Exclude them.
-- A file that a change adds to `.gitignore` is not checked, even when it is committed.
-- The check runs twice, or four times when the config changed.
+- A file keeps its findings when Git detects a rename. A package keeps them when most of its files move with it. Findings on renamed types or functions count as new.
+- Both revisions use ignored files the check needs, such as generated `tsconfig.json` or `compile_commands.json` files. An ignored baseline applies only to the current checkout.
+- By default, adding a file to `.gitignore` skips it even if Git tracks it.
+- If a change adds a config below the original project root, the check still covers the original project and prints a note.
+- The base omits submodules, so their findings count as new. Exclude them to avoid this.
+- archMonitor runs two checks, one per revision. If the rules changed, it checks both revisions under both configs for a total of four.
 
 ## TOML
 
-The same keys are accepted in TOML:
+Run `archmonitor init --format toml` for TOML. Field names and validation match YAML. Here, Python files under `src/scripts` get an 800-line limit. Other files get 400.
 
 ```toml
 version = 1
@@ -457,4 +534,20 @@ exclude = ["**/target/**"]
 [rules]
 max_package_width = 20
 no_package_cycles = true
+max_lines_per_file = { max = 400, severity = "error" }
+
+[rules.package_dependency_direction]
+layers = ["ui", "service", "db"]
+
+[[rules.forbidden_dependencies.forbidden]]
+from = "**/api/**"
+to = "**/db/**"
+
+[[overrides]]
+languages = ["python"]
+paths = ["src/scripts/**"]
+rules = { max_lines_per_file = 800 }
+
+[encapsulation]
+internal_names = ["internal", "impl"]
 ```

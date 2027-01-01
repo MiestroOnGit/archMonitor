@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- All versions of the documentation now share the current layout and a button to copy commands, examples and check output.
+- All versions of the documentation now share the current layout and a button to copy commands, examples, and check output.
+- The Markdown guides and the site now use the same setup steps, rule descriptions, and examples.
 
 ## 0.9.0
 

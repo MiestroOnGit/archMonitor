@@ -1,28 +1,32 @@
-<p>Core resolves rule and encapsulation policy for each package, type, or file before rules run. Rules never read YAML.</p>
+<p>Before checking a package, type, or file, archMonitor determines which rules and encapsulation settings apply.</p>
 
 <h2>Resolution order</h2>
 <ol>
-	<li>Start with top-level <code>rules</code> and the top-level severity.</li>
-	<li>Apply matching overrides from least specific to most specific: language, then path, then language plus path.</li>
-	<li>Within the same specificity, later overrides win. An override’s own <code>severity</code> replaces the severity of every rule that is on there, including rules that set their own. It does not turn a rule on.</li>
-	<li>Do the same for each <a href="nested.html">nested config</a> above the subject, parents first: its top-level settings, then its overrides.</li>
-	<li>Unmentioned keys inherit the current resolved value.</li>
+	<li>Start with the root config and its default severity.</li>
+	<li>Apply matching overrides by language, then by path, then by both. Within each group, later settings win.</li>
+	<li>Repeat for each <a href="nested.html">nested config</a>, starting with the parent. Apply its settings first, then its overrides.</li>
 </ol>
+<p>Omitted fields keep their earlier values. An override can change <code>severity</code> for every enabled rule, including rules with their own severity.</p>
 
-<h2>What a subject uses</h2>
-<ul>
-	<li>A package uses the policy resolved for its language and path.</li>
-	<li>A type uses the policy resolved for its language and file path.</li>
-	<li>A file or function uses the policy resolved for its language and path.</li>
-	<li>A dependency uses the policy of the package that has the import. A cycle uses the policy of the first package in it, by name, that has the rule enabled.</li>
-</ul>
+<h2 id="what-a-subject-uses">How archMonitor selects settings</h2>
+<table>
+	<thead>
+		<tr><th>What the rule checks</th><th>Which settings apply</th></tr>
+	</thead>
+	<tbody>
+		<tr><td>Package</td><td>Package language and path. Java packages, C# namespaces, and TypeScript directories each use their own settings.</td></tr>
+		<tr><td>Type, file, or function</td><td>File language and path. This includes <code>max_injected_dependencies</code>.</td></tr>
+		<tr><td>Dependency</td><td>The importing package.</td></tr>
+		<tr><td>Cycle</td><td>Sort the group by package name and use the first package with the rule enabled.</td></tr>
+	</tbody>
+</table>
 
-<h2>Enablement</h2>
-<p>Every built-in rule starts disabled. A boolean <code>true</code>, a number, or a table enables it unless the table sets <code>enabled: false</code> or <code>severity: off</code>. A disabled rule stays disabled until an override or a nested config has an entry for that rule. Their <code>severity</code> alone never enables one.</p>
-<p>Top-level <code>severity: off</code> is a default like <code>warn</code>. Enabled rules that inherit it report nothing, and report again where an override or a nested config sets another <code>severity</code>.</p>
+<h2 id="enablement">Enabling rules</h2>
+<p>Enable a rule with <code>true</code>, a limit, or a table. Only rules with <code>min</code> or <code>max</code> accept numbers. Omitted rules start disabled.</p>
+<p>A rule set to <code>false</code>, <code>enabled: false</code>, or <code>severity: off</code> stays off until an override or nested config enables it by name. Top-level <code>severity: off</code> silences rules that inherit it. Changing <code>severity</code> alone makes those rules report again.</p>
 
 <h2>Numeric defaults</h2>
-<p>When an enabled rule omits its threshold, core fills these defaults:</p>
+<p>If you omit a limit, the rule inherits it or uses its default.</p>
 <table>
 	<thead>
 		<tr><th>Rule</th><th>Default</th></tr>

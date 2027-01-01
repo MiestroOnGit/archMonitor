@@ -1,4 +1,4 @@
-<p>Use <code>overrides</code> when one language or path needs a different rule value from the top-level policy. A module can also keep its rules in a <a href="nested.html">nested config</a> beside its code.</p>
+<p>Use <code>overrides</code> to change rules for a language, a path, or both. A module can also keep its own <a href="nested.html">nested config</a>.</p>
 
 <h2>Add an override</h2>
 <pre><code>rules:
@@ -21,17 +21,14 @@ overrides:
       max_package_width:
         max: 20
         severity: warn</code></pre>
+<p><code>init</code> adds commented override examples if it detects multiple languages. By default, it enables only the top-level rules.</p>
 
-<h2>Know the resolution order</h2>
-<ol>
-	<li>Start with top-level <code>rules</code>.</li>
-	<li>Apply matching overrides from language, then path, then language plus path.</li>
-	<li>When two overrides have the same specificity, the later one wins.</li>
-	<li>Keys the override omits keep the current resolved value.</li>
-</ol>
-<p><code>severity</code> in an override applies to every rule that is on for the matching code, including rules that set their own severity at the top level. To change one rule, set <code>severity</code> in the table of that rule.</p>
-<p>It does not turn a rule on. A rule that is off, through <code>false</code>, <code>enabled: false</code>, or its own <code>severity: off</code>, stays off until an override or a nested config names that rule again. Top-level <code>severity: off</code> is different: it leaves the rules on and silent, so an override with another <code>severity</code> makes them report for its code.</p>
-<p>A Java package uses the Java-resolved limits. A C# namespace uses the C#-resolved limits. A TypeScript directory uses the TypeScript-resolved limits. Type-level rules such as <code>max_injected_dependencies</code> resolve against the type language and file path.</p>
+<h2 id="know-the-resolution-order">Resolution order</h2>
+<p id="resolution-order">archMonitor applies the top-level rules first, then language overrides, path overrides, and finally overrides matching both.</p>
+<p>Within each group, later settings win. Omitted fields keep their values. Here, TypeScript under <code>frontend/src/legacy</code> gets a package width of <code>20</code> and a limit of <code>15</code> types per package.</p>
+<p>Setting <code>severity</code> on an override affects every enabled rule it matches, even those with their own severity. To change one rule, set <code>severity</code> inside it.</p>
+<p>A rule set to <code>false</code>, <code>enabled: false</code>, or <code>severity: off</code> stays off until an override or nested config enables it by name. Top-level <code>severity: off</code> silences rules that inherit it. Changing <code>severity</code> alone makes those rules report again.</p>
+<p>See <a href="policy.html">policy resolution</a> for how archMonitor selects settings for packages, files, types, and dependencies.</p>
 
 <h2>Override encapsulation</h2>
 <p>An override can replace <code>encapsulation.internal_names</code> and <code>encapsulation.public_entries</code>.</p>
@@ -43,5 +40,3 @@ overrides:
     encapsulation:
       public_entries:
         typescript: [index.ts, public.ts]</code></pre>
-<p><code>init</code> writes only top-level defaults. When it detects more than one language, it adds commented override examples.</p>
-<p>See <a href="policy.html">policy resolution</a> for the same order in reference form.</p>

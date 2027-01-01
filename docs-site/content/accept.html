@@ -1,30 +1,37 @@
-<p>An existing project rarely starts clean. Accept what is there, then fail on what is new.</p>
+<p>Use a baseline to accept current findings and keep checking for new ones.</p>
 
 <h2>Write a baseline</h2>
 <pre><code>archmonitor baseline
-archmonitor check</code></pre>
-<p><code>archmonitor baseline</code> writes the current findings to <code>archmonitor.baseline.json</code> beside the config. Another config has its own baseline: <code>strict.yaml</code> uses <code>strict.baseline.json</code>. Commit the file. Later checks leave those findings out of the report and the exit code, and count them in the summary line. <code>archmonitor check --no-baseline</code> shows them again.</p>
+archmonitor check
+archmonitor check --no-baseline</code></pre>
+<p><code>archmonitor baseline</code> writes <code>archmonitor.baseline.json</code> beside the config. Other configs get their own files, so <code>strict.yaml</code> uses <code>strict.baseline.json</code>. Commit the baseline.</p>
+<p><code>check</code> counts accepted findings in the summary but omits them from the report and exit code. Use <code>archmonitor check --no-baseline</code> to see them. When the check reports fixes, run <code>archmonitor baseline</code> again to drop those entries.</p>
 
 <h2>What counts as the same finding</h2>
-<p>A finding stays accepted when its line number changes. One more finding of the same kind in the same place is new. Functions of the same name are told apart by the class or function around them, and a JavaScript callback by its call, as in <code>it('adds', …)</code>. Functions that share all of that, such as overloads, the methods of two unnamed classes in one function, or callbacks without a label as in <code>each(…)</code>, share their recorded values too. A function whose class or label has a new name takes over the recorded value of a function that is gone.</p>
-<p>For a rule with a limit, the baseline records the measured value. An accepted finding may get 10% worse than that. Beyond it, the check reports the finding again and names the recorded value:</p>
+<p>Line numbers can change. An extra finding of the same kind in the same place counts as new.</p>
+<p>archMonitor distinguishes functions by name and enclosing class or function. For JavaScript callbacks, it also uses the call and label, as in <code>it('adds', …)</code>. Overloads, methods in unnamed classes inside one function, and unlabeled callbacks like <code>each(…)</code> can share values. Renaming a class or label can transfer the old record to the new name.</p>
+<p>The baseline records every dependency in a group of packages linked by cycles. If the group gains dependencies, the report shows the shortest cycle and lists all new dependencies, even those outside that cycle.</p>
+
+<h3>How much a finding can grow</h3>
+<p>For rules with limits, the baseline records the measured value. The default allowance is 10%, so a function accepted at 100 lines can grow to 110. Beyond that, the check reports the finding again.</p>
 <pre><code>error max_function_lines src/load.py:1 function load has 131 line(s); maximum is 80, and the baseline accepted 100</code></pre>
-<p>The allowance is rounded down, so a function that was accepted at a nesting depth of 5 may not reach 6. It always counts from the recorded value, so small steps do not add up. With <code>check --base</code>, a value that has become better than the recorded one is the new limit, so it cannot climb back. Writing the baseline again keeps the recorded value of a finding that got worse within the allowance. To accept its current value, delete the file first. A finding beyond the allowance is recorded at its current value. <code>growth</code> sets another percentage, <code>0</code> allows none, and <code>any</code> lets accepted findings grow without a limit:</p>
+<p>archMonitor rounds the allowance down, so a nesting depth of 5 cannot grow to 6. Small increases count toward the same limit.</p>
+<p>Set <code>baseline.growth</code> in the root config to a whole percentage, <code>0</code> for no increase, or <code>any</code> for unlimited growth.</p>
 <pre><code>baseline:
   growth: 25</code></pre>
-<p>Only the config of the project root can set it. A baseline that 0.6.0 or earlier wrote has no values. Its findings may keep growing until <code>archmonitor baseline</code> runs again, and a note says how many there are. 0.6.0 does not read the baselines of later versions.</p>
-<p>An accepted cycle is recorded with every dependency that takes part in it. A dependency that joins the tangle later is reported, and so is every cycle through it.</p>
-<p>When accepted findings are fixed, the check says so. Run <code>archmonitor baseline</code> again to drop them.</p>
+<ul>
+	<li>With <code>check --base</code>, an improved value in the base becomes the new limit unless <code>growth</code> is <code>any</code>. If a function shrank from 100 lines to 90, it must stay at 90 or fewer.</li>
+	<li>Rerunning <code>archmonitor baseline</code> keeps the old value for increases within the allowance. It records improvements and increases beyond the allowance at their current values. To reset all values, delete the baseline before regenerating it.</li>
+	<li>Baselines from 0.6.0 and earlier lack measurements. A note counts findings that can grow freely until you regenerate the file. Version 0.6.0 cannot read newer baselines.</li>
+</ul>
 
 <h2>Suppress one finding in the source</h2>
+<p>List rule IDs separated by commas. Give a reason after <code>--</code>.</p>
 <pre><code>// archmonitor:ignore no_nested_types -- mirrors the wire format
 // archmonitor:ignore-file max_lines_per_file -- generated table</code></pre>
 <ul>
-	<li><code>archmonitor:ignore</code> covers its own line, or the item directly below it, without a blank line, when the comment stands alone. Decorators, attributes, and other comments may stand in between.</li>
-	<li><code>archmonitor:ignore-file</code> covers the whole file.</li>
-	<li>For <code>no_package_cycles</code>, a comment on an import accepts that dependency between the two packages. Cycles that do not need it are still reported.</li>
-	<li>Separate several rules with commas.</li>
-	<li>The reason after <code>--</code> is required. A comment without one, or with an unknown rule, suppresses nothing and is reported.</li>
-	<li>A comment that matches no finding is named in a note, so it can be moved or removed.</li>
+	<li>An inline <code>archmonitor:ignore</code> covers its own line. On a line by itself, it covers the next item. Comments, decorators, and attributes can go between them. A blank line breaks the match.</li>
+	<li><code>archmonitor:ignore-file</code> covers the whole file. For a package finding with no line number, put it in any file in the package or use an <a href="overrides.html">override</a>.</li>
+	<li>For <code>no_package_cycles</code>, a comment on an import accepts that dependency between packages. The check still reports cycles that do not need it.</li>
 </ul>
-<p>Findings about a whole package have no line. Use <code>archmonitor:ignore-file</code> in any file of the package, or an <a href="overrides.html">override</a>.</p>
+<p>archMonitor reports comments with an unknown rule or no reason. They suppress nothing. A note lists comments that match no finding.</p>

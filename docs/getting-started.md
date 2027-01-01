@@ -1,28 +1,104 @@
 # Getting started
 
-archMonitor is an architecture fitness checker. It reads source, builds a language-neutral graph of packages, types, implementations, injections, and dependencies, then reports configured architecture rule results.
-
-A repository has one config file, and a module can [adjust it](configuration.md#nested-configs) with its own. Build tools only invoke the CLI.
+Run `archmonitor check` from your project root to find code that breaks your architecture rules.
 
 ## Install from a release
+
+The installer checks the archive against `SHA256SUMS` and puts `archmonitor` and `cargo-archmonitor` in `~/.local/bin`. Run it on Linux, macOS, or Windows with Git Bash.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/MiestroOnGit/archMonitor/main/install.sh | sh
 ```
 
-The script checks the archive against `SHA256SUMS` and installs into `~/.local/bin`. It reads three variables:
+If the shell cannot find `archmonitor`, update `PATH`.
 
-| Variable | Meaning |
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+## First run
+
+Run `init` once at the project root. If you already have a config, skip to `archmonitor check`.
+
+```bash
+archmonitor init
+archmonitor check
+```
+
+`init` detects languages and build files, writes a commented `archmonitor.yaml`, and creates `archmonitor.exclude` if missing. It sets the source root to `src` if present or `.` otherwise.
+
+- For TOML, run `archmonitor init --format toml`. `init` refuses to overwrite a config.
+- If the root has `build.gradle`, `build.gradle.kts`, or `CMakeLists.txt`, `init` adds a build hook. Use `--no-hooks` to skip it.
+- Cargo projects can use `cargo archmonitor`. [.NET projects](integrations/dotnet.md) call the CLI directly.
+
+`check` looks for `archmonitor.yaml`, `archmonitor.yml`, then `archmonitor.toml` in each directory up to the Git root. YAML wins if [both formats exist](configuration.md#discovery).
+
+### Read the report
+
+The [five default rules](configuration.md#init-defaults) check package width and depth, cycles, interface implementations, and injected dependencies. You can [override them per module](configuration.md#nested-configs).
+
+A clean run shows the file count.
+
+```text
+0 error(s), 0 warning(s) in 12 file(s)
+```
+
+A package with 21 files exceeds the default width of 20.
+
+```text
+warn max_package_width src/api/One.java package api: package api has width 21 (subpackages + source modules); maximum is 20
+```
+
+The default severity is `warn`, so the check passes. To fail the build, set `severity: error` on the rule or at the top of the config.
+
+## Exit codes
+
+A completed check exits `0` unless it meets a condition below. Config or tool errors exit `2` even with `--fail-on never`.
+
+| `archmonitor check` | When it exits `1` |
 | --- | --- |
-| `ARCHMONITOR_VERSION` | Release to install: a version such as `0.9.0`, `nightly`, or `latest` (default). |
-| `ARCHMONITOR_INSTALL_DIR` | Directory for the binaries. |
-| `ARCHMONITOR_RELEASES` | Address of the releases, for a mirror. Default is `https://github.com/MiestroOnGit/archMonitor/releases`. |
+| `--fail-on error` (default) | At least one error finding. |
+| `--fail-on warn` | At least one error, warning, or diagnostic. A check with no matching files also fails. |
+| `--fail-on never` | Never. |
 
-`nightly` is rebuilt from `main` once a night when something changed.
+[`weakened_tests`](rules.md#weakened_tests) and [`missed_edits`](rules.md#missed_edits) never affect the exit code.
 
-To install by hand:
+Run [`archmonitor baseline`](configuration.md#accept-existing-findings) to accept current findings. Future checks report new findings and growth beyond the allowance.
 
-Download the archive for your platform from [GitHub Releases](https://github.com/MiestroOnGit/archMonitor/releases), check it against `SHA256SUMS`, extract it, and put the binaries on `PATH`.
+## Useful commands
+
+| Task | Command |
+| --- | --- |
+| List all or active rules | `archmonitor rules` or `archmonitor rules --active` |
+| Show rules for a directory | `archmonitor rules --active src/api` |
+| Check a proposed import | `archmonitor allows src/domain src/api` |
+| Compare with the merge base | `archmonitor check --base origin/main` |
+| List exclusions, unresolved imports, and index lookups | `archmonitor check --verbose` |
+| Use another config | `archmonitor check --config path/to/archmonitor.yaml` |
+| Print a report | `archmonitor check --format text` or `archmonitor check --format json` |
+| Save SARIF and print text | `archmonitor check --format sarif --output report.sarif` |
+| Inspect the graph | `archmonitor graph --format json` or `archmonitor graph --format dot` |
+| Include token hashes | `archmonitor graph --format json --tokens` |
+| Print the config schema or list languages | `archmonitor schema` or `archmonitor languages` |
+| Set up a [coding agent](integrations/coding-agents.md) | `archmonitor agent-setup` or `archmonitor agent-setup --claude-hook` |
+
+Run [`archmonitor index`](configuration.md#scip-indexes) only in a trusted checkout. It can install tools and run build scripts. Later checks can refresh these indexes automatically.
+
+## Install a specific release
+
+Set `ARCHMONITOR_VERSION` on the `sh` command.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/MiestroOnGit/archMonitor/main/install.sh | ARCHMONITOR_VERSION=0.9.0 sh
+```
+
+| Variable | Value |
+| --- | --- |
+| `ARCHMONITOR_VERSION` | `latest` (default), `nightly`, or a version such as `0.9.0`. CI builds `nightly` once a night if `main` changed. |
+| `ARCHMONITOR_INSTALL_DIR` | Install directory. Defaults to `~/.local/bin`. |
+| `ARCHMONITOR_RELEASES` | Mirror URL. Defaults to `https://github.com/MiestroOnGit/archMonitor/releases`. |
+
+For a manual install, download the archive from [GitHub Releases](https://github.com/MiestroOnGit/archMonitor/releases), check it against `SHA256SUMS`, and extract it. Put `archmonitor` and `cargo-archmonitor` on `PATH`. Both use the `.exe` suffix on Windows.
 
 | Platform | Archive |
 | --- | --- |
@@ -33,19 +109,17 @@ Download the archive for your platform from [GitHub Releases](https://github.com
 | Windows x86_64 | `archmonitor-windows-x86_64.zip` |
 | Windows ARM64 | `archmonitor-windows-aarch64.zip` |
 
-Each archive contains `archmonitor` and `cargo-archmonitor`, and the licenses of archMonitor and of the crates in it. Windows binaries use the `.exe` suffix.
-
-The Linux binaries are static from version 0.3.0 on and run on any distribution. Version 0.2.0 needs glibc 2.39 or later.
+Archives include the archMonitor and third-party licenses. Linux binaries are statically linked as of 0.3.0. Version 0.2.0 requires glibc 2.39 or later.
 
 ## Install from source
 
-This needs Rust 1.90 or later and a C compiler.
+You need Rust 1.90 or later and a C compiler. Cargo can install directly from GitHub.
 
 ```bash
 cargo install --locked --git https://github.com/MiestroOnGit/archMonitor archmonitor-cli
 ```
 
-From a checkout:
+From an archMonitor checkout, build both binaries and add them to `PATH`.
 
 ```bash
 cargo build --release
@@ -53,61 +127,7 @@ export PATH="$PWD/target/release:$PATH"
 archmonitor --help
 ```
 
-The release directory contains `archmonitor` and `cargo-archmonitor`. Keep `archmonitor` on `PATH` for Gradle, Maven, npm/bun, Bazel, CMake, Cargo, .NET, and shell hooks. See [.NET](integrations/dotnet.md). Adapters also accept `ARCHMONITOR_BIN` or a configured binary path.
-
-## First run
-
-From the project you want to check:
-
-```bash
-archmonitor init
-archmonitor check
-```
-
-`init` detects languages and build files, writes a commented `archmonitor.yaml`, and writes matching Gradle and CMake hooks when those root build files are present. Cargo projects run `cargo archmonitor` or `archmonitor check` after the CLI is installed. .NET projects run `archmonitor check` once the CLI is on `PATH`. Pass `--no-hooks` to write only the config and exclude files. `check` loads config, discovers source, runs the language frontends, evaluates rules, and prints a report.
-
-Config discovery order:
-
-1. `archmonitor.yaml`
-2. `archmonitor.yml`
-3. `archmonitor.toml`
-
-If both YAML and TOML exist, YAML wins and the run reports the ignored TOML file. A config that `--config` names gets no such note.
-
-## Useful commands
-
-```bash
-archmonitor check --format text
-archmonitor check --format json
-archmonitor check --format sarif
-archmonitor check --verbose
-archmonitor check --config path/to/archmonitor.yaml
-archmonitor check --fail-on warn
-archmonitor check --base origin/main
-archmonitor check --format sarif --output report.sarif
-archmonitor baseline
-archmonitor graph --format json
-archmonitor graph --format json --tokens
-archmonitor graph --format dot
-archmonitor rules
-archmonitor rules --active
-archmonitor allows src/api src/domain
-archmonitor agent-setup
-archmonitor schema
-archmonitor languages
-```
-
-## Exit codes
-
-| Code | Meaning |
-| --- | --- |
-| `0` | Check completed with no error-severity findings |
-| `1` | One or more findings at `severity: error` |
-| `2` | Config or tool error, including a missing binary in adapters |
-
-The default top-level severity is `warn`. Warnings appear in the report and leave the exit code at `0` unless a rule or override sets `severity: error`. `--fail-on warn` makes warnings fail too, except those of [`weakened_tests`](rules.md#weakened_tests) and [`missed_edits`](rules.md#missed_edits), and a check in which no source file matched. `--fail-on never` always exits `0` when the check completes.
-
-An existing project rarely starts clean. `archmonitor baseline` accepts the current findings so that only new ones fail. See [Accept existing findings](configuration.md#accept-existing-findings).
+[Build adapters](integrations/README.md) can also use `ARCHMONITOR_BIN` or a configured binary path.
 
 ## Next steps
 

@@ -1,52 +1,57 @@
 # archMonitor
 
-Architecture fitness checker. It reads source, builds a language-neutral graph of packages, types, implementations, injections, and dependencies, then reports configured architecture rules.
+archMonitor checks your source code against architecture rules. You can limit package size, forbid dependencies between modules, or catch cycles before you merge.
 
-A repository has one config file, and a module can [adjust it](docs/configuration.md#nested-configs) with its own. Build tools only invoke `archmonitor check`.
+Set the rules in `archmonitor.yaml` at the root of your repository. A module can [override them](docs/configuration.md#nested-configs) in its own config.
 
 ## Install
 
-Linux, macOS, and Git Bash on Windows:
+On Linux, macOS, or Windows with Git Bash, run the installer.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/MiestroOnGit/archMonitor/main/install.sh | sh
 ```
 
-The script picks the archive for your platform, checks it against `SHA256SUMS`, and puts `archmonitor` and `cargo-archmonitor` in `~/.local/bin`. Or build with Cargo:
+It verifies the archive against `SHA256SUMS` and installs `archmonitor` and `cargo-archmonitor` in `~/.local/bin`. Add that directory to `PATH` if needed.
+
+Cargo can also install both binaries from source.
 
 ```bash
 cargo install --locked --git https://github.com/MiestroOnGit/archMonitor archmonitor-cli
 ```
 
-In GitHub Actions, add one step:
-
-```yaml
-- uses: MiestroOnGit/archMonitor@v0.9.0
-```
-
-See [Getting started](docs/getting-started.md) for versions, other directories, and the archives.
+See [Getting started](docs/getting-started.md) for specific versions, install locations, and manual downloads.
 
 ## First run
+
+At the project root, run `init` once. Skip it if you already have a config.
 
 ```bash
 archmonitor init
 archmonitor check
 ```
 
-`init` writes Gradle and CMake hooks when those build files are at the project root. Cargo projects run `cargo archmonitor` after the CLI is installed. This repository also supports `cargo archmonitor` and `cargo xtask` for the self-check.
+`init` adds hooks for Gradle and CMake builds at the root unless you use `--no-hooks`. Cargo projects can run `cargo archmonitor`. In this repository, [`cargo xtask`](docs/integrations/cargo.md#self-check) also runs rustfmt and Clippy.
 
-Exit `0` means the check completed without error-severity findings. Exit `1` means architecture violations. Exit `2` means a config or tool error.
+`check` lists findings and exits `0` for a clean run or warnings, `1` for error findings, and `2` for config or tool errors. [`--fail-on warn`](docs/getting-started.md#exit-codes) also fails on warnings, except those from `weakened_tests` and `missed_edits`.
+
+In GitHub Actions, add this step after checkout.
+
+```yaml
+- uses: MiestroOnGit/archMonitor@v0.9.0
+```
 
 ## Docs
 
-The [HTML documentation](https://archmonitor.miestro.dev/) lives in [`docs-site/`](docs-site/README.md). GitHub Actions publishes changes when they land on `main`.
+Read the [documentation site](https://archmonitor.miestro.dev/) or the Markdown guides below. GitHub Actions publishes [site changes](docs-site/README.md) from `main`.
 
 - [Getting started](docs/getting-started.md)
 - [Configuration](docs/configuration.md)
 - [Rules](docs/rules.md)
 - [Languages](docs/languages.md)
-- [Plugin guide](docs/plugin-guide.md)
 - [Integrations](docs/integrations/README.md)
+- [How archMonitor checks a project](docs/architecture.md)
+- [Plugin guide](docs/plugin-guide.md)
 - [CI and releases](docs/ci.md)
 - [Changelog](CHANGELOG.md)
 - [Contributing](CONTRIBUTING.md)

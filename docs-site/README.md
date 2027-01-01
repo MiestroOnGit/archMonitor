@@ -1,50 +1,68 @@
 # archMonitor documentation site
 
-This directory holds the source for [archmonitor.miestro.dev](https://archmonitor.miestro.dev/).
+Edit [content/](content/) for [archmonitor.miestro.dev](https://archmonitor.miestro.dev/) and the matching [Markdown guide](../docs/) in the same change. Run commands from the repository root.
 
-Build the site:
+## Preview
+
+```bash
+python3 scripts/build-docs-site.py
+python3 -m http.server --directory docs-site/dist 8000
+```
+
+Open [localhost:8000](http://127.0.0.1:8000/). Rebuild after edits. The build writes to `docs-site/dist/`.
+
+| To change | Edit |
+| --- | --- |
+| Page body | HTML fragment in [content/](content/) |
+| Shared layout | [template.html](template.html) |
+| Sidebar order, label, and heading | [nav.json](nav.json), using `title` for the label and heading |
+| Browser title and search summary | `page_title` and `description` in `nav.json` |
+
+## Versions
+
+Run `python3 scripts/build-docs-versions.py` in a full checkout with release tags. It builds the current site at `/` and each stable tag with HTML docs under its own path, such as `/v0.2.0/`. If a release lacks a page, the selector marks it “(home)” and opens that release's introduction.
+
+All versions share the current builder, template, styles, and scripts. Each tag supplies its own `content/`, `nav.json`, `examples/`, and JSON assets for its language menu, search index, and results. Tags before v0.5.0 have examples without recorded output.
+
+- `{{ROOT}}` points to the selected version, as in `/v0.2.0/assets/search-index.js`.
+- `{{ASSETS}}` points to shared files, as in `/assets/site.js`.
+
+The sitemap lists only the latest stable release. Each page uses its counterpart in that release as the canonical URL, or its own URL if there is no match.
+
+## Rule examples
+
+For prose edits, use the recorded examples. After changing a rule or example, rebuild the CLI, regenerate the files, and check the diff.
 
 ```bash
 cargo build --release
 python3 scripts/generate-rule-examples.py
 python3 scripts/verify-rule-examples.py
 python3 scripts/verify-example-code.py
-python3 scripts/build-docs-site.py
 ```
 
-To include the version selector, run `python3 scripts/build-docs-versions.py` in a full checkout with release tags. It builds the current site at the root and each tagged site under its own path, such as `/v0.2.0/`. If a page is missing from a release, the selector marks that choice with “(home)” and opens the release’s introduction.
+[generate-rule-examples.py](../scripts/generate-rule-examples.py) writes passing and failing projects for all 11 built-ins to [examples/](examples/). It records the output and exit code from `archmonitor check`. Go and Kotlin use [go_kotlin_examples.py](../scripts/go_kotlin_examples.py), also used by the test matrix. Other `no_unused_code` examples use [unused_code_examples.py](../scripts/unused_code_examples.py).
 
-The current build script and `template.html` render every version. Change the template, styles or scripts once to update all releases. Each tag supplies its own `content/`, `nav.json`, `examples/` and JSON files under `assets/`. The build uses those files for that release's language menu, search index and recorded results. Releases before v0.5.0 have examples without recorded output.
+- `verify-rule-examples.py` reruns each check and compares output and exit code.
+- `verify-example-code.py` checks the sources with each language's tools, including `dotnet`, `go`, and `kotlinc`. On macOS, `brew install typescript kotlin` installs TypeScript and Kotlin.
 
-In the template, `{{ROOT}}` leads to the selected version and `{{ASSETS}}` leads to the shared styles and scripts. For example, `/v0.2.0/rules/` loads `/v0.2.0/assets/search-index.js` and `/assets/site.js`.
-
-The sitemap lists only the latest stable release. Pages on `main` and older releases use the matching page in that release as their canonical URL. If the release has no such page, they keep their own URLs.
-
-`generate-rule-examples.py` writes the pass and fail trees under `docs-site/examples/` for Java, C#, TypeScript, JavaScript, Python, C, C++, Rust, Go, Kotlin, and Stub. The Go and Kotlin trees live in `go_kotlin_examples.py`, and the test matrix runs them as well. The trees of `no_unused_code` for the other languages live in `unused_code_examples.py`. It runs `archmonitor check` on each tree and stores the output and exit code, which the rule pages, the language pages, and the introduction show. `verify-rule-examples.py` runs the check again and compares. `verify-example-code.py` compiles those trees with each language toolchain, including `dotnet` for C#, `go` for Go, and `kotlinc` for Kotlin. On macOS, `brew install typescript kotlin` installs the two that are most often missing.
-
-Preview it:
-
-```bash
-python3 -m http.server --directory docs-site/dist 8000
-```
-
-Open `http://127.0.0.1:8000/`.
-
-Page bodies live in `docs-site/content/`. `{{RESULT <rule> <language> pass|fail}}` in a page body shows a recorded result. `{{FINDING <rule>}}` on a rule page shows the failing result for the language that the reader selected. The shared layout lives in `docs-site/template.html`. Sidebar order lives in `docs-site/nav.json`. The build writes the browser-ready site to `docs-site/dist/`.
-
-In `nav.json`, `title` sets the sidebar label and heading. Set `page_title` when the label needs more context in a browser tab or search result. Use `description` for a short summary of the page.
+| Placeholder | Output |
+| --- | --- |
+| `{{RESULT <rule> <language> pass}}` or `fail` in place of `pass` | Recorded result for a specific example |
+| `{{FINDING <rule>}}` | Failing result for the selected language on a rule page |
 
 ## Styles
 
-Edit [`docs-site/styles/`](styles/). Run `python3 scripts/build-docs-site.py` after each change. It joins the files in the order listed in `CSS_PARTS` and writes `docs-site/dist/assets/site.css`. Add a new stylesheet to that list once.
+The builder joins [styles/](styles/) into `dist/assets/site.css` in `CSS_PARTS` order. Add each new stylesheet to that list once.
 
-[`tokens.css`](styles/tokens.css) sets the layer order and holds the theme colors, fonts, spacing and shared sizes. To resize the header buttons and the copy button together, change `--control-size`. [`base.css`](styles/base.css) sets the page defaults and [`layout.css`](styles/layout.css) lays out the columns.
+- [tokens.css](styles/tokens.css) sets layer order, colors, fonts, spacing, and sizes. `--control-size` resizes the header and copy buttons together.
+- [base.css](styles/base.css) sets page defaults. [layout.css](styles/layout.css) defines the columns.
+- [prose.css](styles/prose.css) styles article links. [navigation.css](styles/navigation.css) covers the pager, heading links, and contents.
+- The `components` layer overrides `prose`. Keep variables, states, and media queries with each component in `header.css`, `code.css`, `examples.css`, or `cost.css`.
+- [versions.css](assets/versions.css) sits outside the layers so the version selector's header adjustments take precedence.
 
-The `components` layer takes precedence over `prose`. Change article links in [`prose.css`](styles/prose.css) and the pager, heading links and contents in [`navigation.css`](styles/navigation.css). The other components live in `header.css`, `code.css`, `examples.css` and `cost.css`. Keep a component's variables, states and media queries with it.
+## Browser checks
 
-[`assets/versions.css`](assets/versions.css) adjusts the header when the version selector is present. It sits outside the layers so those adjustments take precedence.
-
-Pull requests run the browser checks on Linux. Run them from the repository root with Node 24 and a checkout that has the release tags.
+Pull requests run these checks on Linux. Use Node 24 and a checkout with release tags.
 
 ```bash
 python3 scripts/build-docs-versions.py
@@ -53,13 +71,20 @@ npm --prefix docs-site/tests ci
 npm --prefix docs-site/tests test
 ```
 
-Rebuild the versioned site before rerunning the tests. For an intentional visual change, run `npm --prefix docs-site/tests test -- --update-snapshots` on Linux and review the changed images before committing them.
+Rebuild the versioned site before rerunning tests. For intentional visual changes, run `npm --prefix docs-site/tests test -- --update-snapshots` on Linux and review the images before committing.
 
 ## Rule costs
 
-`{{COST <rule>}}` on a rule page shows what the rule adds to the time and the memory of a check. On the overview of the rules, `{{COST check}}`, `{{COST rules}}` and `{{COST measured}}` show the cost of a check for each language, one line for each rule, and how the numbers were measured. They all read `docs-site/assets/check-cost.json`, and `assets/cost.js` draws the chart and the estimate of `no_duplicate_code` from the same file.
+The builder and [cost.js](assets/cost.js) read [check-cost.json](assets/check-cost.json). The script draws the chart and estimates the cost of `no_duplicate_code`.
 
-`scripts/measure-check-cost.py` writes that file. It runs `archmonitor check` on generated projects and on the source trees that `--sample` names, and then each rule alone on the large trees, nine times in turns with a check that has no rule. That takes several hours on a machine that does nothing else, so the build does not run it. Run it again when a change makes a rule faster or slower:
+| Placeholder | Output |
+| --- | --- |
+| `{{COST <rule>}}` | Time and memory added by one rule |
+| `{{COST check}}` | Cost per language with the default rules |
+| `{{COST rules}}` | Summary for each rule |
+| `{{COST measured}}` | Benchmark method |
+
+Rerun [measure-check-cost.py](../scripts/measure-check-cost.py) when performance changes. Use a release build and an idle machine. The benchmark takes hours and runs separately from the site build.
 
 ```bash
 python3 scripts/measure-check-cost.py --work /tmp/check-cost \
@@ -67,12 +92,16 @@ python3 scripts/measure-check-cost.py --work /tmp/check-cost \
   --sample python "Django 6.1.4" ~/code/django/django
 ```
 
-For a new rule, `--add <rule>` measures that rule alone on the same source trees and adds it to the file. The numbers of the other rules stay, and the page of the new rule names the version that it was measured with. The script takes only every second file of a tree with more than a million lines. A rule that looks for uses in other files needs all of them: set `--max-lines` higher.
+The script checks generated projects and the trees named by `--sample`. For individual rules, supply at least one tree of 400,000 lines or more per language where possible. Each of nine rounds compares one rule at a time with checks that have no rules.
 
-`--work` keeps the projects and the runs, so a run that stopped goes on where it was. Give each language at least one tree of 400,000 lines or more where you can: the rules are measured one by one on those. The script needs a release build, and names the commit of the build in the file when the build is `target/release/archmonitor` of an unchanged checkout.
+- `--work` keeps projects and results so interrupted runs can resume.
+- `--add <rule>` measures a new rule on the same trees and preserves earlier results. The rule page identifies the version used.
+- `--max-lines` defaults to one million lines per sample. Larger trees use a subset of files. Raise the limit for rules that need every file to find uses across the project.
+
+For `target/release/archmonitor`, the script records a commit if the Rust sources, manifests, and lockfile are clean.
 
 ## Publishing
 
-[`Publish documentation`](../.github/workflows/pages.yml) builds the site on pull requests and deploys it from `main` when the site, the build script or the workflow changes. To publish again, open **Actions → Publish documentation → Run workflow** and pick `main`.
+[Publish documentation](../.github/workflows/pages.yml) builds pull request changes to `docs-site/`, either build script, or the workflow. It deploys those changes from `main` and adds new tags after successful manual releases.
 
-Under **Settings → Pages**, set **Source** to **GitHub Actions** and **Custom domain** to `archmonitor.miestro.dev`.
+To republish, choose **Actions → Publish documentation → Run workflow** and select `main`. Under **Settings → Pages**, set **Source** to **GitHub Actions** and **Custom domain** to `archmonitor.miestro.dev`.

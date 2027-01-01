@@ -1,40 +1,39 @@
-<p>Exclude generated trees and legacy paths so discovery and package metrics ignore those files.</p>
+<p>Use <code>exclude</code> to skip generated files and legacy code.</p>
 
 <h2>Add globs to the config</h2>
 <pre><code>exclude:
   - "**/node_modules/**"
   - "**/target/**"
   - "**/generated/**"</code></pre>
-<p>If <code>exclude</code> is not set, discovery uses <code>**/node_modules/**</code>, <code>**/target/**</code>, <code>**/build/**</code>, <code>**/dist/**</code>, <code>**/obj/**</code>, <code>**/.venv/**</code>, and <code>**/venv/**</code>. Your own <code>exclude</code> list replaces these defaults, so repeat the ones you need. An empty list, <code>exclude: []</code>, turns them off. Globs in <code>exclude_from</code> are added to the list.</p>
+<p>Setting <code>exclude</code> replaces the defaults. Repeat the patterns you need, or use <code>exclude: []</code> to clear them all. The defaults are <code>**/node_modules/**</code>, <code>**/target/**</code>, <code>**/build/**</code>, <code>**/dist/**</code>, <code>**/obj/**</code>, <code>**/.venv/**</code>, and <code>**/venv/**</code>.</p>
 
 <h2>Ignored files</h2>
-<p>Files that <code>.gitignore</code> names are skipped too. Like Git, archMonitor reads each <code>.gitignore</code> from the file up to the root of its repository, and none above that. The patterns mean what they mean to Git, so braces in them are plain characters. A glob in <code>exclude</code> expands braces: <code>src/{gen,tmp}</code> names both directories. A <code>.gitignore</code> that is a link does not count, and neither do global ignore files, so every machine checks the same files. Set <code>respect_gitignore: false</code> to check ignored files.</p>
+<p>By default, archMonitor reads each <code>.gitignore</code> up to the Git root, or the project root outside a repository. It skips global ignore files and symlinked <code>.gitignore</code> files. Git patterns treat braces literally. In <code>exclude</code>, <code>src/{gen,tmp}</code> matches both directories. Set <code>respect_gitignore: false</code> to check ignored files.</p>
 
-<h2>Links</h2>
-<p>A link to a file is checked like the file, unless the file itself is in the project too. Links to directories are not followed. A root is the exception: <code>roots: [src]</code> is walked when <code>src</code>, or a directory above it, is a link. The <code>.gitignore</code> files that count there are those of the directory that the link points to.</p>
+<h2 id="links">Symlinks</h2>
+<p>archMonitor checks file symlinks unless it already checks the target. It skips directory symlinks except in a source root path. With <code>roots: [src]</code>, it follows symlinks at <code>src</code> or above it and uses the <code>.gitignore</code> files at the target.</p>
 
 <h2>Keep a long list in a separate file</h2>
 <pre><code>exclude_from: archmonitor.exclude</code></pre>
-<p><code>archmonitor.exclude</code> is a newline-delimited list. Each line is a glob or a concrete path. Blank lines and <code>#</code> comments are ignored. <code>init</code> writes this file when it is missing.</p>
-<p>The exclude file is resolved beside the config file first, then from the project root.</p>
+<p><code>exclude_from</code> adds to the list. Put one path or glob per line. Blank lines and lines starting with <code>#</code> are ignored. <code>init</code> creates <code>archmonitor.exclude</code> if missing. archMonitor looks beside the config first, then in the project root. A missing file is an error.</p>
 
 <h2>Exclude a path from one rule</h2>
 <pre><code>rules:
   max_lines_per_file:
     max: 400
     exclude: ["**/generated/**"]</code></pre>
-<p>A rule exclude skips that subject for that rule. Discovery still walks the file unless a top-level exclude also matches.</p>
+<p>Set <code>exclude</code> on one rule to skip matching files for that rule alone. Other rules still check them unless a top-level exclusion also matches.</p>
 
 <h2>See what is excluded</h2>
-<p>archMonitor does not read a directory that <code>exclude</code> names. <code>archmonitor check --verbose</code> lists each of these directories, and each source file that an exclude names on its own, as <code>**/*.generated.ts</code> does. A source file is a file that one of the languages reads.</p>
+<p id="what-the-check-left-out"><code>archmonitor check --verbose</code> lists skipped directories and individual source files matched by exclusions such as <code>**/*.generated.ts</code>.</p>
 <pre><code>note excluded_directory build
 note excluded_file src/api/client.generated.ts</code></pre>
-<p>The JSON report has their numbers as <code>directories_excluded</code> and <code>files_excluded</code>. The files in an excluded directory are not counted, because nothing reads them. A directory or file that <code>.gitignore</code> names does not count either.</p>
-<p>The default excludes can hide code that you want checked, such as a Python package named <code>build</code>. When <code>exclude</code> is not set and they leave something out, the report says so:</p>
+<p>In JSON, <code>directories_excluded</code> counts skipped directories. <code>files_excluded</code> counts individual files in supported languages. Neither includes paths skipped by <code>.gitignore</code> or the contents of excluded directories, which archMonitor never reads.</p>
+<p>The default patterns can skip your own code, such as a Python package named <code>build</code>. The report tells you how much they skipped.</p>
 <pre><code>note the default excludes left out 2 directories; list them with --verbose</code></pre>
-<p>A root is walked even when it lies in one of these directories, as <code>roots: [build]</code> does. Each of its source files is then left out, and the note gives their number as well:</p>
+<p>An explicit source root is an exception. With <code>roots: [build]</code>, archMonitor scans <code>build</code> but excludes its source files individually. The note counts them too.</p>
 <pre><code>note the default excludes left out 1 directory and 2 source file(s); list them with --verbose</code></pre>
-<p>Set <code>exclude</code> to make the choice your own. The note is then gone.</p>
+<p>Setting <code>exclude</code> explicitly removes this note.</p>
 
 <h2>What exclusion changes</h2>
-<p>A finding in an excluded file is omitted. Package metrics ignore excluded files. See <a href="config.html">configuration reference</a> for the field list.</p>
+<p id="what-an-exclude-does">Top-level exclusions skip files in all checks and package metrics. See the <a href="config.html">configuration reference</a> for all fields.</p>

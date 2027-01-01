@@ -8,14 +8,14 @@
 					"page_title": "Architecture Fitness Checker",
 					"path": "index.html",
 					"content": "index.html",
-					"description": "Check source code for circular dependencies, unused code and other architecture rule violations. Run archMonitor locally or in CI."
+					"description": "Check your source code for circular dependencies, unused code, and other architecture problems locally or in CI."
 				},
 				{
 					"title": "First check",
 					"page_title": "Install the CLI and run your first architecture check",
 					"path": "first-check.html",
 					"content": "first-check.html",
-					"description": "Install archMonitor, write a config, and run the first check."
+					"description": "Install archMonitor, create a config, and read your first report."
 				}
 			]
 		},
@@ -26,38 +26,38 @@
 					"title": "Configure a repository",
 					"path": "configure.html",
 					"content": "configure.html",
-					"description": "Write archmonitor.yaml and enable the checks you want."
+					"description": "Write archmonitor.yaml and choose which rules to run."
 				},
 				{
 					"title": "Set language and path overrides",
 					"path": "overrides.html",
 					"content": "overrides.html",
-					"description": "Give one language or path a different rule value."
+					"description": "Change a rule for one language, path, or both."
 				},
 				{
 					"title": "Give a module its own rules",
 					"path": "nested.html",
 					"content": "nested.html",
-					"description": "Keep the rules of a module in a nested config beside its code."
+					"description": "Set rules for a module in a config beside its code."
 				},
 				{
 					"title": "Exclude legacy paths",
 					"path": "exclude.html",
 					"content": "exclude.html",
-					"description": "Skip generated and legacy files during discovery and scoring."
+					"description": "Exclude generated or legacy files from checks and package metrics."
 				},
 				{
 					"title": "Accept existing findings",
 					"path": "accept.html",
 					"content": "accept.html",
-					"description": "Record a baseline and suppress single findings with a reason."
+					"description": "Save a baseline or suppress one finding with a reason."
 				},
 				{
 					"title": "Check a change",
 					"page_title": "Check a pull request against its base",
 					"path": "check-change.html",
 					"content": "check-change.html",
-					"description": "Compare a branch with its base, so a change cannot loosen the rules that judge it."
+					"description": "Find new or worse findings, including those a config or baseline change hides."
 				}
 			]
 		},
@@ -336,77 +336,77 @@
 				{
 					"title": "Build tools",
 					"page_title": "Build tools and CI integrations",
-					"description": "Run archMonitor from your build tool or CI job. Choose an integration and see how it finds the CLI.",
+					"description": "Run archMonitor from your build tool or CI job and choose a CLI binary.",
 					"path": "integrations/index.html",
 					"content": "integrations/index.html"
 				},
 				{
 					"title": "Cargo",
 					"page_title": "Run architecture checks with Cargo",
-					"description": "Install cargo-archmonitor and run architecture checks from a Rust workspace with cargo archmonitor or an xtask.",
+					"description": "Run cargo archmonitor or add an xtask to a Rust workspace.",
 					"path": "integrations/cargo.html",
 					"content": "integrations/cargo.html"
 				},
 				{
 					"title": ".NET",
 					"page_title": "Run architecture checks in .NET projects",
-					"description": "Run the CLI from a .NET project or MSBuild target and keep generated C# files out of the check.",
+					"description": "Run archMonitor from .NET or MSBuild and exclude generated C# files.",
 					"path": "integrations/dotnet.html",
 					"content": "integrations/dotnet.html"
 				},
 				{
 					"title": "Gradle",
 					"page_title": "Gradle plugin for architecture checks",
-					"description": "Apply the dev.archmonitor plugin to run archMonitorCheck as part of the Gradle check task.",
+					"description": "Add archMonitorCheck to Gradle's check task with the dev.archmonitor plugin or init hook.",
 					"path": "integrations/gradle.html",
 					"content": "integrations/gradle.html"
 				},
 				{
 					"title": "Maven",
 					"page_title": "Maven plugin for architecture checks",
-					"description": "Install archmonitor-maven-plugin and configure your POM to run architecture checks during the Maven verify phase.",
+					"description": "Configure archmonitor-maven-plugin to run during mvn verify.",
 					"path": "integrations/maven.html",
 					"content": "integrations/maven.html"
 				},
 				{
 					"title": "npm and bun",
 					"page_title": "Run architecture checks with npm and Bun",
-					"description": "Run archMonitor with npx or bunx, add a package.json script and choose which native binary to use.",
+					"description": "Use npx, bunx, or a package.json script and choose a native binary.",
 					"path": "integrations/npm.html",
 					"content": "integrations/npm.html"
 				},
 				{
 					"title": "CMake",
 					"page_title": "Add an architecture check to CMake",
-					"description": "Use archmonitor_check() to create a CMake target and include it in the default build.",
+					"description": "Add archmonitor_check() to a CMake project and run it in the default build.",
 					"path": "integrations/cmake.html",
 					"content": "integrations/cmake.html"
 				},
 				{
 					"title": "Bazel",
 					"page_title": "Run architecture checks with Bazel",
-					"description": "Define an archmonitor_test rule, declare source and config files and run the check with bazel test.",
+					"description": "Declare sources and configs for archmonitor_test and run bazel test.",
 					"path": "integrations/bazel.html",
 					"content": "integrations/bazel.html"
 				},
 				{
 					"title": "Shell and Make",
 					"page_title": "Run architecture checks from a shell or Make",
-					"description": "Call archmonitor check from a shell script, Make target or CI job.",
+					"description": "Run archmonitor check from a shell script, Make target, or CI job.",
 					"path": "integrations/shell.html",
 					"content": "integrations/shell.html"
 				},
 				{
 					"title": "GitHub Actions",
 					"page_title": "Check pull requests with GitHub Actions",
-					"description": "Run archMonitor on a GitHub Actions runner, check a pull request against its base and show findings on the pull request.",
+					"description": "Run archMonitor with GitHub Actions, compare a pull request with its base, and upload SARIF.",
 					"path": "integrations/github-actions.html",
 					"content": "integrations/github-actions.html"
 				},
 				{
 					"title": "Coding agents",
 					"page_title": "Architecture checks for coding agents",
-					"description": "Use archmonitor agent-setup to add instructions to AGENTS.md so a coding agent can check dependencies before and after editing.",
+					"description": "Use archmonitor agent-setup to add checks to AGENTS.md and configure a Claude Code Stop hook.",
 					"path": "integrations/coding-agents.html",
 					"content": "integrations/coding-agents.html"
 				}
@@ -418,14 +418,14 @@
 				{
 					"title": "CLI",
 					"page_title": "CLI commands, flags and exit codes",
-					"description": "Look up archMonitor commands, check and graph flags, configuration discovery, environment variables and exit codes.",
+					"description": "Look up commands, flags, config discovery, exit codes, and environment variables.",
 					"path": "cli.html",
 					"content": "cli.html"
 				},
 				{
 					"title": "Configuration reference",
 					"page_title": "YAML and TOML configuration reference",
-					"description": "Look up archmonitor.yaml and TOML settings, path globs, rule values and overrides. Set up editor completion with the JSON Schema.",
+					"description": "Look up YAML and TOML settings, globs, rule values, overrides, and editor completion.",
 					"path": "config.html",
 					"content": "config.html"
 				},
@@ -438,7 +438,7 @@
 				},
 				{
 					"title": "Architecture graph",
-					"description": "Inspect the graph of packages and dependencies that archMonitor builds from source. See what happens when an import cannot be resolved.",
+					"description": "Inspect packages, dependencies, unresolved imports, and parse diagnostics.",
 					"path": "graph.html",
 					"content": "graph.html"
 				},
@@ -451,7 +451,7 @@
 				{
 					"title": "Policy resolution",
 					"page_title": "How rule settings take precedence",
-					"description": "Find out which settings apply to a package, type or file when more than one rule or override matches.",
+					"description": "Find which settings apply to a package, type, or file when overrides overlap.",
 					"path": "policy.html",
 					"content": "policy.html"
 				},
@@ -471,7 +471,7 @@
 				{
 					"title": "Run in CI",
 					"page_title": "Run architecture checks in CI",
-					"description": "Run archmonitor check in CI, choose which findings fail the job and publish the results as SARIF.",
+					"description": "Run archmonitor check in CI, choose which findings fail the job, and publish SARIF.",
 					"path": "ci.html",
 					"content": "ci.html"
 				}

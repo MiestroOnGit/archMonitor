@@ -1,27 +1,34 @@
-<p>The local package lives in <code>integrations/npm</code>. Its name is <code>archmonitor</code>. The <code>bin</code> entry execs the native CLI. The package does not reimplement analysis.</p>
-<p>The install step of the package downloads the release binary of the same version and checks it against <code>SHA256SUMS</code>. Set <code>ARCHMONITOR_SKIP_DOWNLOAD=1</code> to skip the download. If the download fails, the install still succeeds and the wrapper looks for another binary.</p>
-<p>bun and pnpm do not run install steps of packages that you have not approved. The wrapper then downloads the binary on its first run. To download it with the install instead, run <code>bun pm trust archmonitor</code> or <code>pnpm approve-builds</code>. Behind a proxy, set <code>HTTPS_PROXY</code> as usual. The download then goes through <code>curl</code>.</p>
-<p>To download from a mirror of the GitHub releases, set <code>ARCHMONITOR_RELEASES</code> to its address. The install script reads the same variable.</p>
-<p>The package is not on the npm registry yet. Install it from a checkout.</p>
+<p>Install <a href="https://github.com/MiestroOnGit/archMonitor/tree/main/integrations/npm">the local package</a> from an archMonitor checkout. It runs the native CLI and is not yet on the npm registry.</p>
 
 <h2>npx and bunx</h2>
+<p>Run either command from the checkout.</p>
 <pre><code>npx --yes --package ./integrations/npm archmonitor check
 bunx --package ./integrations/npm archmonitor check</code></pre>
-<p>After installing the local package:</p>
+<p>Or install the package first. Replace <code>./integrations/npm</code> with its path if you are in another project.</p>
 <pre><code>npm install --no-save ./integrations/npm
-npx archmonitor check
-bun add ./integrations/npm
+npx archmonitor check</code></pre>
+<pre><code>bun add ./integrations/npm
 bunx archmonitor check</code></pre>
-<p>Extra CLI flags pass through. If the wrapper is invoked with no arguments, it runs <code>check</code>.</p>
+<p>The wrapper defaults to <code>check</code> and passes arguments through to the CLI.</p>
+<pre><code>npx archmonitor check --format json
+npx archmonitor check --config archmonitor.yaml</code></pre>
 
 <h2>Binary lookup</h2>
+<p>The install script downloads the matching release and verifies it against <code>SHA256SUMS</code>. If the download fails, installation still succeeds. The wrapper looks for a binary in this order.</p>
 <ol>
 	<li><code>ARCHMONITOR_BIN</code></li>
-	<li>the binary downloaded by the install step</li>
-	<li><code>archmonitor</code> on <code>PATH</code>, skipping the npm wrapper itself</li>
+	<li>The downloaded binary</li>
+	<li><code>archmonitor</code> on <code>PATH</code>, skipping the wrapper itself</li>
 	<li><code>./target/release/archmonitor</code></li>
 	<li><code>./target/debug/archmonitor</code></li>
 </ol>
+<p>If it finds none, the wrapper tries the download on first use. Setting <code>ARCHMONITOR_BIN</code> or <code>ARCHMONITOR_SKIP_DOWNLOAD=1</code> disables both downloads.</p>
+<pre><code>ARCHMONITOR_BIN=/opt/archmonitor npx archmonitor check</code></pre>
+<ul>
+	<li>If bun or pnpm skipped the install script, use <code>bun pm trust archmonitor</code> or <code>pnpm approve-builds</code> to approve it.</li>
+	<li>For a proxy, set <code>HTTPS_PROXY</code> and install <code>curl</code>.</li>
+	<li>For a release mirror, set <code>ARCHMONITOR_RELEASES</code> to its URL.</li>
+</ul>
 
 <h2>package.json script</h2>
 <pre><code>{
@@ -29,4 +36,4 @@ bunx archmonitor check</code></pre>
     "archmonitor": "archmonitor check"
   }
 }</code></pre>
-<p>Without the downloaded binary, the script needs one on <code>PATH</code> or in <code>ARCHMONITOR_BIN</code>.</p>
+<p>Run <code>npm run archmonitor</code> or <code>bun run archmonitor</code>.</p>

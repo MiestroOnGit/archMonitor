@@ -1,6 +1,6 @@
 # GitHub Actions
 
-The action installs a release and runs `archmonitor check`. It works on Linux, macOS, and Windows runners.
+The action installs archMonitor on Linux, macOS, or Windows and runs `archmonitor check`. Later steps in the job can use the same binary.
 
 ```yaml
 name: architecture
@@ -19,13 +19,13 @@ jobs:
 
 | Input | Default | Meaning |
 | --- | --- | --- |
-| `version` | the release that the tag or the pinned commit of the action names, otherwise `latest` | Release to install: `0.9.0`, `nightly`, or `latest`. |
-| `args` | `check` | Arguments for `archmonitor`, split on spaces and line breaks. Quotes have no meaning. |
-| `working-directory` | `.` | Directory to run in. |
-
-Later steps in the job can call `archmonitor` too.
+| `version` | The action tag, the version in `Cargo.toml` for a pinned commit, or `latest` for a branch. | Install `latest`, `nightly`, or a version such as `0.9.0`. |
+| `args` | `check` | CLI arguments split on whitespace. Quotes do not protect spaces in paths. |
+| `working-directory` | `.` | Directory where the CLI runs. |
 
 ## Show findings on the pull request
+
+Save the report as SARIF and upload it even if the check fails.
 
 ```yaml
 jobs:
@@ -47,7 +47,7 @@ jobs:
 
 ## Check only what a pull request changes
 
-With `--base`, the check reports only what the pull request makes worse, and it fails when the pull request loosens the rules to pass. It needs 0.7.0 or later, and the whole history, which `fetch-depth: 0` fetches:
+Use `--base` with archMonitor 0.7.0 or later. Fetch the full history so Git can find the merge base. Run this job on `pull_request` events, which set `github.base_ref`.
 
 ```yaml
 jobs:
@@ -62,7 +62,7 @@ jobs:
           args: check --base origin/${{ github.base_ref }}
 ```
 
-To let a person accept loosened rules, start the workflow on labels too, and pass `--allow-loosened` when the label is there:
+The check reports new or worse findings. By default, findings hidden by looser rules still count toward the exit code. To let reviewers accept those findings, rerun the workflow on label changes.
 
 ```yaml
 on:
@@ -70,26 +70,26 @@ on:
     types: [opened, synchronize, reopened, labeled, unlabeled]
 ```
 
+Replace the `args` line in the job above. Anyone who can add `rules-approved` can accept loosened rules. See [Check a change](../configuration.md#check-a-change).
+
 ```yaml
           args: check --base origin/${{ github.base_ref }} ${{ contains(github.event.pull_request.labels.*.name, 'rules-approved') && '--allow-loosened' || '' }}
 ```
 
-Use this in a workflow for pull requests, because other events have no `github.base_ref`. Anyone who can add the label can accept loosened rules. See [Check a change](../configuration.md#check-a-change).
-
 ## Preinstalled binary
+
+Put `archmonitor` on `PATH` or call it by path. The CLI ignores `ARCHMONITOR_BIN`.
 
 ```yaml
       - name: Architecture check
         run: archmonitor check --format sarif
 ```
 
-Put `archmonitor` on `PATH`, or call the binary by path. Only the build-tool adapters read `ARCHMONITOR_BIN`.
-
 ## Make target
+
+If you have a [Make target](shell.md#make), run it directly.
 
 ```yaml
       - name: Architecture check
         run: make archmonitor
 ```
-
-See [shell.md](shell.md) for the Make snippet.
