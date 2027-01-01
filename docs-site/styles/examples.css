@@ -9,6 +9,40 @@
 		white-space: pre-wrap;
 	}
 
+	/* Measurement labels on rule pages through v0.4.0. */
+	.dimension {
+		margin: var(--space-lg) 0 1.2rem;
+		text-align: center;
+		font: 0.86rem var(--font-mono);
+	}
+
+	.dimension-line {
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+		color: var(--dimension);
+
+		&::before,
+		&::after {
+			content: "";
+			flex: 1 0 var(--space-lg);
+			height: 0.7rem;
+			border-top: 1.5px solid;
+		}
+
+		&::before {
+			border-left: 1px solid;
+		}
+
+		&::after {
+			border-right: 1px solid;
+		}
+	}
+
+	.dimension-subject {
+		margin: var(--space-xs) 0 0;
+	}
+
 	.rule-diagram {
 		margin: var(--space-lg) 0 1.2rem;
 		padding: 0.85rem var(--space-lg);

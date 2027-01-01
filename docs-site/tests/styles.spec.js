@@ -49,7 +49,9 @@ for (const path of ["/", "/rules/", "/v0.2.0/rules/", "/v0.9.0/rules/"]) {
 	test(`stylesheet, fonts and version picker on ${path}`, async ({ page }) => {
 		await page.goto(path);
 		const sheet = page.locator('link[rel="stylesheet"][href$="assets/site.css"]');
-		await expect(sheet).toHaveAttribute("href", path === "/" ? "assets/site.css" : "../assets/site.css");
+		await expect(sheet).toHaveJSProperty("href", new URL("/assets/site.css", page.url()).href);
+		const script = page.locator('script[src$="assets/site.js"]');
+		await expect(script).toHaveJSProperty("src", new URL("/assets/site.js", page.url()).href);
 		const fonts = await page.evaluate(async () => {
 			const loaded = await Promise.all([...document.fonts].map(font => font.load()));
 			return loaded.map(font => font.family);
@@ -63,6 +65,42 @@ for (const path of ["/", "/rules/", "/v0.2.0/rules/", "/v0.9.0/rules/"]) {
 		await expect(page.getByRole("searchbox")).toHaveCSS("width", "144px");
 	});
 }
+
+test("copy and search use the selected release's content", async ({ page, context }) => {
+	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+	await page.goto("/v0.2.0/first-check.html");
+	const block = page.locator(".code-block").first();
+	const command = await block.locator("code").textContent();
+	expect(command).toContain("cargo build --release");
+	await block.locator(".copy-code").click();
+	await expect(block.getByRole("status")).toHaveText("Copied");
+	expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(command);
+
+	await page.getByRole("searchbox").fill("max_package_width");
+	const hit = page.locator(".search-results a").first();
+	await expect(hit).toHaveJSProperty("href", new URL("/v0.2.0/rules/max-package-width.html", page.url()).href);
+	await page.getByRole("searchbox").fill("Kotlin");
+	await expect(page.locator(".search-results a")).toHaveCount(0);
+});
+
+test("older examples keep their languages and omit unrecorded output", async ({ page }) => {
+	await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
+	await page.goto("/v0.9.0/");
+	const language = page.locator("#example-language");
+	await language.selectOption("go");
+	const examples = page.waitForResponse("**/v0.2.0/examples/max_package_width.json");
+	await page.goto("/v0.2.0/rules/max-package-width.html");
+	await expect(language).toHaveValue("java");
+	await expect(language.locator('option[value="go"], option[value="kotlin"]')).toHaveCount(0);
+	await expect(page.locator(".dimension-line")).toHaveCSS("display", "flex");
+	const data = await (await examples).json();
+	expect(data.languages.python.pass).not.toHaveProperty("output");
+	await language.selectOption("python");
+	const passing = page.locator('[data-outcome="pass"]');
+	await expect(passing.locator(".code-block code")).toHaveText(data.languages.python.pass.markdown);
+	await expect(passing.locator(".copy-code")).toBeVisible();
+	await expect(page.locator(".check-result")).toHaveCount(0);
+});
 
 test("navigation and contents switch at their breakpoints", async ({ page }) => {
 	await page.goto("/");

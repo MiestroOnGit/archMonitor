@@ -5,18 +5,18 @@ import html
 import io
 import os
 import re
-import shutil
 import subprocess
 import sys
 import tarfile
 import tempfile
 import xml.etree.ElementTree as ET
+from importlib import import_module
 from pathlib import Path
 from urllib.parse import quote
 
-ROOT = Path(__file__).resolve().parents[1]
-DIST = ROOT / "docs-site" / "dist"
-BUILDER = "scripts/build-docs-site.py"
+builder = import_module("build-docs-site")
+ROOT = builder.ROOT
+DIST = builder.DIST
 SITE_URL = "https://archmonitor.miestro.dev/"
 
 
@@ -29,18 +29,20 @@ def release_tags():
         if not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", tag):
             continue
         # The first releases predate the HTML site.
-        if subprocess.check_output(["git", "ls-tree", f"refs/tags/{tag}", BUILDER], cwd=ROOT):
+        if subprocess.check_output(["git", "ls-tree", f"refs/tags/{tag}", "docs-site/nav.json"], cwd=ROOT):
             yield tag
 
 
 def build_release(tag):
-    # Templates, examples and the script that reads them changed together.
-    archive = subprocess.check_output(["git", "archive", f"refs/tags/{tag}", "docs-site", BUILDER], cwd=ROOT)
+    archive = subprocess.check_output([
+        "git", "archive", f"refs/tags/{tag}", "docs-site/nav.json", "docs-site/content",
+        "docs-site/examples", "docs-site/assets",
+    ], cwd=ROOT)
     with tempfile.TemporaryDirectory() as tmp:
         with tarfile.open(fileobj=io.BytesIO(archive)) as source:
-            source.extractall(tmp, filter="data")
-        subprocess.run([sys.executable, BUILDER], cwd=tmp, check=True)
-        shutil.move(Path(tmp) / "docs-site" / "dist", DIST / tag)
+            data = (item for item in source if item.isfile() and item.name.endswith((".html", ".json")))
+            source.extractall(tmp, members=data, filter="data")
+        return builder.build_site(Path(tmp) / "docs-site", DIST / tag)
 
 
 def relative(target: Path, page: Path) -> str:
@@ -61,8 +63,12 @@ def refresh_metadata(release: Path, current: Path):
     old = release.read_text(encoding="utf-8")
     new = current.read_text(encoding="utf-8")
     metadata = re.compile(r'<title>[^<]*</title>\s*<meta name="description" content="[^"]*">')
-    if old != new and metadata.sub("", old, count=1) == metadata.sub("", new, count=1):
-        release.write_text(new, encoding="utf-8")
+    # Compare the pages at the same depth, but keep the release's asset URLs.
+    assets = DIST / "assets"
+    comparable = old.replace(f'"{relative(assets, release)}/', f'"{relative(assets, current)}/')
+    updated = metadata.search(new)
+    if updated and comparable != new and metadata.sub("", comparable, count=1) == metadata.sub("", new, count=1):
+        release.write_text(metadata.sub(lambda _: updated.group(), old, count=1), encoding="utf-8")
 
 
 def write_sitemap(pages: list[Path]):
@@ -94,7 +100,6 @@ def selector(sites: dict[str, Path], version: str, page: Path) -> str:
 
 
 def prepare_page(page: Path, menu: str, canonical: str):
-    # The same header is in all the released templates, including those before the selector.
     assets = relative(DIST / "assets", page)
     icon = relative(DIST / "favicon.ico", page)
     links = (
@@ -117,13 +122,11 @@ def main():
     tags = list(release_tags())
     if not tags:
         sys.exit("No releases with HTML documentation found. Fetch the full history and release tags.")
-    subprocess.run([sys.executable, BUILDER], cwd=ROOT, check=True)
     sites = {"main": DIST}
-    pages = {"main": list(DIST.rglob("*.html"))}
+    pages = {"main": builder.build_current()}
     for tag in tags:
-        build_release(tag)
         sites[tag] = DIST / tag
-        pages[tag] = list(sites[tag].rglob("*.html"))
+        pages[tag] = build_release(tag)
 
     for version, root in sites.items():
         index = root / "index.html"

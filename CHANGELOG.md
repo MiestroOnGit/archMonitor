@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Code blocks on the documentation site have a button to copy commands, examples and check output.
+- All versions of the documentation now share the current layout and a button to copy commands, examples and check output.
 
 ## 0.9.0
 
