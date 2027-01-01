@@ -45,6 +45,28 @@ jobs:
       - name: Build the site and the released versions
         run: python3 scripts/build-docs-versions.py
 
+      - name: Set up Node for browser checks
+        if: github.event_name == 'pull_request'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Check the documentation in Chromium
+        if: github.event_name == 'pull_request'
+        working-directory: docs-site/tests
+        run: |
+          npm ci
+          npx playwright install --with-deps --only-shell chromium
+          npm test
+
+      - name: Upload screenshot differences
+        if: failure() && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: docs-screenshots
+          path: docs-site/tests/test-results/**/*.png
+          if-no-files-found: ignore
+
       - name: Upload the site
         if: github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v5
