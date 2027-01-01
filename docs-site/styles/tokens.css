@@ -1,0 +1,39 @@
+:root,
+[data-theme="light"] {
+	--paper: #d5dee4;
+	--sheet: #f3f6f7;
+	--graphite: #1b2429;
+	--dimension: #2c5a70;
+	--stamp: #9c3a32;
+	--caution: #8a6418;
+	--grid: #c3ced4;
+	--muted: #4d5d66;
+	--focus: #2c5a70;
+	--header: #e7eef1;
+}
+
+[data-theme="dark"] {
+	--paper: #161d22;
+	--sheet: #1e272d;
+	--graphite: #e4ebee;
+	--dimension: #8bb4c6;
+	--stamp: #e08a82;
+	--caution: #d4b05a;
+	--grid: #2c3840;
+	--muted: #b7c4cb;
+	--focus: #8bb4c6;
+	--header: #1a2329;
+}
+
+/* The cost of a rule: a chart of the measurements and an estimate. The two series are
+   two steps of one hue, few copies and many, and each has 3:1 contrast to the sheet. */
+:root,
+[data-theme="light"] {
+	--cost-1: #5a90a8;
+	--cost-2: #0d2733;
+}
+
+[data-theme="dark"] {
+	--cost-1: #4c7f96;
+	--cost-2: #d3e6ee;
+}

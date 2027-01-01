@@ -1,0 +1,32 @@
+.site-shell {
+	display: grid;
+	grid-template-columns: 20.25rem minmax(0, 1fr) 13.5rem;
+	gap: 1.25rem;
+	padding: 1.25rem;
+	padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));
+}
+
+.site-main {
+	min-width: 0;
+}
+
+.sheet {
+	width: 100%;
+	max-width: none;
+	padding: 1.4rem 1.5rem 2rem;
+	background-color: var(--sheet);
+	border: 1px solid var(--grid);
+}
+
+@media (max-width: 1099px) {
+	.site-shell {
+		grid-template-columns: 20.5rem minmax(0, 1fr);
+	}
+}
+
+@media (max-width: 719px) {
+	.site-shell {
+		grid-template-columns: minmax(0, 1fr);
+		padding: 0.85rem;
+	}
+}

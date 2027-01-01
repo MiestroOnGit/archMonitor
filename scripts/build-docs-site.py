@@ -20,6 +20,10 @@ TEMPLATE = SITE / "template.html"
 NAV_PATH = SITE / "nav.json"
 EXAMPLES = SITE / "examples"
 COST = SITE / "assets" / "check-cost.json"
+CSS_PARTS = (
+	"tokens.css", "base.css", "layout.css", "prose.css",
+	"header.css", "navigation.css", "code.css", "examples.css", "cost.css",
+)
 
 HEADING_RE = re.compile(r"<h([23])([^>]*)>(.*?)</h\1>", re.IGNORECASE | re.DOTALL)
 ID_RE = re.compile(r'\bid=["\']([^"\']+)["\']')
@@ -533,8 +537,16 @@ def resolve_link(page_path: str, href: str) -> Path:
 	return ((DIST / page_path).parent / path).resolve()
 
 
+def site_css() -> str:
+	styles = SITE / "styles"
+	if sorted(CSS_PARTS) != sorted(path.name for path in styles.glob("*.css")):
+		sys.exit("CSS_PARTS must list each stylesheet in docs-site/styles exactly once")
+	return "\n".join((styles / name).read_text(encoding="utf-8") for name in CSS_PARTS)
+
+
 def main() -> int:
 	pages = load_nav()
+	css = site_css()
 	template = TEMPLATE.read_text(encoding="utf-8")
 	examples = load_examples()
 	cost = json.loads(COST.read_text(encoding="utf-8"))
@@ -549,6 +561,7 @@ def main() -> int:
 	DIST.mkdir(parents=True)
 	shutil.copyfile(SITE / "favicon.ico", DIST / "favicon.ico")
 	shutil.copytree(SITE / "assets", DIST / "assets")
+	(DIST / "assets" / "site.css").write_text(css, encoding="utf-8")
 	shutil.copytree(EXAMPLES, DIST / "examples")
 
 	errors: list[str] = [f"content fragment is not in nav.json: {path}" for path in unlisted_fragments(pages)]
