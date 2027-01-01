@@ -9,6 +9,7 @@ node_modules/
 /integrations/bazel/fixture/bazel-*
 /dist/
 /docs-site/dist/
+/docs-site/tests/test-results/
 
 # Python scripts and fixtures
 __pycache__/
