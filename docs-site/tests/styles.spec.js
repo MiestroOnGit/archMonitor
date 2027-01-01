@@ -45,13 +45,14 @@ for (const theme of ["light", "dark"]) {
 	});
 }
 
-for (const path of ["/", "/v0.2.0/rules/", "/v0.9.0/rules/"]) {
-	test(`version picker leaves room for search on ${path}`, async ({ page }) => {
+for (const path of ["/", "/rules/", "/v0.2.0/rules/", "/v0.9.0/rules/"]) {
+	test(`stylesheet, fonts and version picker on ${path}`, async ({ page }) => {
 		await page.goto(path);
-		await expect(page.locator('link[rel="stylesheet"][href$="assets/site.css"]')).toHaveCount(1);
+		const sheet = page.locator('link[rel="stylesheet"][href$="assets/site.css"]');
+		await expect(sheet).toHaveAttribute("href", path === "/" ? "assets/site.css" : "../assets/site.css");
 		const fonts = await page.evaluate(async () => {
-			await document.fonts.ready;
-			return [...document.fonts].filter(font => font.status === "loaded").map(font => font.family);
+			const loaded = await Promise.all([...document.fonts].map(font => font.load()));
+			return loaded.map(font => font.family);
 		});
 		expect(fonts).toEqual(expect.arrayContaining(["Bricolage Grotesque", "Literata", "Azeret Mono"]));
 		await expect(page.locator(".docs-version")).toBeVisible();
@@ -98,8 +99,10 @@ test("long source lines scroll but check output wraps", async ({ page }) => {
 
 test("copy clearance scales with the reader's font size", async ({ page }) => {
 	await page.goto("/");
-	await page.addStyleTag({ content: "html { font-size: 20px; }" });
-	await expect(page.locator(".code-block pre").first()).toHaveCSS("padding-right", "65px");
+	for (const size of [14, 20]) {
+		await page.addStyleTag({ content: `html { font-size: ${size}px; }` });
+		await expect(page.locator(".code-block pre").first()).toHaveCSS("padding-right", `${3.25 * size}px`);
+	}
 });
 
 test("warnings use the same padding and border as other code blocks", async ({ page }) => {

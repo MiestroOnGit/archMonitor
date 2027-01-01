@@ -1,7 +1,7 @@
 @layer components {
 	.code-block {
 		--copy-inset: 0.2rem;
-		--copy-clearance: max(3.25rem, var(--control-size) + var(--copy-inset));
+		--copy-clearance: 3.25rem;
 		position: relative;
 
 		& pre {
