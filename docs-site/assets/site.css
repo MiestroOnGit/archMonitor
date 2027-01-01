@@ -166,6 +166,7 @@ body {
 .search-input,
 .theme-toggle,
 .github-link,
+.copy-code,
 .example-language,
 .pager a,
 .toc-disclosure summary {
@@ -226,7 +227,8 @@ body {
 }
 
 .theme-toggle,
-.github-link {
+.github-link,
+.copy-code {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -242,7 +244,8 @@ body {
 	fill: currentColor;
 }
 
-.theme-icon {
+.theme-icon,
+.copy-code svg {
 	width: 1.15rem;
 	height: 1.15rem;
 	fill: none;
@@ -483,6 +486,45 @@ body {
 	background: none;
 	font-size: 0.82rem;
 	overflow-wrap: normal;
+}
+
+.code-block {
+	position: relative;
+}
+
+.code-block pre {
+	padding-right: 3.25rem;
+}
+
+.code-block pre code {
+	display: block;
+	overflow-x: auto;
+}
+
+.copy-code {
+	position: absolute;
+	top: 0.2rem;
+	right: 0.2rem;
+	border: 0;
+	background: none;
+	color: var(--muted);
+}
+
+.copy-code:hover,
+.copy-code:focus-visible {
+	background: var(--sheet);
+	color: var(--dimension);
+}
+
+.copy-status:not(:empty) {
+	position: absolute;
+	bottom: 100%;
+	right: 0.2rem;
+	pointer-events: none;
+	padding: 0.25rem 0.5rem;
+	background: var(--graphite);
+	color: var(--sheet);
+	font: 500 0.875rem "Bricolage Grotesque", sans-serif;
 }
 
 .sheet table {

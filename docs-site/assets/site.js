@@ -6,6 +6,8 @@
 	var nav = document.getElementById("site-nav");
 	var contentsButton = document.querySelector(".contents-button");
 	var backdrop = document.querySelector(".nav-backdrop");
+	var sheet = document.querySelector(".sheet");
+	var codeBlockTemplate = document.getElementById("code-block");
 	var media = window.matchMedia("(prefers-color-scheme: dark)");
 	var lastFocus = null;
 
@@ -300,6 +302,42 @@
 		window.addEventListener("hashchange", syncToc);
 		window.addEventListener("resize", syncToc);
 	}
+
+	function addCopyButtons(root) {
+		root.querySelectorAll("pre:not(.mermaid) > code").forEach(function (code) {
+			if (code.closest(".code-block") || !code.textContent.trim()) {
+				return;
+			}
+			var pre = code.parentElement;
+			var block = codeBlockTemplate.content.firstElementChild.cloneNode(true);
+			var button = block.querySelector(".copy-code");
+			var status = block.querySelector(".copy-status");
+			var resetTimer;
+			pre.replaceWith(block);
+			block.prepend(pre);
+			button.addEventListener("click", async function () {
+				var source = pre.querySelector("code") || pre;
+				try {
+					await navigator.clipboard.writeText(source.textContent);
+					status.textContent = "Copied";
+				} catch (err) {
+					window.getSelection().selectAllChildren(source);
+					status.textContent = "Copy failed. Code selected.";
+				}
+				clearTimeout(resetTimer);
+				resetTimer = setTimeout(function () { status.textContent = ""; }, 2000);
+			});
+		});
+	}
+
+	addCopyButtons(sheet);
+	new MutationObserver(function (changes) {
+		changes.forEach(function (change) {
+			if (change.addedNodes.length && !change.target.closest(".code-block, .mermaid")) {
+				addCopyButtons(change.target.closest("pre") || change.target);
+			}
+		});
+	}).observe(sheet, { childList: true, subtree: true });
 
 	var exampleMount = document.querySelector(".rule-examples");
 	var diagramNodes = document.querySelectorAll(".rule-diagram .mermaid, pre.mermaid");

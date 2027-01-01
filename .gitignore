@@ -1,15 +1,28 @@
-/target/
-**/*.rs.bk
+# Build and release output
+target/
+*.rs.bk
+build/
+.gradle/
+node_modules/
+/integrations/npm/native/
+/integrations/npm/*.tgz
+/integrations/bazel/fixture/bazel-*
+/dist/
+/docs-site/dist/
+
+# Python scripts and fixtures
+__pycache__/
+*.py[co]
+.venv/
+venv/
+.pytest_cache/
+
+# Local indexes and reports
+/index.scip
+/*.sarif
+
+# Editors and local tools
 .idea/
 *.iml
 .DS_Store
-**/.gradle/
-**/build/
-**/node_modules/
-integrations/gradle/.gradle/
-integrations/maven/**/target/
-integrations/npm/node_modules/
-docs-site/dist/
-integrations/npm/native/
-__pycache__/
 .claude/

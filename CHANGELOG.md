@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Code blocks on the documentation site have a button to copy commands, examples and check output.
+
 ## 0.9.0
 
 - Run `archmonitor index` in a trusted checkout to build SCIP indexes. Subsequent checks refresh them when inputs change. Set `scip.mode` to `required` to fail on incomplete coverage, or `off` to use only source.

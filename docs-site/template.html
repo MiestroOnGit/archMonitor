@@ -104,6 +104,17 @@
 			{{TOC}}
 		</aside>
 	</div>
+	<template id="code-block">
+		<div class="code-block">
+			<button class="copy-code" type="button" aria-label="Copy code to clipboard" title="Copy code to clipboard">
+				<svg viewBox="0 0 24 24" aria-hidden="true">
+					<rect x="8" y="8" width="13" height="13" rx="2"></rect>
+					<path d="M15 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3"></path>
+				</svg>
+			</button>
+			<span class="copy-status" role="status"></span>
+		</div>
+	</template>
 	<script src="{{ROOT}}assets/search-index.js"></script>
 	<script src="{{ROOT}}assets/site.js"></script>
 </body>
