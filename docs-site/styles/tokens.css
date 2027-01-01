@@ -1,39 +1,58 @@
-:root,
-[data-theme="light"] {
-	--paper: #d5dee4;
-	--sheet: #f3f6f7;
-	--graphite: #1b2429;
-	--dimension: #2c5a70;
-	--stamp: #9c3a32;
-	--caution: #8a6418;
-	--grid: #c3ced4;
-	--muted: #4d5d66;
-	--focus: #2c5a70;
-	--header: #e7eef1;
-}
+@layer tokens, base, layout, prose, components;
 
-[data-theme="dark"] {
-	--paper: #161d22;
-	--sheet: #1e272d;
-	--graphite: #e4ebee;
-	--dimension: #8bb4c6;
-	--stamp: #e08a82;
-	--caution: #d4b05a;
-	--grid: #2c3840;
-	--muted: #b7c4cb;
-	--focus: #8bb4c6;
-	--header: #1a2329;
-}
+@layer tokens {
+	:root {
+		--font-body: "Literata", "Iowan Old Style", serif;
+		--font-heading: "Bricolage Grotesque", sans-serif;
+		--font-mono: "Azeret Mono", monospace;
+		--code-size: 0.82rem;
+		--caption-size: 0.78rem;
 
-/* The cost of a rule: a chart of the measurements and an estimate. The two series are
-   two steps of one hue, few copies and many, and each has 3:1 contrast to the sheet. */
-:root,
-[data-theme="light"] {
-	--cost-1: #5a90a8;
-	--cost-2: #0d2733;
-}
+		--space-xs: 0.25rem;
+		--space-sm: 0.5rem;
+		--space-md: 0.75rem;
+		--space-lg: 1rem;
+		--space-xl: 1.25rem;
+		--control-size: 44px;
+		--icon-size: 1.15rem;
+		--border: 1px solid var(--grid);
 
-[data-theme="dark"] {
-	--cost-1: #4c7f96;
-	--cost-2: #d3e6ee;
+		--z-tooltip: 2;
+		--z-header: 10;
+		--z-backdrop: 14;
+		--z-nav: 15;
+		--z-skip: 20;
+	}
+
+	/* Both chart series must keep 3:1 contrast against the sheet. */
+	:root,
+	[data-theme="light"] {
+		--paper: #d5dee4;
+		--sheet: #f3f6f7;
+		--graphite: #1b2429;
+		--dimension: #2c5a70;
+		--stamp: #9c3a32;
+		--caution: #8a6418;
+		--grid: #c3ced4;
+		--muted: #4d5d66;
+		--focus: #2c5a70;
+		--header: #e7eef1;
+		--cost-1: #5a90a8;
+		--cost-2: #0d2733;
+	}
+
+	[data-theme="dark"] {
+		--paper: #161d22;
+		--sheet: #1e272d;
+		--graphite: #e4ebee;
+		--dimension: #8bb4c6;
+		--stamp: #e08a82;
+		--caution: #d4b05a;
+		--grid: #2c3840;
+		--muted: #b7c4cb;
+		--focus: #8bb4c6;
+		--header: #1a2329;
+		--cost-1: #4c7f96;
+		--cost-2: #d3e6ee;
+	}
 }

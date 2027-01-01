@@ -1,110 +1,99 @@
-.sheet h1,
-.sheet h2,
-.sheet h3 {
-	font-family: "Bricolage Grotesque", sans-serif;
-	line-height: 1.2;
-	scroll-margin-top: 5rem;
-}
+@layer prose {
+	.sheet :where(h1, h2, h3) {
+		font-family: var(--font-heading);
+		font-weight: 700;
+		line-height: 1.2;
+		scroll-margin-top: 5rem;
+	}
 
-.sheet h1 {
-	margin: 0 0 1rem;
-	font-size: 2.3rem;
-	font-weight: 700;
-	max-width: 100%;
-	overflow-wrap: anywhere;
-}
-
-.sheet h2 {
-	margin: 2.4rem 0 0.7rem;
-	padding-top: 1.3rem;
-	border-top: 1px solid var(--grid);
-	font-size: 1.7rem;
-	font-weight: 700;
-}
-
-.sheet h3 {
-	margin: 1.9rem 0 0.5rem;
-	font-size: 1.3rem;
-	font-weight: 700;
-}
-
-.sheet p,
-.sheet li {
-	margin: 0.55rem 0;
-}
-
-.sheet a {
-	color: var(--dimension);
-}
-
-.sheet code,
-.rule-id,
-.finding {
-	font-family: "Azeret Mono", monospace;
-	font-variant-ligatures: none;
-	font-size: 0.86em;
-}
-
-.sheet code {
-	padding: 0.05rem 0.25rem;
-	background: color-mix(in srgb, var(--paper) 70%, var(--sheet));
-	overflow-wrap: anywhere;
-}
-
-.sheet pre {
-	overflow-x: auto;
-	padding: 0.85rem 1rem;
-	background: var(--paper);
-	border: 1px solid var(--grid);
-}
-
-.sheet pre code {
-	padding: 0;
-	background: none;
-	font-size: 0.82rem;
-	overflow-wrap: normal;
-}
-
-.sheet table {
-	display: block;
-	width: 100%;
-	max-width: 100%;
-	overflow-x: auto;
-	border-collapse: collapse;
-	margin: 0.8rem 0;
-}
-
-.sheet table code,
-.sheet td:first-child,
-.sheet th:first-child {
-	overflow-wrap: normal;
-	white-space: nowrap;
-}
-
-.sheet th,
-.sheet td {
-	padding: 0.45rem 0.6rem;
-	border: 1px solid var(--grid);
-	text-align: left;
-	vertical-align: top;
-}
-
-.sheet th {
-	font-family: "Azeret Mono", monospace;
-	font-size: 0.78rem;
-	font-weight: 500;
-}
-
-@media (max-width: 719px) {
 	.sheet h1 {
-		font-size: 1.95rem;
+		margin: 0 0 var(--space-lg);
+		font-size: 2.3rem;
+		max-width: 100%;
+		overflow-wrap: anywhere;
+
+		@media (max-width: 719px) {
+			font-size: 1.95rem;
+		}
 	}
 
 	.sheet h2 {
-		font-size: 1.5rem;
+		margin: 2.4rem 0 0.7rem;
+		padding-top: 1.3rem;
+		border-top: var(--border);
+		font-size: 1.7rem;
+
+		@media (max-width: 719px) {
+			font-size: 1.5rem;
+		}
 	}
 
 	.sheet h3 {
-		font-size: 1.2rem;
+		margin: 1.9rem 0 var(--space-sm);
+		font-size: 1.3rem;
+
+		@media (max-width: 719px) {
+			font-size: 1.2rem;
+		}
+	}
+
+	.sheet :where(p, li) {
+		margin: 0.55rem 0;
+	}
+
+	.sheet a {
+		color: var(--dimension);
+	}
+
+	.sheet code {
+		font-family: var(--font-mono);
+		font-variant-ligatures: none;
+		font-size: 0.86em;
+		padding: 0.05rem var(--space-xs);
+		background: color-mix(in srgb, var(--paper) 70%, var(--sheet));
+		overflow-wrap: anywhere;
+	}
+
+	.sheet pre {
+		overflow-x: auto;
+		padding: 0.85rem var(--space-lg);
+		background: var(--paper);
+		border: var(--border);
+	}
+
+	.sheet pre code {
+		padding: 0;
+		background: none;
+		font-size: var(--code-size);
+		overflow-wrap: normal;
+	}
+
+	.sheet table {
+		display: block;
+		width: 100%;
+		max-width: 100%;
+		overflow-x: auto;
+		border-collapse: collapse;
+		margin: 0.8rem 0;
+	}
+
+	.sheet table code,
+	.sheet td:first-child,
+	.sheet th:first-child {
+		overflow-wrap: normal;
+		white-space: nowrap;
+	}
+
+	.sheet :where(th, td) {
+		padding: 0.45rem 0.6rem;
+		border: var(--border);
+		text-align: left;
+		vertical-align: top;
+	}
+
+	.sheet th {
+		font-family: var(--font-mono);
+		font-size: var(--caption-size);
+		font-weight: 500;
 	}
 }

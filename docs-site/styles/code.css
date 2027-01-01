@@ -1,81 +1,85 @@
-.code-block {
-	position: relative;
-}
+@layer components {
+	.code-block {
+		--copy-inset: 0.2rem;
+		--copy-clearance: calc(var(--control-size) + var(--space-sm));
+		position: relative;
 
-.code-block pre {
-	padding-right: 3.25rem;
-}
+		& pre {
+			padding-right: var(--copy-clearance);
+		}
 
-.code-block pre code {
-	display: block;
-	overflow-x: auto;
-}
+		& pre code {
+			display: block;
+			overflow-x: auto;
+		}
+	}
 
-.copy-code {
-	position: absolute;
-	top: 0.2rem;
-	right: 0.2rem;
-	border: 0;
-	background: none;
-	color: var(--muted);
-}
+	.copy-code {
+		position: absolute;
+		top: var(--copy-inset);
+		right: var(--copy-inset);
+		border: 0;
+		background: none;
+		color: var(--muted);
 
-.copy-code:hover,
-.copy-code:focus-visible {
-	background: var(--sheet);
-	color: var(--dimension);
-}
+		&:hover,
+		&:focus-visible {
+			background: var(--sheet);
+			color: var(--dimension);
+		}
+	}
 
-.copy-status:not(:empty) {
-	position: absolute;
-	bottom: 100%;
-	right: 0.2rem;
-	pointer-events: none;
-	padding: 0.25rem 0.5rem;
-	background: var(--graphite);
-	color: var(--sheet);
-	font: 500 0.875rem "Bricolage Grotesque", sans-serif;
-}
+	.copy-status:not(:empty) {
+		position: absolute;
+		bottom: 100%;
+		right: var(--copy-inset);
+		pointer-events: none;
+		padding: var(--space-xs) var(--space-sm);
+		background: var(--graphite);
+		color: var(--sheet);
+		font: 500 0.875rem var(--font-heading);
+	}
 
-.sheet pre code.hljs {
-	display: block;
-	padding: 0;
-	background: none;
-	color: inherit;
-}
+	pre code.hljs {
+		display: block;
+		padding: 0;
+		background: none;
+		color: inherit;
+	}
 
-.sheet .hljs-keyword,
-.sheet .hljs-selector-tag,
-.sheet .hljs-literal,
-.sheet .hljs-section,
-.sheet .hljs-link {
-	color: var(--stamp);
-}
+	.hljs-keyword,
+	.hljs-selector-tag,
+	.hljs-literal,
+	.hljs-section,
+	.hljs-link {
+		color: var(--stamp);
+	}
 
-.sheet .hljs-string,
-.sheet .hljs-title,
-.sheet .hljs-name,
-.sheet .hljs-type,
-.sheet .hljs-attribute,
-.sheet .hljs-symbol,
-.sheet .hljs-bullet,
-.sheet .hljs-addition,
-.sheet .hljs-variable,
-.sheet .hljs-template-tag,
-.sheet .hljs-template-variable {
-	color: var(--dimension);
-}
+	.hljs-string,
+	.hljs-title,
+	.hljs-name,
+	.hljs-type,
+	.hljs-attribute,
+	.hljs-symbol,
+	.hljs-bullet,
+	.hljs-addition,
+	.hljs-variable,
+	.hljs-template-tag,
+	.hljs-template-variable {
+		color: var(--dimension);
+	}
 
-.sheet .hljs-comment,
-.sheet .hljs-quote,
-.sheet .hljs-deletion,
-.sheet .hljs-meta {
-	color: var(--muted);
-}
+	.hljs-comment,
+	.hljs-quote,
+	.hljs-deletion,
+	.hljs-meta {
+		color: var(--muted);
+	}
 
-.sheet .hljs-number,
-.sheet .hljs-built_in,
-.sheet .hljs-builtin-name,
-.sheet .hljs-params {
-	color: var(--caution);
+	.hljs-number,
+	.hljs-built_in,
+	.hljs-builtin-name,
+	.hljs-params {
+		color: var(--caution);
+	}
 }
