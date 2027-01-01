@@ -80,6 +80,10 @@
 		var storedLang = storedLanguage();
 		if (storedLang) {
 			languageSelect.value = storedLang;
+			// The reader's preferred language may be newer than this release.
+			if (languageSelect.selectedIndex === -1) {
+				languageSelect.selectedIndex = 0;
+			}
 		}
 		languageSelect.addEventListener("change", function () {
 			saveLanguage(languageSelect.value);
@@ -359,19 +363,6 @@
 			integrity: "sha384-TxQHtmX41zT7+Usuq2Lc2q3Scx8O5jnvSSzQp9Gc4i6ikEsihcZ8gi3eLehP3b5F"
 		}
 	};
-	var LANGUAGES = [
-		["java", "Java"],
-		["csharp", "C#"],
-		["typescript", "TypeScript"],
-		["javascript", "JavaScript"],
-		["python", "Python"],
-		["c", "C"],
-		["cpp", "C++"],
-		["rust", "Rust"],
-		["go", "Go"],
-		["kotlin", "Kotlin"],
-		["stub", "Stub"]
-	];
 	var exampleData = null;
 	var librariesReady = null;
 
@@ -455,17 +446,6 @@
 		return window.mermaid.run({ querySelector: ".mermaid" });
 	}
 
-	function selectedLanguage() {
-		if (languageSelect && languageSelect.value) {
-			return languageSelect.value;
-		}
-		var stored = storedLanguage();
-		if (stored && LANGUAGES.some(function (item) { return item[0] === stored; })) {
-			return stored;
-		}
-		return "java";
-	}
-
 	function renderMarkdown(markdown) {
 		if (!window.marked) {
 			return "<pre><code>" + escapeHtml(markdown) + "</code></pre>";
@@ -544,6 +524,9 @@
 	}
 
 	function showResult(body, pair, outcome) {
+		if (typeof pair[outcome].output !== "string") {
+			return;
+		}
 		var result = Array.prototype.find.call(body.querySelectorAll("p"), function (node) {
 			return node.textContent.indexOf("Result:") === 0;
 		});
@@ -584,7 +567,7 @@
 		if (!exampleMount || !exampleData) {
 			return;
 		}
-		var lang = selectedLanguage();
+		var lang = languageSelect.value;
 		var pair = exampleData.languages[lang];
 		var passBody = exampleMount.querySelector('[data-outcome="pass"]');
 		var failBody = exampleMount.querySelector('[data-outcome="fail"]');
@@ -602,12 +585,12 @@
 
 	function fillFinding() {
 		var mount = document.querySelector(".rule-finding");
-		var lang = selectedLanguage();
+		var lang = languageSelect.value;
 		var pair = exampleData && exampleData.languages[lang];
 		if (!mount || !pair) {
 			return;
 		}
-		var name = LANGUAGES.filter(function (item) { return item[0] === lang; })[0][1];
+		var name = languageSelect.selectedOptions[0].text;
 		var intro = document.createElement("p");
 		mount.innerHTML = "";
 		mount.appendChild(intro);

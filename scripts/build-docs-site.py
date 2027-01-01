@@ -15,11 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "docs-site"
 DIST = SITE / "dist"
-CONTENT = SITE / "content"
 TEMPLATE = SITE / "template.html"
-NAV_PATH = SITE / "nav.json"
-EXAMPLES = SITE / "examples"
-COST = SITE / "assets" / "check-cost.json"
 CSS_PARTS = (
 	"tokens.css", "base.css", "layout.css", "prose.css",
 	"header.css", "navigation.css", "code.css", "examples.css", "cost.css",
@@ -64,18 +60,29 @@ def heading_html(title: str) -> str:
 
 def document_title(page: dict) -> str:
 	title = page.get("page_title", page["title"])
-	if page["path"] == "index.html":
+	if page["path"] == "index.html" and "page_title" in page:
 		return f"archMonitor – {title}"
 	return f"{title} · archMonitor"
 
 
-def load_nav() -> list[dict]:
-	data = json.loads(NAV_PATH.read_text(encoding="utf-8"))
+def load_nav(path: Path) -> list[dict]:
+	data = json.loads(path.read_text(encoding="utf-8"))
 	pages = []
 	for group in data["groups"]:
 		for page in group["pages"]:
 			pages.append({**page, "group": group["title"]})
 	return pages
+
+
+def is_language_page(path: str) -> bool:
+	return path.startswith("languages/") and path != "languages/index.html"
+
+
+def render_languages(pages: list[dict]) -> str:
+	return "\n".join(
+		f'<option value="{html.escape(Path(page["path"]).stem)}">{html.escape(page["title"])}</option>'
+		for page in pages if is_language_page(page["path"])
+	)
 
 
 def add_heading_ids(content: str) -> tuple[str, list[tuple[str, str, str]]]:
@@ -140,9 +147,9 @@ def render_toc(toc: list[tuple[str, str, str]]) -> str:
 	return f"<ul>{''.join(items)}</ul>"
 
 
-def load_examples() -> dict[str, dict]:
+def load_examples(directory: Path) -> dict[str, dict]:
 	examples = {}
-	for path in sorted(EXAMPLES.glob("*.json")):
+	for path in sorted(directory.glob("*.json")):
 		payload = json.loads(path.read_text(encoding="utf-8"))
 		examples[payload["rule"]] = payload["languages"]
 	return examples
@@ -482,20 +489,19 @@ def cost_section(name: str, rules: list[str], cost: dict) -> str:
 	return rule_cost(name, cost)
 
 
-def example_search_text(page_path: str) -> str:
+def example_search_text(page_path: str, examples: dict[str, dict]) -> str:
 	if not page_path.startswith("rules/") or page_path.endswith("index.html"):
 		return ""
 	rule = Path(page_path).stem.replace("-", "_")
-	example_path = EXAMPLES / f"{rule}.json"
-	if not example_path.is_file():
+	if rule not in examples:
 		return ""
-	payload = json.loads(example_path.read_text(encoding="utf-8"))
 	parts = [rule, "examples", "passing", "failing"]
-	for lang, pair in payload.get("languages", {}).items():
+	for lang, pair in examples[rule].items():
 		parts.append(lang)
 		parts.append(pair.get("pass", {}).get("markdown", ""))
 		parts.append(pair.get("fail", {}).get("markdown", ""))
-		parts.append(pair.get("fail", {}).get("output", ""))
+		if "output" in pair["fail"]:
+			parts.append(pair["fail"]["output"])
 	return " ".join(parts)
 
 
@@ -505,7 +511,7 @@ def pager_link(page: dict | None, prefix: str, label: str) -> str:
 	return f'<a href="{prefix}{page["path"]}">{label}: {html.escape(page["title"])}</a>'
 
 
-def collect_links(page_path: str, markup: str) -> list[str]:
+def collect_links(markup: str) -> list[str]:
 	links = []
 	for href in HREF_RE.findall(markup):
 		if href.startswith(("http://", "https://", "mailto:")):
@@ -514,27 +520,27 @@ def collect_links(page_path: str, markup: str) -> list[str]:
 	return links
 
 
-def unlisted_fragments(pages: list[dict]) -> list[str]:
+def unlisted_fragments(pages: list[dict], directory: Path) -> list[str]:
 	"""Content that no page of nav.json uses, so the site would leave it out."""
 	listed = {page["content"] for page in pages}
-	found = {path.relative_to(CONTENT).as_posix() for path in CONTENT.rglob("*.html")}
+	found = {path.relative_to(directory).as_posix() for path in directory.rglob("*.html")}
 	return sorted(found - listed)
 
 
-def missing_anchor(built: dict[str, str], target: Path, href: str) -> bool:
+def missing_anchor(built: dict[Path, str], target: Path, href: str) -> bool:
 	"""Whether the link names a section that its page does not have."""
 	anchor = href.partition("#")[2]
-	markup = built.get(target.relative_to(DIST.resolve()).as_posix())
+	markup = built.get(target)
 	if not anchor or markup is None:
 		return False
 	return anchor not in ID_RE.findall(markup)
 
 
-def resolve_link(page_path: str, href: str) -> Path:
+def resolve_link(page: Path, href: str) -> Path:
 	path = href.split("#", 1)[0]
 	if not path:
-		return (DIST / page_path).resolve()
-	return ((DIST / page_path).parent / path).resolve()
+		return page
+	return (page.parent / path).resolve()
 
 
 def site_css() -> str:
@@ -544,32 +550,46 @@ def site_css() -> str:
 	return "\n".join((styles / name).read_text(encoding="utf-8") for name in CSS_PARTS)
 
 
-def main() -> int:
-	pages = load_nav()
+def build_current() -> list[Path]:
 	css = site_css()
-	template = TEMPLATE.read_text(encoding="utf-8")
-	examples = load_examples()
-	cost = json.loads(COST.read_text(encoding="utf-8"))
+	if DIST.exists():
+		shutil.rmtree(DIST)
+	shutil.copytree(SITE / "assets", DIST / "assets", ignore=shutil.ignore_patterns("*.json"))
+	shutil.copyfile(SITE / "favicon.ico", DIST / "favicon.ico")
+	(DIST / "assets" / "site.css").write_text(css, encoding="utf-8")
+	return build_site(SITE, DIST)
+
+
+def build_site(source: Path, dist: Path) -> list[Path]:
+	"""Render one version's data with the current template and shared assets."""
+	pages = load_nav(source / "nav.json")
+	template = TEMPLATE.read_text(encoding="utf-8").replace("{{LANGUAGES}}", render_languages(pages))
+	examples = load_examples(source / "examples")
+	# Before v0.5.0 the examples contained only source files and Markdown.
+	has_results = any("output" in pair["pass"] for rule in examples.values() for pair in rule.values())
+	cost_path = source / "assets" / "check-cost.json"
+	cost = json.loads(cost_path.read_text(encoding="utf-8")) if cost_path.exists() else None
 	rules = [
 		Path(page["path"]).stem.replace("-", "_")
 		for page in pages
 		if page["path"].startswith("rules/") and page.get("mono")
 	]
 	rules = [rule for rule in rules if rule not in COMPARING]
-	if DIST.exists():
-		shutil.rmtree(DIST)
-	DIST.mkdir(parents=True)
-	shutil.copyfile(SITE / "favicon.ico", DIST / "favicon.ico")
-	shutil.copytree(SITE / "assets", DIST / "assets")
-	(DIST / "assets" / "site.css").write_text(css, encoding="utf-8")
-	shutil.copytree(EXAMPLES, DIST / "examples")
+	(dist / "assets").mkdir(parents=True, exist_ok=True)
+	for data in (source / "assets").glob("*.json"):
+		shutil.copyfile(data, dist / "assets" / data.name)
+	shutil.copytree(source / "examples", dist / "examples")
 
-	errors: list[str] = [f"content fragment is not in nav.json: {path}" for path in unlisted_fragments(pages)]
+	fragments = (source / "content").resolve()
+	errors = [f"content fragment is not in nav.json: {path}" for path in unlisted_fragments(pages, fragments)]
 	search_index = []
-	built: dict[str, str] = {}
+	built: dict[Path, str] = {}
 
 	for index, page in enumerate(pages):
-		content_path = CONTENT / page["content"]
+		content_path = fragments / page["content"]
+		out_path = dist / page["path"]
+		if not content_path.resolve().is_relative_to(fragments) or not out_path.resolve().is_relative_to(dist):
+			sys.exit(f"Page leaves its documentation version: {page['path']} ({page['content']})")
 		if not content_path.is_file():
 			errors.append(f"missing content fragment: {page['content']}")
 			continue
@@ -578,13 +598,19 @@ def main() -> int:
 			lambda match: result_panel(examples[match.group(1)][match.group(2)], match.group(3)), raw
 		)
 		raw = FINDING_RE.sub(lambda match: finding_section(examples[match.group(1)]["java"]), raw)
-		raw = COST_RE.sub(lambda match: cost_section(match.group(1), rules, cost), raw)
-		if page["path"].startswith("languages/") and not page["path"].endswith("index.html"):
+		if COST_RE.search(raw):
+			if cost is None:
+				sys.exit(f"{page['content']} needs {cost_path}")
+			raw = COST_RE.sub(lambda match: cost_section(match.group(1), rules, cost), raw)
+		if has_results and is_language_page(page["path"]):
 			raw += language_results(Path(page["path"]).stem, page["title"], rules, examples)
 		if "{{RESULT" in raw or "{{FINDING" in raw or "{{COST" in raw:
 			errors.append(f"{page['content']}: malformed RESULT, FINDING or COST placeholder")
 		content, toc = add_heading_ids(raw)
 		prefix = root_prefix(page["path"])
+		assets = root_prefix(out_path.relative_to(DIST).as_posix()) + "assets/"
+		# Released fragments link the chart script relative to their own version.
+		content = content.replace('src="../assets/cost.js"', 'src="{{ASSETS}}cost.js"')
 		prev_page = pages[index - 1] if index else None
 		next_page = pages[index + 1] if index + 1 < len(pages) else None
 		markup = (
@@ -595,16 +621,16 @@ def main() -> int:
 			.replace("{{NAV}}", render_nav(pages, page["path"], prefix))
 			.replace("{{TOC}}", render_toc(toc))
 			.replace("{{CONTENT}}", content)
+			.replace("{{ASSETS}}", assets)
 			.replace("{{PREV}}", pager_link(prev_page, prefix, "Previous"))
 			.replace("{{NEXT}}", pager_link(next_page, prefix, "Next"))
 		)
-		out_path = DIST / page["path"]
 		out_path.parent.mkdir(parents=True, exist_ok=True)
 		out_path.write_text(markup, encoding="utf-8")
-		built[page["path"]] = markup
+		built[out_path] = markup
 		text = TAG_RE.sub(" ", content)
 		text = html.unescape(text)
-		example_text = example_search_text(page["path"])
+		example_text = example_search_text(page["path"], examples)
 		search_index.append(
 			{
 				"title": page["title"],
@@ -614,14 +640,14 @@ def main() -> int:
 		)
 
 	index_js = "window.ARCHMONITOR_SEARCH = " + json.dumps(search_index, indent=2) + ";\n"
-	(DIST / "assets" / "search-index.js").write_text(index_js, encoding="utf-8")
+	(dist / "assets" / "search-index.js").write_text(index_js, encoding="utf-8")
 
-	for page_path, markup in built.items():
-		for href in collect_links(page_path, markup):
-			target = resolve_link(page_path, href)
-			try:
-				target.relative_to(DIST.resolve())
-			except ValueError:
+	shared_assets = {DIST / "assets" / name for name in ("site.css", "site.js", "cost.js")}
+	for page, markup in built.items():
+		page_path = page.relative_to(dist).as_posix()
+		for href in collect_links(markup):
+			target = resolve_link(page, href)
+			if not target.is_relative_to(dist) and target not in shared_assets:
 				errors.append(f"{page_path}: link leaves the site: {href}")
 				continue
 			if not target.exists():
@@ -632,11 +658,11 @@ def main() -> int:
 	if errors:
 		for error in errors:
 			print(error, file=sys.stderr)
-		return 1
+		sys.exit(1)
 
-	print(f"built {len(built)} pages into {DIST}")
-	return 0
+	print(f"built {len(built)} pages into {dist}")
+	return list(built)
 
 
 if __name__ == "__main__":
-	sys.exit(main())
+	build_current()

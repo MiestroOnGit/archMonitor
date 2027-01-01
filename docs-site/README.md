@@ -12,7 +12,11 @@ python3 scripts/verify-example-code.py
 python3 scripts/build-docs-site.py
 ```
 
-To include the version selector, run `python3 scripts/build-docs-versions.py` in a full checkout with release tags. It builds the current site at the root and each tagged site under its own path, such as `/v0.2.0/`. Each release uses its own build script, examples and search index. If a page is missing from a release, the selector marks that choice with “(home)” and opens the release’s introduction.
+To include the version selector, run `python3 scripts/build-docs-versions.py` in a full checkout with release tags. It builds the current site at the root and each tagged site under its own path, such as `/v0.2.0/`. If a page is missing from a release, the selector marks that choice with “(home)” and opens the release’s introduction.
+
+The current build script and `template.html` render every version. Change the template, styles or scripts once to update all releases. Each tag supplies its own `content/`, `nav.json`, `examples/` and JSON files under `assets/`. The build uses those files for that release's language menu, search index and recorded results. Releases before v0.5.0 have examples without recorded output.
+
+In the template, `{{ROOT}}` leads to the selected version and `{{ASSETS}}` leads to the shared styles and scripts. For example, `/v0.2.0/rules/` loads `/v0.2.0/assets/search-index.js` and `/assets/site.js`.
 
 The sitemap lists only the latest stable release. Pages on `main` and older releases use the matching page in that release as their canonical URL. If the release has no such page, they keep their own URLs.
 
@@ -38,7 +42,7 @@ Edit [`docs-site/styles/`](styles/). Run `python3 scripts/build-docs-site.py` af
 
 The `components` layer takes precedence over `prose`. Change article links in [`prose.css`](styles/prose.css) and the pager, heading links and contents in [`navigation.css`](styles/navigation.css). The other components live in `header.css`, `code.css`, `examples.css` and `cost.css`. Keep a component's variables, states and media queries with it.
 
-Leave [`assets/versions.css`](assets/versions.css) outside the layers. The version selector shares this file across all releases, including those whose header styles would override a layered rule.
+[`assets/versions.css`](assets/versions.css) adjusts the header when the version selector is present. It sits outside the layers so those adjustments take precedence.
 
 Pull requests run the browser checks on Linux. Run them from the repository root with Node 24 and a checkout that has the release tags.
 
