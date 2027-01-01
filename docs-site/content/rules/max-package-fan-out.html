@@ -1,15 +1,15 @@
-<p>A package may depend on at most N other project packages.</p>
+<p>Fan-out counts the other project packages a package depends on. Each target counts once.</p>
 
 <h2>What it reads</h2>
-<p>The rule reads resolved edges that leave the package.</p>
+<p>The rule skips imports within the same package, unresolved imports, external libraries, and imports from <a href="no-production-depends-on-test.html">test code</a> or files matched by <code>exclude</code>.</p>
 
-<h2>How the value is calculated</h2>
-<p>Fan-out is the number of distinct resolved project packages the package depends on. Self-edges, unresolved targets, external targets, and imports in <a href="no-production-depends-on-test.html">test code</a> are skipped. So are imports in files that the <code>exclude</code> of the rule names. In Rust, <code>mod child;</code> counts as a dependency on the child module. Type-only imports count, too. See <a href="../metrics.html">how metrics are calculated</a>.</p>
+<h2 id="how-the-value-is-calculated">Which imports count</h2>
+<p>Type-only imports count. In Rust, <code>mod child;</code> counts as a dependency on the child module. See <a href="../metrics.html">how metrics are calculated</a>.</p>
 
 <h2>Configuration</h2>
 <pre><code>rules:
   max_package_fan_out: 12</code></pre>
-<p><code>init</code> leaves this rule commented with default <code>12</code>. If an enabled entry omits <code>max</code>, the rule default is 12.</p>
+<p><code>init</code> leaves this rule commented out. The default <code>max</code> is <code>12</code>.</p>
 
 <h2>Finding</h2>
 {{FINDING max_package_fan_out}}
@@ -28,7 +28,7 @@ flowchart LR
 {{COST max_package_fan_out}}
 
 <h2>Examples</h2>
-<p>Use the language menu in the header. The page then shows a passing tree and a failing tree for that language. These trees lower the limit so the files stay short.</p>
+<p>Select a language in the header. These passing and failing examples use a low limit to keep the files short.</p>
 <section class="rule-examples" data-rule="max_package_fan_out">
 	<h3>Passing example</h3>
 	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>

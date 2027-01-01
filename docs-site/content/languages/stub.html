@@ -1,16 +1,15 @@
-<p>The stub language is the executable example for the plugin contract. It reads <code>.stub</code> files. Directories are packages.</p>
+<p>The built-in <code>stub</code> frontend demonstrates the <a href="../plugin.html#implement-the-contract">plugin contract</a> with <code>.stub</code> files.</p>
 
 <h2>What it extracts</h2>
-<p>Each directory that contains <code>.stub</code> files becomes a package, and so do its parent directories. Types, edges, implementations, injections, and functions stay empty.</p>
+<p>Each directory containing a <code>.stub</code> file becomes a package, as does each parent directory. The frontend counts lines but reports no types, edges, implementations, injections, or functions.</p>
 
 <h2>Which rules still run</h2>
-<p>Only <code>max_package_width</code>, <code>max_package_depth</code>, and <code>max_lines_per_file</code> can report anything for stub. The other rules need facts that stub does not have.</p>
+<p>Only <code>max_package_width</code>, <code>max_package_depth</code>, and <code>max_lines_per_file</code> can produce findings.</p>
 
 <h2>Fixtures</h2>
+<p>Run <code>archmonitor check</code> in each example directory.</p>
 <ul>
-	<li><code>fixtures/stub/pass</code></li>
-	<li><code>fixtures/stub/fail</code></li>
-	<li><code>fixtures/stub/archmonitor-plugin-stub</code></li>
+	<li><a href="https://github.com/MiestroOnGit/archMonitor/tree/main/fixtures/stub/pass"><code>fixtures/stub/pass</code></a> passes with three files.</li>
+	<li><a href="https://github.com/MiestroOnGit/archMonitor/tree/main/fixtures/stub/fail"><code>fixtures/stub/fail</code></a> puts four files in one directory. The limit is two.</li>
 </ul>
-<p>The plugin binary shows the protocol only. The CLI ignores it, because <code>stub</code> is built in. To try it, copy it to another name and change the language id that it reports.</p>
-<p>See <a href="../plugin.html">add a language plugin</a>.</p>
+<p><a href="https://github.com/MiestroOnGit/archMonitor/blob/main/fixtures/stub/archmonitor-plugin-stub"><code>fixtures/stub/archmonitor-plugin-stub</code></a> demonstrates the <a href="../plugin.html#speak-the-json-protocol">JSON protocol</a>. The CLI skips it because <code>stub</code> is built in. To try plugin discovery, copy the executable under a new name and change the language ID it returns.</p>

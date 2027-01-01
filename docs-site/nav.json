@@ -67,84 +67,84 @@
 				{
 					"title": "Languages",
 					"page_title": "Supported languages and architecture checks",
-					"description": "Compare the checks available in each language and see how archMonitor maps source files to packages.",
+					"description": "Compare language support, file extensions, and package boundaries.",
 					"path": "languages/index.html",
 					"content": "languages/index.html"
 				},
 				{
 					"title": "Java",
 					"page_title": "Java architecture checks",
-					"description": "See how archMonitor resolves Java imports, finds interface implementations and counts injected dependencies.",
+					"description": "Check Java imports, interface implementations, and injected dependencies.",
 					"path": "languages/java.html",
 					"content": "languages/java.html"
 				},
 				{
 					"title": "C#",
 					"page_title": "C# architecture checks",
-					"description": "See how archMonitor maps C# namespaces to packages and checks interfaces, abstract records and injected dependencies.",
+					"description": "Check C# namespaces, interfaces, abstract records, and injected dependencies.",
 					"path": "languages/csharp.html",
 					"content": "languages/csharp.html"
 				},
 				{
 					"title": "TypeScript",
 					"page_title": "TypeScript architecture checks",
-					"description": "Check TypeScript dependencies across directories, including imports through tsconfig aliases and scripts in Vue and Svelte components.",
+					"description": "Check TypeScript imports across directories, tsconfig aliases, and scripts in Vue and Svelte components.",
 					"path": "languages/typescript.html",
 					"content": "languages/typescript.html"
 				},
 				{
 					"title": "JavaScript",
 					"page_title": "JavaScript architecture checks",
-					"description": "See how archMonitor follows ES imports and CommonJS require calls and counts dependencies in JavaScript constructors.",
+					"description": "Check JavaScript imports, CommonJS require calls, and constructor dependencies.",
 					"path": "languages/javascript.html",
 					"content": "languages/javascript.html"
 				},
 				{
 					"title": "Python",
 					"page_title": "Python architecture checks",
-					"description": "See how archMonitor resolves Python imports and finds implementations of abstract base classes and protocols.",
+					"description": "Check Python imports, abstract base classes, and protocols.",
 					"path": "languages/python.html",
 					"content": "languages/python.html"
 				},
 				{
 					"title": "C",
 					"page_title": "C architecture checks",
-					"description": "Check dependencies between C directories and see how archMonitor handles headers, macros and nested structs.",
+					"description": "Check C dependencies across directories, including headers, macros, and nested structs.",
 					"path": "languages/c.html",
 					"content": "languages/c.html"
 				},
 				{
 					"title": "C++",
 					"page_title": "C++ architecture checks",
-					"description": "See how archMonitor resolves C++ includes, finds implementations of abstract classes and counts injected dependencies.",
+					"description": "Check C++ includes, abstract class implementations, and injected dependencies.",
 					"path": "languages/cpp.html",
 					"content": "languages/cpp.html"
 				},
 				{
 					"title": "Rust",
 					"page_title": "Rust architecture checks",
-					"description": "See how archMonitor maps crates and modules to packages, finds trait implementations and checks for dependency cycles.",
+					"description": "Check Rust crates, modules, trait implementations, and dependency cycles.",
 					"path": "languages/rust.html",
 					"content": "languages/rust.html"
 				},
 				{
 					"title": "Go",
 					"page_title": "Go architecture checks",
-					"description": "See how archMonitor uses go.mod to resolve imports and matches Go interfaces to implementations by method set.",
+					"description": "Resolve Go imports with go.mod and match interfaces by method set.",
 					"path": "languages/go.html",
 					"content": "languages/go.html"
 				},
 				{
 					"title": "Kotlin",
 					"page_title": "Kotlin architecture checks",
-					"description": "See how archMonitor reads Kotlin package headers, counts injected dependencies and measures function complexity.",
+					"description": "Check Kotlin packages, injected dependencies, and function complexity.",
 					"path": "languages/kotlin.html",
 					"content": "languages/kotlin.html"
 				},
 				{
 					"title": "Stub",
 					"page_title": "Stub language plugin example",
-					"description": "Run the example plugin on .stub files to check package width, package depth and file length.",
+					"description": "Use .stub files to test package width, package depth, and file length.",
 					"path": "languages/stub.html",
 					"content": "languages/stub.html"
 				}
@@ -158,12 +158,12 @@
 					"page_title": "Architecture rules and examples",
 					"path": "rules/index.html",
 					"content": "rules/index.html",
-					"description": "Choose checks for package dependencies, duplicate code, unused code and complexity. See examples and how much time each check takes."
+					"description": "Compare rules, examples, and measured costs for dependencies, duplication, unused code, and complexity."
 				},
 				{
 					"title": "min_interface_implementations",
 					"page_title": "Count concrete interface implementations",
-					"description": "Set min_interface_implementations to flag interfaces and abstract types with too few concrete implementations.",
+					"description": "Use min_interface_implementations to flag interfaces and abstract types with too few implementations.",
 					"path": "rules/min-interface-implementations.html",
 					"content": "rules/min-interface-implementations.html",
 					"mono": true
@@ -171,7 +171,7 @@
 				{
 					"title": "max_package_width",
 					"page_title": "Limit package width",
-					"description": "Set max_package_width to limit the number of files and child packages directly inside a package.",
+					"description": "Use max_package_width to limit direct child packages and source files.",
 					"path": "rules/max-package-width.html",
 					"content": "rules/max-package-width.html",
 					"mono": true
@@ -179,7 +179,7 @@
 				{
 					"title": "max_package_depth",
 					"page_title": "Limit package depth",
-					"description": "Set max_package_depth to limit how deeply packages can nest. See where the count starts for each language.",
+					"description": "Limit package nesting with max_package_depth and see where each language starts counting.",
 					"path": "rules/max-package-depth.html",
 					"content": "rules/max-package-depth.html",
 					"mono": true
@@ -187,7 +187,7 @@
 				{
 					"title": "max_injected_dependencies",
 					"page_title": "Limit injected dependencies",
-					"description": "See which constructor arguments, fields and methods count toward max_injected_dependencies and how to set the limit.",
+					"description": "Set max_injected_dependencies for constructor arguments, fields, and methods.",
 					"path": "rules/max-injected-dependencies.html",
 					"content": "rules/max-injected-dependencies.html",
 					"mono": true
@@ -195,7 +195,7 @@
 				{
 					"title": "package_dependency_direction",
 					"page_title": "Enforce dependency direction between layers",
-					"description": "Use package_dependency_direction to order layers or list which packages each package may depend on.",
+					"description": "Use package_dependency_direction to order layers or list allowed dependencies.",
 					"path": "rules/package-dependency-direction.html",
 					"content": "rules/package-dependency-direction.html",
 					"mono": true
@@ -203,7 +203,7 @@
 				{
 					"title": "no_package_cycles",
 					"page_title": "Find circular dependencies between packages",
-					"description": "The no_package_cycles rule shows the shortest dependency cycle and the import behind each step.",
+					"description": "Use no_package_cycles to trace the shortest cycle in each group of packages.",
 					"path": "rules/no-package-cycles.html",
 					"content": "rules/no-package-cycles.html",
 					"mono": true
@@ -211,7 +211,7 @@
 				{
 					"title": "max_package_fan_out",
 					"page_title": "Limit package fan-out",
-					"description": "Set max_package_fan_out to limit how many other packages in the project a package can depend on.",
+					"description": "Limit how many project packages one package can depend on with max_package_fan_out.",
 					"path": "rules/max-package-fan-out.html",
 					"content": "rules/max-package-fan-out.html",
 					"mono": true
@@ -219,7 +219,7 @@
 				{
 					"title": "no_internal_imports",
 					"page_title": "Restrict imports to public entry points",
-					"description": "Use no_internal_imports to catch code that imports another package’s internal files. Configure which names count as internal.",
+					"description": "Use no_internal_imports to protect internal types and files. Choose which names count as internal.",
 					"path": "rules/no-internal-imports.html",
 					"content": "rules/no-internal-imports.html",
 					"mono": true
@@ -227,7 +227,7 @@
 				{
 					"title": "no_nested_types",
 					"page_title": "Find nested type declarations",
-					"description": "Use no_nested_types to find types declared inside another type or function. See which declarations count in each language.",
+					"description": "Find types declared inside types or functions with no_nested_types.",
 					"path": "rules/no-nested-types.html",
 					"content": "rules/no-nested-types.html",
 					"mono": true
@@ -235,7 +235,7 @@
 				{
 					"title": "no_production_depends_on_test",
 					"page_title": "Keep test dependencies out of production code",
-					"description": "Use no_production_depends_on_test to find production code that imports test code. See how archMonitor recognizes tests.",
+					"description": "Use no_production_depends_on_test to find production imports of test code.",
 					"path": "rules/no-production-depends-on-test.html",
 					"content": "rules/no-production-depends-on-test.html",
 					"mono": true
@@ -243,7 +243,7 @@
 				{
 					"title": "forbidden_dependencies",
 					"page_title": "Forbid package and library dependencies",
-					"description": "Configure forbidden_dependencies with package names or globs to block specific imports within a project or from external libraries.",
+					"description": "Use forbidden_dependencies to block direct or indirect dependencies on packages or libraries.",
 					"path": "rules/forbidden-dependencies.html",
 					"content": "rules/forbidden-dependencies.html",
 					"mono": true
@@ -251,7 +251,7 @@
 				{
 					"title": "no_duplicate_code",
 					"page_title": "Find duplicate code",
-					"description": "Use no_duplicate_code to find repeated blocks of code. Set the minimum number of matching tokens and see which tokens count.",
+					"description": "Set the minimum number of matching tokens for no_duplicate_code.",
 					"path": "rules/no-duplicate-code.html",
 					"content": "rules/no-duplicate-code.html",
 					"mono": true
@@ -259,7 +259,7 @@
 				{
 					"title": "no_unused_code",
 					"page_title": "Find unused functions and methods",
-					"description": "See what counts as a use for no_unused_code, which functions the check skips and how to supply an index from your build.",
+					"description": "Check which functions no_unused_code skips, what counts as a use, and how to supply a build index.",
 					"path": "rules/no-unused-code.html",
 					"content": "rules/no-unused-code.html",
 					"mono": true
@@ -267,7 +267,7 @@
 				{
 					"title": "weakened_tests",
 					"page_title": "Detect weakened tests in a change",
-					"description": "The weakened_tests rule compares tests against a base revision and warns when a test checks less than it did before.",
+					"description": "Use weakened_tests to flag tests that check less than they did in the base revision.",
 					"path": "rules/weakened-tests.html",
 					"content": "rules/weakened-tests.html",
 					"mono": true
@@ -275,7 +275,7 @@
 				{
 					"title": "missed_edits",
 					"page_title": "Find files a change may have missed",
-					"description": "The missed_edits rule uses Git history to flag a file left out of a change when it usually changes with another file.",
+					"description": "Use missed_edits to find files usually edited together when one is missing from a change.",
 					"path": "rules/missed-edits.html",
 					"content": "rules/missed-edits.html",
 					"mono": true
@@ -283,7 +283,7 @@
 				{
 					"title": "max_types_per_package",
 					"page_title": "Limit types per package",
-					"description": "Set max_types_per_package to limit how many types a package declares, including nested types.",
+					"description": "Use max_types_per_package to limit type declarations, including nested types.",
 					"path": "rules/max-types-per-package.html",
 					"content": "rules/max-types-per-package.html",
 					"mono": true
@@ -291,7 +291,7 @@
 				{
 					"title": "max_types_per_file",
 					"page_title": "Limit top-level types per file",
-					"description": "Set max_types_per_file to flag source files with too many top-level types. Nested types do not count.",
+					"description": "Use max_types_per_file to limit top-level types in a source file.",
 					"path": "rules/max-types-per-file.html",
 					"content": "rules/max-types-per-file.html",
 					"mono": true
@@ -299,7 +299,7 @@
 				{
 					"title": "max_lines_per_file",
 					"page_title": "Limit source file length",
-					"description": "Use max_lines_per_file to set a line limit for source files. Choose whether to count lines that contain only comments.",
+					"description": "Set max_lines_per_file and choose whether to count comment-only lines.",
 					"path": "rules/max-lines-per-file.html",
 					"content": "rules/max-lines-per-file.html",
 					"mono": true
@@ -307,7 +307,7 @@
 				{
 					"title": "max_function_lines",
 					"page_title": "Limit function and method length",
-					"description": "Set max_function_lines to flag long functions. See how comments, annotations and nested functions affect the line count.",
+					"description": "Set max_function_lines and see how comments, annotations, and nested functions affect the count.",
 					"path": "rules/max-function-lines.html",
 					"content": "rules/max-function-lines.html",
 					"mono": true
@@ -315,7 +315,7 @@
 				{
 					"title": "max_nesting_depth",
 					"page_title": "Limit control flow nesting depth",
-					"description": "Use max_nesting_depth to flag deeply nested branches and loops inside functions and methods.",
+					"description": "Use max_nesting_depth to flag deeply nested branches and loops.",
 					"path": "rules/max-nesting-depth.html",
 					"content": "rules/max-nesting-depth.html",
 					"mono": true
@@ -323,7 +323,7 @@
 				{
 					"title": "max_cyclomatic_complexity",
 					"page_title": "Limit cyclomatic complexity",
-					"description": "Set max_cyclomatic_complexity for functions and methods. See which branches and operators increase the count.",
+					"description": "Set max_cyclomatic_complexity and check which branches and operators count.",
 					"path": "rules/max-cyclomatic-complexity.html",
 					"content": "rules/max-cyclomatic-complexity.html",
 					"mono": true
@@ -432,7 +432,7 @@
 				{
 					"title": "Reports",
 					"page_title": "Text, JSON and SARIF reports",
-					"description": "Choose a report format and see how archMonitor reports findings, unresolved dependencies and changes from a base revision.",
+					"description": "Read findings, unresolved imports, and change reports in text, JSON, or SARIF.",
 					"path": "reports.html",
 					"content": "reports.html"
 				},
@@ -444,7 +444,7 @@
 				},
 				{
 					"title": "How metrics are calculated",
-					"description": "See how archMonitor counts package width, fan-out, function length, nesting depth and cyclomatic complexity.",
+					"description": "Check how archMonitor counts package width, fan-out, function length, nesting, and complexity.",
 					"path": "metrics.html",
 					"content": "metrics.html"
 				},
@@ -458,13 +458,13 @@
 				{
 					"title": "Source-level limits",
 					"page_title": "Limits of source code analysis",
-					"description": "See which dependencies archMonitor can miss when code uses reflection, dynamic imports or C and C++ macros.",
+					"description": "Check what reflection, dynamic imports, and C or C++ macros can hide.",
 					"path": "limits.html",
 					"content": "limits.html"
 				},
 				{
 					"title": "Add a language plugin",
-					"description": "Implement the language plugin contract, map source code to the architecture graph and install the plugin.",
+					"description": "Build a language plugin, map source code to the graph, and install the plugin.",
 					"path": "plugin.html",
 					"content": "plugin.html"
 				},

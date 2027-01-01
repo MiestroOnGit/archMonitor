@@ -1,25 +1,24 @@
-<p>The C++ frontend reads <code>.cc</code>, <code>.cpp</code>, <code>.cxx</code>, <code>.hpp</code>, <code>.hh</code>, <code>.hxx</code>, and, when C++ source is present, <code>.h</code> files. Packages are directories. Namespaces are recorded on qualified type names and are not required.</p>
+<p>Each directory is a C++ package. Namespaces are optional and appear in qualified type names.</p>
+<p>The C++ frontend reads <code>.cc</code>, <code>.cpp</code>, <code>.cxx</code>, <code>.hpp</code>, <code>.hh</code>, and <code>.hxx</code> files. If archMonitor finds any of these extensions, C++ also reads all <code>.h</code> files.</p>
 
 <h2>What it extracts</h2>
 <ul>
-	<li>Directory packages</li>
-	<li>Abstract classes as contracts, including inherited unimplemented contracts</li>
-	<li>Implementations from the base list after <code>:</code>. A class implements a pure virtual method when it declares it, wherever the body is.</li>
-	<li><code>#include</code> edges</li>
-	<li>Constructor injection</li>
-	<li>Nested classes, structs, unions, and enums</li>
-	<li>Functions, methods, and lambdas for function metrics</li>
+	<li>Abstract classes count as contracts. This includes classes that inherit a pure virtual method without implementing it.</li>
+	<li>The base list after <code>:</code> identifies implementations. Declaring an override counts even if its body is elsewhere.</li>
+	<li>archMonitor follows <code>#include</code> directives and finds nested classes, structs, unions, and enums.</li>
+	<li>Function metrics cover functions, methods, and lambdas.</li>
 </ul>
 
 <h2>Injection count</h2>
-<p>Constructor parameters count, except plain values such as <code>int</code>, <code>const char*</code>, <code>std::string</code>, <code>std::chrono::seconds</code>, and <code>std::vector&lt;std::string&gt;</code>, and enums of the project.</p>
+<p>Constructor parameters count unless they are project enums or plain values such as <code>int</code>, <code>const char*</code>, <code>std::string</code>, <code>std::chrono::seconds</code>, or <code>std::vector&lt;std::string&gt;</code>.</p>
 
 <h2>Include resolution</h2>
-<p>Resolution matches the C frontend: relative first, then <code>compile_commands.json</code> include paths, otherwise a unique project-header suffix match. An include in angle brackets of a header of the C or C++ standard library or of POSIX, such as <code>&lt;string.h&gt;</code>, is the system header and is not matched by suffix. Macros are not expanded.</p>
+<p>C++ follows the <a href="c.html#include-resolution">same lookup order as C</a>. Quoted includes start beside the including file. archMonitor then uses the include paths in <code>compile_commands.json</code> from the project root or <code>build/</code>. A file without an entry uses the include paths from all entries.</p>
+<p>Without that database, only a unique header path suffix matches. Standard C, C++, and POSIX headers such as <code>&lt;string.h&gt;</code> never match by suffix. For a local header, use <code>#include &quot;string.h&quot;</code> in its directory or provide an include path.</p>
 
 <h2>Macros</h2>
-<p>Macros are not expanded. A macro between <code>class</code>, <code>struct</code>, or <code>union</code> and the name of a type, such as the export macro in <code>class MYLIB_EXPORT Sink : public Base {</code>, is skipped, so the type, its bases, and its members are read. An empty type with such a macro, <code>struct MYLIB_EXPORT Tag {};</code>, reads like a variable and is not seen.</p>
-<p>An <code>#if</code>, <code>#else</code>, or <code>#endif</code> line between the elements of an initializer, as in a table whose rows depend on a macro, is skipped, so the table is read with the rows of every branch.</p>
+<p>archMonitor skips the export macro in <code>class MYLIB_EXPORT Sink : public Base {</code> and reads the type, its bases, and its members. It can mistake <code>struct MYLIB_EXPORT Tag {};</code> for a variable.</p>
+<p>Inside an initializer, it ignores <code>#if</code>, <code>#else</code>, and <code>#endif</code> lines between elements and reads rows from every branch. See <a href="../limits.html#c-macros">how archMonitor handles Qt and test macros</a> without expanding them.</p>
 
 <h2>Encapsulation</h2>
-<p>Every header is public, unless its path has a name from <code>encapsulation.internal_names</code>, by default <code>internal</code> and <code>impl</code>. An include of a source file such as <code>other.cpp</code> from another package is reported.</p>
+<p>Headers are public unless their path contains a name from <code>encapsulation.internal_names</code>. The defaults are <code>internal</code> and <code>impl</code>. <code>no_internal_imports</code> reports includes of source files such as <code>other.cpp</code> from another package.</p>

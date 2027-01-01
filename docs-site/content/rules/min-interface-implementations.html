@@ -1,37 +1,42 @@
-<p>Each interface or abstract contract must have at least N concrete implementations.</p>
+<p>Each interface or abstract contract needs at least <code>min</code> concrete implementations.</p>
 
 <h2>What it reads</h2>
-<p>The rule reads contract types and the implementation graph. It skips a type that is not a contract.</p>
+<p>The rule checks interfaces and other abstract contracts in the implementation graph. It skips plain JavaScript and C because they have no contracts.</p>
 
-<h2>How the value is calculated</h2>
-<p>The rule walks implementations from the contract and counts concrete descendants. Abstract intermediates stay in the walk and are not counted. See <a href="../metrics.html">how metrics are calculated</a>.</p>
+<h2 id="how-the-value-is-calculated">How implementations count</h2>
+<p>The rule follows inheritance through abstract types and counts only concrete implementations, once each. See <a href="../metrics.html">how metrics are calculated</a>.</p>
 
 <h2>Configuration</h2>
 <pre><code>rules:
   min_interface_implementations:
     min: 1</code></pre>
-<p><code>init</code> enables this rule with <code>min: 1</code>. If an enabled entry omits <code>min</code>, the default is 1.</p>
+<p><code>init</code> enables this rule with the default <code>min: 1</code>.</p>
 
 <h2>Language notes</h2>
-<ul>
-	<li>Java: interfaces and abstract classes, but not <code>@interface</code> annotation types, which the compiler supplies, or a <code>@FunctionalInterface</code>, which lambdas implement</li>
-	<li>C#: interfaces, abstract classes, and abstract records, but not a <code>[ComImport]</code> interface, which COM implements</li>
-	<li>Go: interfaces with methods, but not type constraints</li>
-	<li>Kotlin: interfaces, abstract classes, and sealed classes, but not a <code>fun interface</code>, which lambdas implement, or an <code>external</code> type, which describes JavaScript. An <code>expect</code> type and its <code>actual</code> types count as one.</li>
-	<li>TypeScript: abstract classes and interfaces with a method, but not in a <code>.d.ts</code> file or behind <code>declare</code>. An interface with only properties describes data.</li>
-	<li>Python: <code>ABC</code> and <code>Protocol</code>, but not a <code>Protocol</code> without methods or with only <code>__call__</code></li>
-	<li>C++: abstract classes</li>
-	<li>Rust: traits, but not one with a blanket <code>impl&lt;T&gt; Port for T</code> or one that a macro implements, because the number of implementers is open</li>
-</ul>
-<p>Plain JavaScript and C have no contracts, so this rule never reports anything for them.</p>
+<table>
+	<thead>
+		<tr><th>Language</th><th>Contracts</th><th>Exceptions</th></tr>
+	</thead>
+	<tbody>
+		<tr><td>Java</td><td>Interfaces and abstract classes</td><td>The compiler supplies <code>@interface</code> annotation types. Lambdas can implement <code>@FunctionalInterface</code>.</td></tr>
+		<tr><td>C#</td><td>Interfaces, abstract classes, and abstract records</td><td>COM implements <code>[ComImport]</code> interfaces.</td></tr>
+		<tr><td>Go</td><td>Interfaces with methods</td><td>Type constraints</td></tr>
+		<tr><td>Kotlin</td><td>Interfaces, abstract classes, and sealed classes</td><td>Lambdas can implement a <code>fun interface</code>. An <code>external</code> type describes JavaScript. An <code>expect</code> type and its <code>actual</code> types count as one.</td></tr>
+		<tr><td>TypeScript</td><td>Abstract classes and interfaces with methods</td><td>Declarations in <code>.d.ts</code> files or under <code>declare</code>. Interfaces with only properties describe data.</td></tr>
+		<tr><td>Python</td><td><code>ABC</code> and <code>Protocol</code></td><td>A <code>Protocol</code> with no methods or only <code>__call__</code></td></tr>
+		<tr><td>C++</td><td>Abstract classes</td><td>None</td></tr>
+		<tr><td>Rust</td><td>Traits</td><td>Traits with a blanket implementation such as <code>impl&lt;T&gt; Port for T</code> or a macro implementation. Both can cover an unknown number of types.</td></tr>
+	</tbody>
+</table>
 
 <h2>What counts as an implementation</h2>
 <ul>
-	<li>A Rust <code>impl</code> or Python <code>register</code> for a library type counts, and so does a TypeScript object literal with a declared type, such as <code>const store: Store = { … }</code>.</li>
-	<li>A Python class implements a <code>Protocol</code> when it has all its methods by name, with or without the base.</li>
-	<li>A Rust <code>impl</code> that only forwards, such as <code>impl&lt;T: Port&gt; Port for Box&lt;T&gt;</code>, does not count.</li>
-	<li>An implementer that the source does not show is not counted: a proxy or generated class (Spring Data, Retrofit, MapStruct), or code that uses a library from outside. Put <code>archmonitor:ignore min_interface_implementations -- reason</code> above such an interface, or exclude its path.</li>
+	<li>A Rust <code>impl</code> or Python <code>register</code> for a library type counts. The rule treats a type declared outside the project, such as Rust <code>u8</code>, as concrete.</li>
+	<li>A Rust implementation that only forwards calls, such as <code>impl&lt;T: Port&gt; Port for Box&lt;T&gt;</code>, does not count.</li>
+	<li>A Python class with all the method names of a <code>Protocol</code> counts even without inheriting it.</li>
+	<li>A TypeScript object literal with a declared type counts, as in <code>const store: Store = { … }</code>.</li>
 </ul>
+<p>The rule misses implementations outside the checked files. Common examples include proxies, classes generated by Spring Data, Retrofit, or MapStruct, and implementations supplied by library users. Exclude the path or add <code>archmonitor:ignore min_interface_implementations -- reason</code> above the interface.</p>
 
 <h2>Finding</h2>
 {{FINDING min_interface_implementations}}
@@ -49,7 +54,7 @@ flowchart TD
 {{COST min_interface_implementations}}
 
 <h2>Examples</h2>
-<p>Use the language menu in the header. The page then shows a passing tree and a failing tree for that language.</p>
+<p>Select a language in the header to see passing and failing examples.</p>
 <section class="rule-examples" data-rule="min_interface_implementations">
 	<h3>Passing example</h3>
 	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>

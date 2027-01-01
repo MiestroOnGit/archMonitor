@@ -1,11 +1,11 @@
-<p>Packages may not form dependency cycles.</p>
+<p>A package cannot depend on itself through another package.</p>
 
 <h2>What it reads</h2>
-<p>The rule reads resolved package edges and finds strongly connected components with more than one package.</p>
+<p>Only resolved imports between project packages count. The rule skips external libraries and <a href="no-production-depends-on-test.html">test code</a>. The report still counts unresolved imports.</p>
+<p>In Rust, <code>mod</code> declarations and imports between a module and its ancestors or descendants do not count. In other languages, a parent and child package can form a cycle.</p>
 
-<h2>How the value is calculated</h2>
-<p>The rule builds a package adjacency list from resolved edges. Unresolved and external targets are skipped. Rust <code>mod</code> edges and uses between a module and any module above or below it are the module tree, not a package cycle. In the other languages, a parent and a child package can form a cycle. Imports in <a href="no-production-depends-on-test.html">test code</a> do not count.</p>
-<p>The finding follows real dependencies from one package back to itself and lists the import behind each step. When more packages are tangled together, it reports the shortest cycle and says how many packages are involved.</p>
+<h2 id="how-the-value-is-calculated">Which cycle appears in the report</h2>
+<p>For each group of packages that can reach one another, the finding shows the shortest cycle. It lists each import on that path and gives the total package count if the group is larger.</p>
 
 <h2>Configuration</h2>
 <pre><code>rules:
@@ -13,11 +13,11 @@
 <p><code>init</code> enables this rule.</p>
 
 <h3>Skip type imports</h3>
-<p>Imports that only serve type checks can be part of a cycle, although they are gone at run time. Set <code>skip_type_imports</code> to ignore them:</p>
+<p>Type-only imports count by default even if they disappear at runtime. Set <code>skip_type_imports: true</code> in the importing package to ignore them.</p>
 <pre><code>rules:
   no_package_cycles:
     skip_type_imports: true</code></pre>
-<p>These are <code>import type</code>, <code>import { type X }</code>, and <code>export type</code> in TypeScript, and imports under <code>if TYPE_CHECKING:</code> in Python. An import inside a Python function still runs, so it always counts. The setting of the package that has the import decides.</p>
+<p>This skips <code>import type</code>, <code>import { type X }</code>, and <code>export type</code> in TypeScript, and imports under <code>if TYPE_CHECKING:</code> in Python. An import inside a Python function still runs and counts.</p>
 
 <h2>Finding</h2>
 {{FINDING no_package_cycles}}
@@ -35,7 +35,7 @@ flowchart LR
 {{COST no_package_cycles}}
 
 <h2>Examples</h2>
-<p>Use the language menu in the header. The page then shows a passing tree and a failing tree for that language.</p>
+<p>Select a language in the header to see passing and failing examples.</p>
 <section class="rule-examples" data-rule="no_package_cycles">
 	<h3>Passing example</h3>
 	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>

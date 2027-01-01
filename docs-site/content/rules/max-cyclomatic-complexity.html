@@ -1,15 +1,17 @@
-<p>A function or method may have at most N cyclomatic complexity.</p>
+<p>McCabe cyclomatic complexity starts at 1 for each function or method.</p>
 
 <h2>What it reads</h2>
-<p>The rule reads the cyclomatic complexity stored on each function fact. The stub language skips this rule.</p>
+<p>The rule checks functions and methods with a body. The stub language reports no functions.</p>
 
-<h2>How the value is calculated</h2>
-<p>The count starts at 1. It adds one for each <code>if</code>, <code>else if</code>, loop, <code>catch</code>, ternary, Rust <code>?</code>, and boolean <code>&amp;&amp;</code>, <code>||</code>, <code>and</code>, or <code>or</code>. A <code>match</code> or <code>switch</code> adds one for each arm after the first. Nested functions, including lambdas and closures, are scored on their own. A Kotlin lambda inside a function counts toward that function. Only functions with a body are scored. See <a href="../metrics.html">how metrics are calculated</a>.</p>
+<h2 id="how-the-value-is-calculated">What adds to the score</h2>
+<p>Add 1 for each <code>if</code>, <code>else if</code>, <code>elif</code>, loop, <code>catch</code>, <code>except</code>, ternary expression, Rust <code>?</code>, and boolean operator (<code>&amp;&amp;</code>, <code>||</code>, <code>and</code>, or <code>or</code>). A <code>try</code> block alone adds nothing.</p>
+<p>A <code>match</code>, <code>switch</code>, Kotlin <code>when</code>, or Go <code>select</code> adds 1 for each branch after the first.</p>
+<p>Nested functions, lambdas, and closures get separate scores. In Kotlin, a lambda inside a function counts toward that function. See <a href="../metrics.html">how metrics are calculated</a>.</p>
 
 <h2>Configuration</h2>
 <pre><code>rules:
   max_cyclomatic_complexity: 15</code></pre>
-<p><code>init</code> leaves this rule commented with <code>15</code>. If an enabled entry omits <code>max</code>, the default is 15.</p>
+<p><code>init</code> leaves this rule commented out. The default <code>max</code> is <code>15</code>.</p>
 
 <h2>Finding</h2>
 {{FINDING max_cyclomatic_complexity}}
@@ -28,7 +30,7 @@ flowchart TD
 {{COST max_cyclomatic_complexity}}
 
 <h2>Examples</h2>
-<p>Use the language menu in the header. The page then shows a passing tree and a failing tree for that language. These trees lower the limit so the files stay short.</p>
+<p>Select a language in the header. These passing and failing examples use a low limit to keep the files short.</p>
 <section class="rule-examples" data-rule="max_cyclomatic_complexity">
 	<h3>Passing example</h3>
 	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>

@@ -1,13 +1,16 @@
-<p>Configured packages may not depend on other packages or on libraries.</p>
+<p>Use <code>forbidden</code> to block imports of specific project packages or external libraries.</p>
 
 <h2>What it reads</h2>
-<p>The rule reads dependencies between packages, imports of libraries, and the <code>forbidden</code> list on the source package policy.</p>
+<p>The rule checks each import against the <code>forbidden</code> list of the importing package. It skips Rust <code>mod</code> declarations and imports in <a href="no-production-depends-on-test.html">test code</a>.</p>
 
-<h2>How the value is calculated</h2>
-<p>Each pair has a <code>from</code> glob and a <code>to</code> glob. A glob matches a package name, path, or id. An edge fails when both ends match one pair. A <code>to</code> pair is compared only with imports that resolve to another project package. A Rust <code>mod</code> declaration is not an import. Imports in <a href="no-production-depends-on-test.html">test code</a> are skipped.</p>
-<p>A plain name such as <code>domain</code> covers every package with that name and the packages inside it: <code>com.example.domain</code>, <code>com.example.domain.order</code>, <code>src/domain</code>, and <code>app::domain</code>. A glob must match the whole name, so <code>**/domain</code> leaves out the packages inside. Write <code>**/domain/**</code> to cover <code>domain</code> and everything in it. A <code>*</code> also matches across dots and slashes.</p>
-<p>A pair with <code>external</code> instead of <code>to</code> names a library outside the project. It is compared with the imports that do not resolve to a project package. It covers the library and everything inside it, so <code>org.springframework</code> covers <code>org.springframework.web.Controller</code>. Globs work too, such as <code>@angular/*</code>. Either spelling works for Rust crates (<code>async-trait</code> or <code>async_trait</code>) and Node built-ins (<code>fs</code> or <code>node:fs</code>).</p>
-<p>In Java, C#, and Kotlin, only <code>import</code> and <code>using</code> lines count as library use. A fully qualified library name inside the code is not seen.</p>
+<h2 id="how-the-value-is-calculated">How patterns match</h2>
+<p>Each entry pairs a <code>from</code> pattern with either <code>to</code> for another project package or <code>external</code> for a library. Both ends must match. Package patterns match the name, path, or ID.</p>
+<ul>
+	<li>A plain name covers the package and its children. For example, <code>domain</code> matches <code>com.example.domain</code>, <code>com.example.domain.order</code>, <code>src/domain</code>, and <code>app::domain</code>.</li>
+	<li>A glob must match the whole name. Use <code>**/domain</code> for the package alone or <code>**/domain/**</code> to include its children. A single <code>*</code> can span dots and slashes.</li>
+	<li><code>external</code> matches imports that do not resolve to a project package. It includes subpackages, so <code>org.springframework</code> covers <code>org.springframework.web.Controller</code>. Globs such as <code>@angular/*</code> also work.</li>
+</ul>
+<p>For Rust crates, <code>external</code> matches both <code>async-trait</code> and <code>async_trait</code>. Node built-ins match with or without the prefix, as in <code>fs</code> and <code>node:fs</code>. In Java, C#, and Kotlin, only <code>import</code> and <code>using</code> lines count. The rule misses fully qualified library names used directly in code.</p>
 
 <h2>Configuration</h2>
 <pre><code>rules:
@@ -17,26 +20,31 @@
         to: infrastructure
       - from: domain
         external: org.springframework</code></pre>
-<p><code>init</code> leaves this rule commented with an empty list.</p>
+<p><code>init</code> leaves this rule commented out with an empty list.</p>
 
 <h3>Check paths through other packages</h3>
-<p><code>indirect: true</code> also reports a package that reaches the other one, or the library, through the rest of the project:</p>
+<p>Add <code>indirect: true</code> to catch imports through other packages. Try one pair first. In a closely connected project, most packages may reach one another.</p>
 <pre><code>rules:
   forbidden_dependencies:
     forbidden:
       - from: domain
         to: infrastructure
         indirect: true</code></pre>
-<p>The report lists the import behind each step:</p>
+<p>Here <code>domain</code> reaches <code>infrastructure</code> through <code>shared</code>. The report lists each import along the way.</p>
 <pre><code>warn forbidden_dependencies src/domain/order.py:3 package src/domain: package src/domain is forbidden from reaching package src/infrastructure through other packages (domain -&gt; infrastructure)
   at src/domain/order.py:3 src/domain depends on src/shared (shared.store)
   at src/shared/store.py:1 src/shared depends on src/infrastructure (infrastructure.sql)</code></pre>
-<p>Each pair of packages gets one finding, with the shortest path. It stands at the first import. An ignore comment on any import of the path accepts the paths through that import, and another way is still reported. It does so for every pair and every package whose path goes through it, and for paths that come later. That includes a comment that was written for a direct dependency. So put it on the first import to accept the path of one package only. A path ends at the next package that <code>from</code> covers, because that one gets its own finding. It does not go through a file or directory that <code>exclude</code> names. A direct dependency is a finding of its own beside it. What a library itself depends on is not read.</p>
-<p>A path goes from file to file. In Java, Kotlin, C#, and Go, the files of a package use each other without an import, so there a path goes from package to package and can include one that no code uses. In C and C++, a path that enters <code>store.h</code> goes on from <code>store.c</code> too, in the same directory or where a library keeps its sources, such as <code>src</code> beside <code>include</code>, <code>Src</code> beside <code>Inc</code>, or <code>Private</code> beside <code>Public</code>. A header that a file of another name implements ends the path. In Python, importing <code>shared.text</code> also runs <code>shared/__init__.py</code>.</p>
-<p>Try it on one pair first. In a project whose packages are closely connected, most of them reach most others.</p>
+<p>For each pair, the rule reports the shortest indirect path at the first import. Direct imports get separate findings. The search skips files and directories matched by <code>exclude</code>. It stops at external libraries and starts a separate search at the next package matching <code>from</code>.</p>
+<p>An ignore comment suppresses every path through that import, including future paths. This also applies to comments written for direct imports. The rule still reports other routes. Put the comment on the first import to limit it to one starting package.</p>
+<p>Paths normally follow imports from file to file.</p>
+<ul>
+	<li>Java, Kotlin, C#, and Go allow files in a package to use one another without imports. The search follows whole packages and can include dependencies the calling code never uses.</li>
+	<li>In C and C++, the search can continue from <code>store.h</code> to <code>store.c</code> in the same directory or in a parallel source directory. Examples include <code>src</code> beside <code>include</code>, <code>Src</code> beside <code>Inc</code>, and <code>Private</code> beside <code>Public</code>. It cannot follow a differently named implementation file.</li>
+	<li>In Python, importing <code>shared.text</code> also runs <code>shared/__init__.py</code>.</li>
+</ul>
 
 <h3>Check test code</h3>
-<p>Set <code>skip_tests: false</code> to check test code, too, for example to ban a test library:</p>
+<p>Set <code>skip_tests: false</code> to include tests. This example bans Mockito in tests as well as production code.</p>
 <pre><code>rules:
   forbidden_dependencies:
     skip_tests: false
@@ -56,11 +64,11 @@ flowchart LR
 </div>
 
 <h2 id="cost">Cost</h2>
-<p>A pair looks at each import once. With <code>indirect: true</code>, the rule also follows the imports from every package that <code>from</code> covers. Its time then grows with the packages of the pair and with the paths that it reports, and not with the lines of code.</p>
+<p>Each pair checks each import once. With <code>indirect: true</code>, the rule also follows imports from every package matching <code>from</code>. The extra time depends on how many packages match and how many paths the rule reports.</p>
 {{COST forbidden_dependencies}}
 
 <h2>Examples</h2>
-<p>Use the language menu in the header. The page then shows a passing tree and a failing tree for that language.</p>
+<p>Select a language in the header to see passing and failing examples.</p>
 <section class="rule-examples" data-rule="forbidden_dependencies">
 	<h3>Passing example</h3>
 	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>

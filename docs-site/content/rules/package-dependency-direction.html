@@ -1,34 +1,37 @@
-<p>Named layers or packages may depend only in the configured direction.</p>
+<p>Use <code>layers</code> to set the order of dependencies or <code>may_depend_on</code> to list allowed targets.</p>
 
 <h2>What it reads</h2>
-<p>The rule reads resolved edges between packages. It skips self-edges, unresolved targets, Rust <code>mod</code> declarations, and imports in <a href="no-production-depends-on-test.html">test code</a>.</p>
+<p>This rule checks imports between project packages. It skips unresolved imports, external libraries, Rust <code>mod</code> declarations, and <a href="no-production-depends-on-test.html">test code</a>. Set <code>skip_tests: false</code> to include test code.</p>
 
-<h2>How the value is calculated</h2>
-<p>With ordered <code>layers</code>, a package may depend on its own layer or a later layer. Layers are ordered highest to lowest. A package that matches no layer is allowed.</p>
-<p>With <code>may_depend_on</code>, a package that matches a key may depend only on the listed targets. Any other project package is rejected, even one that no key names. Libraries are not checked. If a package matches a key, <code>layers</code> does not apply to it. Packages that match the same key may use each other.</p>
-<p>A layer, a key, or a target is a name or a path:</p>
-<ul>
-	<li>A one-word name such as <code>domain</code> matches a package when any part of its name or path is <code>domain</code>, so it covers <code>com.example.domain.order</code>.</li>
-	<li>A path such as <code>src/domain</code> matches the package in that directory and every package below it. The path may start at any directory, so <code>domain/order</code> covers <code>src/domain/order</code> and what is below it.</li>
-	<li>A longer name with dots or <code>::</code>, such as <code>com.example.domain</code>, matches only that package, not the packages inside it.</li>
-	<li>Globs do not work here. A layer or a key that matches no package gets a note.</li>
-</ul>
-<p>When several match a package, the longest one wins. With the layers <code>src/api</code> and <code>src/api/web</code>, the packages below <code>src/api/web</code> are in the second one.</p>
+<h2 id="how-the-value-is-calculated">Which dependencies are allowed</h2>
+<p>List <code>layers</code> from highest to lowest. A package can use its own layer or any later one. If either package matches no layer, <code>layers</code> allows the import.</p>
+<p>If the importing package matches a <code>may_depend_on</code> key, that key overrides <code>layers</code>. The package can import only the listed targets and other packages under the same key. Unlisted targets fail even if they match no key.</p>
+<table>
+	<thead>
+		<tr><th>Layer, key, or target</th><th>What it matches</th></tr>
+	</thead>
+	<tbody>
+		<tr><td><code>domain</code></td><td>Any package with <code>domain</code> as a name or path segment, including <code>com.example.domain.order</code></td></tr>
+		<tr><td><code>src/domain</code></td><td>That directory and all packages below it. A path may start at any level, so <code>domain/order</code> also matches <code>src/domain/order</code> and its children.</td></tr>
+		<tr><td><code>com.example.domain</code></td><td>Only that package. Names with dots or <code>::</code> require an exact match.</td></tr>
+	</tbody>
+</table>
+<p>The longest match wins. With <code>src/api</code> and <code>src/api/web</code>, everything under <code>src/api/web</code> belongs to the second layer. Globs are unsupported. archMonitor prints a note for a layer or key that matches no package.</p>
 
 <h2>Configuration</h2>
 <pre><code>rules:
   package_dependency_direction:
     severity: error
     layers: [api, domain, infrastructure]</code></pre>
-<p>Or list the allowed targets. Here, infrastructure depends on the domain:</p>
+<p>Here <code>api</code> can use <code>domain</code> and <code>infrastructure</code>. An import from <code>domain</code> to <code>api</code> fails.</p>
 <pre><code>rules:
   package_dependency_direction:
     may_depend_on:
       api: [domain]
       domain: []
       infrastructure: [domain]</code></pre>
-<p><code>init</code> leaves this rule commented until you name layers. If both lists are empty, the rule does nothing.</p>
-<p>Set <code>skip_tests: false</code> to check test code, too.</p>
+<p>Here <code>api</code> and <code>infrastructure</code> can both use <code>domain</code>. The empty list keeps <code>domain</code> from importing anything outside its own group.</p>
+<p><code>init</code> leaves this rule commented out. The rule checks nothing until you set <code>layers</code> or <code>may_depend_on</code>.</p>
 
 <h2>Finding</h2>
 {{FINDING package_dependency_direction}}
@@ -46,7 +49,7 @@ flowchart TD
 {{COST package_dependency_direction}}
 
 <h2>Examples</h2>
-<p>Use the language menu in the header. The page then shows a passing tree and a failing tree for that language.</p>
+<p>Select a language in the header to see passing and failing examples.</p>
 <section class="rule-examples" data-rule="package_dependency_direction">
 	<h3>Passing example</h3>
 	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>

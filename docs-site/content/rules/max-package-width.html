@@ -1,15 +1,15 @@
-<p>A package or directory may have at most N immediate children.</p>
+<p>A package with two source files and one child package has width 3.</p>
 
 <h2>What it reads</h2>
-<p>The rule reads each package, its child packages, and its files.</p>
+<p>The rule checks each package or directory and its immediate children.</p>
 
-<h2>How the value is calculated</h2>
-<p>Width is child packages plus source files that live directly in the package. When a Java or Kotlin package or a C# namespace lies in several directories, the one with the most files counts. See <a href="../metrics.html">how metrics are calculated</a>.</p>
+<h2 id="how-the-value-is-calculated">How to count width</h2>
+<p>Count the immediate child packages and the source files in the package itself. If a Java or Kotlin package or a C# namespace spans several directories, use the largest file count. The report calls this <code>subpackages + source modules</code>. See <a href="../metrics.html">how metrics are calculated</a>.</p>
 
 <h2>Configuration</h2>
 <pre><code>rules:
   max_package_width: 20</code></pre>
-<p><code>init</code> enables this rule with <code>20</code>. If an enabled entry omits <code>max</code>, the default is 20.</p>
+<p><code>init</code> enables this rule. The default <code>max</code> is <code>20</code>.</p>
 
 <h2>Finding</h2>
 {{FINDING max_package_width}}
@@ -28,7 +28,7 @@ flowchart TD
 {{COST max_package_width}}
 
 <h2>Examples</h2>
-<p>Use the language menu in the header. The page then shows a passing tree and a failing tree for that language. These trees lower the limit so the files stay short.</p>
+<p>Select a language in the header. These passing and failing examples use a low limit to keep the files short.</p>
 <section class="rule-examples" data-rule="max_package_width">
 	<h3>Passing example</h3>
 	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>

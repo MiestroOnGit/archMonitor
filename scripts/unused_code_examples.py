@@ -7,8 +7,8 @@ program calls only the one of Orders.
 from __future__ import annotations
 
 PASS_NOTE = "The program calls both functions."
-FAIL_NOTE = "The program calls `total` of the orders only. That is no use of the function with the same name in the refunds."
-FAIL_NOTES = {"c": "The program calls `orders_total` only."}
+FAIL_NOTE = "The program calls the orders method. The refunds method has the same name but no callers."
+FAIL_NOTES = {"c": "The program calls `orders_total`. Nothing calls `refunds_total`."}
 
 JAVA_MAIN = "package shop;\n\nclass Main {{\n    public static void main(String[] args) {{\n        System.out.println({calls});\n    }}\n}}\n"
 CSHARP_MAIN = "namespace shop;\n\nstatic class Program {{\n    static void Main() {{\n        System.Console.WriteLine({calls});\n    }}\n}}\n"

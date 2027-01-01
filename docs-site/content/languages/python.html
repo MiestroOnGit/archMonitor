@@ -1,35 +1,35 @@
-<p>The Python frontend reads <code>.py</code> files. Packages are directories.</p>
+<p>The Python frontend reads <code>.py</code> files. Each directory is a package.</p>
 
 <h2>What it extracts</h2>
-<ul>
-	<li>Directory packages</li>
-	<li>Contracts detected from <code>ABC</code>, <code>Protocol</code>, <code>ABCMeta</code>, or <code>@abstractmethod</code></li>
-	<li>Implementations from class bases, <code>register</code>, and the methods of a <code>Protocol</code></li>
-	<li><code>import</code> and <code>from</code> imports</li>
-	<li><code>__init__</code> parameters and <code>@dataclass</code> fields as injection</li>
-	<li>Classes declared inside another class or function</li>
-	<li>Functions and lambdas for function metrics</li>
-</ul>
+<p>archMonitor follows <code>import</code> and <code>from</code> statements, finds classes inside classes or functions, and measures functions and lambdas.</p>
 
 <h2>Contract detection</h2>
-<p>Dynamic bases are not treated as contracts. <code>ABC</code> or <code>Protocol</code> imported under an alias is recognized only when the import is visible in the same file.</p>
-<p>A class that leaves an inherited abstract method undefined is a contract itself. A <code>Protocol</code> without methods describes data, and one with only <code>__call__</code> is a callback, so neither is a contract.</p>
+<p>A class can declare a contract with <code>ABC</code>, <code>ABCMeta</code>, <code>@abstractmethod</code>, or <code>Protocol</code>. A class that leaves an inherited abstract method undefined is itself a contract.</p>
+<ul>
+	<li>A <code>Protocol</code> with no methods describes data. One with only <code>__call__</code> describes a callback. Neither counts as a contract.</li>
+	<li>archMonitor recognizes aliases for <code>ABC</code> and <code>Protocol</code> only when the import appears in the same file. It can miss dynamic bases.</li>
+</ul>
+
 <h2>Implementations</h2>
-<p>A class implements a <code>Protocol</code> when it has all its methods by name. Parameters are not compared. <code>Port.register(Adapter)</code> and <code>@Port.register</code> count, too.</p>
+<p>archMonitor checks class bases and registrations such as <code>Port.register(Adapter)</code> and <code>@Port.register</code>. A class also implements a <code>Protocol</code> if all method names match. Parameters do not need to match.</p>
 
 <h2>Resolution</h2>
-<p>A relative import climbs one directory for each dot after the first, up to the project root: <code>from .. import shared</code> in <code>pkg/a.py</code> finds <code>shared.py</code> or <code>shared/__init__.py</code> there. An import that climbs higher stays unresolved.</p>
+<p>The first dot in a relative import means the current directory. Each extra dot moves up one directory. In <code>pkg/a.py</code>, <code>from .. import shared</code> finds <code>shared.py</code> or <code>shared/__init__.py</code> at the project root. Imports above the root stay unresolved.</p>
 
 <h2>Type imports</h2>
-<p>An import under <code>if TYPE_CHECKING:</code> is marked as a type import. <a href="../rules/no-package-cycles.html"><code>no_package_cycles</code></a> can skip it. An import inside a function still runs, so it counts like any other.</p>
+<p>With <code>skip_type_imports: true</code>, <a href="../rules/no-package-cycles.html"><code>no_package_cycles</code></a> skips imports under <code>if TYPE_CHECKING:</code>. Ordinary imports inside functions still count.</p>
 
 <h2>Injection count</h2>
-<p>Plain values such as <code>str</code>, <code>int</code>, <code>datetime</code>, <code>list[str]</code>, and <code>bool | None</code> are not counted. A parameter without an annotation counts, unless its default value is a string, a number, or a boolean, as in <code>retries=3</code>.</p>
-<p>Subclasses of <code>Enum</code>, <code>NamedTuple</code>, and <code>TypedDict</code> carry data, so a parameter of such a type is not counted. Neither is a <code>@dataclass</code> that holds nothing but data. When it has a method of its own, it may be a service. Properties, class methods, static methods, and methods such as <code>__post_init__</code> do not make it one.</p>
-<p>The fields of a <code>@dataclass</code> are the parameters of the <code>__init__</code> that it generates. A dataclass that holds only data has no collaborators. <code>ClassVar</code> and <code>field(init=False)</code> are no parameters.</p>
+<p>archMonitor counts <code>__init__</code> parameters. An unannotated parameter counts unless its default is a string, number, or boolean, as in <code>retries=3</code>.</p>
+<ul>
+	<li>Plain values such as <code>str</code>, <code>int</code>, <code>datetime</code>, <code>list[str]</code>, and <code>bool | None</code> do not count.</li>
+	<li>Subclasses of <code>Enum</code>, <code>NamedTuple</code>, and <code>TypedDict</code> carry data and do not count.</li>
+	<li>A <code>@dataclass</code> that only holds data has no dependencies and does not count as one. An instance method can make it a service. Properties, class methods, static methods, and methods such as <code>__post_init__</code> do not.</li>
+</ul>
+<p>When <code>@dataclass</code> generates <code>__init__</code>, its fields supply the parameters, except for <code>ClassVar</code> and <code>field(init=False)</code>.</p>
 
 <h2>Encapsulation</h2>
-<p>The default public entry is <code>__init__.py</code>. A package without one is public. A path or package with a name from <code>encapsulation.internal_names</code>, by default <code>internal</code> and <code>impl</code>, is internal.</p>
+<p>The default public entry is <code>__init__.py</code>. Without it, the whole package is public. A path or package name that matches <code>encapsulation.internal_names</code> remains internal. The defaults are <code>internal</code> and <code>impl</code>.</p>
 
 <h2>Limits</h2>
-<p><code>importlib.import_module</code> and <code>__import__</code> can resolve a single literal name that identifies one project module. Computed module names are skipped. See <a href="../limits.html">source-level limits</a>.</p>
+<p><a href="../limits.html#python-importlib"><code>importlib.import_module</code> and <code>__import__</code></a> need one absolute module name written as a string literal and exactly one matching project module. Computed names do not resolve.</p>

@@ -1,47 +1,52 @@
-<p>archMonitor reads source so you can run a check before compiling the project.</p>
+<p>You can check source without compiling it. archMonitor cannot detect dependencies that appear only in bytecode.</p>
 
 <h2>What a SCIP index changes</h2>
-<p>A <a href="config.html#scip-indexes">SCIP index</a> helps resolve names in code that archMonitor reads. The limits below still apply. An index can tell archMonitor which file an import names, which interface a class implements or which overload a call uses. It cannot tell which class a program will load from a name supplied at runtime.</p>
-<p>Even an index that covers every file can lack a link for a particular name. If the link is missing or ambiguous, archMonitor uses what it can tell from source. An import the source reader skips stays out of the dependency graph. With <code>--require-scip-links</code>, a missing link for a supported local reference that an active rule needs fails the check with exit code <code>2</code>.</p>
+<p>A <a href="config.html#scip-indexes">SCIP index</a> can identify the file an import names, the interface a class implements, or the overload a call uses. Even an index that covers every file can lack a link for a name.</p>
+<p>If a link is missing or ambiguous, archMonitor uses the source. An index cannot recover an import the parser skipped. With <code>--require-scip-links</code>, the check exits with code <code>2</code> if an active rule needs a missing link for a supported local reference.</p>
 
 <h2>Reflection</h2>
-<p>Reflective lookups in Java, C#, and Kotlin, and similar runtime wiring, are not resolved. A class loaded by name, a service locator, <code>Class.forName</code>, or C# <code>Type.GetType</code> does not become a graph edge.</p>
-<p><a href="rules/no-unused-code.html"><code>no_unused_code</code></a> takes a string that holds only a name for a use of each function with that name. It does not see a name that the code puts together, or one in a file that is no source file, such as an HTML template or a config file. In C and C++, it does see <a href="#c-macros">what macros do with names</a>.</p>
+<p>Runtime lookups in Java, C#, and Kotlin add no graph edges. This includes service locators, <code>Class.forName</code>, and <code>Type.GetType</code>. An index cannot predict a class name supplied at runtime.</p>
+<p><a href="rules/no-unused-code.html"><code>no_unused_code</code></a> treats a string containing only a function name as a use of every function with that name. It misses names assembled at runtime or stored in HTML templates or config files. C and C++ also have <a href="#c-macros">special handling for macros</a>.</p>
 
 <h2>Dynamic import</h2>
-<p>In TypeScript and JavaScript, <code>import('./About')</code> counts as an import, even with a comment before the string, as in <code>import(/* webpackChunkName: &quot;about&quot; */ './About')</code>. A template string with no substitutions, such as <code>import(&#96;./About&#96;)</code>, also counts. A type query such as <code>type Price = import('./config').Fee</code> counts as a type import. archMonitor skips computed names such as <code>import(path)</code> and templates with substitutions.</p>
+<p>In TypeScript and JavaScript, <code>import('./About')</code> counts even with a comment before the string, as in <code>import(/* webpackChunkName: "about" */ './About')</code>. A template string without substitutions, such as <code>import(`./About`)</code>, also counts. archMonitor skips <code>import(path)</code> and templates with substitutions.</p>
+<p>A <a href="languages/typescript.html#type-imports">type query</a> such as <code>type Price = import('./config').Fee</code> counts as a type import.</p>
 
 <h2>Python importlib</h2>
-<p>archMonitor follows <code>importlib.import_module('cart.pay')</code> and <code>__import__('cart.pay')</code> when the call has one absolute module name as a string literal and only one checked module matches. This works from source. A computed name, a relative name or a local replacement for the importer is skipped.</p>
+<p><code>importlib.import_module('cart.pay')</code> and <code>__import__('cart.pay')</code> resolve from source when the call has one literal, absolute module name and exactly one checked module matches. archMonitor skips computed names, relative names, and locally redefined import functions.</p>
 
 <h2 id="c-macros">C and C++ macros</h2>
-<p>A SCIP index can identify the project header named in a literal <code>#include</code>. archMonitor does not expand macros, so it misses include paths, declarations, bases, and constructors that a macro produces.</p>
-<p>In C++, macros that stand in place of a declaration or a statement are read by their form:</p>
+<p>A SCIP index can identify the project header in a literal <code>#include</code>. archMonitor does not expand macros, so it misses include paths, declarations, bases, and constructors that macros generate.</p>
+<p>archMonitor skips a macro between <code>class</code>, <code>struct</code>, or <code>union</code> and a type name. In <code>class MYLIB_EXPORT Sink : public Base {</code>, it still reads <code>Sink</code>, its base, and its members. It can mistake an empty <code>struct MYLIB_EXPORT Tag {};</code> for a variable.</p>
+<p>Inside an initializer, archMonitor skips <code>#if</code>, <code>#else</code>, and <code>#endif</code> lines between elements. It reads rows from every branch.</p>
+<table>
+	<thead>
+		<tr><th>C++ syntax</th><th>How archMonitor reads it</th></tr>
+	</thead>
+	<tbody>
+		<tr><td>Uppercase macros</td><td>Skips a macro on its own line, before a declaration, or between a type and a name. Examples include <code>Q_OBJECT</code>, <code>Q_PROPERTY(…)</code>, <code>MYLIB_EXPORT int add(int a);</code>, and <code>void WINAPI Shop::run()</code>.</td></tr>
+		<tr><td>Qt</td><td>Treats <code>signals:</code> and <code>public slots:</code> as access specifiers and skips <code>emit</code>.</td></tr>
+		<tr><td>Test bodies</td><td>Counts macros with a body at file, namespace, or class scope as functions. Examples include <code>TEST_CASE("adds a price") { … }</code> in Catch2 or doctest and <code>TEST(Cart, Adds) { … }</code> in GoogleTest. The name includes arguments through the first string, as in <code>TEST_CASE(adds a price)</code>.</td></tr>
+		<tr><td>Nested blocks</td><td>Counts <code>SECTION("empty") { … }</code> inside a function as a block of that function.</td></tr>
+		<tr><td>Loops</td><td>Counts <code>foreach (…)</code>, <code>Q_FOREACH (…)</code>, <code>BOOST_FOREACH (…)</code>, <code>forever</code>, and <code>Q_FOREVER</code> as loops.</td></tr>
+	</tbody>
+</table>
+<p>In C and C++, <code>no_unused_code</code> can recognize a use even when the source contains no direct call.</p>
 <ul>
-<li>A macro in capitals before a declaration or alone on its line, such as <code>Q_OBJECT</code>, <code>Q_PROPERTY(…)</code>, or <code>MYLIB_EXPORT int add(int a);</code>, is skipped, and so is one between the type and the name, as in <code>void WINAPI Shop::run()</code>. <code>signals:</code> and <code>public slots:</code> are access specifiers, and <code>emit</code> is skipped.</li>
-<li>A macro with a body at file, namespace, or class level is a function, such as <code>TEST_CASE("adds a price") { … }</code> of Catch2 and doctest or <code>TEST(Cart, Adds) { … }</code> of GoogleTest. Its name holds the arguments up to the first string, as in <code>TEST_CASE(adds a price)</code>.</li>
-<li>A macro with a body inside a function, such as <code>SECTION("empty") { … }</code>, is a plain block of that function.</li>
-<li><code>foreach (…)</code>, <code>Q_FOREACH (…)</code>, and <code>forever</code> are loops.</li>
-</ul>
-<p>For <code>no_unused_code</code>, these count as a use in C and C++, although no code spells out the call:</p>
-<ul>
-<li>a name that a macro can put together with <code>##</code>, such as <code>visit_add</code> from <code>visit_##name</code></li>
-<li>a name that a macro calls on an object, as in <code>LOG(flush)</code> with <code>#define LOG(call) logger-&gt;call()</code></li>
-<li>a name in an included file that is no source file, such as a <code>.inc</code> table</li>
+	<li>A macro can join tokens with <code>##</code> to form a name, such as <code>visit_add</code> from <code>visit_##name</code>.</li>
+	<li>A macro can call a method on an object. With <code>#define LOG(call) logger-&gt;call()</code>, <code>LOG(flush)</code> uses <code>flush</code>.</li>
+	<li>An included file can name a function even without a source extension, as in a <code>.inc</code> table.</li>
 </ul>
 
 <h2>Other source-level gaps</h2>
 <ul>
-	<li>Java annotation processors are invisible to source parsing. Of the code that Lombok generates, only the constructors of <code>@RequiredArgsConstructor</code> and <code>@AllArgsConstructor</code> are known.</li>
-	<li>When collecting C# types and dependencies, archMonitor reads only the first branch of an <code>#if</code>. It skips <code>#elif</code> and <code>#else</code> even if the indexer saw them. The source reader does not run Roslyn, MSBuild or source generators, follow <code>.csproj</code> project references or add implicit SDK usings. It does not read Razor, <code>.csx</code>, F# or VB.</li>
-	<li>A C# type used by its simple name from a parent namespace, without a <code>using</code>, does not become an edge. As a base type it still counts as an implementation.</li>
-	<li>A Java <code>interface</code> without <code>@FunctionalInterface</code> needs a class, even when lambdas implement it.</li>
-	<li>Go build tags are not evaluated, so files for every platform contribute facts.</li>
-	<li>A Go struct that embeds a library type may have any exported method. It counts as an implementation of each interface that no other type implements, unless the struct has a method of that name already. So one such struct can keep <code>min_interface_implementations</code> from reporting an interface that nothing implements.</li>
-	<li>A Go interface that embeds a library interface, such as <code>io.Closer</code>, is checked for its own methods only. A type without <code>Close</code> counts as an implementation.</li>
-	<li>Kotlin <code>.kts</code> scripts are not read.</li>
-	<li>C# delegates and top-level statements as a synthetic type are not supported.</li>
-	<li>Python <code>ABC</code> and <code>Protocol</code> detection can miss dynamic bases.</li>
-	<li>Bytecode-only couplings are outside this source model.</li>
+	<li>Java annotation processors do not run. archMonitor recognizes only the constructors Lombok generates for <code>@RequiredArgsConstructor</code> and <code>@AllArgsConstructor</code>. Without <code>@FunctionalInterface</code>, a Java interface still needs a class implementation even if lambdas implement it.</li>
+	<li>In C#, archMonitor reads only the first <code>#if</code> branch, without evaluating the condition. Types and dependencies in <code>#elif</code> and <code>#else</code> stay unchecked, even with a SCIP index. A simple base type name from a parent namespace can count as an implementation without adding a dependency.</li>
+	<li>C# support excludes Roslyn, MSBuild, source generators, implicit SDK usings, <code>.csproj</code> references, Razor, <code>.csx</code>, F#, VB, delegates, and synthetic types for top-level statements.</li>
+	<li>Python can miss <code>ABC</code> and <code>Protocol</code> contracts with dynamic bases.</li>
+	<li>archMonitor ignores Go build tags and checks files for every platform.</li>
+	<li>An embedded library type can make a Go struct look like an implementation when none exists. This can hide a <code>min_interface_implementations</code> finding.</li>
+	<li>If a Go interface embeds a library interface such as <code>io.Closer</code>, archMonitor checks only the known methods. A type without <code>Close</code> can qualify.</li>
+	<li>The Kotlin frontend skips Gradle scripts and other <code>.kts</code> files.</li>
 </ul>
-<p>The text report from <code>check --verbose</code> lists the file and line of imports that archMonitor recognized but could not resolve. An import it skipped entirely will not appear in that list.</p>
+<p>Run <code>archmonitor check --verbose</code> to find the file and line of each unresolved import. Imports the parser skipped do not appear.</p>

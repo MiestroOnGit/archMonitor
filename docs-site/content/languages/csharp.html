@@ -1,27 +1,42 @@
-<p>The C# frontend reads <code>.cs</code> files. The language id is <code>csharp</code>. Packages come from <code>namespace</code> declarations, including file-scoped namespaces.</p>
+<p>The <code>csharp</code> frontend reads <code>.cs</code> files. Each <code>namespace</code> declaration identifies a package, including file-scoped namespaces.</p>
 
 <h2>What it extracts</h2>
 <ul>
-	<li>Packages from <code>namespace</code> declarations</li>
-	<li>Classes, interfaces, structs, records, and enums</li>
-	<li>Contracts: interfaces, abstract classes, and abstract records. A <code>[ComImport]</code> interface is not one, because COM implements it.</li>
-	<li>Implementations from the base list after <code>:</code></li>
-	<li><code>using</code>, <code>using static</code>, alias <code>using</code>, and <code>global using</code></li>
-	<li>Constructor injection, primary constructors, and <code>[Inject]</code> fields, properties, and methods</li>
-	<li>Nested classes, interfaces, structs, records, and enums</li>
-	<li>Methods, constructors, local functions, lambdas, accessors, operators, and finalizers for function metrics.</li>
+	<li>Classes, interfaces, structs, records, and enums can be nested. Nested types count as static unless they appear inside a function.</li>
+	<li>Interfaces, abstract classes, and abstract records count as contracts. COM supplies the implementation of <code>[ComImport]</code> interfaces, so archMonitor skips them.</li>
+	<li>The base list after <code>:</code> identifies implementations.</li>
+	<li>Dependencies include <code>using</code>, <code>using static</code>, alias directives, <code>global using</code>, and qualified names.</li>
+	<li>Function metrics cover methods, constructors, local functions, lambdas, accessors, operators, and finalizers.</li>
 </ul>
 
 <h2>Resolution</h2>
-<p>A file may declare more than one namespace. Compilation-unit <code>using</code> directives apply to every namespace that owns types in that file. <code>global using</code> emits an edge from the declaring file’s package, and name lookup for implementations sees global usings on every C# file. Partial types merge by qualified name, and one <code>abstract</code> part makes the type abstract. <code>Option</code> and <code>Option&lt;T&gt;</code> are two types.</p>
-<p>A base type is looked up as C# does it: in the namespace of the code, then in each namespace around it, innermost first. So <code>class OrderRepository : IRepository</code> in <code>Shop.Orders</code> implements <code>Shop.IRepository</code> without a <code>using</code>, and <code>Api.IPort</code> in <code>Shop.Web</code> names <code>Shop.Api.IPort</code>. A <code>using</code> inside a namespace may start at an enclosing one in the same way: <code>using Api;</code> in <code>Shop.Web</code> is an edge to <code>Shop.Api</code>. A type that is only used by its simple name from a parent namespace does not become an edge.</p>
-<p>Unresolved usings whose names start with <code>System</code>, <code>Microsoft</code>, or <code>Windows</code> stay external. Other unresolved usings stay unresolved. The frontend does not guess edges.</p>
+<p>One file can declare several namespaces. A file-level <code>using</code> applies to each namespace with types in that file. A <code>global using</code> adds a dependency from the declaring package. archMonitor uses it to find implementations in every C# file.</p>
+<p>For base types and namespace-level imports, archMonitor checks the current namespace first, then each enclosing namespace.</p>
+<table>
+	<thead>
+		<tr><th>Code</th><th>Namespace</th><th>Result</th></tr>
+	</thead>
+	<tbody>
+		<tr><td><code>class OrderRepository : IRepository</code></td><td><code>Shop.Orders</code></td><td>Implements <code>Shop.IRepository</code> without a <code>using</code>. The simple name adds no dependency.</td></tr>
+		<tr><td><code>Api.IPort</code></td><td><code>Shop.Web</code></td><td>Can refer to <code>Shop.Api.IPort</code>.</td></tr>
+		<tr><td><code>using Api;</code></td><td><code>Shop.Web</code></td><td>Adds a dependency on <code>Shop.Api</code> if that namespace exists.</td></tr>
+	</tbody>
+</table>
+<p>Qualified project types such as <code>Shop.Store.Table</code> and <code>Store.Table</code> can add dependencies without a <code>using</code>. Unresolved imports count as external under <code>System</code>, <code>Microsoft</code>, <code>Windows</code>, or a root namespace the project never declares.</p>
+<p>Partial declarations merge by qualified name. If any part is <code>abstract</code>, the type is abstract. <code>Option</code> and <code>Option&lt;T&gt;</code> remain separate types.</p>
 
 <h2>Injection count</h2>
-<p>Plain values such as <code>int</code>, <code>string</code>, <code>TimeSpan</code>, and <code>List&lt;string&gt;</code> are not counted, and neither are records and enums of the project. The constructor of a record lists the parts of a value, so it is not counted either. Each <code>[Inject]</code> field or property adds one collaborator, and so does each parameter of an <code>[Inject]</code> method.</p>
+<p>archMonitor counts constructor parameters, including primary constructors. Each <code>[Inject]</code> field or property and each parameter of an <code>[Inject]</code> method adds one dependency.</p>
+<p>The count excludes record constructors, project records and enums, and plain values such as <code>int</code>, <code>string</code>, <code>TimeSpan</code>, and <code>List&lt;string&gt;</code>.</p>
 
 <h2>Encapsulation</h2>
-<p>A C# type is internal when its namespace has an internal name, by default <code>Internal</code>, <code>internal</code>, or <code>impl</code>, in its name or path. So is a type in a directory below other files of the same namespace. This is only checked where code names the type in full, in <code>using static</code>, or in an alias. A plain <code>using Shop.Store;</code> names no type.</p>
+<p>The default internal names are <code>Internal</code>, <code>internal</code>, and <code>impl</code>. A matching namespace or path makes a type internal. So does a subdirectory below other files in the same namespace.</p>
+<p>To check a specific type, archMonitor needs a qualified name, <code>using static</code>, or an alias. A plain <code>using Shop.Store;</code> names only the namespace.</p>
 
 <h2>Limits</h2>
-<p>Analysis is source-level. Roslyn, MSBuild, <code>#if</code> evaluation, source generators, implicit SDK usings, <code>.csproj</code> project references, Razor, <code>.csx</code>, F#, and VB are not supported. Only the first branch of an <code>#if</code> is read, so types and dependencies in <code>#elif</code> and <code>#else</code> are not checked. Delegates and top-level statements as a synthetic type are not supported. Reflective lookups such as <code>Type.GetType</code> do not become graph edges. See <a href="../limits.html">source-level limits</a>.</p>
+<ul>
+	<li>archMonitor reads only the first <code>#if</code> branch. It skips types and dependencies in <code>#elif</code> and <code>#else</code> even with a SCIP index.</li>
+	<li>The frontend does not use Roslyn, MSBuild, source generators, implicit SDK usings, or <code>.csproj</code> project references.</li>
+	<li>It skips Razor, <code>.csx</code>, F#, VB, and delegates. It creates no synthetic type for top-level statements.</li>
+	<li><a href="../limits.html#reflection">Reflective lookups</a> such as <code>Type.GetType</code> add no dependencies.</li>
+</ul>

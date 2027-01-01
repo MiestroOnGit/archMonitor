@@ -1,29 +1,37 @@
-<p>The TypeScript frontend reads <code>.ts</code>, <code>.tsx</code>, <code>.mts</code>, and <code>.cts</code> files. Packages are directories. TypeScript and JavaScript files in one directory share its package, so they never count as depending on each other.</p>
-<p>It also reads the <code>&lt;script&gt;</code> blocks of <code>.vue</code> and <code>.svelte</code> components. Imports, types, and functions in them count like those of a module. A Vue <code>&lt;script src=&quot;./a.ts&quot;&gt;</code> counts as an import of that file. Templates and styles are not read, but their lines count toward <code>max_lines_per_file</code>.</p>
+<p>The TypeScript frontend reads <code>.ts</code>, <code>.tsx</code>, <code>.mts</code>, and <code>.cts</code> files. A directory is one <a href="index.html#package-identity">package</a> for TypeScript and JavaScript dependency checks.</p>
+<p>In <code>.vue</code> and <code>.svelte</code> files, only <code>&lt;script&gt;</code> blocks contribute imports, types, and functions. A Vue <code>&lt;script src=&quot;./a.ts&quot;&gt;</code> imports that file. Template and style lines still count toward <code>max_lines_per_file</code>.</p>
 
 <h2>What it extracts</h2>
 <ul>
-	<li>Directory packages</li>
-	<li>Abstract classes and interfaces with a method as contracts. An interface with only properties or call signatures is not one, and neither is a type in a <code>.d.ts</code> file or behind <code>declare</code>.</li>
-	<li>Implementations from <code>implements</code>, <code>extends</code>, and object literals with a declared type, such as <code>const store: Store = { … }</code></li>
-	<li>ES imports, including <code>tsconfig</code> path aliases</li>
-	<li>Constructor parameters, <code>@Inject()</code> properties, and fields such as <code>store = inject(Store)</code> as injection</li>
-	<li>Classes, interfaces, or enums declared inside another class, namespace, or function</li>
-	<li>Functions, methods, and arrow functions for function metrics</li>
+	<li>Abstract classes and interfaces with methods count as contracts. Inherited methods count. Properties and call signatures alone do not. The rule skips declarations in <code>.d.ts</code> files and types marked <code>declare</code>.</li>
+	<li><code>implements</code>, <code>extends</code>, and typed object literals such as <code>const store: Store = { … }</code> identify implementations.</li>
+	<li>Classes, interfaces, and enums can nest in classes, namespaces, or functions.</li>
+	<li>Function metrics cover functions, methods, and arrow functions.</li>
 </ul>
 
 <h2>Injection count</h2>
-<p>Plain values such as <code>string</code>, <code>number</code>, <code>Date</code>, <code>string[]</code>, and <code>'on' | 'off'</code> are not counted, and neither are enums. The same goes for an interface or type alias that holds nothing but such types. One with a method or a function may be a service, so it counts. So does an interface that is empty or extends another one. Without a type, the default value tells it, as in <code>retries = 3</code>. A parameter of type <code>any</code> counts.</p>
-<p>Each <code>inject()</code> call in the value of a field adds one collaborator, also inside another call. A call in a function of its own is not counted.</p>
+<p>archMonitor counts constructor parameters, <code>@Inject()</code> properties, and field initializers such as <code>store = inject(Store)</code>. Each <code>inject()</code> in an initializer counts, even inside another call. Calls inside a separate function do not.</p>
+<ul>
+	<li>The count excludes enums, plain values such as <code>string</code>, <code>number</code>, <code>Date</code>, <code>string[]</code>, and <code>'on' | 'off'</code>, and interfaces or aliases containing only plain values.</li>
+	<li>Interfaces and aliases with methods or function properties count as dependencies. So do empty interfaces, interfaces that extend others, and <code>any</code>.</li>
+	<li>For untyped parameters, a plain default such as <code>retries = 3</code> rules out a dependency.</li>
+</ul>
 
 <h2>Resolution</h2>
-<p>Relative imports resolve against the file tree. <code>./user.service</code> finds <code>user.service.ts</code>, and <code>./app.js</code> finds <code>app.ts</code>. An import may also resolve to a JavaScript file. Path aliases such as <code>$lib</code> need <code>paths</code> in <code>tsconfig</code> or <code>jsconfig</code>. <code>baseUrl</code> is optional. A config inherits the aliases of the one that it <code>extends</code>. Their targets start at <code>baseUrl</code>, or else at the config that declares them. When a config names others in <code>references</code>, as the root <code>tsconfig.json</code> of a Vite project does, their aliases are used too. <code>include</code> and <code>files</code> are not read. Where two configs declare the same alias, the one nearest to the importing file comes first. Framework imports such as <code>$app/*</code> stay external when they do not resolve to a project unit.</p>
+<p>ES imports can resolve to TypeScript or JavaScript. <code>./user.service</code> finds <code>user.service.ts</code>, and <code>./app.js</code> can resolve to <code>app.ts</code>.</p>
+<p>For aliases such as <code>$lib</code>, set <code>paths</code> in <code>tsconfig.json</code> or <code>jsconfig.json</code>.</p>
+<ul>
+	<li>Targets start at <code>baseUrl</code> when set. Otherwise they start in the directory of the config that declares them.</li>
+	<li>archMonitor inherits aliases through <code>extends</code> and reads configs listed in <code>references</code>, as in a Vite project. It ignores <code>include</code> and <code>files</code>.</li>
+	<li>If two configs define the same alias, the one nearest the importing file takes precedence. Unmapped framework imports such as <code>$app/*</code> stay external.</li>
+</ul>
 
 <h2>Type imports</h2>
-<p><code>import type</code>, <code>import { type X }</code>, and <code>export type</code> declarations and type queries such as <code>type Price = import('./config').Fee</code> are marked as type imports. <a href="../rules/no-package-cycles.html"><code>no_package_cycles</code></a> can skip them. A regular import statement without <code>type</code> is not marked, even when it only names types. With <code>verbatimModuleSyntax</code>, <code>import { type X }</code> still loads the module, so use <code>import type</code> there.</p>
+<p>Set <code>skip_type_imports: true</code> in <a href="../rules/no-package-cycles.html"><code>no_package_cycles</code></a> to skip <code>import type</code>, <code>import { type X }</code>, <code>export type</code>, and type queries such as <code>type Price = import('./config').Fee</code>.</p>
+<p>An import without <code>type</code> still counts, even if it only names types. With <code>verbatimModuleSyntax</code>, <code>import { type X }</code> still loads the module. Use <code>import type</code> to avoid loading it.</p>
 
 <h2>Encapsulation</h2>
-<p>Default public entries are <code>index.ts</code>, <code>index.js</code>, and <code>index.tsx</code>. A package without one is public. A path or package with a name from <code>encapsulation.internal_names</code>, by default <code>internal</code> and <code>impl</code>, is internal.</p>
+<p>The default public entry files are <code>index.ts</code>, <code>index.js</code>, and <code>index.tsx</code>. Without an entry file, the whole package is public. A path or package name that matches <code>encapsulation.internal_names</code> remains internal. The defaults are <code>internal</code> and <code>impl</code>.</p>
 
 <h2>Limits</h2>
-<p>A component whose script is written in TSX may report syntax errors. An <code>import()</code> with a constant template string counts as an import. Computed paths and templates with substitutions are ignored. See <a href="../limits.html">source-level limits</a>.</p>
+<p>TSX inside a component script can cause syntax errors. <a href="../limits.html#dynamic-import">Dynamic <code>import()</code> calls</a> need a quoted path or a template string without substitutions.</p>

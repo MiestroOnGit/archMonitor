@@ -1,55 +1,83 @@
-<p>A new language feeds the same graph and the same rules. Add a frontend. Leave the rule engine unchanged.</p>
-<p>Rust is a built-in analyzed language in <code>crates/lang-rust</code>. C# is a built-in analyzed language in <code>crates/lang-csharp</code>. The stub language in <code>crates/lang-stub</code> is the executable example.</p>
+<p>A language frontend parses source and resolves names. archMonitor merges the results into one graph and runs the existing rules.</p>
+
+<h2 id="add-the-language">Add a language</h2>
+<ul id="add-a-language">
+	<li>For a built-in language, implement <a href="#implement-the-contract"><code>LanguageFrontend</code></a> in a Rust crate. Register it in <a href="https://github.com/MiestroOnGit/archMonitor/blob/main/crates/archmonitor-cli/src/registry.rs"><code>registry.rs</code></a> and update <a href="https://github.com/MiestroOnGit/archMonitor/blob/main/crates/archmonitor-core/src/discovery/language.rs">file discovery</a> and <a href="https://github.com/MiestroOnGit/archMonitor/blob/main/crates/archmonitor-core/src/init.rs"><code>init</code></a>.</li>
+	<li>For an external plugin, put an executable named <code>archmonitor-plugin-&lt;lang&gt;</code> on <code>PATH</code>. The CLI calls it through the <a href="#speak-the-json-protocol">JSON protocol</a>.</li>
+</ul>
+<p>Start with the <a href="languages/stub.html">stub language</a>. For complete frontends, see <a href="https://github.com/MiestroOnGit/archMonitor/tree/main/crates/lang-rust"><code>crates/lang-rust</code></a> and <a href="https://github.com/MiestroOnGit/archMonitor/tree/main/crates/lang-csharp"><code>crates/lang-csharp</code></a>.</p>
 
 <h2>Implement the contract</h2>
-<p>A frontend implements this trait. For an external plugin, the CLI implements it on top of the JSON protocol.</p>
+<p>Implement these three methods from <a href="https://github.com/MiestroOnGit/archMonitor/blob/main/crates/archmonitor-plugin-api/src/frontend.rs"><code>crates/archmonitor-plugin-api</code></a>. The CLI implements them for external plugins.</p>
 <pre><code>trait LanguageFrontend: Send + Sync {
     fn id(&amp;self) -&gt; LanguageId;
     fn file_extensions(&amp;self) -&gt; &amp;[&amp;str];
-    fn extract(&amp;self, cx: &amp;ExtractContext, files: &amp;[SourceFile]) -&gt; Result&lt;LanguageFacts, FrontendError&gt;;
-    fn file_metrics(&amp;self, file: &amp;SourceFile) -&gt; FileMetrics;
-    fn comments(&amp;self, file: &amp;SourceFile) -&gt; Option&lt;Vec&lt;SourceComment&gt;&gt;;
-    fn tokens(&amp;self, file: &amp;SourceFile) -&gt; Option&lt;Vec&lt;SourceToken&gt;&gt;;
+    fn extract(
+        &amp;self,
+        cx: &amp;ExtractContext,
+        files: &amp;[SourceFile],
+    ) -&gt; Result&lt;LanguageFacts, FrontendError&gt;;
 }</code></pre>
+<p><code>extract</code> gets the files assigned to your language. <code>ExtractContext</code> provides the project root, source roots, all discovered files, path helpers, and <code>with_tests</code>. Return <code>LanguageFacts</code> with file paths and line numbers.</p>
+<p>Resolve names in the frontend and report paths and module names. Leave config files, CLI flags, visibility, and rule thresholds to the core.</p>
+
+<h3>Optional methods</h3>
+<p>Built-in frontends can override these methods. The first three take one <code>&amp;SourceFile</code> each. External plugins use the defaults in the table.</p>
+<table>
+	<thead>
+		<tr><th>Method</th><th>What to return</th><th>Default behavior</th></tr>
+	</thead>
+	<tbody>
+		<tr><td><code>file_metrics</code></td><td><code>FileMetrics</code> with physical lines and <code>code_line_count</code> excluding comment-only lines</td><td><code>max_lines_per_file</code> counts every line, even with <code>skip_comments</code> on.</td></tr>
+		<tr><td><code>comments</code></td><td><code>Option&lt;Vec&lt;SourceComment&gt;&gt;</code> with comment markers</td><td>With <code>None</code>, the core looks for <a href="accept.html#suppress-one-finding-in-the-source"><code>archmonitor:ignore</code></a> after <code>//</code>, <code>/*</code>, <code>*</code>, <code>#</code>, or <code>&lt;!--</code>, even inside strings.</td></tr>
+		<tr><td><code>tokens</code></td><td><code>Option&lt;Vec&lt;SourceToken&gt;&gt;</code> in source order, without comments or imports</td><td>With <code>None</code>, <a href="rules/no-duplicate-code.html"><code>no_duplicate_code</code></a> skips the file and adds a note.</td></tr>
+		<tr><td><code>usage</code></td><td><code>Option&lt;UsageFacts&gt;</code> with functions and names that could refer to them</td><td>With <code>None</code>, <a href="rules/no-unused-code.html"><code>no_unused_code</code></a> skips functions in this language, adds a note, and treats each word in its files as a possible use.</td></tr>
+	</tbody>
+</table>
+<p><code>usage</code> takes all project files as <code>&amp;[SourceFile]</code> because calls can cross languages. Refer to each file by its position in this list.</p>
+<p>Only built-in frontends can use SCIP links.</p>
 <ul>
-	<li><code>ExtractContext</code> contains roots, the discovered file index, and language-neutral path helpers. It does not contain rule config.</li>
-	<li><code>LanguageFacts</code> contains resolved packages, types, nesting parents, edges, implementations, injections, and function metrics, with file and line locations.</li>
-	<li><code>file_metrics</code> reports physical lines and comment-aware lines for <code>max_lines_per_file</code>. The default implementation counts every physical line. Built-in frontends omit comment-only lines from <code>code_line_count</code>.</li>
-	<li><code>comments</code> returns the comments of a file. The core looks in them for <a href="accept.html"><code>archmonitor:ignore</code></a>. The default implementation returns <code>None</code>, which says that the frontend cannot tell comments from strings. The core then looks for common comment markers in the text.</li>
-	<li><code>tokens</code> returns the code of a file without comments and imports, for <a href="rules/no-duplicate-code.html"><code>no_duplicate_code</code></a>. The default implementation returns <code>None</code>, and the rule then skips the files with a note.</li>
-	<li><code>usage</code> returns the functions of a language, and every name that may stand for one, for <a href="rules/no-unused-code.html"><code>no_unused_code</code></a>. It gets the files of all languages, because code in one language can use a function of another. The default implementation returns <code>None</code>. The rule then checks no function of the language, with a note, and takes each word in its files for a use.</li>
-	<li>Unresolved imports stay in <code>unresolved</code>. External libraries stay marked external. Frontends do not guess edges.</li>
+	<li><code>extract_with_links</code> and <code>usage_with_links</code> default to <code>extract</code> and <code>usage</code>.</li>
+	<li><code>helper_bodies</code> can return test helpers from files with no test markers. It defaults to <code>None</code>.</li>
+	<li><code>source_only</code> defaults to <code>false</code>. Return <code>true</code> if comparisons can reuse the same facts when retrying with fewer links. External plugins always return <code>true</code>.</li>
 </ul>
-<p><code>LanguageFrontend</code> is defined in <code>crates/archmonitor-plugin-api</code>.</p>
 
 <h2>Map language concepts</h2>
 <table>
 	<thead>
-		<tr><th>Architecture unit</th><th>What to emit</th></tr>
+		<tr><th>Fact</th><th>What to report</th></tr>
 	</thead>
 	<tbody>
-		<tr><td>Package</td><td>Named unit with language, path, parent, and files</td></tr>
-		<tr><td>Type</td><td>Class, interface, trait, struct, enum, or abstract type in one package and file</td></tr>
-		<tr><td>Implementation</td><td>Concrete type that implements or extends a contract</td></tr>
-		<tr><td>Injection</td><td>Collaborators of a constructor or initializer, or of an injected field or method. Leave out plain values such as strings, and types that carry data, such as records.</td></tr>
-		<tr><td>Function</td><td>Function or method with line count, nesting depth, and cyclomatic complexity</td></tr>
-		<tr><td>Dependency</td><td>Resolved edge from one package or file to another project unit</td></tr>
+		<tr><td>Package</td><td>The <a href="languages/index.html#package-identity">package name</a>, language, path, parent, and files.</td></tr>
+		<tr><td>Type</td><td>A class, interface, trait, struct, union, enum, or abstract type with its package, file, and enclosing type.</td></tr>
+		<tr><td>Implementation</td><td>A type that implements or extends a contract.</td></tr>
+		<tr><td>Injection</td><td>Dependencies passed to constructors, initializers, injected fields, or injected methods. Exclude plain values such as strings and data types such as records.</td></tr>
+		<tr><td>Function</td><td>A function or method with its line count, nesting depth, and cyclomatic complexity.</td></tr>
+		<tr><td>Dependency</td><td>An edge between project packages. Set <code>to_file</code> when the import identifies a file.</td></tr>
 	</tbody>
 </table>
+<p>Put imports you cannot resolve in <code>unresolved</code>. Mark external libraries with <code>external: true</code>. Neither creates an edge.</p>
 
 <h2>Ship the frontend</h2>
-<ol>
-	<li>Ship an in-tree Rust crate that implements <code>LanguageFrontend</code>, registered by the CLI.</li>
-	<li>Or ship an external executable named <code>archmonitor-plugin-&lt;lang&gt;</code> that speaks the JSON protocol.</li>
-</ol>
+<p>Run <code>archmonitor languages</code> to check the registered ID and extensions. For a built-in language, continue with the <a href="#checklist">checklist</a>.</p>
+
 <h3>Speak the JSON protocol</h3>
-<p>External plugins read a request on stdin:</p>
+<p>The CLI starts a process for each request. Read one <code>PluginRequest</code> from stdin and write one <code>PluginResponse</code> to stdout. Send errors to stderr and exit with a nonzero status on failure.</p>
+<p>In this example, the project has one file. It appears in both <code>context.files</code> and the list assigned to the plugin.</p>
 <pre><code>{
   "protocol_version": 1,
   "context": {
     "project_root": "/repo",
-    "roots": ["src"],
-    "files": []
+    "roots": ["/repo/src"],
+    "files": [
+      {
+        "path": "/repo/src/core/alpha.stub",
+        "relative_path": "src/core/alpha.stub",
+        "language": "stub",
+        "contents": "stub package core\n"
+      }
+    ],
+    "with_tests": false
   },
   "files": [
     {
@@ -60,7 +88,7 @@
     }
   ]
 }</code></pre>
-<p>They write a response on stdout:</p>
+<p>The response lists the package that contains the file.</p>
 <pre><code>{
   "protocol_version": 1,
   "file_extensions": ["stub"],
@@ -84,50 +112,56 @@
     "diagnostics": []
   }
 }</code></pre>
-<p><code>file_extensions</code> defaults to the language id. Every field of <code>facts</code> in this example is required. Without one of them, the plugin counts as broken. Six more fields may be left out:</p>
-<ul>
-	<li><code>functions</code>: function and method metrics. Their <code>scope</code>, the names of the types and functions around one, tells functions of the same name apart in a baseline.</li>
-	<li><code>whole_packages</code>: whether the files of a package use each other without an import, as in Java and Go.</li>
-	<li><code>import_paths</code>: for each package id, the path that code imports the package by, where a language has rules about it. Of the built-in languages, only Go does.</li>
-	<li><code>supertypes</code>: supertypes that a related language may declare. Of the built-in languages, only Java and Kotlin report them, in a project that holds both.</li>
-	<li><code>test_files</code>: files that only a test build compiles, where another file says so, as <code>#[cfg(test)] mod tests;</code> does in Rust. <code>no_duplicate_code</code> skips them. It has no effect on files of other languages.</li>
-	<li><code>tests</code>: the functions of test code, each with what skips it, the conditions under which it stops early, its assertions, and the names of the functions that it calls. Leave the field out if the plugin does not look for tests, because an empty list says that there are none. Nothing reads them unless <code>with_tests</code> in the context of the request is true.</li>
-</ul>
-<p>The protocol has no request for <code>file_metrics</code>, <code>comments</code>, or <code>tokens</code>, so an external plugin gets their defaults:</p>
-<ul>
-	<li><code>max_lines_per_file</code> counts every physical line of its files, and <code>skip_comments</code> has no effect on them.</li>
-	<li><code>archmonitor:ignore</code> counts wherever <code>//</code>, <code>/*</code>, <code>*</code>, <code>#</code>, or <code>&lt;!--</code> stands right before it, also inside a string.</li>
-	<li><code>no_duplicate_code</code> skips its files.</li>
-	<li><code>no_unused_code</code> reports no function of its files, and takes each word in them for a use.</li>
-</ul>
-<h3>Discovery and startup</h3>
-<p><code>check</code>, <code>graph</code>, <code>baseline</code>, and <code>languages</code> look for plugins. They go through the directories on <code>PATH</code> in order, and through the files named <code>archmonitor-plugin-&lt;lang&gt;</code> in each directory by name. On Windows the name ends in <code>.exe</code>.</p>
-<ul>
-	<li>A file with a dot in <code>&lt;lang&gt;</code>, such as <code>archmonitor-plugin-demo.sh</code>, is not a plugin.</li>
-	<li>As in a shell, a file that is not executable is passed over. The first executable file for a <code>&lt;lang&gt;</code> is the plugin, and later files of that name are ignored.</li>
-	<li>A plugin that is named after a built-in language, such as <code>archmonitor-plugin-java</code>, is never started.</li>
-</ul>
-<p>At startup the CLI sends each plugin a request with no files, whether the project has files for it or not. All plugins get it at the same time, so the CLI waits as long as the slowest one takes. The answer sets the language id and <code>file_extensions</code>. A plugin that fails this request, or that reports the id of another language, is skipped with a warning, and <code>archmonitor languages</code> lists it as broken.</p>
-<p>A plugin has 10 seconds to answer the start-up request, and 300 seconds to answer a request with files. The CLI stops a plugin that takes longer. At startup, that plugin counts as broken. With files, the run ends with exit code <code>2</code>. Set <code>ARCHMONITOR_PLUGIN_TIMEOUT</code> to a whole number of seconds to change both limits. <code>0</code> turns them off, and an empty value is the same as none. Any other value is an error.</p>
-<p>The CLI stops only the process that it started. A wrapper script should <code>exec</code> the real plugin, so that no second process stays behind.</p>
-<p>The teaching binary is <code>fixtures/stub/archmonitor-plugin-stub</code>. It shows the protocol only. The CLI never starts it, because <code>stub</code> is built in. To try it, copy it to another name and change the language id that it reports.</p>
+<p>Include every field shown in <code>facts</code>, even when <code>files</code> is empty. If you omit <code>file_extensions</code>, the CLI uses the language ID. The following fields in <code>facts</code> are optional.</p>
+<table>
+	<thead>
+		<tr><th>Field</th><th>When to include it</th></tr>
+	</thead>
+	<tbody>
+		<tr><td><code>functions</code></td><td>Report function metrics. Use <code>scope</code> for enclosing type and function names so the baseline can distinguish functions with the same name.</td></tr>
+		<tr><td><code>whole_packages</code></td><td>Set to <code>true</code> when files in a package can use each other without imports, as in Java and Go. <a href="rules/forbidden-dependencies.html"><code>indirect: true</code></a> then follows dependencies from any file in the package.</td></tr>
+		<tr><td><code>import_paths</code></td><td>Map package IDs to import paths when the language uses them to restrict access, as Go does.</td></tr>
+		<tr><td><code>supertypes</code></td><td>List supertypes another language may declare. Java and Kotlin use this in mixed projects.</td></tr>
+		<tr><td><code>test_files</code></td><td>List test files identified by declarations in other files, such as <code>#[cfg(test)] mod tests;</code> in Rust. <code>no_duplicate_code</code> and <code>no_unused_code</code> skip them by default. The list applies only to this language.</td></tr>
+		<tr><td><code>tests</code></td><td>When <code>context.with_tests</code> is true, report tests and helpers, skip markers, early return conditions, assertions, and calls. Omit <code>tests</code> if the plugin cannot identify tests. An empty list means it found none.</td></tr>
+	</tbody>
+</table>
 
-<h2>Add the language</h2>
-<ol>
-	<li>Implement <code>LanguageFrontend</code> and return resolved <code>LanguageFacts</code>.</li>
-	<li>Map language concepts onto package, interface, implementation, injection, and dependency.</li>
-	<li>Ship either an in-tree crate or an external plugin binary.</li>
-	<li>Add pass and fail fixtures and a capability matrix entry.</li>
-</ol>
-<p><code>to_file</code> of an edge names the file that an import leads to. When the files of a package use each other without an import, as in Java or Go, also set <code>whole_packages: true</code> in the facts. A path of <a href="rules/forbidden-dependencies.html"><code>indirect: true</code></a> then goes on from the whole package.</p>
-<p>Package identity follows the language:</p>
+<h3>Discovery and startup</h3>
+<p><code>check</code>, <code>baseline</code>, <code>graph</code>, <code>allows</code>, <code>index</code>, <code>rules --active</code>, <code>agent-hook</code>, and <code>languages</code> look for plugins. The CLI searches <code>PATH</code> in order and sorts filenames within each directory.</p>
 <ul>
-	<li>Java: <code>package</code> declarations</li>
-	<li>C#: <code>namespace</code> declarations, including file-scoped namespaces</li>
-	<li>Go: directories</li>
-	<li>Kotlin: <code>package</code> headers</li>
-	<li>TypeScript, JavaScript, Python, C, C++: directories</li>
-	<li>Rust: modules, with crate roots from <code>Cargo.toml</code></li>
-	<li>Stub: directories</li>
+	<li>Use <code>archmonitor-plugin-&lt;lang&gt;</code> on Unix and <code>archmonitor-plugin-&lt;lang&gt;.exe</code> on Windows. A dot in <code>&lt;lang&gt;</code> excludes files such as <code>archmonitor-plugin-demo.sh</code>.</li>
+	<li>The CLI uses the first executable for each name. It skips names reserved for built-ins, such as <code>archmonitor-plugin-java</code>.</li>
 </ul>
-<p>Keep parser libraries and language resolution inside the frontend. Core continues to merge facts, resolve policy, and run rules.</p>
+<p>At startup the CLI sends every plugin a request with <code>"files": []</code>, even if no files match. Plugins run in parallel. The CLI reads <code>facts.language</code> and <code>file_extensions</code> and waits for the slowest reply.</p>
+<p>If a plugin fails or reports an ID already in use, the CLI warns and skips it. <code>archmonitor languages</code> lists it as broken.</p>
+<table>
+	<thead>
+		<tr><th>Request</th><th>Default timeout</th><th>What happens on timeout</th></tr>
+	</thead>
+	<tbody>
+		<tr><td>Startup without files</td><td>10 seconds</td><td>The CLI marks the plugin as broken.</td></tr>
+		<tr><td>Extraction with files</td><td>300 seconds</td><td><code>archmonitor check</code> exits with code <code>2</code>.</td></tr>
+	</tbody>
+</table>
+<p>Set <code>ARCHMONITOR_PLUGIN_TIMEOUT</code> to a whole number of seconds to change both limits. Use <code>0</code> to disable them. An empty value keeps the defaults. Other values cause an error.</p>
+<p>On timeout, the CLI stops only the process it started. In a wrapper script, use <code>exec</code> to replace the wrapper with the plugin.</p>
+
+<h2>Stub language</h2>
+<p><a href="https://github.com/MiestroOnGit/archMonitor/tree/main/crates/lang-stub"><code>crates/lang-stub</code></a> registers <code>stub</code> for <code>.stub</code> files. It creates a package for each directory containing these files and for each parent directory. It reports no types, edges, implementations, injections, or functions.</p>
+<p>Only <code>max_package_width</code>, <code>max_package_depth</code>, and <code>max_lines_per_file</code> can report findings. Compare <a href="https://github.com/MiestroOnGit/archMonitor/tree/main/fixtures/stub/pass"><code>fixtures/stub/pass</code></a> with <a href="https://github.com/MiestroOnGit/archMonitor/tree/main/fixtures/stub/fail"><code>fixtures/stub/fail</code></a>. The failing project puts four files in one directory.</p>
+<p><a href="https://github.com/MiestroOnGit/archMonitor/blob/main/fixtures/stub/archmonitor-plugin-stub"><code>fixtures/stub/archmonitor-plugin-stub</code></a> demonstrates the JSON protocol. Run it directly with the request above. It omits the optional <code>file_extensions</code> field.</p>
+<p>The CLI skips the example executable because <code>stub</code> is built in. To test discovery, copy it under a new name and change the language ID it returns.</p>
+
+<h2>Checklist</h2>
+<ul>
+	<li>Choose lowercase extensions that no other frontend claims.</li>
+	<li>Use <code>{language}:{name}</code> for package IDs and <code>{language}:{file}:{qualified_name}:{line}</code> for type IDs.</li>
+	<li>Set <code>parent_type</code>, <code>is_nested</code>, <code>nested_in_function</code>, and <code>is_static_nested</code> for nested types.</li>
+	<li>Set <code>is_contract</code> only for types the project should implement. Leave it off for Java annotations.</li>
+	<li>Set <code>is_concrete</code> for types you can instantiate. An implementation without a matching type fact, such as a library type, counts as concrete.</li>
+	<li>Set <code>type_only</code> for imports that disappear at runtime, such as <code>import type</code> in TypeScript.</li>
+	<li>Set <code>in_test</code> for test-only imports in files that also contain production code. The core recognizes test files by path. Both edge flags default to <code>false</code>.</li>
+	<li>If parsing fails partway through a file, return the recovered facts and a <code>ParseDiagnostic</code>.</li>
+	<li>Add passing and failing fixtures and update the <a href="languages/index.html#capability-matrix">capability matrix</a>.</li>
+</ul>

@@ -1,35 +1,38 @@
-<p>The Go frontend reads <code>.go</code> files, with the syntax up to Go 1.27. Packages are directories.</p>
+<p>The Go frontend reads <code>.go</code> files and supports syntax through Go 1.27. Each directory normally contains one package.</p>
 
 <h2>What it extracts</h2>
-<ul>
-	<li>Directory packages</li>
-	<li>Interfaces with methods as contracts</li>
-	<li>Implementations, matched by method set</li>
-	<li>Imports, resolved through <code>go.mod</code></li>
-	<li>Parameters of <code>New…</code> functions as injection</li>
-	<li>Types declared inside a function</li>
-	<li>Functions, methods, and function literals for function metrics</li>
-</ul>
+<p>archMonitor resolves imports, matches interfaces by method set, and finds types declared inside functions. Function metrics cover functions, methods, and function literals.</p>
 
 <h2>Resolution</h2>
-<p>An import path belongs to the project when it starts with the module path of a <code>go.mod</code> file. Every module in the project counts, so workspaces resolve. When the project is a subdirectory of a module, the <code>go.mod</code> above it is used.</p>
-<p>A <code>package store_test</code> beside <code>package store</code> is a package of its own, as it is for the Go compiler. Its imports do not make <code>store</code> part of a cycle. The same goes for a file with another package clause, such as a generator with <code>//go:build ignore</code> and <code>package main</code>.</p>
+<p>For each import, archMonitor uses the longest matching module path from the <code>go.mod</code> files covering the project. This works across workspace modules and from a subdirectory of an enclosing module.</p>
+<p>A different package clause creates a separate package. Imports from <code>package store_test</code> beside <code>package store</code> do not put <code>store</code> in a cycle. The same applies to generators with <code>//go:build ignore</code> and <code>package main</code>.</p>
 
 <h2>Implementations</h2>
-<p>Go has no <code>implements</code>. A type implements an interface when it has all its methods, by name, number of parameters, and number of results. Methods of embedded project types count. Parameter types are not compared.</p>
-<p>Library code is not read, so the methods that a struct gets from an embedded library type are not known. When no type is known to implement an interface, such a struct counts as an implementation if the library type could have the methods that it lacks: <code>type Buffer struct{ *bytes.Buffer }</code> implements an interface with <code>Write</code>. A library type has no unexported method of the project, and it does not replace a method that the struct has under the same name.</p>
-<p>The methods of <code>sync.Mutex</code>, <code>sync.RWMutex</code>, <code>sync.Once</code>, and <code>sync.WaitGroup</code> are known. A struct with a mutex gets <code>Lock</code> and <code>Unlock</code> and nothing else, so <code>type Guard struct{ sync.Mutex }</code> implements an interface with these two.</p>
-<p>An assertion such as <code>var _ Querier = (*DB)(nil)</code> counts too. Use one when <code>DB</code> gets the methods from an embedded library type and another type implements <code>Querier</code> as well.</p>
-<p>An interface is a contract when it has at least one known method. <code>any</code>, type constraints, and interfaces that only embed an interface of a library are not contracts. Neither is an interface that is only asserted for library types.</p>
-<p>Library code is not read. When only a library type implements an interface, add an assertion such as <code>var _ HTTPClient = (*http.Client)(nil)</code>. Without one, <code>min_interface_implementations</code> reports the interface.</p>
+<p>A contract needs at least one known method. archMonitor excludes <code>any</code>, type constraints, and interfaces that only embed a library interface.</p>
+<p>From source, archMonitor matches methods by name, parameter count, and result count. Unexported methods must come from the same package. Methods of embedded project types count. A <a href="../config.html#scip-indexes">SCIP index</a> can distinguish project types in method signatures.</p>
+
+<h3>Embedded library types</h3>
+<p>archMonitor knows the method sets of <code>sync.Mutex</code>, <code>sync.RWMutex</code>, <code>sync.Once</code>, and <code>sync.WaitGroup</code>. For example, <code>type Guard struct{ sync.Mutex }</code> gets <code>Lock</code>, <code>TryLock</code>, and <code>Unlock</code> from the mutex.</p>
+<p>For other library types, archMonitor can only infer methods. If it finds no implementation, <code>type Buffer struct{ *bytes.Buffer }</code> can satisfy an interface with <code>Write</code>. The missing methods must be exported. An existing method with the same name blocks this fallback.</p>
+
+<h3>Explicit assertions</h3>
+<ul>
+	<li>Use <code>var _ Querier = (*DB)(nil)</code> to count <code>DB</code> when it embeds a library type and another implementation of <code>Querier</code> already exists.</li>
+	<li>Use <code>var _ HTTPClient = (*http.Client)(nil)</code> when only a library type implements <code>HTTPClient</code>. archMonitor excludes interfaces asserted only for library types. Without that assertion, <code>min_interface_implementations</code> can flag the interface.</li>
+</ul>
 
 <h2>Injection count</h2>
-<p>A function whose name starts with <code>New</code> counts as the constructor of the type it returns first. Built-in types, <code>context.Context</code>, <code>time.Duration</code>, <code>time.Time</code>, slices, maps, functions, and variadic options are not counted. Neither are types of the project such as <code>type Level int</code>.</p>
+<p><code>New</code> and functions such as <code>NewService</code> count as constructors when their first return value has a local type. A lowercase letter after <code>New</code> rules out names such as <code>Newest</code>.</p>
+<p>The count excludes built-in types, <code>context.Context</code>, <code>time.Duration</code>, <code>time.Time</code>, slices, maps, functions, variadic options, and project value types such as <code>type Level int</code>.</p>
 
 <h2>Encapsulation</h2>
-<p>A package below <code>x/internal</code> is open to every package below <code>x</code>, as in Go itself. Import paths decide, so this also holds between the modules of one project. Other names in <code>encapsulation.internal_names</code>, such as <code>impl</code>, stay closed to every package but the one right above, which <code>allow_parent</code> controls, and the packages inside, which <code>allow_within</code> controls.</p>
+<p>Packages under <code>x</code> can import <code>x/internal</code> and its subpackages. archMonitor compares import paths, so this works across modules.</p>
+<p>For other names in <code>encapsulation.internal_names</code>, such as <code>impl</code>, <code>allow_parent</code> controls access from the immediate parent. <code>allow_within</code> controls access from inside the internal package tree.</p>
 
 <h2>Limits</h2>
-<p>A struct that embeds a library type may have any exported method, so it counts for each interface that no other type implements. One such struct can keep <code>min_interface_implementations</code> from reporting an interface that nothing implements.</p>
-<p>An interface that embeds a library interface, such as <code>io.Closer</code>, is checked for its own methods only. A type without <code>Close</code> counts as an implementation.</p>
-<p>Build tags are not evaluated, so files for every platform contribute facts. Generated code and a <code>vendor</code> directory are checked like other files. Add them to <a href="../exclude.html">exclude</a>. See <a href="../limits.html">source-level limits</a>.</p>
+<ul>
+	<li>Inferred library methods can hide a <code>min_interface_implementations</code> finding.</li>
+	<li>For an interface that embeds <code>io.Closer</code>, archMonitor checks only the methods it knows. A type without <code>Close</code> can qualify.</li>
+	<li>Build tags do not filter files. Code for every platform counts. Use <a href="../exclude.html"><code>exclude</code></a> to skip generated files or <code>vendor</code>.</li>
+</ul>
+<p>See <a href="../limits.html">source-level limits</a>.</p>

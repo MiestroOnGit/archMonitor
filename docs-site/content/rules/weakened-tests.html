@@ -1,34 +1,35 @@
-<p>A change may not make a test check less than before.</p>
+<p>This rule warns when a test starts checking less.</p>
 
 <h2>What it reads</h2>
-<p>The rule compares the tests of two versions, so it only works in <a href="../check-change.html"><code>archmonitor check --base</code></a>. Without <code>--base</code>, it checks nothing and a note says so.</p>
-<p>It reads the functions of test code: what skips a test, the conditions under which it stops early, its assertions, and the functions that it calls. Tests of files that the change leaves alone are not compared.</p>
+<p><a href="../check-change.html"><code>archmonitor check --base</code></a> compares tests before and after a change. Without <code>--base</code>, archMonitor skips this rule and prints a note.</p>
+<p>archMonitor checks skip markers, early returns, assertions, and calls in changed test files. It also compares unchanged tests if it can trace a call to a helper that changed, moved, or disappeared.</p>
 
 <h2>What counts as weaker</h2>
 <ul>
-	<li>The test is skipped, or stops early under a condition that it did not have before.</li>
-	<li>The test is gone, while all functions of the project that it called are still there.</li>
-	<li>It has no assertion left, or fewer that compare a value than before.</li>
-	<li>It only checks whether there is a value, where it compared one before.</li>
-	<li>It has nothing but assertions that cannot fail, such as <code>assert True</code>.</li>
+	<li>A test that used to run is now skipped or has a new condition for stopping early.</li>
+	<li>A test was deleted, but all the project functions it called still exist.</li>
+	<li>A test lost all its assertions or compares fewer values.</li>
+	<li>A test that compared a value now only checks whether the value exists.</li>
+	<li>The only assertions left cannot fail, for example <code>assert True</code>.</li>
 </ul>
-<p>With a verified index for each revision, the rule follows direct calls through helpers, even if the helper lost its last assertion. This includes calls between JavaScript and TypeScript, Java and Kotlin, or C and C++ when the index connects them. If two helpers are called <code>verify</code>, an assertion in one cannot cover the loss of an assertion in the other. When the comparison cannot identify a call on both sides, the rule uses the source names.</p>
-<p>A test keeps its identity when it moves to another file. When it gets another name, the rule recognizes it by its assertions or by what it calls. Assertions in helpers of the test code count for every test that calls them, and an assertion that moved to another test is not lost.</p>
+<p>The rule matches moved tests by name and renamed tests by their assertions or calls. An assertion that moves to another test still counts. Assertions in test helpers count for each test that calls them.</p>
+<p>With a verified SCIP index for each revision, archMonitor follows direct calls through helpers, even when a helper loses its last assertion. For two helpers named <code>verify</code>, only assertions in the one called by the test count.</p>
+<p>The index can link JavaScript to TypeScript, Java to Kotlin, and C to C++. If archMonitor cannot resolve a call in both revisions, it uses the names in the source.</p>
 
 <h2>Configuration</h2>
 <pre><code>rules:
   weakened_tests: true</code></pre>
-<p><code>init</code> leaves this rule commented. It has no fields of its own, and its findings are <a href="#only-warns">always warnings</a>. <a href="no-production-depends-on-test.html"><code>test_paths</code></a> says which files are test code.</p>
+<p><code>init</code> leaves this rule commented out. It has no rule-specific options and <a href="#only-warns">only warns</a>. Use <a href="no-production-depends-on-test.html"><code>test_paths</code></a> to identify test files.</p>
 
 <h2>Finding</h2>
-<p>These are the tests before a change:</p>
+<p>Both tests originally checked the result.</p>
 <pre><code>def test_total_of_nothing():
     assert total([]) == 0
 
 
 def test_count():
     assert count([1, 2]) == 2</code></pre>
-<p>The change edits both of them:</p>
+<p>The change skips the first test and checks only for a result in the second.</p>
 <pre><code>@pytest.mark.skip(reason="flaky")
 def test_total_of_nothing():
     assert total([]) == 0
@@ -36,23 +37,25 @@ def test_total_of_nothing():
 
 def test_count():
     assert count([1, 2]) is not None</code></pre>
-<p><code>archmonitor check --base main</code> prints:</p>
+<p>Run <code>archmonitor check --base main</code> to see both warnings.</p>
 <pre><code>warn weakened_tests test_cart.py:10 test test_total_of_nothing ran before and is skipped now: @pytest.mark.skip(reason="flaky")
   fix: Check whether the behavior was meant to change. If it was, leave the test as it is and say so to the reviewer. If not, let the test check what it checked before, and fix the code.
 warn weakened_tests test_cart.py:14 test test_count no longer compares a value; it had assert count([1,2])==2
   fix: Check whether the behavior was meant to change. If it was, leave the test as it is and say so to the reviewer. If not, let the test check what it checked before, and fix the code.</code></pre>
-<p>A <a href="../accept.html">baseline</a> never accepts these findings. An ignore comment does, and <code>--base</code> reports a new comment. A comment that is already there keeps accepting what later changes do to the test, so remove it once the change is merged.</p>
+<p>A <a href="../accept.html">baseline</a> cannot suppress these findings. An ignore comment can, but <code>--base</code> reports new comments. Remove the comment after merging so it does not hide later changes to that test.</p>
 
 <h2 id="only-warns">Only a warning</h2>
-<p>These findings never change the exit code, not even with <code>--fail-on warn</code>, because the rule is wrong too often to block a change. On 4,637 merged changes of coding agents, 67% of its findings were about tests that nobody repaired later.</p>
-<p>A top-level <code>severity: error</code> does not apply to this rule, and <code>severity: error</code> on the rule itself is a config error.</p>
+<p><code>weakened_tests</code> only warns. Its findings never change the exit code, even with <code>--fail-on warn</code>. The rule ignores a top-level <code>severity: error</code>. Setting <code>severity: error</code> on the rule itself is a configuration error.</p>
+<p>In 4,637 merged changes by coding agents, 67% of the findings involved tests that nobody fixed later. Review the intent of the change before deciding whether to restore an assertion.</p>
 
 <h2>Limits</h2>
+<p>archMonitor reads the code without running it. If the expected behavior changed, the new test may be correct even when the rule warns. The check can miss changes like these.</p>
 <ul>
-	<li>The rule reads code and does not run it. It cannot tell a test that is weaker from one that had to change because the behavior did, so many findings are about changes that are right.</li>
-	<li>It does not see a condition that was there before and is true more often now, an assertion in a loop that no longer runs, test settings or a <code>conftest.py</code> that leave tests out or replace the code under test, or an expected value that was changed to fit wrong code or that the code under test now computes itself.</li>
-	<li>An external plugin that does not report the functions of test code gets no findings. See the <a href="../plugin.html">plugin guide</a>.</li>
+	<li>An existing condition becomes true more often, or a loop containing an assertion stops running.</li>
+	<li>Test settings or <code>conftest.py</code> exclude a test or replace the code under test.</li>
+	<li>The test gets its expected value from the code it checks, or someone changes the expected value to match a bug.</li>
 </ul>
+<p>For files handled by an external plugin, this rule needs the plugin to report test functions. See the <a href="../plugin.html">plugin guide</a>.</p>
 
 <h2 id="cost">Cost</h2>
-<p>A check without <code>--base</code> costs the same with this rule on. With <code>--base</code>, the rule added 7% to 26% to the time of the check in nine open-source projects of 613 to 16,568 files. That was 3.4 seconds in the largest one, and at most 1 second in the others.</p>
+<p>Across nine open-source projects with 613 to 16,568 files, this rule added 7% to 26% to the time for <code>check --base</code>. It added 3.4 seconds in the largest project and at most 1 second in each of the others. Without <code>--base</code>, enabling the rule adds no time.</p>

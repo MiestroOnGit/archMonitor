@@ -1,22 +1,16 @@
-<p>The JavaScript frontend reads <code>.js</code>, <code>.jsx</code>, <code>.mjs</code>, and <code>.cjs</code> files. Packages are directories. TypeScript and JavaScript files in one directory share its package, so they never count as depending on each other.</p>
+<p>The JavaScript frontend reads <code>.js</code>, <code>.jsx</code>, <code>.mjs</code>, and <code>.cjs</code> files. A directory is one <a href="index.html#package-identity">package</a> for JavaScript and TypeScript dependency checks.</p>
 
 <h2>What it extracts</h2>
-<ul>
-	<li>Directory packages</li>
-	<li>ES imports and CommonJS <code>require</code> calls</li>
-	<li>Constructor parameters as injection</li>
-	<li>Classes declared inside another class or function</li>
-	<li>Functions, methods, and arrow functions for function metrics</li>
-</ul>
+<p>archMonitor follows ES imports and CommonJS <code>require</code> calls. It finds classes inside classes or functions and measures functions, methods, and arrow functions.</p>
 
 <h2>Injection count</h2>
-<p>A parameter has no type, so it counts as a collaborator. It does not when its default value is a string, a number, or a boolean, as in <code>retries = 3</code>.</p>
+<p>Each constructor parameter counts as a dependency unless its default is a string, number, or boolean, as in <code>retries = 3</code>.</p>
 
 <h2>Contracts</h2>
-<p>Plain JavaScript has no interface contracts. <code>min_interface_implementations</code> never reports anything for JavaScript.</p>
+<p>Plain JavaScript has no interface contracts, so <code>min_interface_implementations</code> cannot report findings.</p>
 
 <h2>Resolution</h2>
-<p>Relative imports resolve against the file tree. <code>jsconfig</code> or <code>tsconfig</code> aliases are used when those files exist, in the same way as for <a href="typescript.html">TypeScript</a>.</p>
+<p>Relative imports resolve against project files. For aliases, archMonitor reads <code>jsconfig.json</code> or <code>tsconfig.json</code> and follows the <a href="typescript.html#resolution">TypeScript lookup rules</a>. <a href="../limits.html#dynamic-import">Dynamic imports</a> need a quoted path or a template string without substitutions.</p>
 
 <h2>Encapsulation</h2>
-<p>Default public entries are <code>index.ts</code>, <code>index.js</code>, and <code>index.tsx</code>. A package without one is public. A path or package with a name from <code>encapsulation.internal_names</code>, by default <code>internal</code> and <code>impl</code>, is internal.</p>
+<p>The default public entry files are <code>index.ts</code>, <code>index.js</code>, and <code>index.tsx</code>. Without an entry file, the whole package is public. A path or package name that matches <code>encapsulation.internal_names</code> remains internal. The defaults are <code>internal</code> and <code>impl</code>.</p>
