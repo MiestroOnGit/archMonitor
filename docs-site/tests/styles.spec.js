@@ -96,6 +96,12 @@ test("long source lines scroll but check output wraps", async ({ page }) => {
 	expect(await output.evaluate(code => code.scrollWidth <= code.clientWidth)).toBe(true);
 });
 
+test("copy clearance scales with the reader's font size", async ({ page }) => {
+	await page.goto("/");
+	await page.addStyleTag({ content: "html { font-size: 20px; }" });
+	await expect(page.locator(".code-block pre").first()).toHaveCSS("padding-right", "65px");
+});
+
 test("warnings use the same padding and border as other code blocks", async ({ page }) => {
 	await page.goto("/first-check.html");
 	const code = page.locator("pre:not(.finding)").first();
