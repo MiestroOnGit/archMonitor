@@ -1,17 +1,17 @@
-<p>.NET projects invoke the same CLI. There is no MSBuild adapter. Put <code>archmonitor</code> on <code>PATH</code>, then run <code>archmonitor check</code> from the project root.</p>
+<p>Put <code>archmonitor</code> on <code>PATH</code> and run it at the project root. There is no MSBuild adapter.</p>
 
 <h2>Run the check</h2>
 <pre><code>archmonitor init
 archmonitor check</code></pre>
-<p><code>init</code> detects C# from <code>.cs</code> files and from <code>.csproj</code>, <code>.sln</code>, or <code>.slnx</code> files. It writes <code>archmonitor.yaml</code> and <code>archmonitor.exclude</code>. When a .NET project is present, it also prints:</p>
+<p><code>init</code> detects C# from <code>.cs</code>, <code>.csproj</code>, <code>.sln</code>, or <code>.slnx</code> files. It writes <code>archmonitor.yaml</code> and <code>archmonitor.exclude</code>. For a .NET project, it also prints this reminder.</p>
 <pre><code>.NET: run `archmonitor check` once the CLI is on PATH.</code></pre>
 
 <h2>Keep generated output out of the check</h2>
-<p>Default excludes include <code>**/obj/**</code>, where the build writes generated C# files. Keep that glob in your own <code>exclude</code> list, and list extra generated paths there or in <code>archmonitor.exclude</code>. <code>bin</code> holds compiled output and no C# files, so it is not excluded.</p>
+<p>The default exclusions skip generated C# files in <code>obj</code>. A custom <code>exclude</code> list replaces the defaults, so keep <code>**/obj/**</code> in it. Use <code>archmonitor.exclude</code> to skip other generated files. The defaults leave <code>bin</code> alone because it usually contains compiled output.</p>
 
 <h2>MSBuild or Make</h2>
-<p>Call the CLI from a target or script. Analysis stays in the CLI.</p>
+<p>Call <code>archmonitor check</code> from an MSBuild target or a <a href="shell.html#make">Makefile</a>.</p>
 <pre><code>.PHONY: archmonitor
 archmonitor:
 	archmonitor check</code></pre>
-<p>See <a href="shell.html">shell and Make</a> for the same snippet, and <a href="../languages/csharp.html">C#</a> for what the frontend extracts.</p>
+<p>See <a href="../languages/csharp.html">what archMonitor reads from C#</a>.</p>

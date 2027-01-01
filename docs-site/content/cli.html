@@ -1,4 +1,4 @@
-<p>The <code>archmonitor</code> binary is the only analysis entry. Adapters invoke this CLI.</p>
+<p>Run <code>archmonitor check</code> from the project root. Build adapters call the same CLI.</p>
 
 <h2>Commands</h2>
 <table>
@@ -6,19 +6,19 @@
 		<tr><th>Command</th><th>Result</th></tr>
 	</thead>
 	<tbody>
-		<tr><td><code>archmonitor init</code></td><td>Detect languages and write <code>archmonitor.yaml</code> plus <code>archmonitor.exclude</code>. For Gradle and CMake projects, also write a build hook.</td></tr>
-		<tr><td><code>archmonitor init --format toml</code></td><td>Write <code>archmonitor.toml</code> instead.</td></tr>
-		<tr><td><code>archmonitor init --no-hooks</code></td><td>Write the config and exclude files without Gradle or CMake hooks.</td></tr>
-		<tr><td><code>archmonitor index</code></td><td>Build <a href="config.html#scip-indexes">SCIP indexes</a> and enable refresh for this checkout. May install tools and run build scripts. Use <code>--config</code> to select a config or <code>--export DIR</code> to save a complete snapshot in a new directory.</td></tr>
-		<tr><td><code>archmonitor check</code></td><td>Run enabled rules against the current project.</td></tr>
-		<tr><td><code>archmonitor baseline</code></td><td>Accept the current findings, so later checks report only new ones.</td></tr>
-		<tr><td><code>archmonitor schema</code></td><td>Print the JSON Schema of the config file.</td></tr>
-		<tr><td><code>archmonitor graph</code></td><td>Print the merged architecture graph.</td></tr>
-		<tr><td><code>archmonitor rules</code></td><td>List built-in rule ids and one-line summaries.</td></tr>
-		<tr><td><code>archmonitor rules --active</code></td><td>Print the rules that are on, with their settings. A path after it prints those for a file or directory.</td></tr>
-		<tr><td><code>archmonitor allows &lt;from&gt; &lt;to&gt;</code></td><td>Say whether one package or file <a href="integrations/coding-agents.html#ask-before-a-change">may use another</a>. <code>--external &lt;library&gt;</code> asks about a library.</td></tr>
-		<tr><td><code>archmonitor agent-setup</code></td><td>Add a section for <a href="integrations/coding-agents.html">coding agents</a> to <code>AGENTS.md</code>. <code>--claude-hook</code> also sets up Claude Code.</td></tr>
-		<tr><td><code>archmonitor agent-hook</code></td><td>The check that Claude Code runs before it finishes.</td></tr>
+		<tr><td><code>archmonitor init</code></td><td>Detect languages, write <code>archmonitor.yaml</code>, and create <code>archmonitor.exclude</code> if missing. Add hooks for Gradle and CMake builds at the project root.</td></tr>
+		<tr><td><code>archmonitor init --format toml</code></td><td>Write <code>archmonitor.toml</code> instead of YAML.</td></tr>
+		<tr><td><code>archmonitor init --no-hooks</code></td><td>Skip the Gradle and CMake hooks.</td></tr>
+		<tr><td><code>archmonitor index</code></td><td>Build <a href="config.html#scip-indexes">SCIP indexes</a> and enable refresh for this checkout. Use <code>--config</code> to choose a config or <code>--export DIR</code> to save a complete snapshot in a new directory. Run only in a trusted checkout. Indexing can install tools and run build scripts.</td></tr>
+		<tr><td><code>archmonitor check</code></td><td>Run the enabled rules.</td></tr>
+		<tr><td><code>archmonitor baseline</code></td><td>Record <a href="accept.html">current findings</a>. Later checks report new findings and growth beyond the allowance.</td></tr>
+		<tr><td><code>archmonitor schema</code></td><td>Print the JSON Schema for the config.</td></tr>
+		<tr><td><code>archmonitor graph</code></td><td>Print the <a href="graph.html">architecture graph</a> without running rules.</td></tr>
+		<tr><td><code>archmonitor rules</code></td><td>List built-in rule IDs and summaries.</td></tr>
+		<tr><td><code>archmonitor rules --active</code></td><td>Show active rules and settings. Add a file or directory path to include matching overrides and nested configs.</td></tr>
+		<tr><td><code>archmonitor allows &lt;from&gt; &lt;to&gt;</code></td><td>Check whether a package or file <a href="integrations/coding-agents.html#ask-before-a-change">can import another</a>. Replace the target with <code>--external &lt;library&gt;</code> for a library.</td></tr>
+		<tr><td><code>archmonitor agent-setup</code></td><td>Add <a href="integrations/coding-agents.html">instructions</a> to <code>AGENTS.md</code>. Choose a branch with <code>--base</code> (default <code>origin/main</code>). Add the Claude Code Stop hook with <code>--claude-hook</code>.</td></tr>
+		<tr><td><code>archmonitor agent-hook</code></td><td>Check a change before Claude Code finishes.</td></tr>
 		<tr><td><code>archmonitor languages</code></td><td>List built-in languages and external plugins.</td></tr>
 	</tbody>
 </table>
@@ -26,42 +26,44 @@
 <h2>Check flags</h2>
 <table>
 	<thead>
-		<tr><th>Flag</th><th>Values</th></tr>
+		<tr><th>Flag</th><th>Effect</th></tr>
 	</thead>
 	<tbody>
-		<tr><td><code>--format</code></td><td><code>text</code>, <code>json</code>, or <code>sarif</code>. Default is <code>text</code>.</td></tr>
-		<tr><td><code>--config</code></td><td>Explicit config path. The current directory stays the project root. Without this flag, discovery looks in the current directory and its parents.</td></tr>
-		<tr><td><code>--output</code></td><td>Write the report to a file and print the text report as well.</td></tr>
-		<tr><td><code>--fail-on</code></td><td><code>error</code>, <code>warn</code>, or <code>never</code>. Default is <code>error</code>. <code>warn</code> also fails a check in which no source file matched. Findings of <a href="rules/weakened-tests.html"><code>weakened_tests</code></a> and <a href="rules/missed-edits.html"><code>missed_edits</code></a> never fail it.</td></tr>
-		<tr><td><code>--no-baseline</code></td><td>Report findings that the baseline accepts.</td></tr>
-		<tr><td><code>--base</code></td><td>A branch, tag, or commit. Report only what <a href="check-change.html">got worse since the branch left it</a>, by its rules and by the current ones.</td></tr>
-		<tr><td><code>--scip</code></td><td>Add a <a href="config.html#scip-indexes">SCIP index</a> for imports, implementations, injected types and unused code. Paths are relative to the current directory. Repeat for more indexes. Also available on <code>baseline</code>, <code>graph</code> and <code>allows</code>.</td></tr>
-		<tr><td><code>--base-scip DIR</code></td><td>With <code>--base</code>, read the merge base snapshot written by <code>index --export</code>.</td></tr>
-		<tr><td><code>--require-scip-links</code></td><td>Require file coverage and supported local links needed by active checks. Also available on <code>baseline</code>.</td></tr>
-		<tr><td><code>--allow-loosened</code></td><td>With <code>--base</code>, accept findings that changed rules or new comments hide.</td></tr>
-		<tr><td><code>--verbose</code></td><td>List every unresolved and external import, and every excluded directory and source file, in the text report.</td></tr>
+		<tr><td><code>--format</code></td><td><code>text</code> (default), <code>json</code>, or <code>sarif</code>. See <a href="reports.html">reports</a>.</td></tr>
+		<tr><td><code>--config</code></td><td>Read the given config. The current directory stays the project root.</td></tr>
+		<tr><td><code>--output</code>, <code>-o</code></td><td>Save the report in the chosen format and print text to stdout.</td></tr>
+		<tr><td><code>--fail-on</code></td><td><code>error</code> (default), <code>warn</code>, or <code>never</code>. See <a href="#exit-codes">exit codes</a>.</td></tr>
+		<tr><td><code>--no-baseline</code></td><td>Include findings the baseline accepts. This conflicts with <code>--base</code>.</td></tr>
+		<tr><td><code>--base</code></td><td>Compare with the merge base of a branch, tag, or commit. Report <a href="check-change.html">new or worse findings</a> under the old and current rules.</td></tr>
+		<tr><td><code>--scip</code></td><td>Read a <a href="config.html#scip-indexes">SCIP index</a> for imports, implementations, injected types, and unused code. Repeat for more indexes. Paths start at the current directory. Also available on <code>baseline</code>, <code>graph</code>, and <code>allows</code>.</td></tr>
+		<tr><td><code>--base-scip DIR</code></td><td>With <code>--base</code>, read a merge base snapshot from <code>index --export</code>.</td></tr>
+		<tr><td><code>--require-scip-links</code></td><td>Require file coverage and supported local links for active checks. Also available on <code>baseline</code>.</td></tr>
+		<tr><td><code>--allow-loosened</code></td><td>With <code>--base</code>, accept hidden findings for this run. This covers looser rules, baseline updates, and new ignore comments.</td></tr>
+		<tr><td><code>--verbose</code>, <code>-v</code></td><td>List unresolved and external imports, excluded directories and source files, and SCIP lookups in the text report.</td></tr>
 	</tbody>
 </table>
 
 <h2>Graph flags</h2>
 <table>
 	<thead>
-		<tr><th>Flag</th><th>Values</th></tr>
+		<tr><th>Flag</th><th>Effect</th></tr>
 	</thead>
 	<tbody>
-		<tr><td><code>--format</code></td><td><code>json</code> or <code>dot</code>. Default is <code>json</code>.</td></tr>
-		<tr><td><code>--config</code></td><td>Explicit config path.</td></tr>
-		<tr><td><code>--scip</code></td><td>Read an additional index. Neither <code>graph</code> nor <code>allows</code> runs an indexer.</td></tr>
+		<tr><td><code>--format</code></td><td><code>json</code> (default) or <code>dot</code>.</td></tr>
+		<tr><td><code>--config</code></td><td>Read the given config.</td></tr>
+		<tr><td><code>--scip</code></td><td>Read an additional index. <code>graph</code> and <code>allows</code> never run an indexer.</td></tr>
+		<tr><td><code>--tokens</code></td><td>Include token hashes in JSON. This can make the report much larger.</td></tr>
 	</tbody>
 </table>
 
 <h2>Config discovery</h2>
+<p>Unless you pass <code>--config</code>, the CLI searches from the current directory up to the Git root. It stops at the first directory with a config, trying these names in order.</p>
 <ol>
 	<li><code>archmonitor.yaml</code></li>
 	<li><code>archmonitor.yml</code></li>
 	<li><code>archmonitor.toml</code></li>
 </ol>
-<p>If YAML and TOML both exist, YAML wins and the run reports the ignored TOML file. A config that <code>--config</code> names gets no such note. Configs in subdirectories apply as <a href="nested.html">nested configs</a>, with or without <code>--config</code>.</p>
+<p>When both formats exist, the CLI uses YAML and reports the ignored TOML file. <code>--config</code> skips the search and the note. <a href="nested.html">Nested configs</a> still apply.</p>
 
 <h2>Exit codes</h2>
 <table>
@@ -69,11 +71,12 @@
 		<tr><th>Code</th><th>Meaning</th></tr>
 	</thead>
 	<tbody>
-		<tr><td><code>0</code></td><td>The check completed with no error-severity findings, or <code>--fail-on</code> allowed them.</td></tr>
-		<tr><td><code>1</code></td><td>One or more findings have <code>severity: error</code>, or <code>--fail-on warn</code> is set and there is a parse diagnostic or any finding but those of <code>weakened_tests</code> and <code>missed_edits</code>, or no source file matched.</td></tr>
-		<tr><td><code>2</code></td><td>A config or tool error occurred, including a base that Git cannot find and a missing binary in adapters.</td></tr>
+		<tr><td><code>0</code></td><td>The check passed under the selected <code>--fail-on</code> setting.</td></tr>
+		<tr><td><code>1</code></td><td>By default, an error finding fails the check. With <code>--fail-on warn</code>, warnings, diagnostics, or no matching files also fail it.</td></tr>
+		<tr><td><code>2</code></td><td>A config or tool error stopped the check, for example a missing Git base or a missing binary in an adapter.</td></tr>
 	</tbody>
 </table>
+<p><code>--fail-on never</code> returns <code>0</code> for every completed check. Tool errors still exit <code>2</code>. Warnings from <a href="rules/weakened-tests.html"><code>weakened_tests</code></a> and <a href="rules/missed-edits.html"><code>missed_edits</code></a> never fail a check.</p>
 
 <h2>Environment</h2>
 <table>
@@ -81,9 +84,10 @@
 		<tr><th>Variable</th><th>Effect</th></tr>
 	</thead>
 	<tbody>
-		<tr><td><code>ARCHMONITOR_PLUGIN_TIMEOUT</code></td><td>Whole seconds that an <a href="plugin.html">external plugin</a> may take to answer. Without it, a plugin has 10 seconds at startup and 300 seconds for a request with files. <code>0</code> turns the limits off.</td></tr>
+		<tr><td><code>ARCHMONITOR_PLUGIN_TIMEOUT</code></td><td>Time limit in whole seconds for an <a href="plugin.html">external plugin</a>. Defaults to 10 seconds at startup and 300 seconds for requests with files. Set <code>0</code> to disable both limits.</td></tr>
+		<tr><td><code>ARCHMONITOR_BIN</code></td><td>Path to the native binary for build adapters. The CLI itself ignores this variable.</td></tr>
 	</tbody>
 </table>
 
 <h2>Cargo subcommand</h2>
-<p><code>cargo-archmonitor</code> ships beside <code>archmonitor</code>. <code>cargo archmonitor</code> execs <code>archmonitor check</code>. See <a href="integrations/cargo.html">Cargo</a>.</p>
+<p>The CLI ships with <code>cargo-archmonitor</code>. Run <a href="integrations/cargo.html"><code>cargo archmonitor</code></a> for the same check.</p>

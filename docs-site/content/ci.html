@@ -1,33 +1,40 @@
-<p>Run <code>archmonitor check</code> in CI after the binary is on <code>PATH</code>. A finding with <code>severity: error</code> fails the job with exit code <code>1</code>.</p>
+<p>Run <code>archmonitor check</code> at the project root. By default, error findings exit <code>1</code>, config or tool errors exit <code>2</code>, and warnings alone pass.</p>
 
 <h2>GitHub Actions</h2>
+<p>Add this step after checkout. The action installs the CLI and runs the check.</p>
 <pre><code>- uses: MiestroOnGit/archMonitor@v0.9.0</code></pre>
-<p>See <a href="integrations/github-actions.html">GitHub Actions</a> for the inputs.</p>
+<p>See <a href="integrations/github-actions.html">action inputs</a> or <a href="integrations/github-actions.html#check-only-what-a-pull-request-changes">check only what a pull request changes</a>.</p>
 
 <h2>Install or build the binary</h2>
-<pre><code>curl -fsSL https://raw.githubusercontent.com/MiestroOnGit/archMonitor/main/install.sh | sh</code></pre>
-<p>Or build from a checkout:</p>
+<p>If the runner already has <code>archmonitor</code> on <code>PATH</code>, skip installation. Otherwise, install a release in the job.</p>
+<pre><code>curl -fsSL https://raw.githubusercontent.com/MiestroOnGit/archMonitor/main/install.sh | sh
+export PATH="$HOME/.local/bin:$PATH"
+archmonitor check</code></pre>
+<p>To check the archMonitor repository with its own binary, build it first.</p>
 <pre><code>cargo build --release
 export PATH="$PWD/target/release:$PATH"
 archmonitor check</code></pre>
-<p>If the binary is already installed on the runner, the job only needs <code>archmonitor check</code>.</p>
 
-<h2>Fail on warnings when you need a hard gate</h2>
-<p>The default top-level severity is <code>warn</code>. Warnings appear in the report and leave the exit code at <code>0</code>. Set <code>severity: error</code> on the rules that should fail CI. To fail on every warning and parse diagnostic, run <code>archmonitor check --fail-on warn</code>. Only the warnings of <a href="rules/weakened-tests.html"><code>weakened_tests</code></a> and <a href="rules/missed-edits.html"><code>missed_edits</code></a> never fail it. A check in which no source file matched fails then as well, so a wrong root does not pass for clean code.</p>
+<h2 id="fail-on-warnings-when-you-need-a-hard-gate">Fail on warnings</h2>
+<p id="fail-on-warnings">The default severity is <code>warn</code>. Set <code>severity: error</code> on individual rules to make them fail CI.</p>
+<pre><code>archmonitor check --fail-on warn</code></pre>
+<p>This also fails on warnings, diagnostics, or no matching source files. Warnings from <a href="rules/weakened-tests.html"><code>weakened_tests</code></a> and <a href="rules/missed-edits.html"><code>missed_edits</code></a> never fail a check.</p>
 
 <h2>Compare SCIP indexes</h2>
-<p>In a trusted checkout of the merge base, run <code>archmonitor index --export ../base-scip</code>. Save the directory as a build artifact and restore it beside the current checkout. Install the project dependencies there and run the following commands.</p>
+<p>Use trusted builds for both revisions. Install dependencies at the merge base and run <code>archmonitor index --export ../base-scip</code>. Export requires full coverage. Save the directory as an artifact and restore it beside the current checkout.</p>
+<p>Install the current dependencies, then run both commands.</p>
 <pre><code>archmonitor index
 archmonitor check --base main --base-scip ../base-scip --verbose</code></pre>
-<p>If only one revision has a new build, independent builds common to both keep their links. Add <code>--require-scip-links</code> to exit <code>2</code> when an active rule needs a supported local link that either revision lacks. See <a href="config.html#scip-indexes">SCIP indexes</a>.</p>
+<p>The revisions must share at least one independent build. Shared builds keep their links if another build appears in only one revision. If an unchanged call lacks a link on one side, both sides use source for that call.</p>
+<p>Add <code>--require-scip-links</code> to exit <code>2</code> if either revision lacks a supported local link an active rule needs. See <a href="config.html#scip-indexes">SCIP indexes</a>.</p>
 
 <h2>Publish SARIF</h2>
 <pre><code>archmonitor check --format sarif --output archmonitor.sarif</code></pre>
-<p>See <a href="integrations/github-actions.html#show-findings-on-the-pull-request">GitHub Actions</a> for the upload step.</p>
+<p>Upload the file even when the check fails. See the <a href="integrations/github-actions.html#show-findings-on-the-pull-request">GitHub Actions upload step</a>.</p>
 
 <h2>Use a build-tool hook</h2>
-<p>Gradle, Maven, CMake, Bazel, npm, and Cargo adapters all exec the same CLI. .NET projects call the CLI directly. See <a href="integrations/index.html">build tools</a> and <a href="integrations/github-actions.html">GitHub Actions</a>.</p>
+<p>Gradle, Maven, CMake, Bazel, npm, and Cargo adapters run the CLI. .NET projects call it directly. See <a href="integrations/index.html">build tools</a>.</p>
 
 <h2>This repository</h2>
-<p>Pull-request CI in this repository runs formatting, Clippy, tests, a release build, and <code>archmonitor check --config archmonitor.yaml</code> on Linux x86_64. It also tests and packages Linux ARM64, Windows x86_64 and ARM64, and macOS on Apple Silicon and Intel. The same checks run again after merges that change code. Clippy covers function-length and nesting limits for this workspace. File, type, and cyclomatic limits are enforced by <code>archmonitor check</code>.</p>
-<p>The nightly release is rebuilt once a night when something changed. A repository admin starts a full release by entering the version in GitHub Actions. Both have one archive per platform plus <code>SHA256SUMS</code>. The archives are named <code>archmonitor-&lt;os&gt;-&lt;arch&gt;</code>, such as <code>archmonitor-linux-x86_64.tar.gz</code>.</p>
+<p>Pull requests run formatting, Clippy, tests, a release build, and <code>archmonitor check --config archmonitor.yaml --fail-on warn</code>. A separate job builds archMonitor from the base commit to <a href="check-change.html">check the proposed merge</a>. Clippy checks function length and nesting. archMonitor checks file, type, and cyclomatic limits.</p>
+<p>CI covers Linux, Windows, and macOS on x86_64 and ARM64. Code changes rerun the checks after merge. Nightly builds run when <code>main</code> changes. A repository admin starts a full release. Each release has <a href="first-check.html#install-a-specific-release">six archives</a> and <code>SHA256SUMS</code>. See <a href="https://github.com/MiestroOnGit/archMonitor/blob/main/docs/ci.md">CI and releases</a> for maintainer instructions.</p>

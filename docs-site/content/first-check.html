@@ -1,49 +1,85 @@
-<p>This tutorial installs the CLI, writes a config, and runs one check. You should see a text report and an exit code.</p>
+<p>Run <code>archmonitor check</code> from your project root to find code that breaks your architecture rules.</p>
 
 <h2>Install the CLI</h2>
+<p>The installer checks the archive against <code>SHA256SUMS</code> and puts <code>archmonitor</code> and <code>cargo-archmonitor</code> in <code>~/.local/bin</code>. Run it on Linux, macOS, or Windows with Git Bash.</p>
 <pre><code>curl -fsSL https://raw.githubusercontent.com/MiestroOnGit/archMonitor/main/install.sh | sh</code></pre>
-<p>The script checks the archive against <code>SHA256SUMS</code> and installs into <code>~/.local/bin</code>. Set <code>ARCHMONITOR_VERSION</code> to a version such as <code>0.9.0</code> or to <code>nightly</code>, and <code>ARCHMONITOR_INSTALL_DIR</code> to another directory. <code>ARCHMONITOR_RELEASES</code> names a mirror of the GitHub releases:</p>
-<pre><code>curl -fsSL https://raw.githubusercontent.com/MiestroOnGit/archMonitor/main/install.sh | ARCHMONITOR_VERSION=0.9.0 sh</code></pre>
-<p>If <code>~/.local/bin</code> is not on your <code>PATH</code>, add it:</p>
+<p>If the shell cannot find <code>archmonitor</code>, update <code>PATH</code>.</p>
 <pre><code>export PATH="$HOME/.local/bin:$PATH"</code></pre>
-<p>To install by hand, download the archive for your platform from GitHub Releases: Linux x86_64 or ARM64, macOS Apple Silicon or Intel, and Windows x86_64 or ARM64. Check the file against <code>SHA256SUMS</code>, extract it, and put <code>archmonitor</code> on <code>PATH</code>.</p>
-<p>To build with Cargo, you need Rust 1.90 or later and a C compiler:</p>
+
+<h2 id="write-a-config">First run</h2>
+<p>Run <code>init</code> once at the project root. If you already have a config, skip to <code>archmonitor check</code>.</p>
+<pre><code>archmonitor init
+archmonitor check</code></pre>
+<p><code>init</code> detects languages and build files, writes a commented <code>archmonitor.yaml</code>, and creates <code>archmonitor.exclude</code> if missing. It sets the source root to <code>src</code> if present or <code>.</code> otherwise.</p>
+<ul>
+	<li>For TOML, run <code>archmonitor init --format toml</code>. <code>init</code> refuses to overwrite a config.</li>
+	<li>If the root has <code>build.gradle</code>, <code>build.gradle.kts</code>, or <code>CMakeLists.txt</code>, <code>init</code> adds a build hook. Use <code>--no-hooks</code> to skip it.</li>
+	<li>Cargo projects can use <code>cargo archmonitor</code>. <a href="integrations/dotnet.html">.NET projects</a> call the CLI directly.</li>
+</ul>
+<p><code>check</code> looks for <code>archmonitor.yaml</code>, <code>archmonitor.yml</code>, then <code>archmonitor.toml</code> in each directory up to the Git root. YAML wins if <a href="config.html#discovery">both formats exist</a>.</p>
+
+<h3 id="run-the-check">Read the report</h3>
+<p>The <a href="config.html#init-defaults">five default rules</a> check package width and depth, cycles, interface implementations, and injected dependencies. You can <a href="nested.html">override them per module</a>.</p>
+<p>A clean run shows the file count.</p>
+<pre><code>0 error(s), 0 warning(s) in 12 file(s)</code></pre>
+<p>A package with 21 files exceeds the default width of 20.</p>
+<pre class="finding finding-warn"><code>warn max_package_width src/api/One.java package api: package api has width 21 (subpackages + source modules); maximum is 20</code></pre>
+<p>The default severity is <code>warn</code>, so the check passes. To fail the build, set <code>severity: error</code> on the rule or at the top of the config.</p>
+
+<h2 id="read-the-exit-code">Exit codes</h2>
+<p>A completed check exits <code>0</code> unless it meets a condition below. Config or tool errors exit <code>2</code> even with <code>--fail-on never</code>.</p>
+<table>
+	<thead>
+		<tr><th><code>archmonitor check</code></th><th>When it exits <code>1</code></th></tr>
+	</thead>
+	<tbody>
+		<tr><td><code>--fail-on error</code> (default)</td><td>At least one error finding.</td></tr>
+		<tr><td><code>--fail-on warn</code></td><td>At least one error, warning, or diagnostic. A check with no matching files also fails.</td></tr>
+		<tr><td><code>--fail-on never</code></td><td>Never.</td></tr>
+	</tbody>
+</table>
+<p><a href="rules/weakened-tests.html"><code>weakened_tests</code></a> and <a href="rules/missed-edits.html"><code>missed_edits</code></a> never affect the exit code.</p>
+<p>Run <a href="accept.html"><code>archmonitor baseline</code></a> to accept current findings. Future checks report new findings and growth beyond the allowance.</p>
+<p>See the <a href="cli.html">CLI reference</a> for commands and flags.</p>
+<p>Run <a href="config.html#scip-indexes"><code>archmonitor index</code></a> only in a trusted checkout. It can install tools and run build scripts. Later checks can refresh these indexes automatically.</p>
+
+<h2>Install a specific release</h2>
+<p>Set <code>ARCHMONITOR_VERSION</code> on the <code>sh</code> command.</p>
+<pre><code>curl -fsSL https://raw.githubusercontent.com/MiestroOnGit/archMonitor/main/install.sh | ARCHMONITOR_VERSION=0.9.0 sh</code></pre>
+<table>
+	<thead>
+		<tr><th>Variable</th><th>Value</th></tr>
+	</thead>
+	<tbody>
+		<tr><td><code>ARCHMONITOR_VERSION</code></td><td><code>latest</code> (default), <code>nightly</code>, or a version such as <code>0.9.0</code>. CI builds <code>nightly</code> once a night if <code>main</code> changed.</td></tr>
+		<tr><td><code>ARCHMONITOR_INSTALL_DIR</code></td><td>Install directory. Defaults to <code>~/.local/bin</code>.</td></tr>
+		<tr><td><code>ARCHMONITOR_RELEASES</code></td><td>Mirror URL. Defaults to <code>https://github.com/MiestroOnGit/archMonitor/releases</code>.</td></tr>
+	</tbody>
+</table>
+<p>For a manual install, download the archive from <a href="https://github.com/MiestroOnGit/archMonitor/releases">GitHub Releases</a>, check it against <code>SHA256SUMS</code>, and extract it. Put <code>archmonitor</code> and <code>cargo-archmonitor</code> on <code>PATH</code>. Both use the <code>.exe</code> suffix on Windows.</p>
+<table>
+	<thead>
+		<tr><th>Platform</th><th>Archive</th></tr>
+	</thead>
+	<tbody>
+		<tr><td>Linux x86_64</td><td><code>archmonitor-linux-x86_64.tar.gz</code></td></tr>
+		<tr><td>Linux ARM64</td><td><code>archmonitor-linux-aarch64.tar.gz</code></td></tr>
+		<tr><td>macOS Apple Silicon</td><td><code>archmonitor-macos-aarch64.tar.gz</code></td></tr>
+		<tr><td>macOS Intel</td><td><code>archmonitor-macos-x86_64.tar.gz</code></td></tr>
+		<tr><td>Windows x86_64</td><td><code>archmonitor-windows-x86_64.zip</code></td></tr>
+		<tr><td>Windows ARM64</td><td><code>archmonitor-windows-aarch64.zip</code></td></tr>
+	</tbody>
+</table>
+<p>Archives include the archMonitor and third-party licenses. Linux binaries are statically linked as of 0.3.0. Version 0.2.0 requires glibc 2.39 or later.</p>
+
+<h2>Install from source</h2>
+<p>You need Rust 1.90 or later and a C compiler. Cargo can install directly from GitHub.</p>
 <pre><code>cargo install --locked --git https://github.com/MiestroOnGit/archMonitor archmonitor-cli</code></pre>
-<p>Or build from a checkout:</p>
-<ol>
-	<li>Clone or open the archMonitor repository.</li>
-	<li>Build the release binaries.</li>
-</ol>
+<p>From an archMonitor checkout, build both binaries and add them to <code>PATH</code>.</p>
 <pre><code>cargo build --release
 export PATH="$PWD/target/release:$PATH"
 archmonitor --help</code></pre>
-<p>The release directory contains <code>archmonitor</code> and <code>cargo-archmonitor</code>. Keep <code>archmonitor</code> on <code>PATH</code> for Gradle, Maven, npm/bun, Bazel, CMake, Cargo, .NET, and shell hooks.</p>
-
-<h2>Write a config</h2>
-<p>From the project you want to check:</p>
-<pre><code>archmonitor init</code></pre>
-<p><code>init</code> detects languages and build files. It writes <code>archmonitor.yaml</code> and <code>archmonitor.exclude</code>. When <code>build.gradle</code>, <code>build.gradle.kts</code>, or <code>CMakeLists.txt</code> is at the project root, it also writes the matching hook and adds a few lines to that build file. Cargo projects run <code>cargo archmonitor</code> or <code>archmonitor check</code> after the CLI is installed. .NET projects run <code>archmonitor check</code> once the CLI is on <code>PATH</code>. Pass <code>--no-hooks</code> to write only the config and exclude files.</p>
-<p>The generated config enables <code>min_interface_implementations</code>, <code>max_package_width</code>, <code>max_package_depth</code>, <code>max_injected_dependencies</code>, and <code>no_package_cycles</code>. Top-level severity is <code>warn</code>.</p>
-
-<h2>Run the check</h2>
-<pre><code>archmonitor check</code></pre>
-<p>A clean run prints a summary such as:</p>
-<pre><code>0 error(s), 0 warning(s) in 12 file(s)</code></pre>
-<p>A package that exceeds <code>max_package_width</code> prints a line like this:</p>
-<pre class="finding finding-warn"><code>warn max_package_width src/api/One.java package api: package api has width 21 (subpackages + source modules); maximum is 20</code></pre>
-<p>With the default <code>severity: warn</code>, that finding leaves the exit code at <code>0</code>. Set the rule or the top-level severity to <code>error</code> when a finding should fail the build.</p>
-
-<h2>Read the exit code</h2>
-<table>
-	<thead>
-		<tr><th>Code</th><th>Meaning</th></tr>
-	</thead>
-	<tbody>
-		<tr><td><code>0</code></td><td>The check completed with no error-severity findings.</td></tr>
-		<tr><td><code>1</code></td><td>One or more findings have <code>severity: error</code>.</td></tr>
-		<tr><td><code>2</code></td><td>A config or tool error occurred.</td></tr>
-	</tbody>
-</table>
+<p><a href="integrations/index.html">Build adapters</a> can also use <code>ARCHMONITOR_BIN</code> or a configured binary path.</p>
 
 <h2>Next steps</h2>
 <ul>

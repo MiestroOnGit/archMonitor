@@ -1,6 +1,6 @@
 # Shell, Make, and CI
 
-The smallest integration is the CLI itself:
+Run the CLI at the project root.
 
 ```bash
 archmonitor check
@@ -9,19 +9,11 @@ archmonitor check --format sarif --output report.sarif
 archmonitor check --config archmonitor.yaml
 ```
 
-Exit `0` means the check completed without error-severity findings. Exit `1` means architecture violations. Exit `2` means a config or tool error.
+By default, the check exits `0` for a clean run or warnings, `1` for error findings, and `2` for config or tool errors. See [exit codes](../getting-started.md#exit-codes) for `--fail-on`.
 
 ## Make
 
-```make
-.PHONY: archmonitor
-archmonitor:
-	archmonitor check
-```
-
-A copy-ready snippet lives in [`integrations/shell/Makefile.example`](../../integrations/shell/Makefile.example).
-
-To override the binary:
+Add a target to your Makefile. Set `ARCHMONITOR` to override the binary.
 
 ```make
 ARCHMONITOR ?= archmonitor
@@ -30,9 +22,11 @@ archmonitor:
 	$(ARCHMONITOR) check
 ```
 
+See [Makefile.example](../../integrations/shell/Makefile.example).
+
 ## CI script
 
-[`integrations/shell/ci.sh`](../../integrations/shell/ci.sh) locates the binary and execs `archmonitor check`:
+[ci.sh](../../integrations/shell/ci.sh) finds the binary and passes arguments to `archmonitor check`.
 
 ```bash
 integrations/shell/ci.sh
@@ -42,10 +36,10 @@ ARCHMONITOR_BIN=/opt/archmonitor integrations/shell/ci.sh
 
 ## Generic CI step
 
+With the CLI on `PATH`, run `archmonitor check`. For an archMonitor checkout, build the CLI first.
+
 ```bash
 cargo build --release
 export PATH="$PWD/target/release:$PATH"
 archmonitor check
 ```
-
-If the binary is already installed on the runner, the job only needs `archmonitor check`.

@@ -1,12 +1,14 @@
-<p>The plugin artifact is <code>archmonitor-maven-plugin</code>. Goal <code>check</code> is bound to the <code>verify</code> phase. The goal execs <code>archmonitor check</code>.</p>
-<p>The plugin is not on Maven Central.</p>
+<p>The <code>archmonitor-maven-plugin</code> runs <code>archmonitor check</code> during <code>mvn verify</code> when you add the execution below.</p>
 
 <h2>Local install</h2>
-<p>Install the plugin into your local repository first, from an archMonitor checkout:</p>
-<pre><code>mvn -f integrations/maven/pom.xml install
+<p>The <a href="https://github.com/MiestroOnGit/archMonitor/tree/main/integrations/maven">plugin</a> is not on Maven Central. From an archMonitor checkout, build the CLI, install the plugin, and run the fixture.</p>
+<pre><code>cargo build --release
+export PATH="$PWD/target/release:$PATH"
+mvn -f integrations/maven/pom.xml install
 mvn -f integrations/maven/fixture/pom.xml verify</code></pre>
 
 <h2>POM</h2>
+<p>Add the plugin under <code>&lt;build&gt;&lt;plugins&gt;</code> in your <code>pom.xml</code>.</p>
 <pre><code>&lt;plugin&gt;
   &lt;groupId&gt;dev.archmonitor&lt;/groupId&gt;
   &lt;artifactId&gt;archmonitor-maven-plugin&lt;/artifactId&gt;
@@ -24,26 +26,30 @@ mvn -f integrations/maven/fixture/pom.xml verify</code></pre>
     &lt;!-- &lt;config&gt;archmonitor.yaml&lt;/config&gt; --&gt;
   &lt;/configuration&gt;
 &lt;/plugin&gt;</code></pre>
-<p>In a build with several modules, declare the plugin in the root POM and add <code>&lt;inherited&gt;false&lt;/inherited&gt;</code> below <code>&lt;version&gt;</code>. <code>archmonitor check</code> reads the whole project wherever it starts, so a plugin that every module inherits runs the same check once per module.</p>
-<p>Each setting is also a property for the command line:</p>
+<p>For a multi-module build, put the plugin in the root POM and add <code>&lt;inherited&gt;false&lt;/inherited&gt;</code> below <code>&lt;version&gt;</code>. Otherwise, each module that finds the same root config repeats the check.</p>
+<p>Run <code>mvn verify</code> for the full build or <code>mvn archmonitor:check</code> for this goal alone. You can also set each option with <code>-D</code> on the command line.</p>
 <table>
 	<thead>
 		<tr><th>Setting</th><th>Property</th><th>Meaning</th></tr>
 	</thead>
 	<tbody>
-		<tr><td><code>&lt;binary&gt;</code></td><td><code>archmonitor.binary</code></td><td>Path or command name of the native binary.</td></tr>
-		<tr><td><code>&lt;config&gt;</code></td><td><code>archmonitor.config</code></td><td>Passed as <code>--config</code>.</td></tr>
-		<tr><td><code>&lt;format&gt;</code></td><td><code>archmonitor.format</code></td><td>Passed as <code>--format</code>. Default <code>text</code>.</td></tr>
-		<tr><td><code>&lt;skip&gt;</code></td><td><code>archmonitor.skip</code></td><td><code>true</code> skips the check, as in <code>mvn verify -Darchmonitor.skip=true</code>.</td></tr>
+		<tr><td><code>&lt;binary&gt;</code></td><td><code>archmonitor.binary</code></td><td>Path or command name.</td></tr>
+		<tr><td><code>&lt;config&gt;</code></td><td><code>archmonitor.config</code></td><td>Config path for <code>--config</code>.</td></tr>
+		<tr><td><code>&lt;format&gt;</code></td><td><code>archmonitor.format</code></td><td>Report format. Defaults to <code>text</code>.</td></tr>
+		<tr><td><code>&lt;skip&gt;</code></td><td><code>archmonitor.skip</code></td><td>Skip the check with <code>mvn verify -Darchmonitor.skip=true</code>.</td></tr>
 	</tbody>
 </table>
-<pre><code>mvn verify
-mvn archmonitor:check</code></pre>
 
 <h2>Binary lookup</h2>
+<p>The plugin tries these locations in order.</p>
 <ol>
 	<li><code>archmonitor.binary</code> or <code>&lt;binary&gt;</code></li>
 	<li><code>ARCHMONITOR_BIN</code></li>
 	<li><code>archmonitor</code> on <code>PATH</code></li>
 	<li><code>target/release/archmonitor</code> or <code>target/debug/archmonitor</code> under the project base directory</li>
 </ol>
+<p>To test the command builder without Maven, run the Java test from the archMonitor checkout.</p>
+<pre><code>javac -d /tmp/am-maven \
+  integrations/maven/src/main/java/dev/archmonitor/maven/ArchMonitorCommand.java \
+  integrations/maven/ArchMonitorCommandTest.java
+java -cp /tmp/am-maven ArchMonitorCommandTest</code></pre>

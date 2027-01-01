@@ -1,7 +1,8 @@
-<p><code>archmonitor_test</code> is a Bazel test rule that runs <code>archmonitor check</code> over declared sources. The declared <code>srcs</code> and optional <code>config</code> invalidate the test when they change. Analysis stays in the CLI.</p>
-<p>The rule is not in the Bazel Central Registry. Vendor <code>archmonitor.bzl</code> into the consuming workspace. The directory that holds it, such as <code>tools</code>, needs a <code>BUILD.bazel</code> file, which can be empty.</p>
+<p><code>archmonitor_test</code> runs <code>archmonitor check</code> on the files you declare. Changes to <code>srcs</code> or <code>config</code> invalidate the cached result.</p>
 
 <h2>Rule</h2>
+<p>The rule is not in the Bazel Central Registry. Copy <a href="https://github.com/MiestroOnGit/archMonitor/blob/main/integrations/bazel/archmonitor.bzl">archmonitor.bzl</a> into <code>tools/</code>. Add <code>tools/BUILD.bazel</code> if missing. It can be empty.</p>
+<p>In the root <code>BUILD.bazel</code>, declare the test.</p>
 <pre><code>load("//tools:archmonitor.bzl", "archmonitor_test")
 
 archmonitor_test(
@@ -11,23 +12,28 @@ archmonitor_test(
 )</code></pre>
 <table>
 	<thead>
-		<tr><th>Attribute</th><th>Role</th></tr>
+		<tr><th>Attribute</th><th>Meaning</th></tr>
 	</thead>
 	<tbody>
-		<tr><td><code>srcs</code></td><td>Sources that invalidate the test</td></tr>
-		<tr><td><code>config</code></td><td>Optional <code>archmonitor.yaml</code>, <code>.yml</code>, or <code>.toml</code></td></tr>
-		<tr><td><code>binary</code></td><td>Native binary path or command name. Default <code>archmonitor</code>.</td></tr>
-		<tr><td><code>format</code></td><td><code>--format</code> value. Default <code>text</code>.</td></tr>
+		<tr><td><code>srcs</code></td><td>Files visible to the test. Include <a href="../nested.html">nested configs</a> and the <code>exclude_from</code> file, such as <code>archmonitor.exclude</code>.</td></tr>
+		<tr><td><code>config</code></td><td>Optional YAML or TOML config.</td></tr>
+		<tr><td><code>binary</code></td><td>Path or command name. Defaults to <code>archmonitor</code>.</td></tr>
+		<tr><td><code>format</code></td><td>Report format. Defaults to <code>text</code>.</td></tr>
 	</tbody>
 </table>
-<p>List <a href="../nested.html">nested configs</a> and the <code>exclude_from</code> file, such as <code>archmonitor.exclude</code>, in <code>srcs</code>. Bazel hides files that are not declared.</p>
 <pre><code>bazel test //:architecture</code></pre>
-<p>Bazel does not see when the <code>archmonitor</code> binary changes, so it may keep a cached result of the old version. After an upgrade, run the test once with <code>--nocache_test_results</code>.</p>
+<p>Bazel can reuse a result from an older binary. After an upgrade, run the test once with <code>--nocache_test_results</code>.</p>
 
 <h2>Binary lookup</h2>
-<ol>
-	<li><code>ARCHMONITOR_BIN</code></li>
-	<li>the <code>binary</code> attribute</li>
-	<li><code>archmonitor</code> on <code>PATH</code></li>
-	<li><code>./target/release/archmonitor</code> or <code>./target/debug/archmonitor</code></li>
-</ol>
+<p><code>ARCHMONITOR_BIN</code> overrides <code>binary</code>. For the default name <code>archmonitor</code>, the runner checks <code>PATH</code>, then <code>./target/release/archmonitor</code> and <code>./target/debug/archmonitor</code>.</p>
+
+<h2>Fixture</h2>
+<p>CI skips Bazel. If you edit <a href="https://github.com/MiestroOnGit/archMonitor/tree/main/integrations/bazel">the rule</a>, update the copy in <code>fixture/</code> and run the test from an archMonitor checkout.</p>
+<pre><code>cd integrations/bazel/fixture
+bazel test //:architecture</code></pre>
+
+<h2>Runner without Bazel</h2>
+<p>From the repository root, the shell runner accepts <code>ARCHMONITOR_CONFIG</code> for <code>--config</code> and <code>ARCHMONITOR_FORMAT</code> for <code>--format</code>. The format defaults to <code>text</code>.</p>
+<pre><code>integrations/bazel/run_archmonitor.sh
+ARCHMONITOR_CONFIG=archmonitor.yaml integrations/bazel/run_archmonitor.sh
+ARCHMONITOR_FORMAT=json integrations/bazel/run_archmonitor.sh</code></pre>

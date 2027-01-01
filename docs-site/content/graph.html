@@ -1,4 +1,4 @@
-<p>archMonitor merges language facts into one graph. Rules read that graph. They do not read YAML or a language AST.</p>
+<p>Each language frontend reads source files and reports what it finds. archMonitor combines these facts into one graph. Rules read the graph and their settings.</p>
 
 <h2>Units</h2>
 <table>
@@ -6,42 +6,41 @@
 		<tr><th>Unit</th><th>What it holds</th></tr>
 	</thead>
 	<tbody>
-		<tr><td>Package</td><td>A named architecture unit with a language, a path, a parent, child packages, and files.</td></tr>
-		<tr><td>Type</td><td>A class, interface, trait, struct, enum, or abstract type in one package and file.</td></tr>
-		<tr><td>Edge</td><td>A resolved dependency from one package or file to another.</td></tr>
+		<tr><td>Package</td><td>Name, language, path, parent, child packages, and files.</td></tr>
+		<tr><td>Type</td><td>A class, interface, trait, struct, enum, or abstract type in a file and package.</td></tr>
+		<tr><td>Edge</td><td>A resolved dependency between packages or files.</td></tr>
 		<tr><td>Implementation</td><td>A type that implements or extends another type.</td></tr>
-		<tr><td>Injection</td><td>The collaborators of a constructor or initializer, or of an injected field or method.</td></tr>
-		<tr><td>Function</td><td>A function or method with line count, nesting depth, and cyclomatic complexity.</td></tr>
-		<tr><td>File</td><td>A discovered source file and its line count.</td></tr>
-		<tr><td>Test</td><td>A function of test code: a test, or a helper that tests call. It holds what skips the test, the conditions under which it stops early, its assertions, and the names of the functions that it calls.</td></tr>
+		<tr><td>Injection</td><td>Dependencies passed to a constructor, initializer, field, or method.</td></tr>
+		<tr><td>Function</td><td>A function or method with its line count, nesting depth, and cyclomatic complexity.</td></tr>
+		<tr><td>File</td><td>A source file with total and code line counts.</td></tr>
+		<tr><td>Test</td><td>A test or helper, including skips, early returns, assertions, and calls.</td></tr>
 	</tbody>
 </table>
 
 <h2>Package identity</h2>
 <ul>
-	<li>Java packages come from <code>package</code> declarations.</li>
-	<li>Go packages are directories. Import paths resolve through <code>go.mod</code>.</li>
-	<li>Kotlin packages come from <code>package</code> headers.</li>
-	<li>C# packages come from <code>namespace</code> declarations, including file-scoped namespaces.</li>
-	<li>TypeScript, JavaScript, Python, C, and C++ packages are directories.</li>
-	<li>Rust packages are modules, with crate roots from <code>Cargo.toml</code>.</li>
-	<li>Stub packages are directories.</li>
+	<li>Java and Kotlin use <code>package</code> declarations. C# uses namespaces, including file-scoped ones.</li>
+	<li>Rust uses modules, with crate roots from <code>Cargo.toml</code>.</li>
+	<li>Go uses directories and resolves imports through <code>go.mod</code>.</li>
+	<li>TypeScript, JavaScript, Python, C, C++, and Stub use directories.</li>
 </ul>
+<p>See <a href="languages/index.html#package-identity">package identity by language</a> for packages that span languages.</p>
 
 <h2>Unresolved targets</h2>
-<p>If a frontend cannot resolve an import, include, or <code>use</code> to a project unit, the target stays unresolved. The tool never guesses an edge. External libraries stay external and do not become project edges.</p>
+<p>When an import, include, or <code>use</code> has no known project target, the graph lists it under <code>unresolved</code>. External libraries stay there too. Neither creates a project edge.</p>
 
 <h2>Partial parses</h2>
-<p>A file with tree-sitter <code>ERROR</code> nodes still yields recovered facts. The run records a parse diagnostic for that file. Missing facts are not invented.</p>
+<p>If Tree-sitter reports <code>ERROR</code> nodes, archMonitor records a diagnostic and keeps the facts it can recover.</p>
 
 <h2>Inspect the graph</h2>
 <pre><code>archmonitor graph --format json
 archmonitor graph --format dot</code></pre>
-<p>The JSON has every unit, plus unresolved imports and parse diagnostics. DOT has packages and their dependencies only.</p>
+<p>DOT shows packages and their dependencies. JSON includes all units, unresolved imports, and parse diagnostics.</p>
 <ul>
-	<li>Files, dependencies, and unresolved imports have <code>in_test</code>. It is true for test code, by the path of the file or because only a test build compiles it.</li>
-	<li>Dependencies have <code>type_only</code>. It is true for an import that only serves type checks, such as <code>import type</code> in TypeScript.</li>
-	<li><code>tests</code> lists the tests by language. A language that is not in it does not report tests, so its tests are unknown.</li>
-	<li>Each assertion of a test has a <code>strength</code>: <code>value</code> if it compares a value, <code>presence</code> if it only looks for the presence or kind of one, and <code>constant</code> if it cannot fail, such as <code>assert!(true)</code>.</li>
-	<li><code>--tokens</code> adds the tokens of each file, as <code>[text, line, kind, in_test]</code>. The text is a hash. This makes the output many times larger.</li>
+	<li><code>in_test</code> marks files, edges, and unresolved imports in test code. A file can qualify by path or because only a test build compiles it.</li>
+	<li><code>type_only</code> marks dependencies used solely for type checking, such as TypeScript's <code>import type</code>.</li>
+	<li><code>tests</code> groups tests by language. A missing language means the frontend supplied no test data.</li>
+	<li>Assertion <code>strength</code> is <code>value</code> for a value comparison, <code>presence</code> for a presence or type check, and <code>constant</code> for an assertion that cannot fail, such as <code>assert!(true)</code>.</li>
+	<li><code>--tokens</code> adds each file's tokens as <code>[text, line, kind, in_test]</code>. The text is a hash stored as a string. This can make the JSON much larger.</li>
 </ul>
+<p>See <a href="https://github.com/MiestroOnGit/archMonitor/blob/main/docs/architecture.md">how archMonitor checks a project</a> to trace a finding from source to report.</p>

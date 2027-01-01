@@ -1,40 +1,42 @@
 # Coding agents
 
-A coding agent can ask before it adds a dependency, and check its change afterwards. The commands are plain ones, so they work for any agent, for scripts, and for people.
+Agents can check a proposed dependency before editing and compare the change with the base branch afterward.
 
 ## Set it up
 
 ```bash
 archmonitor agent-setup
-archmonitor agent-setup --base origin/develop
 ```
 
-This adds a short section to `AGENTS.md` in the project root, which many agents read. It names the commands below, and not the rules, so it does not go out of date. The section stands between two markers. Running the command again replaces that section and leaves the rest of the file alone.
+This adds instructions to `AGENTS.md` at the project root. Running it again replaces only the section between the markers. The instructions point to commands that read the current rules.
 
-`--base` is the branch that the agent compares its change with, `origin/main` by default. Claude Code reads `CLAUDE.md` instead when a project has one. The command then asks you to add the line `@AGENTS.md` there.
+The default base is `origin/main`. For another branch, run `archmonitor agent-setup --base origin/develop`. If the project has a `CLAUDE.md`, add `@AGENTS.md` there so Claude Code reads the instructions.
 
 ## Ask before a change
 
+The first argument to `allows` is the importer. The second names a project dependency. Use `--external` for a library.
+
 ```bash
-archmonitor allows src/api src/domain
+archmonitor allows src/domain src/api
 archmonitor allows src/domain --external django
 ```
 
-The command adds the dependency to the graph and runs the rules of the config on it, so the answer is that of a later check:
+With [layers](../rules.md#package_dependency_direction) ordered `[api, domain]` and `severity: error`, the first command reports the forbidden import.
 
 ```text
 no: src/domain may not use src/api
 error package_dependency_direction src/domain/order.py package src/domain: package src/domain may not depend on package src/api
 ```
 
-It also finds a cycle that the dependency would close, or a path to a [forbidden package](../rules.md#forbidden_dependencies). A finding of any severity is a no. So is a second path from the package that you ask about to a forbidden one that it reaches already. A new path of another package through it counts only if that package had none.
+`allows` tests the import in the graph. Any finding, even a warning, means no. This includes cycles and paths to [forbidden packages](../rules.md#forbidden_dependencies). A second path from the importer counts even if it already reaches the forbidden package. For other packages that depend on the importer, only the first path counts.
 
-- A package goes by its name, its path, or the last part of its name if only one package has it. A file goes by its path.
-- A package or file that does not exist yet goes by its path, from the current directory or from the project root. It gets the package name that the packages around it suggest.
-- For a package, the answer is yes only if each of its files may have the import. Test files do not count.
-- The exit code is `0` for yes, `1` for no, and `2` for a name that fits nothing or several packages.
+- Name a package by its full name, path, or unique last component. Use a path for a file.
+- For a new package or file, give its path relative to the current directory or project root. archMonitor infers the package name from nearby packages.
+- For a package, every non-test file must allow the import. If the package has only tests, archMonitor checks those files.
 
-`archmonitor rules --active` prints the rules that are on, with their limits and layers. With a path, it prints those for a file or directory, with overrides and nested configs applied:
+`allows` exits `0` for yes, `1` for no, and `2` for errors such as an unknown or ambiguous name.
+
+`archmonitor rules --active` lists the enabled rules, limits, and layers. Add a path to see the overrides and nested configs for a file or directory.
 
 ```bash
 archmonitor rules --active src/api
@@ -46,7 +48,7 @@ archmonitor rules --active src/api
 archmonitor check --base origin/main
 ```
 
-This reports what the change makes worse, and what it hides with new rules, a new baseline, or ignore comments. See [Check a change](../configuration.md#check-a-change).
+This reports new or worse findings, including ones hidden by config changes, baseline updates, or ignore comments. See [Check a change](../configuration.md#check-a-change).
 
 ## Let Claude Code check before it finishes
 
@@ -54,8 +56,10 @@ This reports what the change makes worse, and what it hides with new rules, a ne
 archmonitor agent-setup --claude-hook
 ```
 
-This also writes `.claude/settings.json` with a [Stop hook](https://code.claude.com/docs/en/hooks#stop). When the file exists, the command prints the hook for you to add, and changes nothing.
+This updates `AGENTS.md` and adds a [Stop hook](https://code.claude.com/docs/en/hooks#stop) to `.claude/settings.json`. If that file exists, setup leaves it alone and prints the hook for you to add.
 
-The hook runs `archmonitor agent-hook`, which makes the same check when Claude Code wants to finish. When it finds errors, Claude Code gets them and goes on working. The agent gets each finding once in a turn. If only errors are left that it got before, Claude Code finishes and the person sees them. A finding that was fixed and comes back in a later turn is new. The hook remembers the findings of a session in the temporary directory of the system. A check that cannot run, for example without the base branch, does not hold up Claude Code either.
+When Claude Code tries to finish, `archmonitor agent-hook` checks the change. New errors send it back to work. Each finding blocks it once per turn. If only repeat errors remain, Claude Code can finish and shows them to you. A fixed finding that returns in a later turn counts as new.
 
-An agent can edit its own instructions and hooks. They help it to get things right early. The check that counts is the one [in CI](github-actions.md#check-only-what-a-pull-request-changes).
+The hook stores session history in the system temporary directory. If the check cannot run, for example because the base branch is missing, Claude Code can still finish.
+
+Agents can edit their own instructions and hooks. Enforce the rules [in CI](github-actions.md#check-only-what-a-pull-request-changes).

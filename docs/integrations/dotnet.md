@@ -1,6 +1,6 @@
 # .NET
 
-.NET projects invoke the same CLI. There is no MSBuild adapter. Put `archmonitor` on `PATH`, then run `archmonitor check` from the project root.
+Put `archmonitor` on `PATH` and run it at the project root. There is no MSBuild adapter.
 
 ## Run the check
 
@@ -9,7 +9,7 @@ archmonitor init
 archmonitor check
 ```
 
-`init` detects C# from `.cs` files and from `.csproj`, `.sln`, or `.slnx` files. It writes `archmonitor.yaml` and `archmonitor.exclude`. When a .NET project is present, it also prints:
+`init` detects C# from `.cs`, `.csproj`, `.sln`, or `.slnx` files. It writes `archmonitor.yaml` and `archmonitor.exclude`. For a .NET project, it also prints this reminder.
 
 ```text
 .NET: run `archmonitor check` once the CLI is on PATH.
@@ -17,11 +17,11 @@ archmonitor check
 
 ## Keep generated output out of the check
 
-Default excludes include `**/obj/**`, where the build writes generated C# files. Keep that glob in your own `exclude` list, and list extra generated paths there or in `archmonitor.exclude`. `bin` holds compiled output and no C# files, so it is not excluded.
+The default exclusions skip generated C# files in `obj`. A custom `exclude` list replaces the defaults, so keep `**/obj/**` in it. Use `archmonitor.exclude` to skip other generated files. The defaults leave `bin` alone because it usually contains compiled output.
 
 ## MSBuild or Make
 
-Call the CLI from a target or script. Analysis stays in the CLI.
+Call `archmonitor check` from an MSBuild target or a [Makefile](shell.md#make).
 
 ```make
 .PHONY: archmonitor
@@ -29,4 +29,4 @@ archmonitor:
 	archmonitor check
 ```
 
-See [shell.md](shell.md) for the same snippet, and [languages.md](../languages.md) for what the C# frontend extracts.
+See [what archMonitor reads from C#](../languages.md).

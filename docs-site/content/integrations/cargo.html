@@ -1,16 +1,15 @@
-<p>Cargo projects invoke the same CLI. Install the archMonitor binaries, then run either command:</p>
-<pre><code>archmonitor check
-cargo archmonitor</code></pre>
-<p><code>cargo archmonitor</code> is the Cargo subcommand provided by the <code>cargo-archmonitor</code> binary. Cargo looks for that binary on <code>PATH</code> and runs <code>archmonitor check</code>.</p>
-<p>Cargo aliases can only expand to other Cargo commands. They cannot launch <code>archmonitor</code> directly. Use the installed <code>cargo-archmonitor</code> subcommand or an <code>xtask</code> launcher.</p>
+<p><code>cargo archmonitor</code> runs <code>archmonitor check</code>. Cargo finds <code>cargo-archmonitor</code> on <code>PATH</code>. <code>archmonitor init</code> leaves Cargo aliases alone.</p>
 
 <h2>Install</h2>
+<p><a href="../first-check.html">Install a release</a> or build both binaries from an archMonitor checkout.</p>
 <pre><code>cargo build --release
 export PATH="$PWD/target/release:$PATH"</code></pre>
-<p>That directory should contain both <code>archmonitor</code> and <code>cargo-archmonitor</code>.</p>
+<p>Run either command at your project root.</p>
+<pre><code>archmonitor check
+cargo archmonitor</code></pre>
 
 <h2>xtask</h2>
-<p>A workspace <code>xtask</code> binary can exec the CLI:</p>
+<p>Cargo aliases can only run Cargo commands. To call <code>archmonitor</code> from an alias, add a binary crate named <code>xtask</code> to your workspace. In <code>xtask/src/main.rs</code>, start the CLI and return its exit code.</p>
 <pre><code>fn main() {
     let status = std::process::Command::new("archmonitor")
         .arg("check")
@@ -18,11 +17,13 @@ export PATH="$PWD/target/release:$PATH"</code></pre>
         .expect("failed to start archmonitor");
     std::process::exit(status.code().unwrap_or(2));
 }</code></pre>
-<p>Add the alias to <code>.cargo/config.toml</code>:</p>
+<p>Add the alias to <code>.cargo/config.toml</code>.</p>
 <pre><code>[alias]
 xtask = "run -p xtask --"</code></pre>
-<pre><code>cargo xtask</code></pre>
-<p>Keep the xtask as a launcher. Architecture analysis stays in <code>archmonitor check</code>.</p>
 
-<h2>This repository</h2>
-<p><code>archmonitor init</code> does not write a Cargo alias. After init, run <code>cargo archmonitor</code> or <code>archmonitor check</code>. This repository maps <code>cargo xtask</code> to a launcher that runs rustfmt, Clippy, then <code>archmonitor check --config archmonitor.yaml</code>.</p>
+<h2>Self-check</h2>
+<p id="this-repository">In the archMonitor repository, <code>cargo xtask</code> runs these checks in order.</p>
+<pre><code>cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+archmonitor check --config archmonitor.yaml --fail-on warn</code></pre>
+<p>The launcher builds the CLI from this checkout unless you set <code>ARCHMONITOR_BIN</code>. For just the architecture check with the default failure threshold, run <code>cargo archmonitor</code>.</p>

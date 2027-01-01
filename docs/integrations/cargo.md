@@ -1,28 +1,26 @@
 # Cargo
 
-Cargo projects invoke the same CLI. Install the archMonitor binaries, then run either command:
-
-```bash
-archmonitor check
-cargo archmonitor
-```
-
-`cargo archmonitor` is the Cargo subcommand provided by the `cargo-archmonitor` binary. Cargo looks for that binary on `PATH` and runs `archmonitor check`. Analysis stays in the CLI.
-
-Cargo aliases can only expand to other Cargo commands. They cannot launch `archmonitor` directly. Use the installed `cargo-archmonitor` subcommand or an `xtask` launcher.
+`cargo archmonitor` runs `archmonitor check`. Cargo finds `cargo-archmonitor` on `PATH`. `archmonitor init` leaves Cargo aliases alone.
 
 ## Install
+
+[Install a release](../getting-started.md) or build both binaries from an archMonitor checkout.
 
 ```bash
 cargo build --release
 export PATH="$PWD/target/release:$PATH"
 ```
 
-That directory should contain both `archmonitor` and `cargo-archmonitor`.
+Run either command at your project root.
+
+```bash
+archmonitor check
+cargo archmonitor
+```
 
 ## xtask
 
-A workspace `xtask` binary can exec the CLI:
+Cargo aliases can only run Cargo commands. To call `archmonitor` from an alias, add a binary crate named `xtask` to your workspace. In `xtask/src/main.rs`, start the CLI and return its exit code.
 
 ```rust
 fn main() {
@@ -34,31 +32,21 @@ fn main() {
 }
 ```
 
-Add the alias to `.cargo/config.toml`:
+Add the alias to `.cargo/config.toml`.
 
 ```toml
 [alias]
 xtask = "run -p xtask --"
 ```
 
-```bash
-cargo xtask
-```
-
-Keep the xtask as a launcher. Architecture analysis stays in `archmonitor check`.
-
 ## Self-check
 
-From the archMonitor repository:
+In the archMonitor repository, `cargo xtask` runs these checks in order.
 
 ```bash
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
-cargo archmonitor
-cargo xtask
-archmonitor check --config archmonitor.yaml
+archmonitor check --config archmonitor.yaml --fail-on warn
 ```
 
-This repository ships `cargo-archmonitor` from the CLI crate, and `.cargo/config.toml` maps `cargo xtask` to the `xtask` launcher. `cargo xtask` runs rustfmt, Clippy, then `archmonitor check --config archmonitor.yaml`. After `cargo build`, put the target directory on `PATH` or run `cargo xtask`. Those runs use the built-in Rust frontend against this workspace.
-
-`archmonitor init` does not write a Cargo alias. After init, run `cargo archmonitor` or `archmonitor check`.
+The launcher builds the CLI from this checkout unless you set `ARCHMONITOR_BIN`. For just the architecture check with the default failure threshold, run `cargo archmonitor`.

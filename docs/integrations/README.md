@@ -1,15 +1,19 @@
 # Integrations
 
-Every adapter is a thin wrapper around `archmonitor check`. Adapters look for the native binary on `PATH`, in `ARCHMONITOR_BIN`, or at a configured path. Analysis stays in the CLI.
+Build tools run `archmonitor check` and use its [exit code](../getting-started.md#exit-codes) to pass or fail the build.
 
-Local install:
+## Install the CLI
+
+[Install a release](../getting-started.md) or build both `archmonitor` and `cargo-archmonitor` from an archMonitor checkout.
 
 ```bash
 cargo build --release
 export PATH="$PWD/target/release:$PATH"
 ```
 
-The release directory contains `archmonitor` and `cargo-archmonitor`.
+Most adapters also accept `ARCHMONITOR_BIN` or a path in the build config.
+
+## Choose a build tool
 
 - [Shell, Make, and CI](shell.md)
 - [npm and bun](npm.md)

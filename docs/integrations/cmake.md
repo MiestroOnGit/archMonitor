@@ -1,10 +1,12 @@
 # CMake
 
-`archmonitor_check()` adds a custom target that runs `archmonitor check`. Pass `ALL` to include that target in the default build.
-
-The module and a fixture project live in [`integrations/cmake`](../../integrations/cmake).
+`archmonitor_check()` creates a build target that runs `archmonitor check`.
 
 ## Use the module
+
+With `CMakeLists.txt` at the root, `archmonitor init` adds the include and target. It copies `ArchMonitor.cmake` and `archmonitor_run.cmake` into `cmake/`.
+
+For manual setup, use `archmonitor init --no-hooks` and add [the module](../../integrations/cmake) yourself.
 
 ```cmake
 list(APPEND CMAKE_MODULE_PATH "/path/to/archMonitor/integrations/cmake")
@@ -16,40 +18,37 @@ archmonitor_check(
 )
 ```
 
+For the default build, change the existing call to `archmonitor_check(ALL)`. You can also build the target directly.
+
 ```bash
+cmake -S . -B build
 cmake --build build --target archmonitor_check
-```
-
-When `archmonitor init` finds `CMakeLists.txt` at the project root, it copies `ArchMonitor.cmake` and `archmonitor_run.cmake` into `cmake/` and appends the include plus `archmonitor_check()` call. Use `archmonitor init --no-hooks` to skip those files.
-
-Add the check to the default build:
-
-```cmake
-archmonitor_check(ALL)
 ```
 
 ## Arguments
 
-| Argument | Role |
+| Argument | Meaning |
 | --- | --- |
-| `ALL` | Add the target to `ALL` |
-| `TARGET` | Custom target name. Default `archmonitor_check`. |
-| `BINARY` | Native binary path |
-| `CONFIG` | Passed as `--config` |
-| `FORMAT` | Passed as `--format`. Default `text`. |
-| `WORKING_DIRECTORY` | CLI working directory. Default `${CMAKE_SOURCE_DIR}`. |
+| `ALL` | Include the target in the default build. |
+| `TARGET` | Target name. Defaults to `archmonitor_check`. |
+| `BINARY` | Path to the native binary. |
+| `CONFIG` | Config path for `--config`. |
+| `FORMAT` | Report format for `--format`. Defaults to `text`. |
+| `WORKING_DIRECTORY` | CLI working directory. Defaults to `${CMAKE_SOURCE_DIR}`. |
 
 ## Binary lookup
 
-The custom target resolves the native binary when it runs:
+At build time, the target tries these locations in order.
 
 1. `BINARY`
 2. `ARCHMONITOR_BIN`
 3. `archmonitor` on `PATH`
-4. `${CMAKE_SOURCE_DIR}/target/release/archmonitor` or `target/debug/archmonitor`
-5. `$CARGO_TARGET_DIR/release/archmonitor` or `$CARGO_TARGET_DIR/debug/archmonitor`
+4. `target/release/archmonitor` or `target/debug/archmonitor` under `${CMAKE_SOURCE_DIR}`
+5. `release/archmonitor` or `debug/archmonitor` under `$CARGO_TARGET_DIR`
 
 ## Fixture
+
+Run from an archMonitor checkout with the CLI on `PATH`.
 
 ```bash
 cmake -S integrations/cmake/fixture -B /tmp/archmonitor-cmake
