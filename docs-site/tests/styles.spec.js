@@ -20,6 +20,28 @@ for (const theme of ["light", "dark"]) {
 			await copy.hover();
 			await expect(copy).toHaveScreenshot(`copy-${theme}.png`);
 		});
+
+		test("article links can change independently of navigation", async ({ page }) => {
+			await page.goto("/");
+			await page.locator(".toc-disclosure summary").click();
+			const link = page.locator(".sheet > p a").first();
+			const navigation = page.locator(".heading-anchor, .toc-disclosure a, .pager a");
+			const colors = () => navigation.evaluateAll(links => links.map(a => getComputedStyle(a).color));
+			const original = await colors();
+			await page.addStyleTag({ content: "@layer prose { .sheet a { color: rgb(1, 2, 3); } }" });
+			await expect(link).toHaveCSS("color", "rgb(1, 2, 3)");
+			expect(await colors()).toEqual(original);
+		});
+
+		test("header and copy buttons share the control size", async ({ page }) => {
+			await page.goto("/");
+			await page.addStyleTag({ content: ":root { --control-size: 52px; }" });
+			for (const selector of [".contents-button", ".theme-toggle", ".github-link", ".copy-code"]) {
+				const button = page.locator(selector).first();
+				await expect(button).toHaveCSS("width", "52px");
+				await expect(button).toHaveCSS("height", "52px");
+			}
+		});
 	});
 }
 
@@ -72,6 +94,16 @@ test("long source lines scroll but check output wraps", async ({ page }) => {
 	const output = page.locator(".check-result-fail pre code").first();
 	await expect(output).toHaveCSS("white-space", "pre-wrap");
 	expect(await output.evaluate(code => code.scrollWidth <= code.clientWidth)).toBe(true);
+});
+
+test("warnings use the same padding and border as other code blocks", async ({ page }) => {
+	await page.goto("/first-check.html");
+	const code = page.locator("pre:not(.finding)").first();
+	const warning = page.locator("pre.finding");
+	for (const property of ["padding", "border-left"]) {
+		const value = await code.evaluate((node, name) => getComputedStyle(node).getPropertyValue(name), property);
+		await expect(warning).toHaveCSS(property, value);
+	}
 });
 
 test("keyboard focus shows a measurement on the cost chart", async ({ page }) => {

@@ -1,109 +1,139 @@
-@font-face {
-	font-family: "Bricolage Grotesque";
-	src: url("fonts/bricolage-500.woff2") format("woff2");
-	font-weight: 500;
-	font-style: normal;
-	font-display: swap;
-}
-
-@font-face {
-	font-family: "Bricolage Grotesque";
-	src: url("fonts/bricolage-700.woff2") format("woff2");
-	font-weight: 700;
-	font-style: normal;
-	font-display: swap;
-}
-
-@font-face {
-	font-family: "Literata";
-	src: url("fonts/literata-400.woff2") format("woff2");
-	font-weight: 400;
-	font-style: normal;
-	font-display: swap;
-}
-
-@font-face {
-	font-family: "Literata";
-	src: url("fonts/literata-400-italic.woff2") format("woff2");
-	font-weight: 400;
-	font-style: italic;
-	font-display: swap;
-}
-
-@font-face {
-	font-family: "Literata";
-	src: url("fonts/literata-600.woff2") format("woff2");
-	font-weight: 600;
-	font-style: normal;
-	font-display: swap;
-}
-
-@font-face {
-	font-family: "Azeret Mono";
-	src: url("fonts/azeret-400.woff2") format("woff2");
-	font-weight: 400;
-	font-style: normal;
-	font-display: swap;
-}
-
-@font-face {
-	font-family: "Azeret Mono";
-	src: url("fonts/azeret-500.woff2") format("woff2");
-	font-weight: 500;
-	font-style: normal;
-	font-display: swap;
-}
-
-* {
-	box-sizing: border-box;
-}
-
-html {
-	scroll-behavior: smooth;
-	overflow-x: clip;
-}
-
-@media (prefers-reduced-motion: reduce) {
-	html {
-		scroll-behavior: auto;
+@layer base {
+	@font-face {
+		font-family: "Bricolage Grotesque";
+		src: url("fonts/bricolage-500.woff2") format("woff2");
+		font-weight: 500;
+		font-style: normal;
+		font-display: swap;
 	}
-}
 
-body {
-	margin: 0;
-	background: var(--paper);
-	color: var(--graphite);
-	font-family: "Literata", "Iowan Old Style", serif;
-	font-size: 17px;
-	line-height: 1.55;
-}
+	@font-face {
+		font-family: "Bricolage Grotesque";
+		src: url("fonts/bricolage-700.woff2") format("woff2");
+		font-weight: 700;
+		font-style: normal;
+		font-display: swap;
+	}
 
-.skip-link {
-	position: absolute;
-	left: 0.75rem;
-	top: -3rem;
-	z-index: 20;
-	padding: 0.5rem 0.75rem;
-	background: var(--sheet);
-	color: var(--graphite);
-}
+	@font-face {
+		font-family: "Literata";
+		src: url("fonts/literata-400.woff2") format("woff2");
+		font-weight: 400;
+		font-style: normal;
+		font-display: swap;
+	}
 
-.skip-link:focus {
-	top: 0.75rem;
-}
+	@font-face {
+		font-family: "Literata";
+		src: url("fonts/literata-400-italic.woff2") format("woff2");
+		font-weight: 400;
+		font-style: italic;
+		font-display: swap;
+	}
 
-.visually-hidden {
-	position: absolute;
-	width: 1px;
-	height: 1px;
-	padding: 0;
-	margin: -1px;
-	overflow: hidden;
-	clip: rect(0, 0, 0, 0);
-	border: 0;
-}
+	@font-face {
+		font-family: "Literata";
+		src: url("fonts/literata-600.woff2") format("woff2");
+		font-weight: 600;
+		font-style: normal;
+		font-display: swap;
+	}
 
-:focus-visible {
-	outline: 2px solid var(--focus);
-	outline-offset: 2px;
+	@font-face {
+		font-family: "Azeret Mono";
+		src: url("fonts/azeret-400.woff2") format("woff2");
+		font-weight: 400;
+		font-style: normal;
+		font-display: swap;
+	}
+
+	@font-face {
+		font-family: "Azeret Mono";
+		src: url("fonts/azeret-500.woff2") format("woff2");
+		font-weight: 500;
+		font-style: normal;
+		font-display: swap;
+	}
+
+	* {
+		box-sizing: border-box;
+	}
+
+	html {
+		scroll-behavior: smooth;
+		overflow-x: clip;
+
+		@media (prefers-reduced-motion: reduce) {
+			scroll-behavior: auto;
+		}
+	}
+
+	body {
+		margin: 0;
+		background: var(--paper);
+		color: var(--graphite);
+		font-family: var(--font-body);
+		font-size: 17px;
+		line-height: 1.55;
+	}
+
+	.skip-link {
+		position: absolute;
+		left: var(--space-md);
+		top: -3rem;
+		z-index: var(--z-skip);
+		padding: var(--space-sm) var(--space-md);
+		background: var(--sheet);
+		color: var(--graphite);
+
+		&:focus {
+			top: var(--space-md);
+		}
+	}
+
+	.visually-hidden {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		margin: -1px;
+		overflow: hidden;
+		clip: rect(0, 0, 0, 0);
+		border: 0;
+	}
+
+	:focus-visible {
+		outline: 2px solid var(--focus);
+		outline-offset: 2px;
+	}
+
+	.contents-button,
+	.theme-toggle,
+	.github-link,
+	.copy-code {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		flex: 0 0 var(--control-size);
+		width: var(--control-size);
+		min-height: var(--control-size);
+		padding: 0;
+	}
+
+	.theme-toggle,
+	.github-link,
+	.copy-code {
+		cursor: pointer;
+	}
+
+	.theme-icon,
+	.copy-code svg {
+		width: var(--icon-size);
+		height: var(--icon-size);
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.7;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
 }

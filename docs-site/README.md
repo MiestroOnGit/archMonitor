@@ -30,6 +30,29 @@ Page bodies live in `docs-site/content/`. `{{RESULT <rule> <language> pass|fail}
 
 In `nav.json`, `title` sets the sidebar label and heading. Set `page_title` when the label needs more context in a browser tab or search result. Use `description` for a short summary of the page.
 
+## Styles
+
+Edit [`docs-site/styles/`](styles/). Run `python3 scripts/build-docs-site.py` after each change. It joins the files in the order listed in `CSS_PARTS` and writes `docs-site/dist/assets/site.css`. Add a new stylesheet to that list once.
+
+[`tokens.css`](styles/tokens.css) sets the layer order and holds the theme colors, fonts, spacing and shared sizes. To resize the header buttons and the copy button together, change `--control-size`. [`base.css`](styles/base.css) sets the page defaults and [`layout.css`](styles/layout.css) lays out the columns.
+
+The `components` layer takes precedence over `prose`. Change article links in [`prose.css`](styles/prose.css) and the pager, heading links and contents in [`navigation.css`](styles/navigation.css). The other components live in `header.css`, `code.css`, `examples.css` and `cost.css`. Keep a component's variables, states and media queries with it.
+
+Leave [`assets/versions.css`](assets/versions.css) outside the layers. The version selector shares this file across all releases, including those whose header styles would override a layered rule.
+
+Pull requests run the browser checks on Linux. Run them from the repository root with Node 24 and a checkout that has the release tags.
+
+```bash
+python3 scripts/build-docs-versions.py
+npm --prefix docs-site/tests ci
+(cd docs-site/tests && npx playwright install --only-shell chromium)
+npm --prefix docs-site/tests test
+```
+
+Rebuild the versioned site before rerunning the tests. For an intentional visual change, run `npm --prefix docs-site/tests test -- --update-snapshots` on Linux and review the changed images before committing them.
+
+## Rule costs
+
 `{{COST <rule>}}` on a rule page shows what the rule adds to the time and the memory of a check. On the overview of the rules, `{{COST check}}`, `{{COST rules}}` and `{{COST measured}}` show the cost of a check for each language, one line for each rule, and how the numbers were measured. They all read `docs-site/assets/check-cost.json`, and `assets/cost.js` draws the chart and the estimate of `no_duplicate_code` from the same file.
 
 `scripts/measure-check-cost.py` writes that file. It runs `archmonitor check` on generated projects and on the source trees that `--sample` names, and then each rule alone on the large trees, nine times in turns with a check that has no rule. That takes several hours on a machine that does nothing else, so the build does not run it. Run it again when a change makes a rule faster or slower:
@@ -43,6 +66,8 @@ python3 scripts/measure-check-cost.py --work /tmp/check-cost \
 For a new rule, `--add <rule>` measures that rule alone on the same source trees and adds it to the file. The numbers of the other rules stay, and the page of the new rule names the version that it was measured with. The script takes only every second file of a tree with more than a million lines. A rule that looks for uses in other files needs all of them: set `--max-lines` higher.
 
 `--work` keeps the projects and the runs, so a run that stopped goes on where it was. Give each language at least one tree of 400,000 lines or more where you can: the rules are measured one by one on those. The script needs a release build, and names the commit of the build in the file when the build is `target/release/archmonitor` of an unchanged checkout.
+
+## Publishing
 
 [`Publish documentation`](../.github/workflows/pages.yml) builds the site on pull requests and deploys it from `main` when the site, the build script or the workflow changes. To publish again, open **Actions → Publish documentation → Run workflow** and pick `main`.
 
