@@ -1,32 +1,28 @@
-<p>The Kotlin frontend reads <code>.kt</code> files. Packages come from <code>package</code> headers. Gradle scripts and other <code>.kts</code> files are not read.</p>
+<p>The Kotlin frontend reads <code>.kt</code> files and skips Gradle scripts and other <code>.kts</code> files. Each <code>package</code> header identifies a package. Directory names can omit the common package prefix.</p>
 
 <h2>What it extracts</h2>
 <ul>
-	<li>Packages from <code>package</code> headers</li>
-	<li>Interfaces, abstract classes, and sealed classes as contracts. A <code>fun interface</code> is not one, because lambdas implement it. An <code>external</code> type is not one, because it describes JavaScript.</li>
-	<li>Implementations from the supertypes of classes, objects, and companion objects. An <code>expect</code> type stands for its <code>actual</code> types.</li>
-	<li>Imports, and fully qualified names of project types</li>
-	<li>Primary and secondary constructor parameters, and <code>@Inject</code>, <code>@Autowired</code>, or <code>@Resource</code> properties and functions, as injection</li>
-	<li>Nested, inner, local, and anonymous types</li>
-	<li>Functions, constructors, <code>init</code> blocks, and property accessors for function metrics</li>
+	<li>Interfaces, abstract classes, and sealed classes count as contracts. The frontend skips <code>fun interface</code> declarations, which lambdas can implement, and <code>external</code> types that describe JavaScript code.</li>
+	<li>Supertypes identify implementations by classes, objects, and companion objects. An <code>expect</code> type represents its <code>actual</code> types.</li>
 </ul>
 
 <h2>Resolution</h2>
-<p>An import may name a type, a member of a type, or a top-level function or property. In a project that mixes Kotlin and Java, imports resolve in both directions, and a class of one language can implement an interface of the other. A package that holds both is one package to the dependency rules, such as <code>no_package_cycles</code>.</p>
-<p>An import is an edge when it names a package of the other language or a class in it. An import of a package that no file declares, such as the generated <code>com.shop.databinding</code>, stays unresolved and is not an edge to <code>com.shop</code>.</p>
-<p>The directories may leave out the common prefix of the packages, as the Kotlin conventions allow.</p>
+<p>Imports can refer to types, members, top-level functions, and properties. Fully qualified project types count as dependencies without imports.</p>
+<p>Kotlin and Java can import from each other and implement interfaces in either language. <a href="index.html#package-identity">Dependency rules</a> treat matching package names as one package.</p>
+<p>An import must name a declared package or a type in it to link the two languages. If no file declares <code>com.shop.databinding</code>, the import stays unresolved. It adds no dependency on <code>com.shop</code>.</p>
 
 <h2>Injection count</h2>
-<p>Plain values such as <code>Int</code>, <code>String</code>, <code>Duration</code>, and <code>List&lt;String&gt;</code> are not counted, and neither are parameters that are functions. The same goes for <code>data</code>, <code>value</code>, <code>enum</code>, and <code>annotation</code> classes of the project. Constructors of such classes list the parts of a value, so they are not counted either.</p>
+<p>archMonitor counts primary and secondary constructor parameters, plus properties and functions marked <code>@Inject</code>, <code>@Autowired</code>, or <code>@Resource</code>.</p>
+<p>The count excludes function types and plain values such as <code>Int</code>, <code>String</code>, <code>Duration</code>, and <code>List&lt;String&gt;</code>. It also excludes project <code>data</code>, <code>value</code>, <code>enum</code>, and <code>annotation</code> classes and their constructors.</p>
 
 <h2>Nested types</h2>
-<p>A companion object is not a type of its own. A nested class counts as static unless it is <code>inner</code>, local, or anonymous.</p>
+<p>Nested classes count as static unless they are <code>inner</code>, local, or anonymous. A companion object adds no separate type.</p>
 
 <h2>Function metrics</h2>
-<p>Functions, secondary constructors, <code>init</code> blocks, getters, and setters are scored. The body of a lambda counts toward the function around it. A lambda outside any function, such as the value of a property, is scored on its own.</p>
+<p>archMonitor measures functions, secondary constructors, <code>init</code> blocks, getters, and setters. A lambda counts toward its enclosing function. A lambda outside a function, such as a property initializer, gets its own metrics.</p>
 
 <h2>Encapsulation</h2>
-<p>Package names such as <code>internal</code> and <code>impl</code> are internal. The <code>internal</code> modifier is not read.</p>
+<p>Package names such as <code>internal</code> and <code>impl</code> mark internal code. The <code>internal</code> modifier has no effect.</p>
 
 <h2>Limits</h2>
-<p>The grammar does not know some rare syntax. The report then has a <code>parse_diagnostic</code> for the file, and the class around that code may be missing from the check, so treat it as unchecked. Use <code>--fail-on warn</code> to make that fail. See <a href="../limits.html">source-level limits</a>.</p>
+<p>A <code>parse_diagnostic</code> means the parser may have missed the enclosing class. Treat that class as unchecked. Use <code>--fail-on warn</code> to fail the check on parse warnings. See <a href="../limits.html">source-level limits</a>.</p>

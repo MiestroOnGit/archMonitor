@@ -1,50 +1,41 @@
-<p>A change should not leave out a file that nearly always changes with another one.</p>
+<p>This rule warns when you edit one file and leave out another that usually changes with it.</p>
 
 <h2>What it reads</h2>
-<p>The rule compares the files of a change with the Git history, so it only works in <a href="../check-change.html"><code>archmonitor check --base</code></a>. Without <code>--base</code>, it checks nothing and a note says so.</p>
-<p>It reads the names of the files that the newest 2,000 commits before the change edited. A merge counts as one commit. All files of the project count, also those that archMonitor has no language for, such as docs and translations.</p>
+<p><a href="../check-change.html"><code>archmonitor check --base</code></a> compares the files in your change with the last 2,000 commits before it. Without <code>--base</code>, archMonitor skips this rule and prints a note.</p>
+<p>Each merge counts as one commit. The rule checks file names, so it also covers docs, translations, and languages archMonitor cannot parse. It follows renames that Git detects.</p>
 
 <h2>What counts as missed</h2>
-<p>A file gets a finding when the change edits another file and all of this holds:</p>
+<p>If you edit <code>en.json</code>, the rule warns about <code>de.json</code> when all three conditions hold.</p>
 <ul>
 	<li>At least 7 commits edited both files.</li>
-	<li>At least 90% of the commits that edited the file of the change edited this one too.</li>
-	<li>The change does not touch it in any way.</li>
+	<li>At least 90% of the commits that edited <code>en.json</code> also edited <code>de.json</code>.</li>
+	<li>Your change leaves <code>de.json</code> untouched.</li>
 </ul>
-<p>Some edits say little about which files belong together, so these do not count:</p>
-<ul>
-	<li>Commits that edit more than 20 files. A change of that size gets no finding either.</li>
-	<li>Lock files, changelogs, snapshots, and generated or vendored files.</li>
-	<li>A change to a test, because tests are often added or repaired alone. A test can still be missed when the code changes. <a href="no-production-depends-on-test.html"><code>test_paths</code></a> says which files are test code.</li>
-</ul>
-<p>A file keeps its history when it moves, as long as Git detects the rename.</p>
+<p>The rule skips lock files, changelogs, snapshots, generated code, and vendored files. A rename alone does not count as an edit. The rule skips any commit or current change with more than 20 remaining edits to distinct files.</p>
+<p>Editing a test cannot trigger a warning about another file. Editing production code can trigger a warning about a missing test update. Use <a href="no-production-depends-on-test.html"><code>test_paths</code></a> to identify test files.</p>
 
 <h2>Configuration</h2>
 <pre><code>rules:
   missed_edits: true</code></pre>
-<p><code>init</code> leaves this rule commented. It has no limits to set, and its findings are <a href="#only-warns">always warnings</a>. A file in the <code>exclude</code> of the rule gets no finding and causes none:</p>
+<p><code>init</code> leaves this rule commented out. The thresholds are fixed and the rule <a href="#only-warns">only warns</a>. A file matched by <code>exclude</code> can neither trigger a finding nor appear as the missing file.</p>
 <pre><code>rules:
   missed_edits:
     exclude: ["docs/**"]</code></pre>
 
 <h2>Finding</h2>
-<p><code>archmonitor check --base main</code> prints this for a change to the English texts that leaves out the German ones:</p>
+<p>Here <code>archmonitor check --base main</code> flags the missing German translation.</p>
 <pre><code>warn missed_edits i18n/de.json file is not part of the change, but 24 of the 25 recent commits that edited i18n/en.json also edited it
   fix: Read this file and decide whether this change needs an edit there. If it does not, leave the file as it is.</code></pre>
-<p>Each missing file gets one finding, which names the file of the change that it goes with most.</p>
-<p>A <a href="../accept.html">baseline</a> never accepts these findings. An <code>archmonitor:ignore-file</code> comment in the file does.</p>
+<p>Each missing file gets one warning. It names the edited file with the highest percentage of shared commits. If two files tie, the one with more shared commits wins.</p>
+<p>A <a href="../accept.html">baseline</a> cannot suppress these warnings. An <code>archmonitor:ignore-file</code> comment in the missing file can.</p>
 
 <h2 id="only-warns">Only a warning</h2>
-<p>These findings never change the exit code, not even with <code>--fail-on warn</code>. In a replay of 3,879 merged pull requests of coding agents from 38 repositories, the rule warned about 69 files in 41 of them. For 14 of these files (20%), no related edit followed within two weeks. Files that change often get such an edit anyway, so more of the warnings can be wrong.</p>
-<p>A top-level <code>severity: error</code> does not apply to this rule, and <code>severity: error</code> on the rule itself is a config error.</p>
+<p><code>missed_edits</code> only warns. Its findings never change the exit code, even with <code>--fail-on warn</code>. The rule ignores a top-level <code>severity: error</code>. Setting <code>severity: error</code> on the rule itself is a configuration error.</p>
+<p>In a replay of 3,879 merged pull requests by coding agents across 38 repositories, the rule flagged 69 files in 41 pull requests. For 14 files (20%), no related edit followed within two weeks. Busy files often change again anyway, so a later edit does not prove the warning was right.</p>
 
 <h2>Limits</h2>
-<ul>
-	<li>The rule knows which files changed together, and not why. It does not read what the change does.</li>
-	<li>Any edit to the file ends the warning, also one that does not help.</li>
-	<li>It finds few of the edits that are missing, because most files have no partner that changes with them this often.</li>
-	<li>A project with a short history gets no findings. In CI, fetch the full history, because a shallow clone has only the newest commits.</li>
-</ul>
+<p>The rule checks which files changed together. It cannot tell why. Any edit to the missing file clears the warning, even an unrelated one.</p>
+<p>Few files change together this often. A shallow clone can hide older commits, so fetch the full history in CI.</p>
 
 <h2 id="cost">Cost</h2>
-<p>A check without <code>--base</code> costs the same with this rule on. With <code>--base</code>, the rule added 0.1 to 1.1 seconds in twelve open-source projects of 3,495 to 65,544 commits.</p>
+<p>Across twelve open-source projects with 3,495 to 65,544 commits, this rule added 0.1 to 1.1 seconds to <code>check --base</code>. Without <code>--base</code>, enabling the rule adds no time.</p>

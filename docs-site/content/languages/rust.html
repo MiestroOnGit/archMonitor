@@ -1,28 +1,27 @@
-<p>The Rust frontend reads <code>.rs</code> files. Packages are modules. Crate roots come from <code>Cargo.toml</code>.</p>
+<p>The Rust frontend reads <code>.rs</code> files. Each module is a package. <code>Cargo.toml</code> identifies the crate roots.</p>
 
 <h2>What it extracts</h2>
 <ul>
-	<li>Crate and module packages</li>
-	<li>Traits as contracts, except those with a blanket <code>impl&lt;T&gt; Port for T</code> or an <code>impl</code> in a macro, whose implementers are open</li>
-	<li>Implementations from <code>impl Trait for Type</code>, also for library types, and from <code>#[derive(Trait)]</code> for traits of the project</li>
-	<li><code>use</code> and <code>mod</code> edges</li>
-	<li>Injection from <code>new</code> and <code>from_*</code> parameters only</li>
-	<li>Types declared inside another type, function, or impl block</li>
-	<li>Functions and closures for function metrics</li>
+	<li>Traits count as contracts unless a blanket <code>impl&lt;T&gt; Port for T</code> or an <code>impl</code> in a macro leaves the set of implementations open.</li>
+	<li><code>impl Trait for Type</code> counts even for a library type. <code>#[derive(Trait)]</code> counts for project traits.</li>
+	<li>archMonitor follows <code>use</code> declarations, <code>mod</code> declarations, and inline paths.</li>
+	<li>Types can nest in other types, functions, and <code>impl</code> blocks. Function metrics cover functions and closures.</li>
 </ul>
 
 <h2>Resolution</h2>
-<p><code>crate::</code>, <code>super::</code>, and <code>self::</code> paths resolve inside the current crate, both in <code>use</code> and inline in code such as <code>crate::store::open()</code>. A binary is a crate of its own, also beside a library: <code>src/main.rs</code> of the package <code>foo</code> is <code>foo::bin::foo</code> when there is a <code>src/lib.rs</code>, and <code>src/bin/tool.rs</code> or <code>src/bin/tool/main.rs</code> is <code>tool</code>. Workspace members are found as Cargo finds them: the directories that <code>members</code> names, also with globs such as <code>crates/*</code>, <code>shop-*</code>, or <code>plugins/*/core</code>, and the path dependencies inside the workspace, but nothing below a directory in <code>exclude</code>. A crate without a checked file, such as one outside the <code>roots</code>, is an external library.</p>
+<p><code>crate::</code>, <code>super::</code>, and <code>self::</code> resolve within the current crate. This works in <code>use</code> statements and inline paths such as <code>crate::store::open()</code>.</p>
+<p>Each binary is a separate crate. In a package named <code>foo</code> with <code>src/lib.rs</code>, <code>src/main.rs</code> is <code>foo::bin::foo</code>. Both <code>src/bin/tool.rs</code> and <code>src/bin/tool/main.rs</code> name a binary crate called <code>tool</code>.</p>
+<p>Workspace members include directories in <code>members</code> and path dependencies inside the workspace. Globs such as <code>crates/*</code>, <code>shop-*</code>, and <code>plugins/*/core</code> work. Directories in <code>exclude</code> and their descendants stay out. Crates with no checked files, including those outside <code>roots</code>, count as external.</p>
 
 <h2>Test code</h2>
-<p>Code under <code>#[cfg(test)]</code>, <code>#[cfg(all(test, …))]</code>, or <code>#[test]</code> is <a href="../rules/no-production-depends-on-test.html">test code</a>, and so are the files below a gated <code>mod</code>. Attributes in macro input are not read.</p>
+<p><a href="../rules/no-production-depends-on-test.html">Test code</a> includes items under <code>#[cfg(test)]</code>, <code>#[cfg(all(test, …))]</code>, or <code>#[test]</code> and files below a test-only <code>mod</code>. archMonitor skips attributes in macro input.</p>
 
 <h2>Cycles</h2>
-<p><code>no_package_cycles</code> ignores Rust <code>mod</code> edges and uses between a module and any module above or below it. Those edges are the module tree. <code>no_internal_imports</code> ignores <code>mod</code> edges too, so <code>mod internal;</code> is fine.</p>
+<p><code>no_package_cycles</code> ignores <code>mod</code> declarations and dependencies between a module and its ancestors or descendants. <code>no_internal_imports</code> also ignores <code>mod</code> declarations, so <code>mod internal;</code> is allowed.</p>
 
 <h2>Encapsulation</h2>
-<p>Each module is a package of its own, so a module is public unless its path has a name from <code>encapsulation.internal_names</code>, by default <code>internal</code> and <code>impl</code>. An import of <code>crate::api::internal</code> from outside <code>crate::api</code>, or from a module beside <code>internal</code>, is reported.</p>
+<p>Modules are public unless their path includes a name from <code>encapsulation.internal_names</code>. The defaults are <code>internal</code> and <code>impl</code>. With these settings, <code>no_internal_imports</code> reports imports of <code>crate::api::internal</code> from outside <code>crate::api</code> or from a sibling of <code>internal</code>.</p>
 
 <h2>Injection</h2>
-<p>Ordinary struct fields are outside the injection count. Only constructor-style functions named <code>new</code> or starting with <code>from_</code> count.</p>
-<p>Plain values such as <code>u32</code>, <code>&amp;str</code>, <code>Duration</code>, <code>Option&lt;String&gt;</code>, and <code>impl Into&lt;String&gt;</code> are not counted. Neither are enums of the project, unless a variant holds something else, as in <code>Memory(Store)</code>.</p>
+<p>Only parameters of constructor functions named <code>new</code> or starting with <code>from_</code> count. Ordinary struct fields do not.</p>
+<p>The count excludes plain values such as <code>u32</code>, <code>&amp;str</code>, <code>Duration</code>, <code>Option&lt;String&gt;</code>, and <code>impl Into&lt;String&gt;</code>. It also excludes project enums unless a variant holds a dependency, as in <code>Memory(Store)</code>.</p>

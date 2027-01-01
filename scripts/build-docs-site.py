@@ -34,9 +34,9 @@ COST_RE = re.compile(r"\{\{COST ([a-z_]+)\}\}")
 
 # What scripts/measure-check-cost.py sets for the rules that need names of packages.
 COST_SETUP = {
-	"package_dependency_direction": "The measurement names the six directory names with the most files as its layers.",
+	"package_dependency_direction": "The benchmark uses six of the most common directory names as layers.",
 	"forbidden_dependencies": (
-		"The measurement forbids each of the six directory names with the most files from reaching the next one, "
+		"The benchmark uses six of the most common directory names. It blocks paths from each to the next "
 		"with <code>indirect: true</code>."
 	),
 }
@@ -176,7 +176,7 @@ def finding_section(pair: dict) -> str:
 	"""The Java finding. site.js replaces it with the one for the selected language."""
 	return (
 		'<div class="rule-finding">'
-		"<p>The failing Java example on this page prints:</p>"
+		"<p>The failing Java example produces this report.</p>"
 		f'{result_panel(pair, "fail")}</div>'
 	)
 
@@ -184,9 +184,8 @@ def finding_section(pair: dict) -> str:
 def language_results(lang: str, title: str, rules: list[str], examples: dict[str, dict]) -> str:
 	parts = [
 		"<h2>Results for each check</h2>",
-		f"<p>This is what <code>archmonitor check</code> prints for a small {html.escape(title)} project that passes each check "
-		"and for one that fails it, where the check applies. The projects set <code>severity: error</code> and use low limits. "
-		"Follow a rule name to see the source files.</p>",
+		f"<p>These {html.escape(title)} examples use low limits and <code>severity: error</code>. "
+		"Compare the passing and failing reports for each applicable rule. Select a rule to see the source files.</p>",
 	]
 	for rule in rules:
 		pair = examples[rule][lang]
@@ -198,7 +197,7 @@ def language_results(lang: str, title: str, rules: list[str], examples: dict[str
 			parts.append(result_panel(pair, "pass"))
 			parts.append(result_panel(pair, "fail"))
 		else:
-			parts.append(f"<p>{html.escape(title)} has nothing for this check to report, so it never fails.</p>")
+			parts.append(f"<p>This check does not apply to {html.escape(title)}.</p>")
 			parts.append(result_panel(pair, "pass"))
 	return "\n".join(parts)
 
@@ -305,16 +304,14 @@ def rule_cost(rule: str, cost: dict) -> str:
 		projects = f"{len(runs)} open-source projects of {min(sizes):,} to {max(sizes):,} lines"
 		if share["elapsed"] > limit["elapsed"]:
 			return (
-				f"<p>This rule adds about {percent(share['elapsed'])} to the time of a check, and no measurable memory. "
-				f"That is what the checks of {projects} took longer in all with only this rule on than with no rule. "
-				f"In no single project is the difference large enough to tell it from none.{setup} {measured}</p>"
+				f"<p>Across {projects}, enabling just this rule increased total check time by about {percent(share['elapsed'])}. "
+				f"No individual project showed a measurable increase in time or memory.{setup} {measured}</p>"
 			)
 		way = "longer" if share["elapsed"] >= 0 else "shorter"
 		return (
-			"<p>This rule adds no measurable time or memory to a check. "
-			f"With only this rule on, the checks of {projects} "
-			f"took {percent(share['elapsed'])} {way} in all than with no rule, and the measurement cannot tell "
-			f"a difference of less than {percent(limit['elapsed'])} from none.{setup} {measured}</p>"
+			"<p>This rule added no measurable time or memory. "
+			f"Across {projects}, checks with this rule alone took {percent(share['elapsed'])} {way} than checks with no rules. "
+			f"The smallest measurable change was {percent(limit['elapsed'])}.{setup} {measured}</p>"
 		)
 	rows = []
 	for run in sorted(runs, key=lambda run: -run["time"]):
@@ -334,12 +331,12 @@ def rule_cost(rule: str, cost: dict) -> str:
 			f"{seconds(none['elapsed'])}, {megabytes(none['memory'])}",
 			", ".join(parts) or "Nothing measurable",
 		])
-	head = ["Project", "Lines of code", "Findings of the rule", "Check with no rule", "This rule adds"]
+	head = ["Project", "Lines of code", "Findings", "No rules", "Added by this rule"]
 	return (
-		f"<p>With only this rule on, the checks of {len(runs)} open-source projects took this much longer "
-		f"than with no rule, on {each.get('threads', cost['threads'])} cores.{setup}</p>\n{table(head, rows)}\n"
-		f"<p>\"Nothing measurable\" is a difference that the measurement cannot tell from none: "
-		f"less than {limit_range(each, 'elapsed')} of the time of the check, by project. {measured}</p>"
+		f"<p>Each of the {len(runs)} projects ran on {each.get('threads', cost['threads'])} cores, "
+		f"with no rules and with only this rule enabled.{setup}</p>\n{table(head, rows)}\n"
+		f'<p>"Nothing measurable" means the change fell below the measurement threshold. '
+		f"For time, the threshold was {limit_range(each, 'elapsed')} of the check time, depending on the project. {measured}</p>"
 	)
 
 
@@ -377,17 +374,17 @@ def duplicate_cost(cost: dict) -> str:
 
 	dense = (largest["rule"]["memory"] - largest["check"]["memory"]) / (largest["lines"] / 1e6)
 	return (
-		f"<p>For each million lines of code, the rule added about {adds('plain')} in the measurements, "
-		f"and about {adds('copied')} where every file had a copy.</p>\n"
-		f"<p>Take that as a guide. Among the {len(time_ratios)} measured projects and parts of projects of 100,000 lines and more, "
-		f"the time that the rule added was {spread(time_ratios)} the estimate, and the memory {spread(memory_ratios)}. "
-		f"Beside the rules that <code>init</code> turns on, that was {percent(max(min(shares), 0), 0)} to {percent(max(shares), 0)} "
-		f"of the time of the check without it, and less than {percent(statistics.median(shares), 0)} in half of the cases.</p>\n"
-		f"<p>The growth is a straight line. A generated Python project of {largest['lines']:,} lines took "
-		f"{seconds(largest['rule']['elapsed'])} and {megabytes(largest['rule']['memory'])} with the rule, "
+		f"<p>Per million lines, the rule added about {adds('plain')}. "
+		f"With a copy of every file, it added about {adds('copied')}.</p>\n"
+		f"<p>Across {len(time_ratios)} projects and samples of at least 100,000 lines, "
+		f"the time added was {spread(time_ratios)} the estimate. Memory was {spread(memory_ratios)} the estimate. "
+		f"Enabling the rule alongside the defaults from <code>init</code> increased check time by "
+		f"{percent(max(min(shares), 0), 0)} to {percent(max(shares), 0)}, with a median of {percent(statistics.median(shares), 0)}.</p>\n"
+		f"<p>Time and memory grew roughly linearly with the number of lines. A generated Python project with {largest['lines']:,} lines "
+		f"took {seconds(largest['rule']['elapsed'])} and {megabytes(largest['rule']['memory'])} with the rule, "
 		f"and {seconds(largest['check']['elapsed'])} and {megabytes(largest['check']['memory'])} without it. "
-		f"It has code on every line and no comments, so the rule added {megabytes(dense)} for each million lines there. "
-		f"The number of files makes no difference: {few['lines']:,} lines took {seconds(few['rule']['elapsed'])} "
+		f"Every line contained code, so the rule added {megabytes(dense)} per million lines. "
+		f"File count made little difference. Checking {few['lines']:,} lines took {seconds(few['rule']['elapsed'])} "
 		f"in {few['files']:,} files and {seconds(many['rule']['elapsed'])} in {many['files']:,} files.</p>"
 	)
 
@@ -432,9 +429,9 @@ def pace(cost: dict) -> str:
 		return ""
 	times = found["elapsed"]
 	return (
-		"<p>The machine is a shared virtual machine, and it was not equally fast all the time. "
-		f"One check of a generated project of {found['lines']:,} lines ran {len(times)} times between the others, "
-		f"and took from {seconds(min(times))} to {seconds(max(times))}.</p>\n"
+		"<p>Speed varied on the shared virtual machine. "
+		f"Between benchmarks, the same check ran {len(times)} times on a generated project with {found['lines']:,} lines. "
+		f"It took {seconds(min(times))} to {seconds(max(times))}.</p>\n"
 	)
 
 
@@ -446,9 +443,9 @@ def measured_later(cost: dict) -> str:
 		titles = [html.escape(project["title"]) for project in later["projects"]]
 		projects = ", ".join(titles[:-1]) + " and " + titles[-1] if len(titles) > 1 else titles[0]
 		lines.append(
-			f"<p><code>{rule}</code> is newer than the other rules and was measured alone in the same way, "
-			f"with <code>{html.escape(later['tool'])}</code>{commit} on {later['threads']} cores ({html.escape(later['machine'])}): "
-			f"{later['projects'][0]['rounds']} times on {projects}.</p>\n"
+			f"<p>A later benchmark measured <code>{rule}</code> with the same method. "
+			f"It ran <code>{html.escape(later['tool'])}</code>{commit} on {later['threads']} cores ({html.escape(later['machine'])}) "
+			f"for {later['projects'][0]['rounds']} rounds on {projects}.</p>\n"
 		)
 	return "".join(lines)
 
@@ -462,18 +459,16 @@ def how_measured(cost: dict) -> str:
 	)
 	commit = f" at commit <code>{html.escape(cost['commit'])}</code>" if cost.get("commit") else ""
 	return (
-		f"<p>The numbers come from <code>{html.escape(cost['tool'])}</code>{commit} on {cost['threads']} cores "
-		f"({html.escape(cost['machine'])}). The projects are the source files of open-source code as it was published. "
-		"Another machine is faster or slower, and other code has longer or shorter lines, "
-		"so take the numbers as a guide and not as a promise.</p>\n"
+		f"<p>The benchmarks ran <code>{html.escape(cost['tool'])}</code>{commit} on {cost['threads']} cores "
+		f"({html.escape(cost['machine'])}) using published open-source projects. Hardware and line length affect these estimates.</p>\n"
 		f"{pace(cost)}"
-		"<p>For the cost of a check and of <code>no_duplicate_code</code>, each check ran three times, and the fastest run counts.</p>\n"
-		f"<p>For the other rules, each rule ran alone on {projects}. Two runs of one check can differ by more than most rules add, "
-		f"so each rule ran {rounds} times, in turns with a check that has no rule. What a rule adds is the middle of the {rounds} differences. "
-		f"A difference of less than {limit_range(each, 'elapsed')} of the time of a check, by project, "
-		f"cannot be told from none that way, or less than {percent(each['limit']['elapsed'])} for all projects together.</p>\n"
+		"<p>The estimates for a check with the default rules and for <code>no_duplicate_code</code> use the fastest of three runs.</p>\n"
+		f"<p>For individual rules, the benchmark used {projects}.</p>\n"
+		f"<p>Each of {rounds} rounds included two checks with no rules. The benchmark subtracts their average from each rule's result "
+		f"and reports the median difference across rounds. The smallest measurable time difference was "
+		f"{limit_range(each, 'elapsed')} per project and {percent(each['limit']['elapsed'])} overall.</p>\n"
 		f"{measured_later(cost)}"
-		"<p><code>scripts/measure-check-cost.py</code> in the repository repeats the measurements.</p>"
+		"<p>To repeat the measurements, run <code>scripts/measure-check-cost.py</code> from the repository root.</p>"
 	)
 
 

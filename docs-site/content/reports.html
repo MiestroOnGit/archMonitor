@@ -1,23 +1,51 @@
-<p>Findings include the rule id, message, file and line, and the offending package or type. Choose a format with <code>--format</code>.</p>
+<p>Each finding names the rule, gives its severity, and explains what failed. It includes the file, line, package, and type when available. Choose a format with <code>--format</code>.</p>
 
 <h2>Text</h2>
 <pre><code>archmonitor check --format text</code></pre>
-<p>Each finding is one line. A cycle adds one indented line for each import behind it. With <a href="check-change.html"><code>--base</code></a>, a finding that the change hides has a line that starts with <code>fix:</code> and says how to undo that. So does a finding of <a href="rules/weakened-tests.html"><code>weakened_tests</code></a> or <a href="rules/missed-edits.html"><code>missed_edits</code></a>. Others name no fix, because a rule cannot tell which one suits the code.</p>
+<p>Each finding starts on its own line. Indented lines show related locations, such as the imports in a cycle.</p>
 <pre class="finding finding-warn"><code>warn max_package_width src/api/One.java package api: package api has width 21 (subpackages + source modules); maximum is 20</code></pre>
-<p>The report also prints parse diagnostics, the number of imports that did not resolve, and a final count of errors, warnings, and checked files. When the default excludes leave out directories or source files, a note gives their numbers. <code>--verbose</code> lists every unresolved and external import, and every <a href="exclude.html#see-what-is-excluded">excluded directory and source file</a>.</p>
+<p>With <a href="check-change.html"><code>--base</code></a>, a <code>fix:</code> line explains how to undo a change that hides a finding. <a href="rules/weakened-tests.html"><code>weakened_tests</code></a> and <a href="rules/missed-edits.html"><code>missed_edits</code></a> also suggest what to check. Other findings leave the choice of fix to you.</p>
+<p>The summary counts errors, warnings, and checked files. Parse diagnostics count as warnings. The report also counts unresolved imports and any directories or source files skipped by the default exclusions. Add <code>--verbose</code> to list unresolved and external imports, <a href="exclude.html#see-what-is-excluded">excluded directories, and excluded source files</a>.</p>
 
 <h2>JSON</h2>
 <pre><code>archmonitor check --format json</code></pre>
-<p>The JSON report contains <code>files_checked</code>, <code>files_excluded</code>, <code>directories_excluded</code>, <code>baselined</code>, <code>suppressed</code>, <code>findings</code>, <code>diagnostics</code>, <code>unresolved</code>, and <code>notes</code>. <code>directories_excluded</code> is the number of directories that <code>exclude</code> kept the check out of. <code>files_excluded</code> is the number of source files that it kept out one by one. Those in an excluded directory are not counted. Each finding has <code>rule_id</code>, <code>severity</code>, <code>message</code>, <code>file</code>, <code>line</code>, <code>package</code>, and <code>type_name</code>. A finding of a rule with a limit also has the measured <code>value</code> and the <code>limit</code>. With <a href="check-change.html"><code>--base</code></a>, each finding has <code>change</code>, which is <code>new</code>, <code>worse</code>, <code>loosened</code>, or <code>ignored</code>. The last two and those of <code>weakened_tests</code> and <code>missed_edits</code> also have <code>remediation</code>, which says what to do. The report then also has <code>known</code>, the number of findings from before the change, and <code>allowed</code>, the findings that changed rules or new comments hide and that do not count. Both are left out when empty. A finding with supporting locations also has <code>related</code>, and a cycle has <code>dependencies</code>. <code>type_name</code> is <code>null</code> when a finding is about a function, file, or package. <code>line</code> is <code>null</code> when a finding has no single line, such as a package that is too wide. <code>unresolved</code> also lists external imports, with <code>external: true</code>.</p>
+<table>
+	<thead>
+		<tr><th>JSON field</th><th>Contents</th></tr>
+	</thead>
+	<tbody>
+		<tr><td><code>files_checked</code></td><td>Number of source files checked</td></tr>
+		<tr><td><code>directories_excluded</code></td><td>Number of directories skipped by <code>exclude</code></td></tr>
+		<tr><td><code>files_excluded</code></td><td>Number of individually excluded source files. Files inside excluded directories do not count.</td></tr>
+		<tr><td><code>baselined</code>, <code>suppressed</code></td><td>Counts of findings accepted by the baseline and by source comments, respectively</td></tr>
+		<tr><td><code>findings</code></td><td>Findings that count toward the totals</td></tr>
+		<tr><td><code>diagnostics</code>, <code>notes</code></td><td>Parse warnings and notes about the check</td></tr>
+		<tr><td><code>unresolved</code></td><td>Unresolved and external imports. External imports have <code>external: true</code>.</td></tr>
+	</tbody>
+</table>
+<p>With <a href="check-change.html"><code>--base</code></a>, <code>known</code> counts findings that already existed. If the check permits a change to hide findings, <code>allowed</code> lists those hidden by the config, baseline, or new ignore comments. They do not count toward the totals. The report omits <code>known</code> when zero and <code>allowed</code> when empty.</p>
+<p>Each finding has <code>rule_id</code>, <code>severity</code>, <code>message</code>, <code>file</code>, <code>line</code>, <code>package</code>, and <code>type_name</code>. Unavailable fields are <code>null</code>. For example, <code>line</code> is <code>null</code> for package width, and <code>type_name</code> is <code>null</code> for functions, files, and packages.</p>
+<table>
+	<thead>
+		<tr><th>Additional field</th><th>When it appears</th></tr>
+	</thead>
+	<tbody>
+		<tr><td><code>value</code>, <code>limit</code></td><td>A rule measured a value against a limit.</td></tr>
+		<tr><td><code>related</code></td><td>Other locations help explain the finding.</td></tr>
+		<tr><td><code>dependencies</code></td><td>A cycle lists the dependencies between the packages involved.</td></tr>
+		<tr><td><code>change</code></td><td>A check with <code>--base</code> labels each finding <code>new</code>, <code>worse</code>, <code>loosened</code>, or <code>ignored</code>.</td></tr>
+		<tr><td><code>remediation</code></td><td>Advice for <code>loosened</code> and <code>ignored</code> findings, <code>weakened_tests</code>, and <code>missed_edits</code> appears after <code>fix:</code> in text.</td></tr>
+	</tbody>
+</table>
 
 <h2>SARIF</h2>
 <pre><code>archmonitor check --format sarif</code></pre>
-<p>Use SARIF when a CI system or code-scanning tool ingests static analysis results. The text after <code>fix:</code> is in <code>properties.remediation</code> of its result. Imports that did not resolve are run notifications, not results, and external imports are left out.</p>
+<p>Use SARIF for CI and code scanning. Each result stores any <code>fix:</code> advice in <code>properties.remediation</code>. Unresolved imports appear as run notifications, so they do not open alerts. SARIF omits external imports.</p>
 
 <h2>Graph output</h2>
 <pre><code>archmonitor graph --format json
 archmonitor graph --format dot</code></pre>
-<p>Graph output is the merged architecture graph, not the rule report. See <a href="graph.html">architecture graph</a>.</p>
+<p>Use <code>archmonitor graph</code> to export the merged <a href="graph.html">architecture graph</a>.</p>
 
 <h2>Unresolved dependencies</h2>
-<p>If a frontend cannot resolve an import, include, or <code>use</code> to a project unit, it records an unresolved dependency with file and line. Direction, cycle, and encapsulation rules skip that target and report it as unresolved. External libraries stay external.</p>
+<p>If archMonitor cannot match an import, include, or <code>use</code> to code in the project, it records the file and line. The direction, cycle, and encapsulation rules skip unresolved dependencies. archMonitor tracks known external libraries separately.</p>

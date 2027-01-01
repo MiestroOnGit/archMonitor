@@ -1,52 +1,57 @@
-<p>A constructor or initializer injection site may take at most N collaborators.</p>
+<p>Set a limit on the services injected into each type.</p>
 
 <h2>What it reads</h2>
-<p>The rule reads injection facts grouped by type.</p>
+<p>The rule groups constructors, initializers, and injected members by type. It skips C.</p>
 
-<h2>How the value is calculated</h2>
-<p>Injected fields and methods on the type add to each constructor or initializer site. The finding reports the worst site. If a type has no constructor, its injected fields and methods form one budget. See <a href="../metrics.html">how metrics are calculated</a>.</p>
+<h2 id="how-the-value-is-calculated">How to count services</h2>
+<p>Count service parameters for each constructor or initializer separately. Add the services injected through fields and methods to each count. The rule checks the highest total, or just the fields and methods if there is no constructor or initializer. See <a href="../metrics.html">how metrics are calculated</a>.</p>
 
 <h2>What counts as a collaborator</h2>
-<p>Only a dependency on something that can act as a service counts. In every language, these are not counted:</p>
-<ul>
-	<li>Strings, numbers, booleans, and times such as <code>Duration</code></li>
-	<li>Types of the project that carry data: enums, records, data classes, and the like</li>
-	<li>Arrays, collections, and optionals of these. <code>List&lt;String&gt;</code> and <code>List&lt;Order&gt;</code> with a record <code>Order</code> are not counted, and <code>List&lt;Handler&gt;</code> counts as one, except in Go, where slices and maps are never counted.</li>
-</ul>
-<p>A record, a Kotlin data class, or a Java enum is no service itself, so its constructor is not counted. A Python <code>@dataclass</code> is counted, because services use it, too.</p>
-<p>A JavaScript, TypeScript, or Python parameter without a type may be anything, so it counts. It does not when its default value is a string, a number, or a boolean, as in <code>retries=3</code>. A destructured object counts as one. Python’s <code>*args</code> and <code>**kwargs</code> count as one each.</p>
+<p>Strings, numbers, booleans, time values such as <code>Duration</code>, and types that carry only data do not count. The same applies to arrays, collections, and optionals of those types.</p>
+<p>If <code>Order</code> is a record, <code>List&lt;Order&gt;</code> and <code>List&lt;String&gt;</code> count as zero. A <code>List&lt;Handler&gt;</code> counts as one service. Two parameters of the same service type count twice. Go always skips slices and maps.</p>
+<p>The rule skips constructors of records, Kotlin data classes, and Java enums. It checks Python <code>@dataclass</code> constructors because services can use them too.</p>
+<p>Untyped JavaScript, TypeScript, and Python parameters count unless they default to a string, number, or boolean, as in <code>retries=3</code>. A destructured object counts once. Python <code>*args</code> and <code>**kwargs</code> each count once.</p>
 
 <h2>Types that carry data</h2>
-<ul>
-	<li>Java: records, enums, and classes with Lombok’s <code>@Data</code> or <code>@Value</code></li>
-	<li>C#: records and enums</li>
-	<li>Kotlin: <code>data</code>, <code>value</code>, <code>enum</code>, and <code>annotation</code> classes</li>
-	<li>TypeScript: enums, and interfaces and type aliases that hold nothing but data</li>
-	<li>Python: subclasses of <code>Enum</code>, <code>NamedTuple</code>, and <code>TypedDict</code>, and a <code>@dataclass</code> that holds nothing but data and has no methods of its own</li>
-	<li>C++: enums</li>
-	<li>Rust: enums whose variants hold nothing but data</li>
-	<li>Go: types such as <code>type Level int</code></li>
-</ul>
-<p>Other classes and structs count, because their declaration does not tell. So does a type that shares its simple name with one that is not data. A Java record in Kotlin code or a Kotlin data class in Java code counts unless a joint index identifies the data declaration.</p>
+<table>
+	<thead>
+		<tr><th>Language</th><th>Types treated as data</th></tr>
+	</thead>
+	<tbody>
+		<tr><td>Java</td><td>Records, enums, and classes annotated with Lombok <code>@Data</code> or <code>@Value</code></td></tr>
+		<tr><td>C#</td><td>Records and enums</td></tr>
+		<tr><td>Kotlin</td><td><code>data</code>, <code>value</code>, <code>enum</code>, and <code>annotation</code> classes</td></tr>
+		<tr><td>TypeScript</td><td>Enums, plus interfaces and type aliases that hold only data</td></tr>
+		<tr><td>Python</td><td>Subclasses of <code>Enum</code>, <code>NamedTuple</code>, and <code>TypedDict</code>, plus <code>@dataclass</code> types with only data and no methods of their own</td></tr>
+		<tr><td>C++</td><td>Enums</td></tr>
+		<tr><td>Rust</td><td>Enums whose variants hold only data</td></tr>
+		<tr><td>Go</td><td>Types based on plain values, such as <code>type Level int</code></td></tr>
+	</tbody>
+</table>
+<p>Other classes and structs count as services. So does an ambiguous name shared by a data type and a service. A Java record used in Kotlin or a Kotlin data class used in Java counts unless a joint SCIP index identifies the data type.</p>
 
 <h2>Configuration</h2>
 <pre><code>rules:
   max_injected_dependencies: 8</code></pre>
-<p><code>init</code> enables this rule with <code>8</code>. If an enabled entry omits <code>max</code>, the default is 8.</p>
+<p><code>init</code> enables this rule. The default <code>max</code> is <code>8</code>.</p>
 
 <h2>Language notes</h2>
-<ul>
-	<li>Java: constructors, and <code>@Inject</code>, <code>@Autowired</code>, or <code>@Resource</code> fields, setters, and other methods. The constructors of Lombok’s <code>@RequiredArgsConstructor</code> and <code>@AllArgsConstructor</code> count, too.</li>
-	<li>C#: constructors, primary constructors, and <code>[Inject]</code> fields, properties, and methods</li>
-	<li>Go: parameters of <code>New…</code> functions. Slices, maps, functions, and variadic options are not counted.</li>
-	<li>Kotlin: constructors, and <code>@Inject</code>, <code>@Autowired</code>, or <code>@Resource</code> properties and functions. Parameters that are functions are not counted.</li>
-	<li>TypeScript: constructors, <code>@Inject()</code> properties, and fields such as <code>store = inject(Store)</code></li>
-	<li>JavaScript: constructors</li>
-	<li>Python: <code>__init__</code>, also when <code>@dataclass</code> generates it</li>
-	<li>C++: constructors</li>
-	<li>Rust: <code>new</code> and <code>from_*</code> constructor parameters. Ordinary struct fields are outside this count.</li>
-	<li>C: no injection facts</li>
-</ul>
+<table>
+	<thead>
+		<tr><th>Language</th><th>Where the rule looks for services</th></tr>
+	</thead>
+	<tbody>
+		<tr><td>Java</td><td>Constructors, including those generated by Lombok <code>@RequiredArgsConstructor</code> and <code>@AllArgsConstructor</code>. Fields, setters, and other methods marked <code>@Inject</code>, <code>@Autowired</code>, or <code>@Resource</code>.</td></tr>
+		<tr><td>C#</td><td>Constructors, including primary constructors, plus <code>[Inject]</code> fields, properties, and methods</td></tr>
+		<tr><td>Go</td><td><code>New…</code> functions. The rule skips slices, maps, functions, and variadic options.</td></tr>
+		<tr><td>Kotlin</td><td>Constructors and properties or functions marked <code>@Inject</code>, <code>@Autowired</code>, or <code>@Resource</code>. Parameters of a function type do not count.</td></tr>
+		<tr><td>TypeScript</td><td>Constructors, <code>@Inject()</code> properties, and fields such as <code>store = inject(Store)</code></td></tr>
+		<tr><td>JavaScript</td><td>Constructors</td></tr>
+		<tr><td>Python</td><td><code>__init__</code>, including one generated by <code>@dataclass</code></td></tr>
+		<tr><td>C++</td><td>Constructors</td></tr>
+		<tr><td>Rust</td><td><code>new</code> and <code>from_*</code> constructors. Ordinary struct fields do not count.</td></tr>
+	</tbody>
+</table>
 
 <h2>Finding</h2>
 {{FINDING max_injected_dependencies}}
@@ -64,7 +69,7 @@ flowchart LR
 {{COST max_injected_dependencies}}
 
 <h2>Examples</h2>
-<p>Use the language menu in the header. The page then shows a passing tree and a failing tree for that language. These trees lower the limit so the files stay short.</p>
+<p>Select a language in the header. These passing and failing examples use a low limit to keep the files short.</p>
 <section class="rule-examples" data-rule="max_injected_dependencies">
 	<h3>Passing example</h3>
 	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>

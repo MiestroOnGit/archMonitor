@@ -1,13 +1,12 @@
-<p>A block of code may not appear more than once.</p>
+<p>This rule reports repeated blocks of at least <code>min_tokens</code> consecutive tokens in the same language.</p>
 
 <h2>What it reads</h2>
-<p>The rule reads the tokens of each file. A token is a name, a literal, a keyword, or a symbol. Only files of the same language are compared.</p>
+<p>A token is a name, literal, keyword, or symbol. In most languages, 100 tokens span 10 to 30 lines. The rule skips comments, blank lines, line breaks, imports, and long tables of numbers.</p>
+<p>By default, the rule skips <a href="no-production-depends-on-test.html">test code</a>, including Rust <code>#[cfg(test)]</code> modules in the same file or a separate one. Set <code>skip_tests: false</code> to include them. Use <code>exclude</code> for generated code or copied libraries.</p>
+<p>External plugins supply no tokens. archMonitor skips their files and prints a note.</p>
 
-<h2>How the value is calculated</h2>
-<p>A block counts when at least <code>min_tokens</code> tokens in a row are the same at two or more places. In most languages, 100 tokens are 10 to 30 lines. Comments, blank lines, and line breaks do not count, and neither do imports.</p>
-<p>All copies of a block are one finding, also if some of them hold only a part of it. Copies that differ by a small edit in the middle are one finding too, and the tokens of the edit do not count. With more than two copies, the message adds up the tokens of the others. It names ten files at most, and the lines below it list every copy. Long tables of numbers do not count as code.</p>
-<p><a href="no-production-depends-on-test.html">Test code</a> is skipped, and so are <code>#[cfg(test)]</code> modules in Rust, in the same file or in their own.</p>
-<p>An external plugin reports no tokens, so the check skips its files and says so in a note.</p>
+<h2 id="how-the-value-is-calculated">How copies are grouped</h2>
+<p>The rule groups copies by shared code, starting with the largest block. A group can include partial copies and copies with small edits in the middle. The edited tokens do not count. Blocks with no shared code get separate findings.</p>
 
 <h2>Configuration</h2>
 <pre><code>rules:
@@ -16,46 +15,46 @@
     ignore_names: false
     skip_tests: true
     exclude: ["src/generated/**"]</code></pre>
-<p><code>init</code> leaves this rule commented with <code>min_tokens: 100</code>, which is also the default. The smallest value is 20.</p>
-<p><code>ignore_names: true</code> also finds copies with other names and values, because it takes all names for the same one and all literals too. It reports more code that only looks alike. Lists of similar statements do not count.</p>
-<p>Where an override or a nested config sets another <code>min_tokens</code>, a block counts if it is long enough for one of its files. It is an error if one of those files asks for errors. <code>ignore_names</code> applies among the files that set it.</p>
-<p>In a baseline, a block goes by the files of its copies. One copy less is not a new finding, and one more is, in the same file too. Code that was there before may also be in other findings once a copy is gone, or fall into two. A changed version beside the accepted code is a new finding, and so is other code beside it. The recorded value is the number of tokens in all copies but the one that the finding names.</p>
-<p>Use <code>exclude</code> for generated and copied library code.</p>
+<p><code>init</code> leaves this rule commented out with the default <code>min_tokens: 100</code>. The minimum is 20.</p>
+<p>With <code>ignore_names: true</code>, all names match one another and all literals match one another. This catches renamed copies but can flag unrelated code. The rule filters out lists of similar statements.</p>
+<p>If overrides or nested configs set different thresholds, meeting <code>min_tokens</code> in one file is enough. The finding is an error if a file meeting the threshold sets <code>severity: error</code>. The extra comparison includes only files with <code>ignore_names</code> set to <code>true</code>.</p>
 
 <h2>Finding</h2>
 {{FINDING no_duplicate_code}}
-<p>The finding stands at the largest copy that is in no larger finding and lists the others, also those that hold only a part of it. An ignore comment at any of the copies accepts the whole finding, also when there are more copies later, and also the code of it that the file with the comment does not hold. With a <a href="../accept.html">baseline</a>, a further copy of an accepted block is a new finding, and one copy less is not.</p>
+<p>The finding points to the largest copy that no larger group already includes. The message totals the matching tokens in the other copies and names up to ten files. The indented lines list every other copy.</p>
+<p>An ignore comment on any copy suppresses the entire finding. That includes future copies and parts of the block missing from the file with the comment.</p>
+<p>The <a href="../accept.html">baseline</a> records file names, code fingerprints per file, and the token total for the other copies. Removing a copy can split or regroup findings without creating a new violation. Adding another copy, even in the same file, creates a new finding. So does adding a modified copy or a different repeated block alongside the accepted code.</p>
 
 <h2 id="cost">Cost</h2>
-<p>This rule costs more than the others. It reads every file a second time for its tokens and then compares all of the code, so its time and its memory grow with the lines of code.</p>
+<p>The rule reads each file again to collect tokens, then compares all the code. Time and memory use grow with the number of lines.</p>
 {{COST no_duplicate_code}}
 <p id="cost-status">Loading the measurements.</p>
 <div class="cost-figure" data-cost hidden>
 	<ul class="cost-legend" id="cost-legend"></ul>
 	<div class="cost-charts">
 		<figure class="cost-chart">
-			<figcaption>Time that the rule adds<span id="cost-time-note">Seconds, by lines of code</span></figcaption>
+			<figcaption>Extra time<span id="cost-time-note">Seconds by lines of code</span></figcaption>
 			<div class="cost-plot" id="cost-chart-time"></div>
 		</figure>
 		<figure class="cost-chart">
-			<figcaption>Peak memory that the rule adds<span>By lines of code</span></figcaption>
+			<figcaption>Extra peak memory<span>By lines of code</span></figcaption>
 			<div class="cost-plot" id="cost-chart-memory"></div>
 		</figure>
 	</div>
 	<details class="cost-numbers">
-		<summary>The numbers of the chart</summary>
+		<summary>Chart data</summary>
 		<table id="cost-numbers"></table>
 	</details>
 </div>
-<p>Each dot is a check of an open-source project or of a part of it. The lines are the estimate: the straight line that fits the dots best. A project can lie well above or below its line, because code differs in how much stands on a line.</p>
+<p>Each dot represents a check of all or part of an open-source project. The lines show the best fit for the measurements. Your results can vary with the amount of code on each line.</p>
 <ul>
-	<li><strong>Copies.</strong> The rule keeps every place of a block that appears more than once, so code with many copies takes a longer search and more memory.</li>
-	<li><strong>Cores.</strong> Reading the tokens uses all cores. The search for copies uses one.</li>
-	<li><strong><code>ignore_names</code>.</strong> With <code>true</code>, the rule searches a second time, which takes more time and more memory, most of all in code with many copies.</li>
+	<li>The rule stores every copy it finds. More copies take more time and memory.</li>
+	<li>Reading tokens uses all cores. Searching for copies uses one.</li>
+	<li><code>ignore_names: true</code> adds a second search. It uses the most extra time and memory when the code has many copies.</li>
 </ul>
 
 <h3 id="cost-estimate">Estimate for your repository</h3>
-<p>Count the lines of the source files, with comments and blank lines. For Python:</p>
+<p>Include comments and blank lines. This command counts lines in tracked Python files.</p>
 <pre><code>git ls-files -z '*.py' | xargs -0 cat | wc -l</code></pre>
 <form class="cost-form" id="cost-form" data-cost hidden>
 	<fieldset>
@@ -74,18 +73,19 @@
 		<label class="cost-options-short">Cores
 			<span class="cost-inline"><input id="cost-cores" type="number" min="1" max="512" step="1" value="4"></span>
 		</label>
-		<label>Time of your check today, without the rule
+		<label>Check time without this rule
 			<span class="cost-inline"><input id="cost-known" type="number" min="0" step="any" placeholder="optional"><span class="cost-unit">seconds</span></span>
 		</label>
 		<label><span class="cost-inline"><input id="cost-names" type="checkbox"><code>ignore_names: true</code></span></label>
 	</div>
 </form>
 <div id="cost-result" aria-live="polite"></div>
-<p>The estimate follows the lines of the chart. The time without the rule comes from the <a href="index.html#cost">measurements of each language</a>. With the time of your check today, the estimate changes its times to the speed of your machine.</p>
+<p>The estimate uses the chart and the <a href="index.html#cost">measurements for each language</a>. Enter your check time without this rule to adjust the estimate for your machine.</p>
+
 <script src="{{ASSETS}}cost.js"></script>
 
 <h2>Examples</h2>
-<p>Use the language menu in the header. The page then shows a passing tree and a failing tree for that language. These trees lower the limit so the files stay short.</p>
+<p>Select a language in the header. These passing and failing examples use a low limit to keep the files short.</p>
 <section class="rule-examples" data-rule="no_duplicate_code">
 	<h3>Passing example</h3>
 	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>

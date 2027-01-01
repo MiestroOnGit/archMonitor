@@ -1,28 +1,23 @@
-<p>The C frontend reads <code>.c</code> files and, when no C++ source is present, <code>.h</code> files. Packages are directories.</p>
+<p>Each directory is a C package. The C frontend reads <code>.c</code> files. It also reads <code>.h</code> files <a href="index.html#file-assignment">when archMonitor finds no C++ files</a>.</p>
 
 <h2>What it extracts</h2>
-<ul>
-	<li>Directory packages</li>
-	<li><code>#include</code> edges</li>
-	<li>Nested structs, unions, and enums</li>
-	<li>Functions for function metrics</li>
-</ul>
+<p>archMonitor follows <code>#include</code> directives, finds nested structs, unions, and enums, and measures functions.</p>
 
 <h2>What it does not extract</h2>
-<p>C has no interface or injection facts. <code>min_interface_implementations</code> never reports anything for C.</p>
+<p>C has no interface or injection facts. <code>min_interface_implementations</code> and <code>max_injected_dependencies</code> cannot report findings for C.</p>
 
 <h2>Include resolution</h2>
 <ol>
-	<li>Resolve relative to the including file.</li>
-	<li>If <code>compile_commands.json</code> exists, use its include paths. archMonitor looks for it in the project root and in <code>build/</code>. A file without an entry uses the include paths of all entries.</li>
-	<li>Without that file, match a unique project-header suffix.</li>
+	<li>For a quoted <code>#include</code>, archMonitor first looks in the directory of the including file.</li>
+	<li>It looks for <code>compile_commands.json</code> in the project root, then in <code>build/</code>. If the including file has an entry, archMonitor uses its include paths. Otherwise it tries the paths from all entries.</li>
+	<li>Without a compilation database, archMonitor matches the include against the end of a project header path. Only a unique match counts.</li>
 </ol>
-<p>An include in angle brackets of a header of the C standard library or of POSIX, such as <code>&lt;string.h&gt;</code>, is the system header and is not matched by suffix. A project file of that name is found by <code>#include "string.h"</code> beside it, or through an include path of <code>compile_commands.json</code>.</p>
-<p>Unresolved includes stay unresolved. Macros are not expanded.</p>
+<p>Standard C, C++, and POSIX headers in angle brackets, such as <code>&lt;string.h&gt;</code>, never match by suffix. To use a local <code>string.h</code>, write <code>#include &quot;string.h&quot;</code> in the same directory or add an include path in <code>compile_commands.json</code>.</p>
+<p>A <a href="../limits.html#c-macros">SCIP index</a> can identify a project header for a literal include. Otherwise a missing or ambiguous header stays unresolved.</p>
 
 <h2>Macros</h2>
-<p>Macros are not expanded. A macro between <code>struct</code> or <code>union</code> and the name of a type, such as <code>struct PACKED point {</code>, is skipped, so the type is read.</p>
-<p>An <code>#if</code>, <code>#else</code>, or <code>#endif</code> line between the elements of an initializer, as in a table whose rows depend on a macro, is skipped, so the table is read with the rows of every branch.</p>
+<p>archMonitor does not expand macros. It skips macros between <code>struct</code> or <code>union</code> and the type name, so it still reads <code>point</code> in <code>struct PACKED point {</code>.</p>
+<p>Inside an initializer, archMonitor ignores <code>#if</code>, <code>#else</code>, and <code>#endif</code> lines between elements. It reads rows from all branches. See <a href="../limits.html#c-macros">macro handling in <code>no_unused_code</code></a>.</p>
 
 <h2>Encapsulation</h2>
-<p>Every header is public, unless its path has a name from <code>encapsulation.internal_names</code>, by default <code>internal</code> and <code>impl</code>. An include of a source file such as <code>other.c</code> from another package is reported.</p>
+<p>Headers are public unless their path contains a name from <code>encapsulation.internal_names</code>. The defaults are <code>internal</code> and <code>impl</code>. <code>no_internal_imports</code> reports includes of source files such as <code>other.c</code> from another package.</p>

@@ -595,10 +595,10 @@
 		mount.innerHTML = "";
 		mount.appendChild(intro);
 		if (pair.expect_fail) {
-			intro.textContent = "The failing " + name + " example on this page prints:";
+			intro.textContent = "The failing " + name + " example produces this report.";
 			mount.appendChild(resultPanel(pair, "fail"));
 		} else {
-			intro.textContent = name + " has nothing for this check to report, so it never fails.";
+			intro.textContent = "This check does not apply to " + name + ".";
 		}
 	}
 

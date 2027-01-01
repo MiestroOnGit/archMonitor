@@ -1,15 +1,15 @@
-<p>A package may be nested at most N levels deep.</p>
+<p>The top package has depth 0. Each child adds one level.</p>
 
 <h2>What it reads</h2>
-<p>The rule reads each package and walks parent links on the graph.</p>
+<p>The rule follows each package’s parent links up to the top level.</p>
 
-<h2>How the value is calculated</h2>
-<p>Depth is the number of packages above the package. The topmost package has depth 0. That is the first part of the name in Java, C#, and Kotlin, the crate in Rust, and the project directory in the other languages, so there <code>src</code> has depth 1. See <a href="../metrics.html">how metrics are calculated</a>.</p>
+<h2 id="how-the-value-is-calculated">Where depth starts</h2>
+<p>Depth 0 starts at the first part of a Java, Kotlin, or C# package or namespace name, at the Rust crate, or at the project directory in other languages. In the last case, <code>src</code> has depth 1. See <a href="../metrics.html">how metrics are calculated</a>.</p>
 
 <h2>Configuration</h2>
 <pre><code>rules:
   max_package_depth: 8</code></pre>
-<p><code>init</code> enables this rule with <code>8</code>. If an enabled entry omits <code>max</code>, the default is 8.</p>
+<p><code>init</code> enables this rule. The default <code>max</code> is <code>8</code>.</p>
 
 <h2>Finding</h2>
 {{FINDING max_package_depth}}
@@ -28,7 +28,7 @@ flowchart TD
 {{COST max_package_depth}}
 
 <h2>Examples</h2>
-<p>Use the language menu in the header. The page then shows a passing tree and a failing tree for that language. These trees lower the limit so the files stay short.</p>
+<p>Select a language in the header. These passing and failing examples use a low limit to keep the files short.</p>
 <section class="rule-examples" data-rule="max_package_depth">
 	<h3>Passing example</h3>
 	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>

@@ -1,29 +1,29 @@
-<p>A function or method may not be without a use in the project.</p>
+<p>This rule reports functions and methods with no known use in the project.</p>
 
 <h2>What it reads</h2>
-<p>The rule reads the functions of the project, and every name in the code that may stand for one. Test files count as code that uses a function.</p>
+<p>archMonitor matches references to full declarations such as <code>shop.Cart.total(int)</code>. It uses imports and the types of variables, fields, parameters, and return values.</p>
+<p>If a plugin reports no uses, archMonitor skips its files and prints a note.</p>
 
 <h2>What counts as a use</h2>
-<p>The rule compares full declarations, such as <code>shop.Cart.total(int)</code>, and not only names. For each name, it works out what the code around it says about its type or its module: the types of variables, fields, parameters, and results, and the imports.</p>
 <ul>
-	<li>With <code>Order order</code>, the call <code>order.total()</code> is no use of <code>Cart.total()</code>.</li>
-	<li>With an import of the module <code>order</code>, the call <code>order.size()</code> is no use of the function <code>size</code> in the module <code>cart</code>.</li>
-	<li>A call with one argument is no use of an overload that takes two.</li>
-	<li>A call through an interface or a base class is a use of every method that implements or overrides that one.</li>
+	<li>Given <code>Order order</code>, a call to <code>order.total()</code> does not use <code>Cart.total()</code>.</li>
+	<li>If you import the module <code>order</code>, calling <code>order.size()</code> does not use <code>size</code> in <code>cart</code>.</li>
+	<li>A call with one argument does not use an overload that requires two.</li>
+	<li>A call through an interface or base class counts for every implementation or override.</li>
 </ul>
-<p>Often the code does not say what type a value has, as with a parameter without a type in JavaScript or Python. Then the name counts as a use of every function with that name. So the rule misses some functions that nothing uses, but seldom reports one that is used. A <a href="#scip">SCIP index</a> from a build fills these gaps.</p>
-<p>These also count as a use, because code can find a function by its name: a string that holds only the name, and the name in a macro. In C and C++, so does a <a href="../limits.html#c-macros">name that a macro puts together</a>.</p>
-<p>These are no uses: an import, a comment, and a call from inside the function itself. A function that only an unused function calls is used. It is reported once the other one is gone.</p>
+<p>When the type is unknown, as with an untyped JavaScript or Python parameter, the rule counts every matching function name as a possible use. This avoids false alarms but can miss unused functions. A <a href="#scip">SCIP index</a> can narrow the matches.</p>
+<p>Calls in tests count. So do strings containing only the function name, names in macros, and <a href="../limits.html#c-macros">names assembled by macros</a> in C and C++.</p>
+<p>Imports, comments, and self-calls do not count. A call from another unused function counts until you remove the caller.</p>
 
 <h2>What is never reported</h2>
 <ul>
-	<li>what the system or the language calls: <code>main</code>, constructors, operators, and methods such as <code>__len__</code> in Python or <code>Dispose</code> in C#</li>
-	<li>tests, and with <code>skip_tests: true</code> all other functions in <a href="no-production-depends-on-test.html">test code</a></li>
-	<li>functions with an annotation, an attribute, or a decorator that may belong to a framework, such as <code>@GetMapping</code> or <code>@app.route</code></li>
-	<li>methods that override or implement one of a library, or that may do so</li>
-	<li>functions for other languages, such as <code>#[no_mangle]</code> in Rust or <code>//export</code> in Go</li>
+	<li><code>main</code>, constructors, operators, and methods called by the runtime, such as Python <code>__len__</code> and C# <code>Dispose</code></li>
+	<li>Tests and, with the default <code>skip_tests: true</code>, helpers in <a href="no-production-depends-on-test.html">test code</a></li>
+	<li>Functions with possible framework annotations, attributes, or decorators such as <code>@GetMapping</code> or <code>@app.route</code></li>
+	<li>Methods that may implement or override library methods</li>
+	<li>Functions exported to other languages, such as Rust <code>#[no_mangle]</code> or Go <code>//export</code></li>
 </ul>
-<p>Types, fields, variables, and properties of C# and Kotlin are not checked.</p>
+<p>The rule skips types, fields, and variables in every language. It also skips properties in C# and Kotlin.</p>
 
 <h2>Configuration</h2>
 <pre><code>rules:
@@ -31,19 +31,20 @@
     entry_points: ["shop.api.**", "shop.Plugin.start"]
     skip_tests: true
     exclude: ["src/generated/**"]</code></pre>
-<p><code>init</code> leaves this rule commented.</p>
-<p><code>entry_points</code> names what code outside the project calls, such as the public functions of a library. Each entry is a glob for full names as the finding shows them, without the parameters. A glob that covers a method also covers the methods that it overrides or implements.</p>
-<p><code>skip_tests: false</code> also reports helpers in test code that nothing uses.</p>
+<p><code>init</code> leaves <code>no_unused_code: true</code> commented out.</p>
+<p>Use <code>entry_points</code> for functions called outside the project, such as the public API of a library. Match the full name shown in the finding without the parameters. A matching glob also covers methods that the named method implements or overrides.</p>
+<p>Set <code>skip_tests: false</code> to report unused test helpers. Tests themselves remain exempt.</p>
 
 <h2 id="scip">Use a SCIP index</h2>
-<p><a href="https://github.com/scip-code/scip">SCIP</a> is a file format for what a compiler knows about each name in the code. With an index, the rule tells overloads with the same number of arguments apart, and knows the types that the source does not show.</p>
-<p><a href="../config.html#scip-indexes">Eight architecture rules</a> use the same indexes for imports, implementations and injected types. You can turn this rule off and still use those links.</p>
-<p>In JavaScript and TypeScript, a verified import rename alone can leave a function unused. Passing the alias as a callback counts as a use.</p>
-<p>Run <code>archmonitor index</code> in a trusted checkout to build indexes and <a href="../config.html#scip-indexes">enable automatic refresh</a>. This can install tools and run project build scripts. Restore dependencies first. For Python, activate a Python environment that has pip installed. For C and C++ put <code>compile_commands.json</code> in the project or its <code>build/</code> directory.</p>
-<p>If your build writes the index, name it in the config.</p>
+<p>A <a href="https://github.com/scip-code/scip">SCIP</a> index records what the compiler knows about names and types. It can distinguish overloads with the same number of arguments. Uses outside the indexed build, such as code for another platform, still count.</p>
+<p><a href="../config.html#scip-indexes">Eight architecture rules</a> can use the same indexes for imports, implementations, and injected types even when <code>no_unused_code</code> is off.</p>
+<p>In JavaScript and TypeScript, an index can track <code>import { pay as billing }</code>. The import alone can leave <code>pay</code> unused. Passing <code>billing</code> as a callback counts as a use.</p>
+<p>Restore dependencies, then run <code>archmonitor index</code> in a trusted checkout to build indexes and <a href="../config.html#scip-indexes">enable automatic refresh</a>. The command can install tools and run project build scripts.</p>
+<p>For Python, activate an environment with pip. For C and C++, put <code>compile_commands.json</code> in the project or its <code>build/</code> directory.</p>
+<p>If your build produces an index, list it in the config.</p>
 <pre><code>scip:
   indexes: ["build/index.scip"]</code></pre>
-<p>Or repeat <code>--scip</code> on the command line.</p>
+<p>You can also pass <code>--scip</code> once per index.</p>
 <pre><code>archmonitor check --scip build/java.scip --scip web/index.scip</code></pre>
 <table>
 	<thead>
@@ -59,26 +60,26 @@
 		<tr><td>C, C++</td><td><a href="https://github.com/sourcegraph/scip-clang">scip-clang</a></td><td><code>scip-clang --compdb-path=build/compile_commands.json</code></td></tr>
 	</tbody>
 </table>
-<p>archMonitor looks on <code>PATH</code> first. For a missing tool it installs a pinned version where supported. It uses npm for TypeScript and Python, Go for Go and the .NET SDK for C#. For the other tools it uses curl and checks the release download against a pinned SHA-256 digest. Rust also needs gzip. Downloads cover Linux x86-64 and macOS Arm64, plus Linux Arm64 and macOS x86-64 for Rust and Java. On other platforms put the indexer on <code>PATH</code> or supply your own index.</p>
+<p>archMonitor checks <code>PATH</code> first. It installs pinned versions of missing tools where supported, using npm for TypeScript and Python, Go for Go, and the .NET SDK for C#.</p>
+<p>For Rust, Java, Kotlin, C, and C++, archMonitor downloads the indexer with curl and verifies its SHA-256 digest. Rust also needs gzip. Downloads cover Linux x86-64 and macOS Arm64. Rust and the Java/Kotlin indexer also support Linux Arm64 and macOS x86-64. Elsewhere, put the indexer on <code>PATH</code> or provide an index.</p>
 <ul>
-	<li>An index is about one version of the code. Where a file changed since then, the rule goes by its source, and a note asks for a new index when the index does not fit the file anymore.</li>
-	<li>In <code>auto</code>, a missing or unreadable index named in the config gives a note, so a check before the build still works. For <code>--scip</code>, it is an error with exit code <code>2</code>.</li>
-	<li>An index covers what the build covered, such as one platform. The rule adds what the source says, so code for another platform still counts as a use.</li>
-	<li>With <code>check --base</code>, coverage is checked against the current checkout. Only files identical in both versions use indexed symbols for the comparison.</li>
-	<li>More precise uses can also mean more findings than without an index. Use the same indexes for a baseline and for the checks after it: <code>archmonitor baseline --scip build/index.scip</code>.</li>
+	<li>In <code>auto</code> mode, archMonitor uses source for files it detects as stale and asks you to rebuild the index.</li>
+	<li>A missing or unreadable configured index produces a note in <code>auto</code> mode. Passing the missing or unreadable index with <code>--scip</code> causes exit code <code>2</code>.</li>
+	<li>With <code>check --base</code>, file coverage applies to the current checkout. If only one index resolves an unchanged call, both revisions use source for that call. Other calls keep their links.</li>
+	<li>An index can reveal more unused functions. Use the same indexes for the baseline and later checks, for example <code>archmonitor baseline --scip build/index.scip</code>.</li>
 </ul>
 
 <h2>Finding</h2>
 {{FINDING no_unused_code}}
-<p>The finding stands at the name of the function and shows its full declaration, with the types of its parameters in languages that have overloads.</p>
-<p>Before you delete the function, look for uses that no source file shows: a template, a config file, or another repository.</p>
+<p>The finding points to the function name and shows the full declaration, including parameter types in languages with overloads.</p>
+<p>Before deleting a function, check templates, config files, and other repositories for callers.</p>
 
 <h2 id="cost">Cost</h2>
-<p>This rule reads every file a second time for its names, so its time and its memory grow with the lines of code.</p>
+<p>A second pass through each file collects names. Time and memory use grow with the number of lines.</p>
 {{COST no_unused_code}}
 
 <h2>Examples</h2>
-<p>Use the language menu in the header. The page then shows a passing tree and a failing tree for that language.</p>
+<p>Select a language in the header to see passing and failing examples.</p>
 <section class="rule-examples" data-rule="no_unused_code">
 	<h3>Passing example</h3>
 	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>

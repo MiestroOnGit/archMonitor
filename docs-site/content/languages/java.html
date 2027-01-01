@@ -1,27 +1,26 @@
-<p>The Java frontend reads <code>.java</code> files. Packages come from <code>package</code> declarations.</p>
+<p>The Java frontend reads <code>.java</code> files. A <code>package</code> declaration determines the package.</p>
 
 <h2>What it extracts</h2>
 <ul>
-	<li>Packages from <code>package</code> declarations</li>
-	<li>Classes, interfaces, enums, and records</li>
-	<li>Contracts: interfaces and abstract classes. An <code>@interface</code> is not one, because the compiler supplies annotations. A <code>@FunctionalInterface</code> is not one, because lambdas implement it.</li>
-	<li>Implementations from <code>implements</code> and <code>extends</code>, also of Kotlin interfaces in the same project</li>
-	<li>Imports</li>
-	<li>Constructor injection, and <code>@Inject</code>, <code>@Autowired</code>, or <code>@Resource</code> fields and methods</li>
-	<li>Nested, local, and anonymous types</li>
-	<li>Methods, constructors, and lambdas for function metrics</li>
+	<li>archMonitor finds classes, interfaces, enums, and records, including nested, local, and anonymous types.</li>
+	<li>Interfaces and abstract classes count as contracts. The compiler supplies annotations, so <code>@interface</code> declarations do not count. Lambdas can implement a <code>@FunctionalInterface</code>, so archMonitor skips those interfaces too.</li>
+	<li><code>implements</code> and <code>extends</code> identify implementations.</li>
+	<li>Function metrics cover methods, constructors, and lambdas.</li>
 </ul>
 
 <h2>Resolution</h2>
-<p>In a project that mixes Java and Kotlin, imports resolve in both directions, and a class of one language can implement an interface of the other. An import is an edge when it names a package of the other language or a class in it. An import of a package that no file declares, such as the generated <code>com.shop.databinding</code>, stays unresolved and is not an edge to <code>com.shop</code>.</p>
-<p>Two source trees, such as two modules or build flavors, may declare the same type. An import of it is an edge to its package. A class that extends or implements it does so for every copy, because the source does not show which one a build uses. A copy in the directory of the class is the one that it means.</p>
+<p>Java and Kotlin can import packages and classes from each other. A class in either language can implement an interface in the other.</p>
+<p>A qualified project type such as <code>app.store.Table</code> creates a dependency without an import. Other dotted names do not.</p>
+<p>If no source declares a package such as the generated <code>com.shop.databinding</code>, the import stays unresolved. It adds no dependency on <code>com.shop</code>.</p>
+<p>Two Java modules or build flavors may declare the same type. An import still points to its package. For <code>extends</code> or <code>implements</code>, archMonitor prefers the copy in the same directory as the class. If source alone cannot distinguish the copies, it counts every copy.</p>
 
 <h2>Injection count</h2>
-<p>Plain values such as <code>int</code>, <code>Integer</code>, <code>String</code>, <code>Duration</code>, and <code>List&lt;String&gt;</code> are not counted, and neither are records and enums of the project. Each injected field adds one collaborator, and so does each parameter of an injected setter or other method. The constructors of records and enums list the parts of a value, so they are not counted.</p>
-<p>Lombok’s <code>@RequiredArgsConstructor</code> and <code>@AllArgsConstructor</code> count as constructors that take the fields of the class. A class with <code>@Data</code> or <code>@Value</code> is treated like a record.</p>
+<p>archMonitor counts constructor parameters and fields or methods marked <code>@Inject</code>, <code>@Autowired</code>, or <code>@Resource</code>. Each injected field and each parameter of an injected method, including a setter, adds one dependency.</p>
+<p>The count excludes project records and enums, their constructors, and plain values such as <code>int</code>, <code>Integer</code>, <code>String</code>, <code>Duration</code>, and <code>List&lt;String&gt;</code>.</p>
+<p>For Lombok, archMonitor uses the fields that <code>@RequiredArgsConstructor</code> or <code>@AllArgsConstructor</code> would pass to the constructor. It treats <code>@Data</code> and <code>@Value</code> classes like records.</p>
 
 <h2>Encapsulation</h2>
-<p>A Java type is internal when its package has an internal name, such as <code>internal</code> or <code>impl</code>, in its name or path. So is a type in a directory below other files of the same package.</p>
+<p>A type is internal if its package name or path includes an internal name such as <code>internal</code> or <code>impl</code>. The same applies to a type in a subdirectory below other files in the same package.</p>
 
 <h2>Limits</h2>
-<p>Annotation processors and reflective lookups are invisible to source parsing. Of the code that Lombok generates, only the constructors above are known. See <a href="../limits.html">source-level limits</a>.</p>
+<p>Without <code>@FunctionalInterface</code>, an interface still needs a class implementation even if lambdas implement it. archMonitor does not run annotation processors. It recognizes only the two Lombok constructors above. <a href="../limits.html#reflection">Reflective lookups</a> add no dependencies.</p>

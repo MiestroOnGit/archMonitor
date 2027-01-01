@@ -1,187 +1,71 @@
-<p>archMonitor analyzes source. Each language frontend owns parsing and resolution for that language. Core merges the resolved facts and runs the same rules everywhere.</p>
-<p><code>archmonitor languages</code> lists the frontends compiled into the binary, and the <a href="../plugin.html">external plugins</a> that it finds on <code>PATH</code>.</p>
+<p>Run <code>archmonitor languages</code> to list built-in languages, file extensions, and <a href="../plugin.html#discovery-and-startup">external plugins</a> on <code>PATH</code>.</p>
+<p>Each frontend parses source and resolves names. archMonitor combines the results into one graph and applies the same rules across languages.</p>
 
 <h2>Package identity</h2>
 <table>
 	<thead>
-		<tr><th>Language</th><th>Package unit</th></tr>
+		<tr><th>Language</th><th>File extensions</th><th>What counts as a package</th></tr>
 	</thead>
 	<tbody>
-		<tr><td><a href="java.html">Java</a></td><td>Named package from <code>package</code> declarations</td></tr>
-		<tr><td><a href="csharp.html">C#</a></td><td>Named namespace from <code>namespace</code> declarations, including file-scoped namespaces</td></tr>
-		<tr><td><a href="typescript.html">TypeScript</a> and <a href="javascript.html">JavaScript</a></td><td>Directory</td></tr>
-		<tr><td><a href="python.html">Python</a></td><td>Directory</td></tr>
-		<tr><td><a href="c.html">C</a> and <a href="cpp.html">C++</a></td><td>Directory. C++ namespaces are optional.</td></tr>
-		<tr><td><a href="rust.html">Rust</a></td><td>Module, with crate roots from <code>Cargo.toml</code></td></tr>
-		<tr><td><a href="go.html">Go</a></td><td>Directory, with import paths from <code>go.mod</code></td></tr>
-		<tr><td><a href="kotlin.html">Kotlin</a></td><td>Named package from <code>package</code> headers</td></tr>
-		<tr><td><a href="stub.html">Stub</a></td><td>Directory</td></tr>
+		<tr><td><a href="java.html">Java</a></td><td><code>.java</code></td><td>A <code>package</code> declaration</td></tr>
+		<tr><td><a href="csharp.html">C#</a></td><td><code>.cs</code></td><td>A <code>namespace</code> declaration, including a file-scoped namespace</td></tr>
+		<tr><td><a href="typescript.html">TypeScript</a></td><td><code>.ts</code>, <code>.tsx</code>, <code>.mts</code>, <code>.cts</code>, <code>.vue</code>, <code>.svelte</code></td><td>A directory</td></tr>
+		<tr><td><a href="javascript.html">JavaScript</a></td><td><code>.js</code>, <code>.jsx</code>, <code>.mjs</code>, <code>.cjs</code></td><td>A directory</td></tr>
+		<tr><td><a href="python.html">Python</a></td><td><code>.py</code></td><td>A directory</td></tr>
+		<tr><td><a href="c.html">C</a></td><td><code>.c</code>, <code>.h</code></td><td>A directory</td></tr>
+		<tr><td><a href="cpp.html">C++</a></td><td><code>.cc</code>, <code>.cpp</code>, <code>.cxx</code>, <code>.hpp</code>, <code>.hh</code>, <code>.hxx</code>, <code>.h</code></td><td>A directory. Namespaces are optional.</td></tr>
+		<tr><td><a href="rust.html">Rust</a></td><td><code>.rs</code></td><td>A module, with crate roots from <code>Cargo.toml</code></td></tr>
+		<tr><td><a href="go.html">Go</a></td><td><code>.go</code></td><td>A directory, with import paths from <code>go.mod</code></td></tr>
+		<tr><td><a href="kotlin.html">Kotlin</a></td><td><code>.kt</code></td><td>A <code>package</code> header</td></tr>
+		<tr><td><a href="stub.html">Stub</a></td><td><code>.stub</code></td><td>One package per directory, including parents</td></tr>
 	</tbody>
 </table>
-
-<h2>Capability matrix</h2>
-<p>Each language page lists what that frontend extracts. These tables summarize them.</p>
-
-<h3>Java</h3>
-<table>
-	<thead><tr><th>Capability</th><th>Java</th></tr></thead>
-	<tbody>
-		<tr><td>Packages</td><td>declarations</td></tr>
-		<tr><td>Contracts</td><td>interfaces, abstract classes</td></tr>
-		<tr><td>Implementations</td><td><code>implements</code> / <code>extends</code></td></tr>
-		<tr><td>Injection</td><td>constructors, <code>@Inject</code> / <code>@Autowired</code> / <code>@Resource</code> fields and methods, Lombok constructors</td></tr>
-		<tr><td>Nested types</td><td>member, inner, local, anonymous</td></tr>
-		<tr><td>Functions</td><td>methods, constructors, lambdas</td></tr>
-		<tr><td>Dependencies</td><td><code>import</code>, qualified names</td></tr>
-		<tr><td>File extensions</td><td><code>.java</code></td></tr>
-	</tbody>
-</table>
-
-<h3>C#</h3>
-<table>
-	<thead><tr><th>Capability</th><th>C#</th></tr></thead>
-	<tbody>
-		<tr><td>Packages</td><td>namespaces</td></tr>
-		<tr><td>Contracts</td><td>interfaces, abstract classes and records</td></tr>
-		<tr><td>Implementations</td><td>base list after <code>:</code></td></tr>
-		<tr><td>Injection</td><td>constructors, primary constructors, <code>[Inject]</code> fields, properties, and methods</td></tr>
-		<tr><td>Nested types</td><td>nested class, interface, struct, record, enum</td></tr>
-		<tr><td>Functions</td><td>methods, constructors, local functions, lambdas, accessors, operators, finalizers</td></tr>
-		<tr><td>Dependencies</td><td><code>using</code>, <code>using static</code>, alias <code>using</code>, <code>global using</code>, qualified names</td></tr>
-		<tr><td>File extensions</td><td><code>.cs</code></td></tr>
-	</tbody>
-</table>
-
-<h3>TypeScript</h3>
-<table>
-	<thead><tr><th>Capability</th><th>TypeScript</th></tr></thead>
-	<tbody>
-		<tr><td>Packages</td><td>directories</td></tr>
-		<tr><td>Contracts</td><td>interfaces with methods, abstract classes</td></tr>
-		<tr><td>Implementations</td><td><code>implements</code> / <code>extends</code>, typed object literals</td></tr>
-		<tr><td>Injection</td><td>constructor params, <code>@Inject()</code> properties, <code>inject()</code> fields</td></tr>
-		<tr><td>Nested types</td><td>class/interface/enum in class, namespace, or function</td></tr>
-		<tr><td>Functions</td><td>functions, methods, arrow functions</td></tr>
-		<tr><td>Dependencies</td><td>ES imports, <code>tsconfig</code> paths</td></tr>
-		<tr><td>File extensions</td><td><code>.ts</code>, <code>.tsx</code>, <code>.mts</code>, <code>.cts</code>, <code>.vue</code>, <code>.svelte</code></td></tr>
-	</tbody>
-</table>
-
-<h3>JavaScript</h3>
-<table>
-	<thead><tr><th>Capability</th><th>JavaScript</th></tr></thead>
-	<tbody>
-		<tr><td>Packages</td><td>directories</td></tr>
-		<tr><td>Contracts</td><td>not applicable</td></tr>
-		<tr><td>Implementations</td><td>not applicable</td></tr>
-		<tr><td>Injection</td><td>constructor params</td></tr>
-		<tr><td>Nested types</td><td>class in class or function</td></tr>
-		<tr><td>Functions</td><td>functions, methods, arrow functions</td></tr>
-		<tr><td>Dependencies</td><td>ES and CJS imports</td></tr>
-		<tr><td>File extensions</td><td><code>.js</code>, <code>.jsx</code>, <code>.mjs</code>, <code>.cjs</code></td></tr>
-	</tbody>
-</table>
-
-<h3>Python</h3>
-<table>
-	<thead><tr><th>Capability</th><th>Python</th></tr></thead>
-	<tbody>
-		<tr><td>Packages</td><td>directories</td></tr>
-		<tr><td>Contracts</td><td><code>ABC</code> / <code>Protocol</code></td></tr>
-		<tr><td>Implementations</td><td>class bases, <code>register</code>, matching <code>Protocol</code> methods</td></tr>
-		<tr><td>Injection</td><td><code>__init__</code> params, <code>@dataclass</code> fields</td></tr>
-		<tr><td>Nested types</td><td>class in class or function</td></tr>
-		<tr><td>Functions</td><td>functions, lambdas</td></tr>
-		<tr><td>Dependencies</td><td><code>import</code> / <code>from</code></td></tr>
-		<tr><td>File extensions</td><td><code>.py</code></td></tr>
-	</tbody>
-</table>
-
-<h3>C</h3>
-<table>
-	<thead><tr><th>Capability</th><th>C</th></tr></thead>
-	<tbody>
-		<tr><td>Packages</td><td>directories</td></tr>
-		<tr><td>Contracts</td><td>not applicable</td></tr>
-		<tr><td>Implementations</td><td>not applicable</td></tr>
-		<tr><td>Injection</td><td>not applicable</td></tr>
-		<tr><td>Nested types</td><td>nested struct/union/enum</td></tr>
-		<tr><td>Functions</td><td>functions</td></tr>
-		<tr><td>Dependencies</td><td><code>#include</code></td></tr>
-		<tr><td>File extensions</td><td><code>.c</code>, <code>.h</code></td></tr>
-	</tbody>
-</table>
-
-<h3>C++</h3>
-<table>
-	<thead><tr><th>Capability</th><th>C++</th></tr></thead>
-	<tbody>
-		<tr><td>Packages</td><td>directories</td></tr>
-		<tr><td>Contracts</td><td>abstract classes</td></tr>
-		<tr><td>Implementations</td><td>base list after <code>:</code></td></tr>
-		<tr><td>Injection</td><td>constructors</td></tr>
-		<tr><td>Nested types</td><td>nested class/struct/union/enum</td></tr>
-		<tr><td>Functions</td><td>functions, methods, lambdas</td></tr>
-		<tr><td>Dependencies</td><td><code>#include</code></td></tr>
-		<tr><td>File extensions</td><td><code>.cc</code>, <code>.cpp</code>, <code>.cxx</code>, <code>.hpp</code>, <code>.hh</code>, <code>.hxx</code>, <code>.h</code></td></tr>
-	</tbody>
-</table>
-
-<h3>Rust</h3>
-<table>
-	<thead><tr><th>Capability</th><th>Rust</th></tr></thead>
-	<tbody>
-		<tr><td>Packages</td><td>modules</td></tr>
-		<tr><td>Contracts</td><td>traits</td></tr>
-		<tr><td>Implementations</td><td><code>impl Trait for Type</code>, <code>#[derive(Trait)]</code></td></tr>
-		<tr><td>Injection</td><td><code>new</code> / <code>from_*</code> params</td></tr>
-		<tr><td>Nested types</td><td>type in type, function, or impl</td></tr>
-		<tr><td>Functions</td><td>functions, closures</td></tr>
-		<tr><td>Dependencies</td><td><code>use</code> / <code>mod</code>, inline paths</td></tr>
-		<tr><td>File extensions</td><td><code>.rs</code></td></tr>
-	</tbody>
-</table>
-<h3>Go</h3>
-<table>
-	<thead><tr><th>Capability</th><th>Go</th></tr></thead>
-	<tbody>
-		<tr><td>Packages</td><td>directories</td></tr>
-		<tr><td>Contracts</td><td>interfaces with methods</td></tr>
-		<tr><td>Implementations</td><td>matching method sets</td></tr>
-		<tr><td>Injection</td><td><code>New…</code> params</td></tr>
-		<tr><td>Nested types</td><td>type in function</td></tr>
-		<tr><td>Functions</td><td>functions, methods, function literals</td></tr>
-		<tr><td>Dependencies</td><td><code>import</code> through <code>go.mod</code></td></tr>
-		<tr><td>File extensions</td><td><code>.go</code></td></tr>
-	</tbody>
-</table>
-
-<h3>Kotlin</h3>
-<table>
-	<thead><tr><th>Capability</th><th>Kotlin</th></tr></thead>
-	<tbody>
-		<tr><td>Packages</td><td>headers</td></tr>
-		<tr><td>Contracts</td><td>interfaces, abstract and sealed classes</td></tr>
-		<tr><td>Implementations</td><td>supertypes</td></tr>
-		<tr><td>Injection</td><td>constructors, <code>@Inject</code> / <code>@Autowired</code> / <code>@Resource</code> properties and functions</td></tr>
-		<tr><td>Nested types</td><td>nested, inner, local, anonymous</td></tr>
-		<tr><td>Functions</td><td>functions, constructors, <code>init</code> blocks, property accessors</td></tr>
-		<tr><td>Dependencies</td><td><code>import</code>, qualified names</td></tr>
-		<tr><td>File extensions</td><td><code>.kt</code></td></tr>
-	</tbody>
-</table>
-<p>Plain JavaScript and C have no contracts, so <code>min_interface_implementations</code> never reports anything for them.</p>
-<p>The stub language emits directory packages, including parent directories, so package width and depth still apply. Only <code>max_package_width</code>, <code>max_package_depth</code>, and <code>max_lines_per_file</code> can report anything for stub. The other rules need facts that stub does not have.</p>
+<p>TypeScript and JavaScript share a package in the same directory. So do C and C++. Java and Kotlin share a package by declared name.</p>
+<p><code>no_package_cycles</code>, <code>max_package_fan_out</code>, <code>package_dependency_direction</code>, and <code>no_internal_imports</code> treat each pair as one package. <code>forbidden_dependencies</code> skips direct imports within that package. Size limits count each language separately.</p>
 
 <h2>File assignment</h2>
-<p>Discovery assigns each file to one frontend by extension. <code>.h</code> is claimed by both C and C++. If the discovered set contains a C++ source or header extension, <code>.h</code> files go to the C++ frontend. Otherwise they go to C. Prefer <code>.hpp</code> for C++ headers.</p>
+<p>Each extension selects one frontend. For <code>.h</code>, archMonitor looks for any other C++ extension in the files it discovers. If it finds one, C++ reads all <code>.h</code> files. Otherwise C reads them. Use <code>.hpp</code> for C++ headers.</p>
+
+<h2>Capability matrix</h2>
+<p>Choose a language for its resolution rules, exceptions, and sample check results.</p>
+<table>
+	<thead>
+		<tr><th>Language</th><th>Contracts</th><th>Implementations</th><th>Injection</th></tr>
+	</thead>
+	<tbody>
+		<tr id="java"><td><a href="java.html">Java</a></td><td>Interfaces and abstract classes</td><td><code>implements</code> and <code>extends</code></td><td>Constructors, including Lombok, and fields or methods with <code>@Inject</code>, <code>@Autowired</code>, or <code>@Resource</code></td></tr>
+		<tr id="c"><td><a href="csharp.html">C#</a></td><td>Interfaces, abstract classes, and abstract records</td><td>Base list after <code>:</code></td><td>Constructors, including primary constructors, and <code>[Inject]</code> fields, properties, or methods</td></tr>
+		<tr id="typescript"><td><a href="typescript.html">TypeScript</a></td><td>Interfaces with methods and abstract classes</td><td><code>implements</code>, <code>extends</code>, and typed object literals</td><td>Constructor parameters, <code>@Inject()</code> properties, and <code>inject()</code> in fields</td></tr>
+		<tr id="javascript"><td><a href="javascript.html">JavaScript</a></td><td>None</td><td>None</td><td>Constructor parameters</td></tr>
+		<tr id="python"><td><a href="python.html">Python</a></td><td><code>ABC</code>, <code>ABCMeta</code>, <code>@abstractmethod</code>, and <code>Protocol</code></td><td>Class bases, <code>register</code>, and matching <code>Protocol</code> methods</td><td><code>__init__</code> parameters and <code>@dataclass</code> fields</td></tr>
+		<tr id="c-2"><td><a href="c.html">C</a></td><td>None</td><td>None</td><td>None</td></tr>
+		<tr id="c-3"><td><a href="cpp.html">C++</a></td><td>Abstract classes</td><td>Base list after <code>:</code></td><td>Constructors</td></tr>
+		<tr id="rust"><td><a href="rust.html">Rust</a></td><td>Traits</td><td><code>impl Trait for Type</code> and <code>#[derive(Trait)]</code></td><td>Parameters of <code>new</code> and <code>from_*</code></td></tr>
+		<tr id="go"><td><a href="go.html">Go</a></td><td>Interfaces with methods</td><td>Matching method sets</td><td>Parameters of <code>New…</code> functions</td></tr>
+		<tr id="kotlin"><td><a href="kotlin.html">Kotlin</a></td><td>Interfaces, abstract classes, and sealed classes</td><td>Supertypes</td><td>Constructors and properties or functions with <code>@Inject</code>, <code>@Autowired</code>, or <code>@Resource</code></td></tr>
+	</tbody>
+</table>
+<p>C and JavaScript have no contracts, so <code>min_interface_implementations</code> cannot report findings for them.</p>
+<table>
+	<thead>
+		<tr><th>Language</th><th>Dependencies</th><th>Nested types</th><th>Function metrics</th></tr>
+	</thead>
+	<tbody>
+		<tr><td><a href="java.html">Java</a></td><td>Imports and qualified names</td><td>Member, inner, local, and anonymous types</td><td>Methods, constructors, and lambdas</td></tr>
+		<tr><td><a href="csharp.html">C#</a></td><td><code>using</code>, <code>using static</code>, aliases, <code>global using</code>, and qualified names</td><td>Classes, interfaces, structs, records, and enums</td><td>Methods, constructors, local functions, lambdas, accessors, operators, and finalizers</td></tr>
+		<tr><td><a href="typescript.html">TypeScript</a></td><td>ES imports and path aliases</td><td>Classes, interfaces, and enums in classes, namespaces, or functions</td><td>Functions, methods, and arrow functions</td></tr>
+		<tr><td><a href="javascript.html">JavaScript</a></td><td>ES imports and CommonJS <code>require</code></td><td>Classes in classes or functions</td><td>Functions, methods, and arrow functions</td></tr>
+		<tr><td><a href="python.html">Python</a></td><td><code>import</code> and <code>from</code></td><td>Classes in classes or functions</td><td>Functions and lambdas</td></tr>
+		<tr><td><a href="c.html">C</a></td><td><code>#include</code></td><td>Structs, unions, and enums</td><td>Functions</td></tr>
+		<tr><td><a href="cpp.html">C++</a></td><td><code>#include</code></td><td>Classes, structs, unions, and enums</td><td>Functions, methods, and lambdas</td></tr>
+		<tr><td><a href="rust.html">Rust</a></td><td><code>use</code>, <code>mod</code>, and inline paths</td><td>Types in types, functions, or <code>impl</code> blocks</td><td>Functions and closures</td></tr>
+		<tr><td><a href="go.html">Go</a></td><td>Imports through <code>go.mod</code></td><td>Types in functions</td><td>Functions, methods, and function literals</td></tr>
+		<tr><td><a href="kotlin.html">Kotlin</a></td><td>Imports and qualified names</td><td>Nested, inner, local, and anonymous types</td><td>Functions, secondary constructors, <code>init</code> blocks, accessors, and lambdas outside functions</td></tr>
+	</tbody>
+</table>
+<p>Stub reports directory packages and line counts. Its findings are limited to <code>max_package_width</code>, <code>max_package_depth</code>, and <code>max_lines_per_file</code>.</p>
 
 <h2>Resolution</h2>
-<ul>
-	<li>TypeScript path aliases such as <code>$lib</code> need <code>tsconfig</code> <code>paths</code>.</li>
-	<li>C and C++ includes resolve relative paths first. If <code>compile_commands.json</code> exists, its include paths are used. Otherwise project headers are matched by suffix.</li>
-	<li>Rust <code>crate::</code>, <code>super::</code>, and <code>self::</code> paths resolve inside the current crate.</li>
-	<li>C# packages follow declared namespaces. Unresolved usings whose names start with <code>System</code>, <code>Microsoft</code>, or <code>Windows</code> stay external.</li>
-	<li>External libraries stay external and do not become project edges.</li>
-</ul>
-<p>See <a href="../limits.html">source-level limits</a>.</p>
+<p>Run <code>archmonitor check --verbose</code> to see the file and line of each import archMonitor recognized but could not resolve. Skipped imports do not appear. External libraries and unresolved imports add no project edges.</p>
+<p>If tree-sitter reports an <code>ERROR</code>, archMonitor records a parse diagnostic and keeps the facts it could recover.</p>
+<p>See <a href="../limits.html">source-level limits</a> for runtime lookups, dynamic imports, macros, and what a SCIP index can resolve.</p>

@@ -7,8 +7,8 @@
 	var SVG = "http://www.w3.org/2000/svg";
 	var MILLION = 1000000;
 	var SERIES = [
-		{ copied: false, fit: "plain", name: "Projects as they are", mark: "cost-mark-1" },
-		{ copied: true, fit: "copied", name: "The same projects with every file twice", mark: "cost-mark-2" }
+		{ copied: false, fit: "plain", name: "Original projects", mark: "cost-mark-1" },
+		{ copied: true, fit: "copied", name: "Each file duplicated", mark: "cost-mark-2" }
 	];
 
 	function element(name, className, text) {
@@ -278,7 +278,7 @@
 		var charts = [
 			{
 				host: document.getElementById("cost-chart-time"),
-				title: "Time that the rule adds",
+				title: "Time added",
 				series: series(function (rates) { return rates.serial + rates.parallel / data.threads; }),
 				of: function (point) { return point.seconds; },
 				tick: function (value) { return value === 0 ? "0" : value + " s"; },
@@ -286,7 +286,7 @@
 			},
 			{
 				host: document.getElementById("cost-chart-memory"),
-				title: "Memory that the rule adds",
+				title: "Memory added",
 				series: series(function (rates) { return rates.memory; }),
 				of: function (point) { return point.memory; },
 				tick: function (value) { return value === 0 ? "0" : value + " MB"; },
@@ -461,6 +461,6 @@
 			estimator(data);
 		})
 		.catch(function () {
-			status.textContent = "The measurements could not be loaded, so the chart and the estimate are missing.";
+			status.textContent = "Could not load the measurements for the chart and estimate.";
 		});
 })();

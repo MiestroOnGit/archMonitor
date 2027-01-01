@@ -1,15 +1,15 @@
-<p>A function or method may have at most N lines.</p>
+<p>The line limit applies to each function or method.</p>
 
 <h2>What it reads</h2>
-<p>The rule reads function facts. The stub language skips this rule.</p>
+<p>The rule checks functions and methods with a body. The stub language reports no functions.</p>
 
-<h2>How the value is calculated</h2>
-<p>The count runs from the first line of the declaration through its last line, including comments, blank lines, and nested functions. Java annotations are included. Python decorators and Rust attributes are not. See <a href="../metrics.html">how metrics are calculated</a>.</p>
+<h2 id="how-the-value-is-calculated">Which lines count</h2>
+<p>Count from the first line of the declaration through the last line of the function. Include comments, blank lines, nested functions, and Java annotations. Skip Python decorators and Rust attributes. See <a href="../metrics.html">how metrics are calculated</a>.</p>
 
 <h2>Configuration</h2>
 <pre><code>rules:
   max_function_lines: 80</code></pre>
-<p><code>init</code> leaves this rule commented with <code>80</code>. If an enabled entry omits <code>max</code>, the default is 80.</p>
+<p><code>init</code> leaves this rule commented out. The default <code>max</code> is <code>80</code>.</p>
 
 <h2>Finding</h2>
 {{FINDING max_function_lines}}
@@ -18,7 +18,7 @@
 {{COST max_function_lines}}
 
 <h2>Examples</h2>
-<p>Use the language menu in the header. The page then shows a passing tree and a failing tree for that language. These trees lower the limit so the files stay short.</p>
+<p>Select a language in the header. These passing and failing examples use a low limit to keep the files short.</p>
 <section class="rule-examples" data-rule="max_function_lines">
 	<h3>Passing example</h3>
 	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>

@@ -1,29 +1,37 @@
-<p>Other packages may depend only on a package's public entry points.</p>
+<p>Import other packages through their public entry points.</p>
 
 <h2>What it reads</h2>
-<p>The rule reads resolved edges that cross package boundaries. Core classifies the target as public or internal from <code>encapsulation</code> config.</p>
+<p>The rule checks imports between packages. It uses the <code>encapsulation</code> settings of the target package and skips Rust <code>mod</code> declarations. The compiler handles language visibility.</p>
 
-<h2>How the value is calculated</h2>
-<p>An import fails when a part of the target's package name or path, or its file name without the extension, is one of the <code>internal_names</code>. By default these are <code>internal</code> and <code>impl</code>, and in C# also <code>Internal</code>. The parent of an internal package may import every file of it: <code>api</code> may import <code>api/internal</code>, but <code>app</code> and <code>api/web</code> may not. Packages inside one internal package may import each other, as <code>api/internal/a</code> and <code>api/internal/b</code>. Go also opens <code>x/internal</code> to everything below <code>x</code>.</p>
-<p>Some languages have more internal files:</p>
-<ul>
-	<li>TypeScript, JavaScript, and Python: when a package has an entry file (<code>index.ts</code>, <code>index.tsx</code>, <code>index.js</code>, or <code>__init__.py</code>), an import of any other file in it fails. In Python this includes <code>from package.module import x</code>.</li>
-	<li>C and C++: an include of a file that is not a header fails.</li>
-	<li>Java and C#: a type in a directory below other files of its package or namespace is internal.</li>
-</ul>
-<p>A package without an entry file is public, apart from the internal names. This is architectural encapsulation. Language visibility already enforced by compilers stays out of scope.</p>
+<h2 id="how-the-value-is-calculated">Which imports are internal</h2>
+<p>By default, <code>internal</code> and <code>impl</code> mark internal code. C# also recognizes <code>Internal</code>. The rule looks for <code>internal_names</code> in package names, path segments, and file names without extensions.</p>
+<p>A parent can import its internal package by default. For example, <code>api</code> can import <code>api/internal</code>, but <code>app</code> and <code>api/web</code> cannot. Packages under the same internal directory, such as <code>api/internal/a</code> and <code>api/internal/b</code>, can also import each other.</p>
+<p>An allowed parent can bypass the entry file. A file with its own internal name, such as <code>api/internal/impl.ts</code>, stays private. In Go, <code>x</code> and every package under <code>x</code> can import <code>x/internal</code> regardless of these settings.</p>
+<table>
+	<thead>
+		<tr><th>Language</th><th>Public entry points</th></tr>
+	</thead>
+	<tbody>
+		<tr><td>TypeScript and JavaScript</td><td><code>index.ts</code>, <code>index.tsx</code>, or <code>index.js</code></td></tr>
+		<tr><td>Python</td><td><code>__init__.py</code>. If it exists, <code>from package.module import x</code> bypasses it and fails.</td></tr>
+		<tr><td>Rust</td><td><code>lib.rs</code>, <code>mod.rs</code>, or <code>main.rs</code></td></tr>
+		<tr><td>C and C++</td><td>Headers in the package root or under <code>include/</code></td></tr>
+		<tr><td>Java and C#</td><td>A type is internal if a parent directory holds other files in the same package or namespace.</td></tr>
+	</tbody>
+</table>
+<p>For TypeScript, JavaScript, Python, and Rust, import through a listed entry file if one exists. Without one, only internal names restrict access.</p>
 
 <h2>Configuration</h2>
 <pre><code>rules:
   no_internal_imports:
-    allow_parent: true
-    allow_within: true
+    allow_parent: false
+    allow_within: false
 encapsulation:
   internal_names: [internal, impl]
   public_entries:
     typescript: [index.ts, index.tsx]</code></pre>
-<p><code>init</code> leaves this rule commented. See <a href="../config.html">configuration reference</a> for default entry points.</p>
-<p>Both settings default to <code>true</code>. Set <code>allow_parent: false</code> to close internal packages to their parents, and <code>allow_within: false</code> to close the packages inside them to each other. An <a href="../overrides.html">override</a> can set them for one language or path. They do not change the Go rule for <code>x/internal</code>.</p>
+<p><code>init</code> leaves this rule commented out. See the <a href="../config.html">configuration reference</a> for default entry points.</p>
+<p>Both settings default to <code>true</code>. Here, <code>allow_parent: false</code> blocks imports by the parent. <code>allow_within: false</code> blocks imports between packages inside the same internal package. Use an <a href="../overrides.html">override</a> to change either setting for a language or path. The Go exception still applies.</p>
 
 <h2>Finding</h2>
 {{FINDING no_internal_imports}}
@@ -42,7 +50,7 @@ flowchart LR
 {{COST no_internal_imports}}
 
 <h2>Examples</h2>
-<p>Use the language menu in the header. The page then shows a passing tree and a failing tree for that language.</p>
+<p>Select a language in the header to see passing and failing examples.</p>
 <section class="rule-examples" data-rule="no_internal_imports">
 	<h3>Passing example</h3>
 	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>
