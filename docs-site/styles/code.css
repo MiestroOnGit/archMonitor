@@ -1,0 +1,81 @@
+.code-block {
+	position: relative;
+}
+
+.code-block pre {
+	padding-right: 3.25rem;
+}
+
+.code-block pre code {
+	display: block;
+	overflow-x: auto;
+}
+
+.copy-code {
+	position: absolute;
+	top: 0.2rem;
+	right: 0.2rem;
+	border: 0;
+	background: none;
+	color: var(--muted);
+}
+
+.copy-code:hover,
+.copy-code:focus-visible {
+	background: var(--sheet);
+	color: var(--dimension);
+}
+
+.copy-status:not(:empty) {
+	position: absolute;
+	bottom: 100%;
+	right: 0.2rem;
+	pointer-events: none;
+	padding: 0.25rem 0.5rem;
+	background: var(--graphite);
+	color: var(--sheet);
+	font: 500 0.875rem "Bricolage Grotesque", sans-serif;
+}
+
+.sheet pre code.hljs {
+	display: block;
+	padding: 0;
+	background: none;
+	color: inherit;
+}
+
+.sheet .hljs-keyword,
+.sheet .hljs-selector-tag,
+.sheet .hljs-literal,
+.sheet .hljs-section,
+.sheet .hljs-link {
+	color: var(--stamp);
+}
+
+.sheet .hljs-string,
+.sheet .hljs-title,
+.sheet .hljs-name,
+.sheet .hljs-type,
+.sheet .hljs-attribute,
+.sheet .hljs-symbol,
+.sheet .hljs-bullet,
+.sheet .hljs-addition,
+.sheet .hljs-variable,
+.sheet .hljs-template-tag,
+.sheet .hljs-template-variable {
+	color: var(--dimension);
+}
+
+.sheet .hljs-comment,
+.sheet .hljs-quote,
+.sheet .hljs-deletion,
+.sheet .hljs-meta {
+	color: var(--muted);
+}
+
+.sheet .hljs-number,
+.sheet .hljs-built_in,
+.sheet .hljs-builtin-name,
+.sheet .hljs-params {
+	color: var(--caution);
+}
