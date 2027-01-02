@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Rust now follows literal `include!` loads and simple local `macro_rules!` file loads. Existing bans can report imports from the included file under the including module.
+
 - Add `no_private_python_imports` to check underscore modules, static `__all__` lists and explicit package re-exports.
 
 - Add `no_relative_package_imports` for production JavaScript and TypeScript imports crossing package roots.

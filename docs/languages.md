@@ -128,6 +128,8 @@ Standard C, C++, and POSIX headers in angle brackets, such as `<string.h>`, neve
 
 `crate::`, `super::`, and `self::` resolve within the current crate. This works in `use` statements and inline paths such as `crate::store::open()`.
 
+Literal `include!("body.rs")` paths resolve from the including file. The included code belongs to the including module, so existing dependency rules can now report its imports. archMonitor follows literal `mod` and `include!` items in a local macro with one empty-argument arm and a matching call. Other detected literal loads in macro definitions and computed includes remain unresolved. Procedural macros are never expanded.
+
 Each binary is a separate crate. In a package named `foo` with `src/lib.rs`, `src/main.rs` is `foo::bin::foo`. Both `src/bin/tool.rs` and `src/bin/tool/main.rs` name a binary crate called `tool`.
 
 Workspace members include directories in `members` and path dependencies inside the workspace. Globs such as `crates/*`, `shop-*`, and `plugins/*/core` work. Directories in `exclude` and their descendants stay out. Crates with no checked files, including those outside `roots`, count as external.

@@ -9,6 +9,7 @@
 </ul>
 
 <h2>Resolution</h2>
+<p>A literal <code>include!("body.rs")</code> resolves from the including file. Existing dependency rules see that file’s imports under the including module. A local macro with one empty-argument arm and a matching call can also load literal <code>mod</code> and <code>include!</code> items. Other detected literal loads in macro definitions and computed includes remain unresolved. Procedural macros are never expanded.</p>
 <p><code>crate::</code>, <code>super::</code>, and <code>self::</code> resolve within the current crate. This works in <code>use</code> statements and inline paths such as <code>crate::store::open()</code>.</p>
 <p>Each binary is a separate crate. In a package named <code>foo</code> with <code>src/lib.rs</code>, <code>src/main.rs</code> is <code>foo::bin::foo</code>. Both <code>src/bin/tool.rs</code> and <code>src/bin/tool/main.rs</code> name a binary crate called <code>tool</code>.</p>
 <p>Workspace members include directories in <code>members</code> and path dependencies inside the workspace. Globs such as <code>crates/*</code>, <code>shop-*</code>, and <code>plugins/*/core</code> work. Directories in <code>exclude</code> and their descendants stay out. Crates with no checked files, including those outside <code>roots</code>, count as external.</p>
