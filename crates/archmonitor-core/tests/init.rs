@@ -101,6 +101,7 @@ const RULES: &[&str] = &[
     "no_nested_types",
     "no_production_depends_on_test",
     "no_undeclared_dependencies",
+    "no_relative_package_imports",
     "weakened_tests",
     "missed_edits",
     "forbidden_dependencies",

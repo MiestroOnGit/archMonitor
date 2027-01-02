@@ -281,6 +281,10 @@ To keep the defaults for other languages, set `test_paths` in a [language overri
 
 Enable `no_undeclared_dependencies: true` under `rules` to check production JavaScript and TypeScript imports against the nearest `package.json`. Declare runtime packages under `dependencies`, `peerDependencies`, or `optionalDependencies`. A `devDependencies` entry alone fails. Tests, type-only imports, local aliases, Node built-ins, package self-imports, and files without a readable manifest are skipped.
 
+### `no_relative_package_imports`
+
+Enable `no_relative_package_imports: true` under `rules` to require package names for JavaScript and TypeScript imports between npm packages. The check compares the nearest `package.json` of each file on a resolved relative import. It skips test code, type-only references and files without a readable manifest.
+
 ### `forbidden_dependencies`
 
 Use `forbidden` to block imports of specific project packages or external libraries.
