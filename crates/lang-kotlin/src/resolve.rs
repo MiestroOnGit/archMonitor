@@ -121,6 +121,9 @@ fn resolve_references(
             java.record_import(&edge, &reference.sites, links, facts);
         }
         facts.edges.push(edge);
+    }
+}
+
 fn record_type_uses(
     file: &PendingFile,
     index: &TypeIndex,

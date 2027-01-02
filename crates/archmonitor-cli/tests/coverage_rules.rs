@@ -236,6 +236,58 @@ fn public_headers_cannot_include_their_own_implementation() {
         assert_eq!(report["findings"][0]["file"], header);
         assert_eq!(report["findings"][0]["line"], 1);
         check(rules, &[(header, ""), (target, "")], 0);
+    }
+}
+
+#[test]
+fn include_paths_cross_packages_only_on_request() {
+    let files = [
+        ("a/pub.h", "#include \"../b/b.h\"\n"),
+        ("b/b.h", "#include \"../c/impl.h\"\n"),
+        ("c/impl.h", ""),
+    ];
+    check("no_private_header_leaks: true", &files, 0);
+    let report = check("no_private_header_leaks: {indirect: true}", &files, 1);
+    assert_eq!(
+        report["findings"][0]["related"].as_array().unwrap().len(),
+        2
+    );
+}
+
+#[test]
+fn module_units_and_partitions_use_file_edges() {
+    let rule = "no_file_cycles: true";
+    let api = (
+        "api.cppm",
+        "export module shop.api;\nexport import :model;\n",
+    );
+    let part = (
+        "model.ixx",
+        "export module shop.api:model;\nimport shop.api;\n",
+    );
+    let report = check(rule, &[api, part], 1);
+    let cycle = &report["findings"][0];
+    assert_eq!(cycle["line"], 2);
+    assert_eq!(cycle["related"].as_array().unwrap().len(), 2);
+    check(
+        rule,
+        &[
+            api,
+            (
+                "model.ixx",
+                "export module shop.api:model;\n// import shop.api;\n",
+            ),
+        ],
+        0,
+    );
+    check(
+        rule,
+        &[api, part, ("second.cppm", "export module shop.api;\n")],
+        0,
+    );
+}
+
+#[test]
 fn type_cycles_follow_declared_owners_across_jvm_languages_and_inside_a_csharp_file() {
     for (a, b) in [
         (
@@ -276,17 +328,6 @@ fn type_cycles_follow_declared_owners_across_jvm_languages_and_inside_a_csharp_f
 }
 
 #[test]
-fn include_paths_cross_packages_only_on_request() {
-    let files = [
-        ("a/pub.h", "#include \"../b/b.h\"\n"),
-        ("b/b.h", "#include \"../c/impl.h\"\n"),
-        ("c/impl.h", ""),
-    ];
-    check("no_private_header_leaks: true", &files, 0);
-    let report = check("no_private_header_leaks: {indirect: true}", &files, 1);
-    assert_eq!(
-        report["findings"][0]["related"].as_array().unwrap().len(),
-        2
 fn type_cycles_use_one_shortest_chain_and_preserve_other_routes_on_suppression() {
     let a = ("A.cs", "namespace p;\nclass A { B b; C c; }");
     let b = ("B.cs", "namespace p; class B { C c; }");
@@ -310,29 +351,6 @@ fn type_cycles_use_one_shortest_chain_and_preserve_other_routes_on_suppression()
 }
 
 #[test]
-fn module_units_and_partitions_use_file_edges() {
-    let rule = "no_file_cycles: true";
-    let api = (
-        "api.cppm",
-        "export module shop.api;\nexport import :model;\n",
-    );
-    let part = (
-        "model.ixx",
-        "export module shop.api:model;\nimport shop.api;\n",
-    );
-    let report = check(rule, &[api, part], 1);
-    let cycle = &report["findings"][0];
-    assert_eq!(cycle["line"], 2);
-    assert_eq!(cycle["related"].as_array().unwrap().len(), 2);
-    check(
-        rule,
-        &[
-            api,
-            (
-                "model.ixx",
-                "export module shop.api:model;\n// import shop.api;\n",
-            ),
-        ],
 fn type_cycles_require_production_uses_and_unambiguous_targets() {
     let a = ("A.java", "package p; class A { B b; }");
     let b = ("B.java", "package p; class B { A a; }");
@@ -377,7 +395,6 @@ fn base_classes_may_not_use_direct_or_indirect_descendants() {
     );
     check(
         rule,
-        &[api, part, ("second.cppm", "export module shop.api;\n")],
         &[(
             "I.cs",
             "interface I { Impl Make(); } class Impl : I { public Impl Make() => this; }",

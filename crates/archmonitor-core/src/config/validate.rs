@@ -81,6 +81,7 @@ fn validate_rule(scope: &str, id: &str, value: &RuleValue) -> Result<(), String>
         if !capped {
             return Err(format!("{scope} requires an explicit max"));
         }
+    }
     if id == "no_unreachable_files"
         && scope.starts_with("rules.")
         && value.turns_on()
@@ -195,18 +196,18 @@ pub(super) fn rule_fields(id: &str) -> &'static [&'static str] {
         "no_duplicate_code" => &["min_tokens", "ignore_names", "skip_tests"],
         "no_unused_code" => &["entry_points", "skip_tests", "test_only"],
         "no_unreachable_files" => &["entry_files"],
-        "no_unused_code" => &["entry_points", "skip_tests"],
         "no_nested_types" => &["allow_static_nested"],
-        "no_internal_imports" => &["allow_parent", "allow_within"],
+        _ => dependency_fields(id),
+    }
+}
+fn dependency_fields(id: &str) -> &'static [&'static str] {
+    match id {
         "no_unresolved_project_imports" => &["skip_tests", "project_prefixes"],
         "independent_packages" => &["parents", "shared", "indirect", "skip_tests"],
         "no_private_header_leaks" => &["indirect", "skip_tests"],
         "go_package_contents" => &["only"],
-        "no_file_cycles" | "no_package_cycles" => &["skip_type_imports"],
-        "no_type_cycles" => &["skip_type_imports"],
-        "no_file_cycles" => &["skip_type_imports"],
+        "no_type_cycles" | "no_file_cycles" | "no_package_cycles" => &["skip_type_imports"],
         "no_internal_imports" => &["allow_parent", "allow_within", "rust_crate_items"],
-        "no_package_cycles" => &["skip_type_imports"],
         "no_production_depends_on_test" => &["test_paths"],
         "package_dependency_direction" => &[
             "indirect",

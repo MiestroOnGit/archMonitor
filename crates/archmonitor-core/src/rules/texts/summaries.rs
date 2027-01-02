@@ -74,6 +74,8 @@ const RULE_SUMMARIES: &[(&str, &str)] = &[
     (
         "no_go_private_results",
         "Flag public Go functions that return a private type.",
+    ),
+    (
         "no_type_cycles",
         "types in a package may not form dependency cycles",
     ),

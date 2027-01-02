@@ -1,21 +1,17 @@
 //! Shared traversal for rules that select different units of a dependency graph.
+mod cycle_evidence;
 pub(super) mod go;
 mod hidden;
 pub(super) mod imports;
 pub(super) mod independent_packages;
 pub(super) mod indirect;
 pub(super) mod max_package_fan_in;
-pub(super) mod no_file_cycles;
-pub(super) mod no_package_cycles;
-pub(super) mod no_private_header_leaks;
-pub(super) mod no_unresolved_project_imports;
-mod cycle_evidence;
-mod hidden;
-pub(super) mod imports;
 pub(super) mod no_base_uses_derived;
 pub(super) mod no_file_cycles;
 pub(super) mod no_package_cycles;
+pub(super) mod no_private_header_leaks;
 pub(super) mod no_type_cycles;
+pub(super) mod no_unresolved_project_imports;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::hash::Hash;
 

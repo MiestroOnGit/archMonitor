@@ -38,9 +38,6 @@ pub fn all_cases() -> Vec<Case> {
         "protected_dependencies",
         "no_base_uses_derived",
         "no_type_cycles",
-        "no_file_cycles",
-        "no_duplicate_code",
-        "no_unused_code",
         "no_duplicate_code",
         "no_unused_code",
         "no_undeclared_dependencies",
@@ -126,6 +123,7 @@ fn skipped_rule(language: &str, rule: &str) -> bool {
         (lang, "no_type_cycles") => !matches!(lang, "java" | "kotlin" | "csharp"),
         (lang, "no_file_cycles") => {
             !matches!(lang, "c" | "cpp" | "python" | "typescript" | "javascript")
+        }
         (_, "no_unreachable_files") => !matches!(
             language,
             "javascript" | "typescript" | "c" | "cpp" | "rust" | "python"

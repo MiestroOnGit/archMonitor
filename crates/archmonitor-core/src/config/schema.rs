@@ -122,7 +122,7 @@ fn override_schema(severity: &Value) -> Value {
 fn build_rules_schema(severity: &Value) -> Value {
     let rules: Map<String, Value> = super::builds::BUILD_RULES
         .iter()
-        .map(|id| (id.to_string(), rule_schema(id, severity)))
+        .map(|id| (id.to_string(), rule_schema(id, severity, false)))
         .collect();
     json!({ "type": ["object","null"],"properties":rules,"additionalProperties":false })
 }

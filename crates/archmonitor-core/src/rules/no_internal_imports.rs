@@ -1,6 +1,6 @@
-pub(super) mod rust;
 mod npm;
 mod python;
+pub(super) mod rust;
 pub(super) use npm::{NoRelativePackageImports, NoUndeclaredDependencies};
 pub(super) use python::NoPrivatePythonImports;
 
@@ -59,16 +59,13 @@ impl Rule for NoInternalImports {
                 continue;
             };
             let target_policy = package_policy(policies, target);
-            let hidden =
-                declared_api(graph, from, target, edge, &target_policy).unwrap_or_else(|| {
+            let published = access.get(&(&edge.from_file, edge.line, &edge.raw_target));
+            let hidden = declared_api(graph, from, target, edge, &target_policy)
+                .or_else(|| published.map(|v| !*v))
+                .unwrap_or_else(|| {
                     import_targets_internal(graph, from, target, edge, &target_policy, &rule.params)
                 });
             if hidden {
-            let published = access.get(&(&edge.from_file, edge.line, &edge.raw_target));
-            if published.map_or_else(
-                || import_targets_internal(graph, from, target, edge, &target_policy, &rule.params),
-                |public| !public,
-            ) {
                 findings.push(finding(
                     self.id(),
                     rule.severity,

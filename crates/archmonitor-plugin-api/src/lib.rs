@@ -16,20 +16,11 @@ mod protocol;
 
 pub use context::{physical_line_count, slash_path, ExtractContext, FileMetrics, SourceFile};
 pub use facts::{
-    AssertionFact, EdgeFact, FactSites, FunctionDeclaration, FunctionFact, GoFact, GoSite,
-    ImplementationFact, InjectionFact, InjectionSite, LanguageFacts, NameUse, PackageFact,
-    ParseDiagnostic, Strength, SupertypeFact, TestFact, TypeFact, TypeKind, UnresolvedDependency,
-    AssertionFact, EdgeFact, FactSites, FunctionDeclaration, FunctionFact, ImplementationFact,
-    InjectionFact, InjectionSite, LanguageFacts, NameUse, PackageFact, ParseDiagnostic, Strength,
-    SupertypeFact, TestFact, TypeFact, TypeKind, TypeTarget, TypeUseFact, UnresolvedDependency,
-    UsageFacts, UseTarget,
-    InjectionFact, InjectionSite, ItemUse, LanguageFacts, NameUse, PackageFact, ParseDiagnostic,
-    Strength, SupertypeFact, TestFact, TypeFact, TypeKind, UnresolvedDependency, UsageFacts,
-    UseTarget,
     npm_package_name, AssertionFact, EdgeFact, FactSites, FunctionDeclaration, FunctionFact,
-    ImplementationFact, ImportAccess, InjectionFact, InjectionSite, LanguageFacts, NameUse,
-    NpmManifest, PackageFact, ParseDiagnostic, PrivatePythonImport, Strength, SupertypeFact,
-    TestFact, TypeFact, TypeKind, UnresolvedDependency, UsageFacts, UseTarget,
+    GoFact, GoSite, ImplementationFact, ImportAccess, InjectionFact, InjectionSite, ItemUse,
+    LanguageFacts, NameUse, NpmManifest, PackageFact, ParseDiagnostic, PrivatePythonImport,
+    Strength, SupertypeFact, TestFact, TypeFact, TypeKind, TypeTarget, TypeUseFact,
+    UnresolvedDependency, UsageFacts, UseTarget,
 };
 pub use frontend::{
     FrontendError, LanguageFrontend, Site, SourceComment, SourceLinks, SourceToken, TokenKind,

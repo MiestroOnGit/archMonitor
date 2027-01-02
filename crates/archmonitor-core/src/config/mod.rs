@@ -23,8 +23,8 @@ pub use error::{ConfigError, ConfigFormat, CONFIG_FILES};
 pub use overrides::OverrideConfig;
 pub use raw::{FilesIn, LoadedConfig, NestedConfig, RawConfig};
 pub use rule::{
-    EncapsulationConfig, ForbiddenDependency, ProtectedTarget, RuleTable, RuleValue, Severity,
-    EncapsulationConfig, ForbiddenDependency, PublicApi, RuleTable, RuleValue, Severity,
+    EncapsulationConfig, ForbiddenDependency, ProtectedTarget, PublicApi, RuleTable, RuleValue,
+    Severity,
 };
 pub use schema::{config_schema, SCHEMA_URL};
 pub use scip::{ScipConfig, ScipMode, ScipNeeds};

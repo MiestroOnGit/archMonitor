@@ -149,37 +149,6 @@ impl ArchGraph {
         self.unresolved.iter().chain(&self.qualified)
     }
 
-    /// Remember the imports that comments accept, where `accepts` gets a rule with a
-    /// file and a line.
-    pub(crate) fn accept_imports(&mut self, accepts: impl Fn(&str, &Path, u32) -> bool) {
-        let accepted = |rule: &str| {
-            let edges = self.edges.iter().map(|edge| (&edge.from_file, edge.line));
-            let libraries = self.unresolved.iter().chain(&self.qualified);
-            let libraries = libraries.map(|item| (&item.from_file, item.line));
-            edges
-                .chain(libraries)
-                .filter(|(file, line)| accepts(rule, file, *line))
-                .map(|(file, line)| (file.clone(), line))
-                .collect()
-        };
-        for edge in &mut self.type_uses {
-            edge.accepted = accepts("no_type_cycles", &edge.file, edge.line);
-        }
-        self.accepted_file_cycles = accepted("no_file_cycles");
-        self.accepted_indirect.insert(
-            "package_dependency_direction",
-            accepted("package_dependency_direction"),
-        );
-        self.accepted_indirect
-            .insert("independent_packages", accepted("independent_packages"));
-        self.accepted_indirect.insert(
-            "no_private_header_leaks",
-            accepted("no_private_header_leaks"),
-        );
-        self.accepted_paths = accepted("forbidden_dependencies");
-        self.accepted_cycle_imports = accepted("no_package_cycles");
-    }
-
     /// Add a package, unless the graph has it.
     pub(crate) fn add_package(&mut self, package: GraphPackage) {
         self.packages.entry(package.id.clone()).or_insert(package);

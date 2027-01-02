@@ -385,6 +385,7 @@ fn type_coverage(config: &LoadedConfig, graph: &crate::ArchGraph, notes: &mut Ve
             ));
         }
     }
+}
 fn check_entries(
     code: &Code<'_>,
     purpose: Purpose,

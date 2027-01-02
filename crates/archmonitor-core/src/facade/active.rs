@@ -174,6 +174,7 @@ fn settings(rule: &ResolvedRule, policy: &ResolvedPolicy) -> Vec<String> {
     }
     if params.test_only {
         lines.push("report production functions used only by tests".into());
+    }
     if !params.entry_files.value.is_empty() {
         lines.push(format!(
             "entry files: {}",
