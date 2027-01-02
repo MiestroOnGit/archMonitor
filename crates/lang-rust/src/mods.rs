@@ -1,3 +1,5 @@
+mod loads;
+
 use crate::index::{ModEdge, ModuleIndex};
 use crate::paths::{gated_children, line_of, normalize_rel, path_attr};
 use archmonitor_plugin_api::{slash_path, SourceFile};
@@ -6,10 +8,18 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug)]
+enum Load {
+    Module,
+    Inline,
+    Include,
+    Uncertain,
+}
+
+#[derive(Clone, Debug)]
 struct ModItem {
     name: String,
     parent_module: String,
-    inline: bool,
+    load: Load,
     path_attr: Option<String>,
     line: u32,
     gated: bool,
@@ -62,11 +72,11 @@ fn record_mod_item(
     relative: &Path,
     item: ModItem,
 ) {
-    if item.inline {
-        record_inline_mod(index, relative, item);
-        return;
+    match item.load {
+        Load::Inline => record_inline_mod(index, relative, item),
+        Load::Module => record_file_mod(index, file_map, visited, relative, item),
+        Load::Include | Load::Uncertain => loads::record(index, file_map, visited, relative, item),
     }
-    record_file_mod(index, file_map, visited, relative, item);
 }
 
 fn record_inline_mod(index: &mut ModuleIndex, relative: &Path, item: ModItem) {
@@ -166,6 +176,7 @@ fn attach_child_file(
 }
 
 fn collect_mod_items(node: Node<'_>, scope: ModScope<'_>, out: &mut Vec<ModItem>) {
+    loads::collect(node, scope, out);
     let mut path_override = None;
     for (child, gated) in gated_children(node, scope.source) {
         let gated = scope.gated || gated;
@@ -208,7 +219,11 @@ fn record_collected_mod(
     out.push(ModItem {
         name,
         parent_module: scope.module.to_string(),
-        inline: body.is_some(),
+        load: if body.is_some() {
+            Load::Inline
+        } else {
+            Load::Module
+        },
         path_attr: path_override,
         line: line_of(child),
         gated: scope.gated,
@@ -257,7 +272,15 @@ fn path_attr_file(
     path_attr: &str,
     file_map: &BTreeMap<PathBuf, &SourceFile>,
 ) -> Option<PathBuf> {
-    let candidate = normalize_rel(&dir.join(path_attr));
+    let mut candidate = dir.to_path_buf();
+    for part in Path::new(path_attr).components() {
+        match part {
+            std::path::Component::CurDir => (),
+            std::path::Component::Normal(name) => candidate.push(name),
+            std::path::Component::ParentDir if candidate.pop() => (),
+            _ => return None,
+        }
+    }
     if file_map.contains_key(&candidate) {
         Some(candidate)
     } else {
