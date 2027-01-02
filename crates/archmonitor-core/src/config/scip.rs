@@ -34,6 +34,7 @@ pub(crate) const IMPORT_RULES: &[&str] = &[
     "max_package_fan_in",
     "no_unresolved_project_imports",
     "independent_packages",
+    "no_private_header_leaks",
     "no_package_cycles",
     "forbidden_dependencies",
     "max_package_fan_out",

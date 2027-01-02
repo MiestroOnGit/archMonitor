@@ -1142,6 +1142,7 @@ def duplicate_files(lang: str, failing: bool) -> dict[str, str]:
 
 
 RULES = [
+	"no_private_header_leaks",
 	"independent_packages",
 	"no_unresolved_project_imports",
 	"max_package_fan_in",
@@ -1276,7 +1277,18 @@ def independent_packages_trees(lang):
 
 
 
+def no_private_header_leaks_trees(lang):
+	if lang not in {"c", "cpp"}:
+		return None
+	ext = "h" if lang == "c" else "hpp"
+	ok = {"archmonitor.yaml": config("  no_private_header_leaks: true"), f"src/pub.{ext}": "void save();\n", f"src/impl.{ext}": "void write();\n"}
+	return ok, {**ok, f"src/pub.{ext}": f'#include "impl.{ext}"\n'}, "A public header should hide its implementation."
+
+
+
 def pair_for(rule: str, lang: str) -> dict:
+	if rule == "no_private_header_leaks":
+		return boundary_pair(rule, lang, no_private_header_leaks_trees(lang))
 	if rule == "independent_packages":
 		return boundary_pair(rule, lang, independent_packages_trees(lang))
 	if rule == "no_unresolved_project_imports":

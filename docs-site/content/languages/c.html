@@ -20,4 +20,4 @@
 <p>Inside an initializer, archMonitor ignores <code>#if</code>, <code>#else</code>, and <code>#endif</code> lines between elements. It reads rows from all branches. See <a href="../limits.html#c-macros">macro handling in <code>no_unused_code</code></a>.</p>
 
 <h2>Encapsulation</h2>
-<p>Headers are public unless their path contains a name from <code>encapsulation.internal_names</code>. The defaults are <code>internal</code> and <code>impl</code>. <code>no_internal_imports</code> reports includes of source files such as <code>other.c</code> from another package.</p>
+<p>Headers in the package root or under <code>include/</code> are public unless their path contains a name from <code>encapsulation.internal_names</code>. The defaults are <code>internal</code> and <code>impl</code>. <code>no_internal_imports</code> reports includes of source files such as <code>other.c</code> from another package.</p>

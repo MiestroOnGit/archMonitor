@@ -57,3 +57,8 @@ flowchart LR
 	<h3>Failing example</h3>
 	<div class="example-body" data-outcome="fail"><p class="example-status">Loading examples.</p></div>
 </section>
+
+<h2 id="no-private-header-leaks"><code>no_private_header_leaks</code></h2>
+<p>Enable <code>no_private_header_leaks</code> to report a public C or C++ header that includes a private header or source file in its own package. Public headers live in the package root or under <code>include/</code> and avoid <code>encapsulation.internal_names</code>. With <code>indirect</code>, the rule also follows includes to private files in other packages and shows the shortest route. It skips tests by default.</p>
+<pre><code>rules:
+  no_private_header_leaks: { indirect: true }</code></pre>

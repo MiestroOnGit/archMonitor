@@ -36,6 +36,10 @@ const RULE_SUMMARIES: &[(&str, &str)] = &[
         "children of a named package may not import their siblings",
     ),
     (
+        "no_private_header_leaks",
+        "Keep private includes out of public C and C++ headers.",
+    ),
+    (
         "no_package_cycles",
         "packages may not form dependency cycles",
     ),

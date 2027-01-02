@@ -241,3 +241,50 @@ fn every_immediate_child_is_a_slice() {
     ];
     check("independent_packages: {parents: [shop]}", &java, 1);
 }
+
+#[test]
+fn a_direct_cross_package_include_takes_precedence_in_indirect_mode() {
+    let files = [
+        (
+            "a/pub.h",
+            "#include \"../b/pub.h\"\n#include \"../b/impl.h\"\n",
+        ),
+        ("b/pub.h", "#include \"impl.h\"\n"),
+        ("b/impl.h", ""),
+    ];
+    let hit = check("no_private_header_leaks: {indirect: true}", &files, 1);
+    let origin = hit["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|f| f["file"] == "a/pub.h")
+        .unwrap();
+    assert_eq!(origin["line"], 2);
+}
+
+#[test]
+fn public_headers_cannot_include_their_own_implementation() {
+    for (header, target) in [("a.h", "impl.h"), ("a.hpp", "b.cpp"), ("a.h", "b.c")] {
+        let include = format!("#include \"{target}\"\n");
+        let rules = "no_private_header_leaks: true";
+        let report = check(rules, &[(header, &include), (target, "")], 1);
+        assert_eq!(report["findings"][0]["file"], header);
+        assert_eq!(report["findings"][0]["line"], 1);
+        check(rules, &[(header, ""), (target, "")], 0);
+    }
+}
+
+#[test]
+fn include_paths_cross_packages_only_on_request() {
+    let files = [
+        ("a/pub.h", "#include \"../b/b.h\"\n"),
+        ("b/b.h", "#include \"../c/impl.h\"\n"),
+        ("c/impl.h", ""),
+    ];
+    check("no_private_header_leaks: true", &files, 0);
+    let report = check("no_private_header_leaks: {indirect: true}", &files, 1);
+    assert_eq!(
+        report["findings"][0]["related"].as_array().unwrap().len(),
+        2
+    );
+}
