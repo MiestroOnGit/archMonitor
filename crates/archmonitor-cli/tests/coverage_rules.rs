@@ -141,3 +141,28 @@ fn missing_project_imports_are_distinct_from_libraries() {
         2,
     );
 }
+
+#[test]
+fn exhaustive_layers_include_packages_without_imports() {
+    let files = [
+        ("src/domain/a.ts", "export {};"),
+        ("src/tools/b.js", "export {};"),
+        ("src/tools/c.ts", "export {};"),
+        ("src/tests/d.ts", "export {};"),
+    ];
+    let rule = "package_dependency_direction: {layers: [domain], exhaustive: true}";
+    let report = check(rule, &files, 1);
+    assert_eq!(report["findings"].as_array().unwrap().len(), 1);
+    assert_eq!(report["findings"][0]["package"], "src/tools");
+    assert_eq!(report["findings"][0]["line"], 1);
+    check(
+        "package_dependency_direction: {layers: [domain]}",
+        &files,
+        0,
+    );
+    check(
+        "package_dependency_direction: {layers: [domain], exhaustive: true, exclude: [src/tools]}",
+        &files,
+        0,
+    );
+}

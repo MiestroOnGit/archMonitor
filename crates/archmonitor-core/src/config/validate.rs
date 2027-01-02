@@ -152,7 +152,7 @@ pub(super) fn rule_fields(id: &str) -> &'static [&'static str] {
         "no_unresolved_project_imports" => &["skip_tests", "project_prefixes"],
         "no_package_cycles" => &["skip_type_imports"],
         "no_production_depends_on_test" => &["test_paths"],
-        "package_dependency_direction" => &["layers", "may_depend_on", "skip_tests"],
+        "package_dependency_direction" => &["exhaustive", "layers", "may_depend_on", "skip_tests"],
         "forbidden_dependencies" => &["forbidden", "skip_tests"],
         _ if id.starts_with("min_") => &["min"],
         _ if id.starts_with("max_") => &["max"],
@@ -161,9 +161,10 @@ pub(super) fn rule_fields(id: &str) -> &'static [&'static str] {
 }
 
 /// Every rule-specific setting and whether the config sets it.
-fn set_fields(table: &RuleTable) -> [(&'static str, bool); 16] {
+fn set_fields(table: &RuleTable) -> [(&'static str, bool); 17] {
     [
         ("project_prefixes", table.project_prefixes.is_some()),
+        ("exhaustive", table.exhaustive.is_some()),
         ("min", table.min.is_some()),
         ("max", table.max.is_some()),
         ("allow_static_nested", table.allow_static_nested.is_some()),
