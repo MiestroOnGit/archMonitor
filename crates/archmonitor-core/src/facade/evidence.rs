@@ -110,6 +110,7 @@ impl CheckFacade {
             links,
             (testing && (paired || trace)).then_some(resolver),
         )?;
+        type_coverage(config, &graph, notes);
         if needs.usage {
             self.add_usage(files, &mut graph, bound, notes, trace.then_some(decisions));
         }
@@ -338,4 +339,15 @@ fn requested(
 fn needs_tests(config: &LoadedConfig, purpose: Purpose) -> bool {
     purpose == Purpose::Snapshot
         || (purpose == Purpose::Change && config.turns_on("weakened_tests"))
+}
+
+fn type_coverage(config: &LoadedConfig, graph: &crate::ArchGraph, notes: &mut Vec<String>) {
+    if config.turns_on("no_type_cycles") {
+        for (file, line) in &graph.ambiguous_type_uses {
+            notes.push(format!(
+                "{}:{line}: skipped ambiguous type reference",
+                file.display()
+            ));
+        }
+    }
 }

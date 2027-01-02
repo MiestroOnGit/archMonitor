@@ -16,6 +16,7 @@ pub(crate) struct PendingFile {
     pub(crate) package: String,
     pub(crate) imports: Vec<Import>,
     pub(crate) supertypes: Vec<Supertype>,
+    pub(crate) type_uses: Vec<Supertype>,
     pub(crate) platform_types: Vec<PlatformType>,
     pub(crate) data_types: Vec<(String, Site)>,
     pub(crate) declarations: Vec<(Site, usize)>,
@@ -83,6 +84,7 @@ pub(crate) fn collect_file(
     PendingFile {
         path: file.relative_path.clone(),
         supertypes: walk.supertypes,
+        type_uses: walk.type_uses,
         platform_types: walk.platform_types,
         data_types: walk.data_types,
         declarations: walk.declarations,

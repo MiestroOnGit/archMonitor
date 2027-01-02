@@ -41,7 +41,11 @@ pub(crate) const IMPORT_RULES: &[&str] = &[
 
 impl super::LoadedConfig {
     pub fn scip_needs(&self) -> ScipNeeds {
-        let graph = ["min_interface_implementations", "max_injected_dependencies"];
+        let graph = [
+            "no_type_cycles",
+            "min_interface_implementations",
+            "max_injected_dependencies",
+        ];
         ScipNeeds {
             graph: graph
                 .iter()

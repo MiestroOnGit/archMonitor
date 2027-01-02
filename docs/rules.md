@@ -162,6 +162,15 @@ rules:
   no_file_cycles: {skip_type_imports: true}
 ```
 
+### `no_type_cycles`
+
+Enable `no_type_cycles` to check types within a Java or Kotlin package or a C# namespace. The rule follows resolved type references in declarations, base lists, signatures and bodies, including across Java and Kotlin. Each group gets one shortest cycle with use locations. Imports alone, test files and self-references do not count. An ambiguous target needs a matching SCIP declaration. Otherwise the report notes the missing coverage. The `skip_type_imports` option skips erased imports. Ordinary JVM and C# type references still count.
+
+```yaml
+rules:
+  no_type_cycles: true
+```
+
 ### `no_package_cycles`
 
 A package cannot depend on itself through another package. `init` enables this rule.

@@ -24,6 +24,10 @@ const RULE_SUMMARIES: &[(&str, &str)] = &[
         "files in a package may not form dependency cycles",
     ),
     (
+        "no_type_cycles",
+        "types in a package may not form dependency cycles",
+    ),
+    (
         "no_package_cycles",
         "packages may not form dependency cycles",
     ),

@@ -231,3 +231,29 @@ fn a_peer_owner_is_required_by_import_checks_even_with_contract_checks_off() {
         }
     }
 }
+
+#[test]
+fn only_the_indexed_copy_can_close_a_type_cycle() {
+    let p = Project(TempDir::new().unwrap(), TempDir::new().unwrap());
+    p.write(
+        "archmonitor.yaml",
+        b"severity: error\nrules: {no_type_cycles: true}\n",
+    );
+    p.write(APP, b"package api;\nclass App { Port p; }\n");
+    p.write(API, b"package api\nclass Port(val owner: App)\n");
+    let other = "src/two/Port.kt";
+    p.write(other, b"package api\nclass Port\n");
+    for (path, code) in [(other, 0), (API, 1)] {
+        let documents = [
+            Document::new(APP, &[token(1, 12, 16, PORT, false)]),
+            Document::new(path, &[token(1, 6, 10, PORT, true)]),
+        ];
+        p.write("joint.scip", &index("file:///project", &documents));
+        cargo_bin_cmd!("archmonitor")
+            .env("XDG_CACHE_HOME", p.1.path())
+            .current_dir(p.0.path())
+            .args(["check", "--format", "json", "--scip", "joint.scip"])
+            .assert()
+            .code(code);
+    }
+}

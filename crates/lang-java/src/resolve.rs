@@ -16,14 +16,13 @@ pub fn resolve(
 ) {
     finalize_packages(facts);
     let kotlin = JvmPeers::new(&cx.files, LanguageId::kotlin());
-    if kotlin.present() && links.is_some() {
-        facts.sites.declarations.extend(
-            pending
-                .declarations
-                .iter()
-                .map(|(site, &at)| (site.clone(), facts.types[at].id.clone())),
-        );
-    } else {
+    facts.sites.declarations.extend(
+        pending
+            .declarations
+            .iter()
+            .map(|(site, &at)| (site.clone(), facts.types[at].id.clone())),
+    );
+    if !kotlin.present() || links.is_none() {
         facts.sites.data.clear();
     }
     kotlin.filter_injections(

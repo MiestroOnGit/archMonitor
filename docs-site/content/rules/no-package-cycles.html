@@ -47,3 +47,14 @@ flowchart LR
 <p>Enable <code>no_file_cycles</code> to check imports within one JS/TS, Python, or C/C++ package. Each group of mutually dependent files gets one shortest cycle with the import locations. Tests, unresolved imports, and self-references are skipped. Set <code>skip_type_imports</code> to ignore erased imports.</p>
 <pre><code>rules:
   no_file_cycles: {skip_type_imports: true}</code></pre>
+
+<h2 id="no-type-cycles"><code>no_type_cycles</code></h2>
+<p>Enable <code>no_type_cycles</code> to check types within a Java or Kotlin package or a C# namespace. The rule follows resolved type references in declarations, base lists, signatures and bodies, including across Java and Kotlin. Each group gets one shortest cycle with use locations. Imports alone, test files and self-references do not count. An ambiguous target needs a matching SCIP declaration. Otherwise the report notes the missing coverage. The <code>skip_type_imports</code> option skips erased imports. Ordinary JVM and C# type references still count.</p>
+<pre><code>rules:
+  no_type_cycles: true</code></pre>
+<section class="rule-examples" data-rule="no_type_cycles">
+	<h3>Passing example</h3>
+	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>
+	<h3>Failing example</h3>
+	<div class="example-body" data-outcome="fail"><p class="example-status">Loading examples.</p></div>
+</section>

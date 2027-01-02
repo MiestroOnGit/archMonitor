@@ -54,6 +54,7 @@ pub(crate) fn resolve(
             }
             facts.edges.push(edge);
         }
+        record_type_uses(file, &index, &aliases, facts);
         for supertype in &file.supertypes {
             let target = supertype
                 .site
@@ -94,6 +95,35 @@ pub(crate) fn resolve(
     }
 }
 
+fn record_type_uses(
+    file: &PendingFile,
+    index: &TypeIndex,
+    aliases: &Aliases<'_>,
+    facts: &mut LanguageFacts,
+) {
+    use archmonitor_plugin_api::{TypeTarget, TypeUseFact};
+    for reference in &file.type_uses {
+        let (names, stars, _, alias_copies) =
+            resolve_supertype(file, reference, index, aliases, None);
+        let target = if alias_copies {
+            TypeTarget::Ambiguous
+        } else {
+            TypeTarget::Jvm {
+                names,
+                stars,
+                site: reference.site.clone(),
+            }
+        };
+        facts.type_uses.push(TypeUseFact {
+            owner: reference.implementor.clone(),
+            target,
+            file: file.path.clone(),
+            line: reference.line,
+            type_only: false,
+        });
+    }
+}
+
 fn resolve_injections(
     files: &mut [PendingFile],
     facts: &mut LanguageFacts,
@@ -104,14 +134,14 @@ fn resolve_injections(
     let mut data_types = DataTypes::default();
     let mut sites = Vec::new();
     for file in files {
+        facts
+            .sites
+            .declarations
+            .extend(file.declarations.iter().filter_map(|(site, at)| {
+                let id = &facts.types[*at].id;
+                (!joined.contains(id)).then(|| (site.clone(), id.clone()))
+            }));
         if java.present() && types.is_some() {
-            facts
-                .sites
-                .declarations
-                .extend(file.declarations.iter().filter_map(|(site, at)| {
-                    let id = &facts.types[*at].id;
-                    (!joined.contains(id)).then(|| (site.clone(), id.clone()))
-                }));
             facts
                 .sites
                 .data
