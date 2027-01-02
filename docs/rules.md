@@ -193,6 +193,15 @@ rules:
   independent_packages: {parents: [features], shared: [features/kernel]}
 ```
 
+### `no_private_header_leaks`
+
+Enable `no_private_header_leaks` to report a public C or C++ header that includes a private header or source file in its own package. Public headers live in the package root or under `include/` and avoid `encapsulation.internal_names`. With `indirect`, the rule also follows includes to private files in other packages and shows the shortest route. It skips tests by default.
+
+```yaml
+rules:
+  no_private_header_leaks: { indirect: true }
+```
+
 ### `no_package_cycles`
 
 A package cannot depend on itself through another package. `init` enables this rule.

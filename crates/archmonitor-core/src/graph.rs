@@ -165,6 +165,10 @@ impl ArchGraph {
         );
         self.accepted_indirect
             .insert("independent_packages", accepted("independent_packages"));
+        self.accepted_indirect.insert(
+            "no_private_header_leaks",
+            accepted("no_private_header_leaks"),
+        );
         self.accepted_paths = accepted("forbidden_dependencies");
         self.accepted_cycle_imports = accepted("no_package_cycles");
     }

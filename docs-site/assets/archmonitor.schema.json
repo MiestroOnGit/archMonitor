@@ -1178,6 +1178,55 @@
           ],
           "description": "packages may not form dependency cycles"
         },
+        "no_private_header_leaks": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "exclude": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                },
+                "indirect": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "severity": {
+                  "enum": [
+                    "error",
+                    "warn",
+                    "off",
+                    null
+                  ]
+                },
+                "skip_tests": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            }
+          ],
+          "description": "Keep private includes out of public C and C++ headers."
+        },
         "no_production_depends_on_test": {
           "anyOf": [
             {
@@ -2587,6 +2636,55 @@
                   }
                 ],
                 "description": "packages may not form dependency cycles"
+              },
+              "no_private_header_leaks": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "enabled": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      },
+                      "exclude": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": [
+                          "array",
+                          "null"
+                        ]
+                      },
+                      "indirect": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      },
+                      "severity": {
+                        "enum": [
+                          "error",
+                          "warn",
+                          "off",
+                          null
+                        ]
+                      },
+                      "skip_tests": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      }
+                    },
+                    "type": "object"
+                  }
+                ],
+                "description": "Keep private includes out of public C and C++ headers."
               },
               "no_production_depends_on_test": {
                 "anyOf": [

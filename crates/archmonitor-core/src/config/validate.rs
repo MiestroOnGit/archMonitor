@@ -151,10 +151,10 @@ pub(super) fn rule_fields(id: &str) -> &'static [&'static str] {
         "no_unused_code" => &["entry_points", "skip_tests"],
         "no_nested_types" => &["allow_static_nested"],
         "no_internal_imports" => &["allow_parent", "allow_within"],
-        "no_file_cycles" => &["skip_type_imports"],
         "no_unresolved_project_imports" => &["skip_tests", "project_prefixes"],
         "independent_packages" => &["parents", "shared", "indirect", "skip_tests"],
-        "no_package_cycles" => &["skip_type_imports"],
+        "no_private_header_leaks" => &["indirect", "skip_tests"],
+        "no_file_cycles" | "no_package_cycles" => &["skip_type_imports"],
         "no_production_depends_on_test" => &["test_paths"],
         "package_dependency_direction" => &[
             "indirect",

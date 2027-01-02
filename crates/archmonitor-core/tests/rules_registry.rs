@@ -27,6 +27,7 @@ fn builtin_rules_registers_every_plan_rule() {
             "max_package_fan_in",
             "no_unresolved_project_imports",
             "independent_packages",
+            "no_private_header_leaks",
             "no_package_cycles",
             "max_package_fan_out",
             "no_internal_imports",

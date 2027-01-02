@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Enable `no_private_header_leaks` to report a public C or C++ header that includes a private header or source file in its own package.
 - Use `independent_packages` to keep each feature and its descendants independent of sibling features.
 - Set `indirect: true` on `package_dependency_direction` to check the shortest paths through other packages, including helpers outside the layers.
 - Set `exhaustive: true` on `package_dependency_direction` to require every production package to match a declared layer.
