@@ -183,6 +183,18 @@ The rule skips imports within the same package, unresolved imports, external lib
 
 ### `no_internal_imports`
 
+Set `encapsulation.modules` on the target to list a module's public API. Each `root` covers the package and its descendants. The longest matching root wins. Code inside it can use all its files. Outside it, `no_internal_imports` allows only the exact `packages` and `files` listed there. Use package names, Go import paths, or paths relative to the config. With no matching root the usual entry and name checks still apply.
+
+```yaml
+rules:
+  no_internal_imports: true
+encapsulation:
+  modules:
+    - {root: com.shop.orders, packages: [com.shop.orders]}
+    - {root: src/store, files: [src/store/api.ts]}
+    - {root: inventory, packages: [inventory]}
+```
+
 Import other packages through their public entry points. The rule checks imports between packages. It uses the `encapsulation` settings of the target package and skips Rust `mod` declarations. The compiler handles language visibility.
 
 By default, `internal` and `impl` mark internal code. C# also recognizes `Internal`. The rule looks for `internal_names` in package names, path segments, and file names without extensions.

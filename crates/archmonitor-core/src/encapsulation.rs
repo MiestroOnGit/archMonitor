@@ -15,6 +15,7 @@ pub enum Visibility {
 
 #[derive(Clone, Debug, Default)]
 pub struct ResolvedEncapsulation {
+    pub modules: crate::scope::Scoped<Vec<crate::config::PublicApi>>,
     pub internal_names: Vec<String>,
     pub public_entries: BTreeMap<String, Vec<String>>,
 }
@@ -25,6 +26,7 @@ pub struct ResolvedEncapsulation {
 impl Default for EncapsulationConfig {
     fn default() -> Self {
         Self {
+            modules: None,
             internal_names: None,
             public_entries: BTreeMap::new(),
         }

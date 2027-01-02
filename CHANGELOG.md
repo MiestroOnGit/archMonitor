@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Declare the public packages or files of a module with `encapsulation.modules` and `no_internal_imports`.
 - All versions of the documentation now share the current layout and a button to copy commands, examples, and check output.
 - The Markdown guides and the site now use the same setup steps, rule descriptions, and examples.
 

@@ -192,6 +192,9 @@ fn encapsulation_schema() -> Value {
         "type": ["object", "null"],
         "additionalProperties": false,
         "properties": {
+            "modules": {"type":["array","null"],"items":{"type":"object","additionalProperties":false,"required":["root"],"properties":{
+                "root":{"type":"string"},"packages":strings(),"files":strings()
+            }}},
             "internal_names": strings(),
             "public_entries": { "type": ["object", "null"], "properties": entries, "additionalProperties": strings() },
         },
