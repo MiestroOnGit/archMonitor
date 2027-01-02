@@ -78,6 +78,33 @@ fn fan_out_counts_a_shared_directory_once() {
 }
 
 #[test]
+fn jvm_fixtures_are_test_code_unless_test_paths_overrides_the_defaults() {
+    let files = [
+        (
+            "app/src/testFixtures/java/F.java",
+            "package helpers; public class F {}",
+        ),
+        (
+            "app/src/testFixtures/kotlin/K.kt",
+            "package helpers\nclass K\n",
+        ),
+        (
+            "app/src/main/java/AppIT.java",
+            "package app;\nimport helpers.F;\nimport helpers.K;\nclass AppIT {}",
+        ),
+    ];
+    let config = "rules:\n  no_production_depends_on_test: true\n";
+    let first = report(&files, config);
+    assert_eq!(first["findings"].as_array().unwrap().len(), 2, "{first}");
+    let custom = config.replace(
+        "true",
+        "{test_paths: ['**/testFixtures/**', '**/*IT.java']}",
+    );
+    let next = report(&files, &custom);
+    assert!(next["findings"].as_array().unwrap().is_empty(), "{next}");
+}
+
+#[test]
 fn java_and_kotlin_share_their_packages() {
     let found = findings(&[
         (

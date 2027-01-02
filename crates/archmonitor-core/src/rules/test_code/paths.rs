@@ -88,9 +88,10 @@ fn path_is_named_like_a_test(path: &Path) -> bool {
 /// `src/integrationTest`, `src/androidTest`, `src/commonTest`.
 fn is_gradle_test_source_set(slash: &str) -> bool {
     let parts: Vec<&str> = slash.split('/').collect();
-    parts
-        .windows(2)
-        .any(|pair| pair[0] == "src" && pair[1].ends_with("Test"))
+    let jvm = slash.ends_with(".java") || slash.ends_with(".kt");
+    parts.windows(2).any(|pair| {
+        pair[0] == "src" && (pair[1].ends_with("Test") || (jvm && pair[1] == "testFixtures"))
+    })
 }
 
 fn directory_is_named_for_tests(segment: &str) -> bool {
@@ -150,6 +151,8 @@ mod tests {
     fn recognizes_test_names_of_each_language() {
         for path in [
             "src/test/java/App.java",
+            "app/src/testFixtures/java/Fixtures.java",
+            "src/testFixtures/kotlin/Helper.kt",
             "web/__tests__/app.ts",
             "src/user.test.ts",
             "src/user.spec.jsx",
@@ -175,6 +178,9 @@ mod tests {
     fn leaves_production_names_alone() {
         for path in [
             "src/latest.ts",
+            "src/testFixtures/Helper.cs",
+            "src/StoreIT.java",
+            "src/main/testFixtures/Helper.java",
             "src/contest/app.py",
             "src/Testimonial.java",
             "src/test_support.rs",
