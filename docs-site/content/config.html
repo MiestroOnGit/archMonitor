@@ -121,6 +121,7 @@ rules:
 		<tr><td><code>forbidden</code></td><td>Pairs of <code>from</code> and either <code>to</code> or <code>external</code> for <code>forbidden_dependencies</code>. Add <code>indirect: true</code> to include paths through other packages.</td></tr>
 		<tr><td><code>min_tokens</code></td><td>Shortest block <code>no_duplicate_code</code> checks. Defaults to <code>100</code> tokens, with a minimum of <code>20</code>.</td></tr>
 		<tr><td><code>ignore_names</code></td><td>Let <code>no_duplicate_code</code> match blocks with different names and literals. Defaults to <code>false</code>.</td></tr>
+		<tr><td><code>test_only</code></td><td>Also report production functions used only by tests in <code>no_unused_code</code>. Defaults to <code>false</code>.</td></tr>
 		<tr><td><code>entry_points</code></td><td>Globs for externally called functions, such as <code>shop.api.**</code>. <code>no_unused_code</code> matches their full names.</td></tr>
 	</tbody>
 </table>

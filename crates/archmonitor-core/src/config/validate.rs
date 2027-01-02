@@ -159,7 +159,7 @@ pub(super) fn rule_fields(id: &str) -> &'static [&'static str] {
     match id {
         "max_lines_per_file" => &["max", "skip_comments"],
         "no_duplicate_code" => &["min_tokens", "ignore_names", "skip_tests"],
-        "no_unused_code" => &["entry_points", "skip_tests"],
+        "no_unused_code" => &["entry_points", "skip_tests", "test_only"],
         "no_nested_types" => &["allow_static_nested"],
         "no_internal_imports" => &["allow_parent", "allow_within"],
         "no_unresolved_project_imports" => &["skip_tests", "project_prefixes"],
@@ -190,7 +190,7 @@ fn limit_fields(id: &str) -> &'static [&'static str] {
 }
 
 /// Every rule-specific setting and whether the config sets it.
-fn set_fields(table: &RuleTable) -> [(&'static str, bool); 22] {
+fn set_fields(table: &RuleTable) -> [(&'static str, bool); 23] {
     [
         ("project_prefixes", table.project_prefixes.is_some()),
         ("exhaustive", table.exhaustive.is_some()),
@@ -214,6 +214,7 @@ fn set_fields(table: &RuleTable) -> [(&'static str, bool); 22] {
         ("min_tokens", table.min_tokens.is_some()),
         ("ignore_names", table.ignore_names.is_some()),
         ("entry_points", table.entry_points.is_some()),
+        ("test_only", table.test_only.is_some()),
     ]
 }
 

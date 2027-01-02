@@ -1570,6 +1570,12 @@
                     "boolean",
                     "null"
                   ]
+                },
+                "test_only": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
                 }
               },
               "type": "object"
@@ -3303,6 +3309,12 @@
                         ]
                       },
                       "skip_tests": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      },
+                      "test_only": {
                         "type": [
                           "boolean",
                           "null"

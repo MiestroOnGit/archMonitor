@@ -1,5 +1,7 @@
 //! SCIP coverage, graph queries and unused code.
 
+#[path = "scip_indexes/callers.rs"]
+mod callers;
 #[path = "scip_indexes/graph.rs"]
 mod graph;
 #[path = "scip_indexes/index.rs"]
@@ -90,16 +92,6 @@ fn commit(project: &Project) {
 fn only_cart() -> impl Predicate<str> {
     let cart = contains("function Cart.total is never used");
     cart.and(contains("Order.total").not())
-}
-
-#[test]
-fn an_index_tells_which_class_a_value_has() {
-    let project = Project::new(&format!("{RULE}{WITH_INDEX}"));
-    let missing = "note the SCIP index build/index.scip does not exist";
-    let without = project.check(&[]).success();
-    without.stdout(contains(PASSED).and(contains(missing)));
-    project.write("build/index.scip", &index("file:///code", &[shop()]));
-    project.check(&[]).code(1).stdout(only_cart());
 }
 
 #[test]

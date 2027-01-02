@@ -343,7 +343,7 @@ For an imported file, the rule checks its path. For an import that names only a 
 | Rust (`.rs`) | No additional file names |
 | Other extensions | Also `*.test`, `*.spec`, `test_*`, `*Test`, `*Tests`, and `*TestCase` before the extension. TypeScript and JavaScript examples include `*.test.ts`, `*.spec.ts`, and `*.spec.js`. |
 
-The names `*IT.java`, `src/testFixtures`, and `tests.py` alone do not mark test code.
+Java and Kotlin files under `src/testFixtures` count as test code. The names `*IT.java` and `tests.py` alone do not. To include integration tests, add `**/*IT.java` to your `test_paths` list.
 
 In Rust, items under `#[cfg(test)]`, `#[cfg(all(test, …))]`, or `#[test]` count as test code. This includes files under a `mod` with one of those attributes. Other builds can compile `#[cfg(any(test, feature = "mocks"))]`, so it counts as production code.
 
@@ -514,6 +514,8 @@ archMonitor matches references to full declarations such as `shop.Cart.total(int
 - A call through an interface or base class counts for every implementation or override.
 
 When the type is unknown, as with an untyped JavaScript or Python parameter, the rule counts every matching function name as a possible use. This avoids false alarms but can miss unused functions.
+
+Set `test_only: true` to also report production functions used only by tests. One confirmed test use is enough unless production code might call the function or an override. An ambiguous test use alone does not qualify. The same entry point and framework exemptions apply.
 
 Calls in tests count. So do strings containing only the function name, names in macros, and names assembled by macros in C and C++. Imports, comments, and self-calls do not count. A call from another unused function counts until you remove the caller.
 

@@ -156,6 +156,8 @@ pub struct RuleTable {
     pub ignore_names: Option<bool>,
     #[serde(default)]
     pub entry_points: Option<Vec<String>>,
+    #[serde(default)]
+    pub test_only: Option<bool>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

@@ -38,7 +38,7 @@ impl Rule for NoUnusedCode {
                     || graph.test_files.contains(&(language.clone(), file.clone()))
                     || is_test_file_at(policies, language, file)
             };
-            if rule.params.skip_tests && is_test() {
+            if (function.test_only || rule.params.skip_tests) && is_test() {
                 continue;
             }
             let package = packages.get(&(language, file.as_path())).copied();
@@ -46,11 +46,16 @@ impl Rule for NoUnusedCode {
             if is_entry_point(function, package, entry_points) {
                 continue;
             }
+            let usage = if function.test_only {
+                "used only by tests"
+            } else {
+                "never used"
+            };
             findings.push(finding(
                 self.id(),
                 rule.severity,
                 format!(
-                    "function {} is never used",
+                    "function {} is {usage}",
                     full_name(&function.signature, function, package)
                 ),
                 Some(file.clone()),

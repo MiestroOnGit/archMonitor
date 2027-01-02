@@ -19,6 +19,8 @@
 - Java, Kotlin, and C# now check qualified library names against `forbidden_dependencies`, including indirect bans. A matching source file can resolve a one-segment JVM package such as `infra.Db` across Java and Kotlin.
 - All versions of the documentation now share the current layout and a button to copy commands, examples, and check output.
 - The Markdown guides and the site now use the same setup steps, rule descriptions, and examples.
+- Java and Kotlin files under `src/testFixtures` count as tests unless `test_paths` replaces the built-in test names.
+- Set `no_unused_code.test_only: true` to also report production functions used only by tests.
 
 ## 0.9.0
 

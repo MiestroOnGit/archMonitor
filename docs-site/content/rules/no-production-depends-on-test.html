@@ -20,7 +20,7 @@
 		<tr><td>Other extensions</td><td>Also <code>*.test</code>, <code>*.spec</code>, <code>test_*</code>, <code>*Test</code>, <code>*Tests</code>, and <code>*TestCase</code> before the extension. TypeScript and JavaScript examples include <code>*.test.ts</code>, <code>*.spec.ts</code>, and <code>*.spec.js</code>.</td></tr>
 	</tbody>
 </table>
-<p>The names <code>*IT.java</code>, <code>src/testFixtures</code>, and <code>tests.py</code> alone do not mark test code.</p>
+<p>Java and Kotlin files under <code>src/testFixtures</code> count as test code. The names <code>*IT.java</code> and <code>tests.py</code> alone do not. To include integration tests, add <code>**/*IT.java</code> to your <code>test_paths</code> list.</p>
 <p>In Rust, items under <code>#[cfg(test)]</code>, <code>#[cfg(all(test, …))]</code>, or <code>#[test]</code> count as test code. This includes files under a <code>mod</code> with one of those attributes. Other builds can compile <code>#[cfg(any(test, feature = "mocks"))]</code>, so it counts as production code.</p>
 
 <h2>Configuration</h2>

@@ -123,6 +123,7 @@ rules:
 | `forbidden` | Pairs of `from` and either `to` or `external` for `forbidden_dependencies`. Add `indirect: true` to include paths through other packages. |
 | `min_tokens` | Shortest block `no_duplicate_code` checks. Defaults to `100` tokens, with a minimum of `20`. |
 | `ignore_names` | Let `no_duplicate_code` match blocks with different names and literals. Defaults to `false`. |
+| `test_only` | Also report production functions used only by tests in `no_unused_code`. Defaults to `false`. |
 | `entry_points` | Globs for externally called functions, such as `shop.api.**`. `no_unused_code` matches their full names. |
 
 `weakened_tests` and `missed_edits` only warn. Setting `severity: error` directly on either rule is a config error.
