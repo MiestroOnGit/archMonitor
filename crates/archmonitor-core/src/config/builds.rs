@@ -22,6 +22,9 @@ impl super::LoadedConfig {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct BuildConfiguration {
+    pub configuration: Option<String>,
+    pub platform: Option<String>,
+    pub target_framework: Option<String>,
     pub goos: Option<String>,
     pub goarch: Option<String>,
     pub tags: Vec<String>,
@@ -39,6 +42,9 @@ impl BuildConfiguration {
             return Err("build_configurations needs a nonempty build name".into());
         }
         let targets = [
+            &self.configuration,
+            &self.platform,
+            &self.target_framework,
             &self.goos,
             &self.goarch,
             &self.target_os,
@@ -65,7 +71,7 @@ pub(super) fn schema() -> Value {
     let flags = json!({"type":["array","null"],"items":{"type":"string","minLength":1}});
     json!({"type":["object","null"],"propertyNames":{"minLength":1},
     "additionalProperties":{"type":["object","null"],"additionalProperties":false,
-    "properties":{"goos":target, "goarch": target,"tags":flags,
+    "properties":{"configuration":target,"platform":target,"target_framework":target,"goos":target, "goarch": target,"tags":flags,
       "target_os":target,"target_arch":target,"target_env":{"type":["string","null"]},
       "target_family":target,"features":flags,"symbols":flags}}})
 }

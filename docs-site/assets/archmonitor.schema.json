@@ -1227,6 +1227,13 @@
       "additionalProperties": {
         "additionalProperties": false,
         "properties": {
+          "configuration": {
+            "minLength": 1,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "features": {
             "items": {
               "minLength": 1,
@@ -1245,6 +1252,13 @@
             ]
           },
           "goos": {
+            "minLength": 1,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "platform": {
             "minLength": 1,
             "type": [
               "string",
@@ -1285,6 +1299,13 @@
             ]
           },
           "target_family": {
+            "minLength": 1,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "target_framework": {
             "minLength": 1,
             "type": [
               "string",

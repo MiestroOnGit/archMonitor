@@ -48,6 +48,10 @@ pub struct BuildModule {
     pub manifest: PathBuf,
     pub name: String,
     pub owners: Vec<PathBuf>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub root_namespace: Option<String>,
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub owner_conditions: std::collections::BTreeMap<PathBuf, Condition>,
     pub references: Vec<BuildReference>,
 }
 
