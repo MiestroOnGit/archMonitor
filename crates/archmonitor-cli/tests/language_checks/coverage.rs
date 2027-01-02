@@ -43,6 +43,7 @@ pub fn all_cases() -> Vec<Case> {
         "no_undeclared_dependencies",
         "no_relative_package_imports",
         "no_private_python_imports",
+        "no_duplicate_rust_loads",
         "no_unreachable_files",
         "namespace_matches_folders",
         "no_duplicate_code",
@@ -131,6 +132,7 @@ fn skipped_rule(language: &str, rule: &str) -> bool {
             language,
             "javascript" | "typescript" | "c" | "cpp" | "rust" | "python"
         ),
+        (_, "no_duplicate_rust_loads") => language != "rust",
         (_, "no_private_python_imports") => language != "python",
         (_, "no_undeclared_dependencies" | "no_relative_package_imports") => {
             !matches!(language, "typescript" | "javascript")

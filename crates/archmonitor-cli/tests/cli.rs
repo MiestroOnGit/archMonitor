@@ -76,6 +76,7 @@ fn rules_lists_every_builtin_rule() {
         "no_undeclared_dependencies",
         "no_relative_package_imports",
         "no_private_python_imports",
+        "no_duplicate_rust_loads",
         "no_unreachable_files",
         "weakened_tests",
         "missed_edits",

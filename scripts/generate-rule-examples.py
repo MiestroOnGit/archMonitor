@@ -1168,6 +1168,7 @@ RULES = [
 	"no_undeclared_dependencies",
 	"no_relative_package_imports",
 	"no_private_python_imports",
+	"no_duplicate_rust_loads",
 	"no_unreachable_files",
 	"forbidden_dependencies",
 	"no_duplicate_code",
@@ -1462,6 +1463,21 @@ def reachability_pair(rule: str, lang: str) -> dict:
 	}
 
 
+def rust_load_pair(rule: str, lang: str) -> dict:
+	base = {"archmonitor.yaml": config(f"  {rule}: true")}
+	if lang != "rust":
+		return unsupported(lang, base, "This check applies to Rust only.")
+	base["src/common.rs"] = "pub struct Item;\n"
+	ok = {**base, "src/lib.rs": "pub mod common;\npub use common as copy;\n"}
+	fail = {**base, "src/lib.rs": 'pub mod common;\n#[path = "common.rs"]\npub mod copy;\n'}
+	return {
+		"pass": example(lang, ok, "Re-export one module under another name.", "**Result:** the check reports no finding."),
+		"fail": example(lang, fail, "Two modules load the same source file.", "**Result:** the check reports a finding."),
+		"expect_pass": True,
+		"expect_fail": True,
+	}
+
+
 def pair_for(rule: str, lang: str) -> dict:
 	if rule == "no_go_private_results":
 		return boundary_pair(rule, lang, no_go_private_results_trees(lang))
@@ -1487,6 +1503,8 @@ def pair_for(rule: str, lang: str) -> dict:
 		return boundary_pair(rule, lang, no_file_cycles_trees(lang))
 	if rule == "protected_dependencies":
 		return boundary_pair(rule, lang, protected_dependencies_trees(lang))
+	if rule == "no_duplicate_rust_loads":
+		return rust_load_pair(rule, lang)
 	if rule == "no_unreachable_files":
 		return reachability_pair(rule, lang)
 	if rule == "no_private_python_imports":

@@ -1,5 +1,9 @@
 const RULE_SUMMARIES: &[(&str, &str)] = &[
     (
+        "no_duplicate_rust_loads",
+        "Find Rust source files loaded more than once in a crate",
+    ),
+    (
         "no_unreachable_files",
         "Find production files that no configured entry file reaches",
     ),

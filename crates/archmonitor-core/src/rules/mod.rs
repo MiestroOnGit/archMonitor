@@ -95,6 +95,7 @@ pub fn builtin_rules() -> Vec<Box<dyn Rule>> {
         Box::new(no_internal_imports::NoUndeclaredDependencies),
         Box::new(no_internal_imports::NoRelativePackageImports),
         Box::new(no_internal_imports::NoPrivatePythonImports),
+        Box::new(no_unused_code::rust_loads::NoDuplicateRustLoads),
         Box::new(no_unused_code::files::NoUnreachableFiles),
         Box::new(test_code::WeakenedTests),
         Box::new(missed_edits::MissedEdits),

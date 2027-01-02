@@ -444,6 +444,12 @@ The rule checks each language group with an entry file. JavaScript and TypeScrip
 
 A cycle disconnected from the roots reports every file in the cycle. Possible targets of unresolved local imports and their dependencies remain unreported when the importer is reachable. Coverage notes name these imports. Computed imports and framework registration need explicit roots.
 
+### `no_duplicate_rust_loads`
+
+Enable `no_duplicate_rust_loads: true` under `rules` to find Rust files loaded through multiple `mod`, `#[path]` or literal `include!` sites in one crate. Re-export a loaded module with `pub use` when another name is needed. Sharing a source file across different crate roots is allowed.
+
+The finding points to the second site in file and line order. Related locations identify the other loads. The rule skips tests and unresolved expansions. Exclude the loaded file to permit intentional reuse.
+
 ### `forbidden_dependencies`
 
 Use `forbidden` to block imports of specific project packages or external libraries.

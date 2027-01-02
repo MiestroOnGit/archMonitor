@@ -54,6 +54,7 @@ const RULES: &[Entry] = &[
     Off("no_undeclared_dependencies", Value("true")),
     Off("no_relative_package_imports", Value("true")),
     Off("no_private_python_imports", Value("true")),
+    Off("no_duplicate_rust_loads", Value("true")),
     Off(
         "no_unreachable_files",
         Field("entry_files", "[\"src/main.ts\"]"),

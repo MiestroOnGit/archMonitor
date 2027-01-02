@@ -33,6 +33,8 @@
 - Check cycles, fan-out, layer direction, and bans on declared Cargo dependencies with the optional `build_rules` section. These policies leave source package counts unchanged.
 
 - Dependency checks now distinguish conditional imports in Go, Rust, C#, C, and C++. Set `build_configurations` to name the builds to check. Previously skipped C# branches can produce new findings.
+- Add `no_duplicate_rust_loads` to flag repeated source loads in one Rust crate and identify both load sites.
+
 - Add `no_unreachable_files` with required production file roots. Missing roots stop the check. Unresolved references can withhold findings and add coverage notes.
 
 - Rust now follows literal `include!` loads and simple local `macro_rules!` file loads. Existing bans can report imports from the included file under the including module.

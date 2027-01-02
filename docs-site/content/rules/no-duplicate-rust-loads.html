@@ -1,0 +1,12 @@
+<p>Flag Rust files loaded through multiple <code>mod</code>, <code>#[path]</code> or literal <code>include!</code> sites in one crate. For another name, re-export the module with <code>pub use</code>. Separate crate roots can share a source file.</p>
+<p>The finding points to the second site in file and line order. Related locations identify the other loads. Test code and unresolved expansions are skipped. Exclude the loaded file to permit intentional reuse.</p>
+<pre><code class="language-yaml">rules:
+  no_duplicate_rust_loads: true</code></pre>
+
+<h2>Examples</h2>
+<section class="rule-examples" data-rule="no_duplicate_rust_loads">
+	<h3>Passing example</h3>
+	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>
+	<h3>Failing example</h3>
+	<div class="example-body" data-outcome="fail"><p class="example-status">Loading examples.</p></div>
+</section>

@@ -1,4 +1,5 @@
 pub(super) mod files;
+pub(super) mod rust_loads;
 
 use super::support::{finding, glob_matches_any, language_path_rule};
 use super::test_code::is_test_file_at;
