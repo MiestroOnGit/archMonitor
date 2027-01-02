@@ -127,7 +127,7 @@ fn resolve_with_overrides(
 
     let root = Path::new("");
     apply_rule_map(&mut policy, root, &config.raw.rules, top_severity);
-    apply_encapsulation_config(&mut policy.encapsulation, &config.raw.encapsulation);
+    apply_encapsulation_config(&mut policy.encapsulation, &config.raw.encapsulation, root);
 
     for index in matching {
         let item = overrides.get(*index);
@@ -149,7 +149,7 @@ fn resolve_with_overrides(
             override_severity,
         );
         if let Some(encapsulation) = &override_cfg.encapsulation {
-            apply_encapsulation_config(&mut policy.encapsulation, encapsulation);
+            apply_encapsulation_config(&mut policy.encapsulation, encapsulation, &item.directory);
         }
     }
 
@@ -243,6 +243,7 @@ fn initial_encapsulation(config: &LoadedConfig) -> ResolvedEncapsulation {
             .or_insert_with(|| default_public_entries(&LanguageId::new(language)));
     }
     ResolvedEncapsulation {
+        modules: Scoped::default(),
         internal_names: default_internal_names(),
         public_entries,
     }
@@ -251,7 +252,9 @@ fn initial_encapsulation(config: &LoadedConfig) -> ResolvedEncapsulation {
 fn apply_encapsulation_config(
     resolved: &mut ResolvedEncapsulation,
     config: &crate::config::EncapsulationConfig,
+    directory: &Path,
 ) {
+    overwrite_scoped(&mut resolved.modules, directory, &config.modules);
     if let Some(names) = &config.internal_names {
         resolved.internal_names = names.clone();
     }

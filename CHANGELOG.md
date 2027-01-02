@@ -17,6 +17,7 @@
 - Enable `no_file_cycles` to check imports within one JS/TS, Python, or C/C++ package.
 - Use `protected_dependencies` to restrict access to a package or library.
 - Java, Kotlin, and C# now check qualified library names against `forbidden_dependencies`, including indirect bans. A matching source file can resolve a one-segment JVM package such as `infra.Db` across Java and Kotlin.
+- Declare the public packages or files of a module with `encapsulation.modules` and `no_internal_imports`.
 - All versions of the documentation now share the current layout and a button to copy commands, examples, and check output.
 - The Markdown guides and the site now use the same setup steps, rule descriptions, and examples.
 - Java and Kotlin files under `src/testFixtures` count as tests unless `test_paths` replaces the built-in test names.

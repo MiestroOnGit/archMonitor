@@ -41,7 +41,11 @@ impl Rule for NoInternalImports {
                 continue;
             };
             let target_policy = package_policy(policies, target);
-            if import_targets_internal(graph, from, target, edge, &target_policy, &rule.params) {
+            let hidden =
+                declared_api(graph, from, target, edge, &target_policy).unwrap_or_else(|| {
+                    import_targets_internal(graph, from, target, edge, &target_policy, &rule.params)
+                });
+            if hidden {
                 findings.push(finding(
                     self.id(),
                     rule.severity,
@@ -236,4 +240,44 @@ fn package_has_entry_file(package: &GraphPackage, entries: &[String]) -> bool {
         .files
         .iter()
         .any(|file| file_name_is_entry(file, entries))
+}
+
+fn declared_api(
+    graph: &ArchGraph,
+    from: &GraphPackage,
+    target: &GraphPackage,
+    edge: &ResolvedEdge,
+    policy: &ResolvedPolicy,
+) -> Option<bool> {
+    use crate::scope::{relative_to, PackageNames};
+    let modules = &policy.encapsulation.modules;
+    if modules.value.is_empty() {
+        return None;
+    }
+    let matches = |package: &GraphPackage, root: &str, children: bool| {
+        let names = PackageNames::new(&modules.directory, package);
+        let import = graph.import_paths.get(&package.id).map(String::as_str);
+        let candidates = [names.name.as_ref(), names.id.as_ref(), &names.path];
+        let mut all = candidates.into_iter().chain(import);
+        all.any(|name| {
+            name.strip_prefix(root).is_some_and(|s| {
+                s.is_empty() || children && (s.starts_with("::") || s.starts_with(['.', '/']))
+            })
+        })
+    };
+    let module = modules
+        .value
+        .iter()
+        .filter(|m| matches(target, &m.root, true))
+        .max_by_key(|m| m.root.len())?;
+    if matches(from, &module.root, true) {
+        return Some(false);
+    }
+    let published = module.packages.iter().any(|p| matches(target, p, false));
+    let file = edge
+        .to_file
+        .as_deref()
+        .map(|f| slash_path(&relative_to(&modules.directory, f)));
+    let entry = file.is_some_and(|f| module.files.contains(&f));
+    Some(!published && !entry)
 }

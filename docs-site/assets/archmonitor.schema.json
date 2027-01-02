@@ -15,6 +15,42 @@
             "null"
           ]
         },
+        "modules": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "files": {
+                "items": {
+                  "type": "string"
+                },
+                "type": [
+                  "array",
+                  "null"
+                ]
+              },
+              "packages": {
+                "items": {
+                  "type": "string"
+                },
+                "type": [
+                  "array",
+                  "null"
+                ]
+              },
+              "root": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "root"
+            ],
+            "type": "object"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "public_entries": {
           "additionalProperties": {
             "items": {

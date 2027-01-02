@@ -182,6 +182,18 @@ pub struct EncapsulationConfig {
     pub internal_names: Option<Vec<String>>,
     #[serde(default, deserialize_with = "unique_keys::deserialize")]
     pub public_entries: BTreeMap<String, Vec<String>>,
+    #[serde(default)]
+    pub modules: Option<Vec<PublicApi>>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PublicApi {
+    pub root: String,
+    #[serde(default)]
+    pub packages: Vec<String>,
+    #[serde(default)]
+    pub files: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

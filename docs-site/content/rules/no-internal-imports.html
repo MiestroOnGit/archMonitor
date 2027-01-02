@@ -82,3 +82,12 @@ flowchart LR
 <p>Enable <code>no_go_private_results</code> to check exported functions and methods for unexported result types declared in the same package. The rule follows named results, pointers, and containers. It skips test files, imported names, and predeclared types without a local declaration.</p>
 <pre><code>rules:
   no_go_private_results: true</code></pre>
+<h2>Declared module APIs</h2>
+<p>Set <code>encapsulation.modules</code> on the target to list a module's public API. Each <code>root</code> covers the package and its descendants. The longest matching root wins. Code inside it can use all its files. Outside it, <code>no_internal_imports</code> allows only the exact <code>packages</code> and <code>files</code> listed there. Use package names, Go import paths, or paths relative to the config. With no matching root the usual entry and name checks still apply.</p>
+<pre><code>rules:
+  no_internal_imports: true
+encapsulation:
+  modules:
+    - {root: com.shop.orders, packages: [com.shop.orders]}
+    - {root: src/store, files: [src/store/api.ts]}
+    - {root: inventory, packages: [inventory]}</code></pre>
