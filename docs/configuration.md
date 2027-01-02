@@ -306,13 +306,13 @@ build_configurations:
     symbols: [DEBUG]
 ```
 
-- Go combines `//go:build` with the file name. Set `goos`, `goarch`, and any extra `tags`.
+- Go combines `//go:build` or legacy `// +build` with the file name. Set `goos`, `goarch`, and any extra `tags`.
 - Rust checks `cfg` and `cfg_attr` with `cfg` predicates. Set `features`, `target_os`, `target_arch`, `target_env`, and `target_family` as needed. Common operating systems imply a family. Use `symbols` for custom flags.
 - C, C++, and C# use `symbols` for conditional directives. Boolean expressions support parentheses, negation, conjunction, and disjunction. C and C++ also support `defined`, `#ifdef`, and `#ifndef`.
 
 Omitted flags are off. A missing target, unsupported expression, or conditional path that cannot be resolved gets a note and contributes no uncertain import. Notes alone never fail a check.
 
-Without named builds, archMonitor tries up to 64 assignments per language family. Beyond that limit it checks unconditional imports and notes which constraints need a named build. Text, JSON (`builds`), and SARIF (`properties.builds`) list matching builds on findings. Metrics still cover the full source.
+Without named builds, archMonitor tries up to 64 assignments per language family. Beyond that limit it samples complete builds, including individual flags, and notes that other combinations need named builds. Text, JSON (`builds`), and SARIF (`properties.builds`) list matching builds on findings. Metrics still cover the full source.
 
 ## SCIP indexes
 

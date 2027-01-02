@@ -121,7 +121,7 @@ fn describe(policy: &ResolvedPolicy, path: Option<&Path>) -> String {
 /// The settings that say more than the limit.
 fn settings(rule: &ResolvedRule, policy: &ResolvedPolicy) -> Vec<String> {
     let params = &rule.params;
-    let mut lines = Vec::new();
+    let mut lines = boundary_settings(rule, policy);
     if !params.layers.value.is_empty() {
         let layers = params.layers.value.join(", ");
         let from = relative_note(&params.layers);
@@ -194,6 +194,64 @@ fn settings(rule: &ResolvedRule, policy: &ResolvedPolicy) -> Vec<String> {
             "not for {excluded}{}",
             relative_note(&params.exclude)
         ));
+    }
+    lines
+}
+
+fn boundary_settings(rule: &ResolvedRule, policy: &ResolvedPolicy) -> Vec<String> {
+    let mut lines = Vec::new();
+    let params = &rule.params;
+    if params.indirect {
+        lines.push("follow indirect paths".into());
+    }
+    if params.exhaustive {
+        lines.push("require every production package to match a layer".into());
+    }
+    if params.skip_type_imports {
+        lines.push("skip type-only imports".into());
+    }
+    if !params.only.is_empty() {
+        lines.push(format!("only {}", params.only));
+    }
+    for (label, names) in [
+        ("sibling parents", &params.parents.value),
+        ("shared packages", &params.shared.value),
+        ("project prefixes", &params.project_prefixes),
+        ("ports", &params.ports.value),
+    ] {
+        if !names.is_empty() {
+            lines.push(format!("{label}: {}", names.join(", ")));
+        }
+    }
+    for target in &params.targets.value {
+        let Some(name) = target.to.as_ref().or(target.external.as_ref()) else {
+            continue;
+        };
+        let children = if target.include_children {
+            " and their descendants"
+        } else {
+            ""
+        };
+        lines.push(format!(
+            "{} may only be used by {}{children}",
+            name,
+            target.allow.join(", ")
+        ));
+    }
+    if rule.id == "no_internal_imports" {
+        for module in &policy.encapsulation.modules.value {
+            let entries = module
+                .packages
+                .iter()
+                .chain(&module.files)
+                .cloned()
+                .collect::<Vec<_>>();
+            lines.push(format!(
+                "public entries of {}: {}",
+                module.root,
+                entries.join(", ")
+            ));
+        }
     }
     lines
 }

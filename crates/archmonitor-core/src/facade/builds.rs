@@ -91,10 +91,16 @@ impl CheckFacade {
                 let before = graph.build_notes.len();
                 let active =
                     active_files(&files, &regions, &assignment, &mut graph.build_notes, &name);
-                let mut projected = self.project(&input, active, &id, graph)?;
-                if graph.build_notes.len() != before {
-                    possible_loads(&mut projected, graph, &files, &regions, &assignment);
-                }
+                let mut projected = self.project(&input, active, &id, graph, &regions)?;
+                let uncertain = graph.build_notes.len() != before;
+                possible_loads(
+                    &mut projected,
+                    graph,
+                    &files,
+                    &regions,
+                    &assignment,
+                    uncertain,
+                );
                 let names = (!name.is_empty()).then_some(name).into_iter().collect();
                 graph.projections.push(Projection {
                     names,
@@ -114,9 +120,12 @@ impl CheckFacade {
         mut files: Vec<SourceFile>,
         id: &LanguageId,
         graph: &ArchGraph,
+        regions: &Regions,
     ) -> Result<ArchGraph, FacadeError> {
         if *id == LanguageId::rust() {
-            remove_inactive_modules(&mut files, graph);
+            if let Some(frontend) = self.frontends.iter().find(|it| it.id() == *id) {
+                remove_inactive_modules(&mut files, graph, regions, frontend.as_ref());
+            }
         }
         let context = ExtractContext {
             files,
@@ -200,10 +209,15 @@ fn active_files(
 
 /// The Rust frontend infers modules for otherwise unowned files. A disabled
 /// declaration must not bring its child and the child's imports back that way.
-fn remove_inactive_modules(files: &mut Vec<SourceFile>, graph: &ArchGraph) {
+fn remove_inactive_modules(
+    files: &mut Vec<SourceFile>,
+    graph: &ArchGraph,
+    regions: &Regions,
+    frontend: &dyn super::LanguageFrontend,
+) {
     let mut parents: BTreeMap<&Path, Vec<_>> = BTreeMap::new();
     for edge in &graph.edges {
-        if !edge.raw_target.starts_with("mod ") {
+        if !edge.raw_target.starts_with("mod ") && !edge.raw_target.starts_with("include!") {
             continue;
         }
         if let Some(file) = edge.to_file.as_deref().filter(|p| *p != edge.from_file) {
@@ -211,24 +225,29 @@ fn remove_inactive_modules(files: &mut Vec<SourceFile>, graph: &ArchGraph) {
         }
     }
     let mut active: BTreeSet<&Path> = BTreeSet::new();
-    let source: BTreeMap<_, _> = files
-        .iter()
-        .map(|f| (f.relative_path.as_path(), &f.contents))
-        .collect();
-    for path in source.keys().filter(|p| !parents.contains_key(**p)) {
-        active.insert(path);
+    let mut loads = BTreeMap::new();
+    for file in files.iter() {
+        let path = file.relative_path.as_path();
+        if regions.contains_key(path) {
+            loads.insert(path, frontend.module_loads(file));
+        }
+        if !parents.contains_key(path) {
+            active.insert(path);
+        }
     }
+    let loaded = |edge: &crate::graph::ResolvedEdge| {
+        loads.get(edge.from_file.as_path()).is_none_or(|items| {
+            items
+                .iter()
+                .any(|(line, raw)| *line == edge.line && raw == &edge.raw_target)
+        })
+    };
     loop {
         let count = active.len();
         for (child, edges) in &parents {
-            let live = edges.iter().any(|edge| {
-                let path = edge.from_file.as_path();
-                active.contains(path)
-                    && source[path]
-                        .lines()
-                        .nth(edge.line.saturating_sub(1) as usize)
-                        .is_some_and(|line| line.contains("mod"))
-            });
+            let live = edges
+                .iter()
+                .any(|edge| active.contains(edge.from_file.as_path()) && loaded(edge));
             if live {
                 active.insert(child);
             }
@@ -268,7 +287,12 @@ fn possible_loads(
     files: &[&SourceFile],
     regions: &Regions,
     assignment: &Assignment,
+    uncertain: bool,
 ) {
+    if !uncertain {
+        return;
+    }
+
     let uncertain: BTreeSet<_> = files
         .iter()
         .filter_map(|file| {

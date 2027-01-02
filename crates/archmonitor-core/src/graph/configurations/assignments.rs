@@ -34,6 +34,58 @@ impl Options {
         }
     }
 
+    // Sample complete assignments so one unrelated flag cannot hide all
+    // conditional imports. Try each option both alone and with the other flags.
+    fn samples(&self) -> Vec<Assignment> {
+        let mut off = Assignment::default();
+        let mut on = Assignment::default();
+        for (name, values) in &self.0 {
+            off.values.insert(name.clone(), "*".into());
+            if let Some(first) = values.first() {
+                on.values.insert(name.clone(), first.clone());
+            }
+        }
+        let options = self
+            .0
+            .iter()
+            .flat_map(|(name, values)| values.iter().map(move |value| (name, value)));
+        let singles = options.map(|(name, value)| {
+            let mut single = off.clone();
+            single.values.insert(name.clone(), value.clone());
+            single
+        });
+        let omissions = self.0.keys().map(|name| {
+            let mut without = on.clone();
+            without.values.insert(name.clone(), "*".into());
+            without
+        });
+        let mut seen = BTreeSet::new();
+        [off.clone(), on.clone()]
+            .into_iter()
+            .chain(singles)
+            .chain(omissions)
+            .map(|mut build| {
+                self.align_family(&mut build);
+                build
+            })
+            .filter(|build| seen.insert(build.values.clone()))
+            .take(MAX_BUILDS)
+            .collect()
+    }
+
+    fn align_family(&self, build: &mut Assignment) {
+        let Some(family) = build.values.get("target_os").and_then(|os| family(os)) else {
+            return;
+        };
+        if let Some(value) = build.values.get_mut("target_family") {
+            *value = if self.0["target_family"].contains(family) {
+                family.into()
+            } else {
+                "*".into()
+            };
+        }
+    }
+
     pub(crate) fn builds(
         &self,
         named: &BTreeMap<String, BuildConfiguration>,
@@ -49,8 +101,9 @@ impl Options {
         for (name, values) in &self.0 {
             // Keep a case in which none of the values in the source applies.
             if builds.len().saturating_mul(values.len() + 1) > MAX_BUILDS {
-                notes.push(format!("uncertain build conditions: more than {MAX_BUILDS} assignments; set build_configurations to check all branches"));
-                return vec![(String::new(), Assignment::default())];
+                notes.push(format!("uncertain build conditions: more than {MAX_BUILDS} assignments; sampling individual options, set build_configurations to check other combinations"));
+                builds = self.samples();
+                break;
             }
             builds = combinations(&builds, name, values);
         }
