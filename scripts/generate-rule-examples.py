@@ -1142,6 +1142,7 @@ def duplicate_files(lang: str, failing: bool) -> dict[str, str]:
 
 
 RULES = [
+	"protected_dependencies",
 	"min_interface_implementations",
 	"max_package_width",
 	"max_package_depth",
@@ -1171,7 +1172,70 @@ def build_rule(rule: str) -> dict:
 	return {"rule": rule, "languages": languages}
 
 
+def boundary_pair(rule, lang, trees):
+	if trees is None:
+		value = 2 if rule.startswith("max_") else "true"
+		files = {"archmonitor.yaml": config(f"  {rule}: {value}")}
+		if lang in go_kotlin_examples.LANGUAGES:
+			files.update(go_kotlin_examples.tree(lang, ("api",)))
+			if lang == "go":
+				files["go.mod"] = go_kotlin_examples.GO_MOD
+		else:
+			path, content = unit(lang)
+			files[path] = content
+		skip = na(lang, files, "This check does not apply to this language.")
+		return {"pass": skip, "fail": skip, "expect_pass": False, "expect_fail": False}
+	ok, bad, note = trees
+	return {
+		"pass": example(lang, ok, note, "**Result:** the check reports no finding."),
+		"fail": example(lang, bad, note, "**Result:** the check reports a finding."),
+		"expect_pass": True,
+		"expect_fail": True,
+	}
+
+
+def package_tree(lang, imports):
+	files = {}
+	if lang == "go":
+		files["go.mod"] = go_kotlin_examples.GO_MOD
+	if lang == "rust":
+		files["src/lib.rs"] = "".join(f"mod {p};\n" for p in imports)
+	for name, target in imports.items():
+		if lang in go_kotlin_examples.LANGUAGES:
+			files.update(go_kotlin_examples.tree(lang, (name, target) if target else (name,)))
+		elif lang in {"java", "csharp"}:
+			decl = java_source if lang == "java" else csharp_source
+			using = f"{target}.{target.capitalize()}" if target and lang == "java" else target
+			path, text = decl(name, name.capitalize(), "", [using] if using else [])
+			files[path] = text
+		elif lang in {"c", "cpp"}:
+			ext = "h" if lang == "c" else "hpp"
+			files[f"src/{name}/api.{ext}"] = f'#include "../{target}/api.{ext}"\n' if target else "void save();\n"
+		elif lang == "rust":
+			files[f"src/{name}.rs"] = f"use crate::{target}::Item;\n" if target else "pub struct Item;\n"
+		elif lang == "python":
+			files[f"src/{name}/api.py"] = f"from {target}.api import value\n" if target else "value = 1\n"
+		else:
+			ext = "js" if lang == "javascript" else "ts"
+			files[f"src/{name}/api.{ext}"] = f"import '../{target}/api.{ext}';\n" if target else "export const value = 1;\n"
+	return files
+
+
+def protected_dependencies_trees(lang):
+	if lang == "stub":
+		return None
+	def tree(consumer):
+		files = package_tree(lang, {consumer: "data", "data": None})
+		root = "demo::" if lang == "rust" else "" if lang in {"java", "kotlin", "csharp"} else "src/"
+		files["archmonitor.yaml"] = config(f"  protected_dependencies: {{targets: [{{to: {root}data, allow: [{root}adapter]}}]}}")
+		return files
+	return tree("adapter"), tree("orders"), "Only the adapter may use the data package."
+
+
+
 def pair_for(rule: str, lang: str) -> dict:
+	if rule == "protected_dependencies":
+		return boundary_pair(rule, lang, protected_dependencies_trees(lang))
 	if lang in go_kotlin_examples.LANGUAGES:
 		return go_kotlin_examples.pair(rule, lang, config, example)
 	note = "This example lowers the limit so the files stay short."

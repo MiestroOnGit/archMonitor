@@ -1,0 +1,273 @@
+{
+  "rule": "protected_dependencies",
+  "languages": {
+    "java": {
+      "pass": {
+        "markdown": "Only the adapter may use the data package.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/adapter/Adapter.java\nsrc/data/Data.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: {targets: [{to: data, allow: [adapter]}]}\n```\n\n`src/adapter/Adapter.java`\n\n```java\npackage adapter;\n\nimport data.Data;\n\npublic class Adapter {}\n```\n\n`src/data/Data.java`\n\n```java\npackage data;\n\npublic class Data {}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "src/adapter/Adapter.java": "package adapter;\n\nimport data.Data;\n\npublic class Adapter {}\n",
+          "src/data/Data.java": "package data;\n\npublic class Data {}\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: {targets: [{to: data, allow: [adapter]}]}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "Only the adapter may use the data package.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/data/Data.java\nsrc/orders/Orders.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: {targets: [{to: data, allow: [adapter]}]}\n```\n\n`src/orders/Orders.java`\n\n```java\npackage orders;\n\nimport data.Data;\n\npublic class Orders {}\n```\n\n`src/data/Data.java`\n\n```java\npackage data;\n\npublic class Data {}\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "src/orders/Orders.java": "package orders;\n\nimport data.Data;\n\npublic class Orders {}\n",
+          "src/data/Data.java": "package data;\n\npublic class Data {}\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: {targets: [{to: data, allow: [adapter]}]}\n"
+        },
+        "output": "error protected_dependencies src/orders/Orders.java:3 package orders: package orders may not import data (allowed packages: adapter)\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "csharp": {
+      "pass": {
+        "markdown": "Only the adapter may use the data package.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/adapter/Adapter.cs\nsrc/data/Data.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: {targets: [{to: data, allow: [adapter]}]}\n```\n\n`src/adapter/Adapter.cs`\n\n```csharp\nusing data;\nnamespace adapter;\n\npublic class Adapter {}\n```\n\n`src/data/Data.cs`\n\n```csharp\nnamespace data;\n\npublic class Data {}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "src/adapter/Adapter.cs": "using data;\nnamespace adapter;\n\npublic class Adapter {}\n",
+          "src/data/Data.cs": "namespace data;\n\npublic class Data {}\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: {targets: [{to: data, allow: [adapter]}]}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "Only the adapter may use the data package.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/data/Data.cs\nsrc/orders/Orders.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: {targets: [{to: data, allow: [adapter]}]}\n```\n\n`src/orders/Orders.cs`\n\n```csharp\nusing data;\nnamespace orders;\n\npublic class Orders {}\n```\n\n`src/data/Data.cs`\n\n```csharp\nnamespace data;\n\npublic class Data {}\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "src/orders/Orders.cs": "using data;\nnamespace orders;\n\npublic class Orders {}\n",
+          "src/data/Data.cs": "namespace data;\n\npublic class Data {}\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: {targets: [{to: data, allow: [adapter]}]}\n"
+        },
+        "output": "error protected_dependencies src/orders/Orders.cs:1 package orders: package orders may not import data (allowed packages: adapter)\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "typescript": {
+      "pass": {
+        "markdown": "Only the adapter may use the data package.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/adapter/api.ts\nsrc/data/api.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: {targets: [{to: src/data, allow: [src/adapter]}]}\n```\n\n`src/adapter/api.ts`\n\n```ts\nimport '../data/api.ts';\n```\n\n`src/data/api.ts`\n\n```ts\nexport const value = 1;\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "src/adapter/api.ts": "import '../data/api.ts';\n",
+          "src/data/api.ts": "export const value = 1;\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: {targets: [{to: src/data, allow: [src/adapter]}]}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "Only the adapter may use the data package.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/data/api.ts\nsrc/orders/api.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: {targets: [{to: src/data, allow: [src/adapter]}]}\n```\n\n`src/orders/api.ts`\n\n```ts\nimport '../data/api.ts';\n```\n\n`src/data/api.ts`\n\n```ts\nexport const value = 1;\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "src/orders/api.ts": "import '../data/api.ts';\n",
+          "src/data/api.ts": "export const value = 1;\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: {targets: [{to: src/data, allow: [src/adapter]}]}\n"
+        },
+        "output": "error protected_dependencies src/orders/api.ts:1 package src/orders: package src/orders may not import src/data (allowed packages: src/adapter)\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "javascript": {
+      "pass": {
+        "markdown": "Only the adapter may use the data package.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/adapter/api.js\nsrc/data/api.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: {targets: [{to: src/data, allow: [src/adapter]}]}\n```\n\n`src/adapter/api.js`\n\n```js\nimport '../data/api.js';\n```\n\n`src/data/api.js`\n\n```js\nexport const value = 1;\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "src/adapter/api.js": "import '../data/api.js';\n",
+          "src/data/api.js": "export const value = 1;\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: {targets: [{to: src/data, allow: [src/adapter]}]}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "Only the adapter may use the data package.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/data/api.js\nsrc/orders/api.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: {targets: [{to: src/data, allow: [src/adapter]}]}\n```\n\n`src/orders/api.js`\n\n```js\nimport '../data/api.js';\n```\n\n`src/data/api.js`\n\n```js\nexport const value = 1;\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "src/orders/api.js": "import '../data/api.js';\n",
+          "src/data/api.js": "export const value = 1;\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: {targets: [{to: src/data, allow: [src/adapter]}]}\n"
+        },
+        "output": "error protected_dependencies src/orders/api.js:1 package src/orders: package src/orders may not import src/data (allowed packages: src/adapter)\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "python": {
+      "pass": {
+        "markdown": "Only the adapter may use the data package.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/adapter/api.py\nsrc/data/api.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: {targets: [{to: src/data, allow: [src/adapter]}]}\n```\n\n`src/adapter/api.py`\n\n```python\nfrom data.api import value\n```\n\n`src/data/api.py`\n\n```python\nvalue = 1\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "src/adapter/api.py": "from data.api import value\n",
+          "src/data/api.py": "value = 1\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: {targets: [{to: src/data, allow: [src/adapter]}]}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "Only the adapter may use the data package.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/data/api.py\nsrc/orders/api.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: {targets: [{to: src/data, allow: [src/adapter]}]}\n```\n\n`src/orders/api.py`\n\n```python\nfrom data.api import value\n```\n\n`src/data/api.py`\n\n```python\nvalue = 1\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "src/orders/api.py": "from data.api import value\n",
+          "src/data/api.py": "value = 1\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: {targets: [{to: src/data, allow: [src/adapter]}]}\n"
+        },
+        "output": "error protected_dependencies src/orders/api.py:1 package src/orders: package src/orders may not import src/data (allowed packages: src/adapter)\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "c": {
+      "pass": {
+        "markdown": "Only the adapter may use the data package.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/adapter/api.h\nsrc/data/api.h\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: {targets: [{to: src/data, allow: [src/adapter]}]}\n```\n\n`src/adapter/api.h`\n\n```c\n#include \"../data/api.h\"\n```\n\n`src/data/api.h`\n\n```c\nvoid save();\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "src/adapter/api.h": "#include \"../data/api.h\"\n",
+          "src/data/api.h": "void save();\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: {targets: [{to: src/data, allow: [src/adapter]}]}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "Only the adapter may use the data package.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/data/api.h\nsrc/orders/api.h\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: {targets: [{to: src/data, allow: [src/adapter]}]}\n```\n\n`src/orders/api.h`\n\n```c\n#include \"../data/api.h\"\n```\n\n`src/data/api.h`\n\n```c\nvoid save();\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "src/orders/api.h": "#include \"../data/api.h\"\n",
+          "src/data/api.h": "void save();\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: {targets: [{to: src/data, allow: [src/adapter]}]}\n"
+        },
+        "output": "error protected_dependencies src/orders/api.h:1 package src/orders: package src/orders may not import src/data (allowed packages: src/adapter)\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "cpp": {
+      "pass": {
+        "markdown": "Only the adapter may use the data package.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/adapter/api.hpp\nsrc/data/api.hpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: {targets: [{to: src/data, allow: [src/adapter]}]}\n```\n\n`src/adapter/api.hpp`\n\n```cpp\n#include \"../data/api.hpp\"\n```\n\n`src/data/api.hpp`\n\n```cpp\nvoid save();\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "src/adapter/api.hpp": "#include \"../data/api.hpp\"\n",
+          "src/data/api.hpp": "void save();\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: {targets: [{to: src/data, allow: [src/adapter]}]}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "Only the adapter may use the data package.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/data/api.hpp\nsrc/orders/api.hpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: {targets: [{to: src/data, allow: [src/adapter]}]}\n```\n\n`src/orders/api.hpp`\n\n```cpp\n#include \"../data/api.hpp\"\n```\n\n`src/data/api.hpp`\n\n```cpp\nvoid save();\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "src/orders/api.hpp": "#include \"../data/api.hpp\"\n",
+          "src/data/api.hpp": "void save();\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: {targets: [{to: src/data, allow: [src/adapter]}]}\n"
+        },
+        "output": "error protected_dependencies src/orders/api.hpp:1 package src/orders: package src/orders may not import src/data (allowed packages: src/adapter)\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "rust": {
+      "pass": {
+        "markdown": "Only the adapter may use the data package.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/adapter.rs\nsrc/data.rs\nsrc/lib.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: {targets: [{to: demo::data, allow: [demo::adapter]}]}\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\nmod adapter;\nmod data;\n```\n\n`src/adapter.rs`\n\n```rust\nuse crate::data::Item;\n```\n\n`src/data.rs`\n\n```rust\npub struct Item;\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "src/lib.rs": "mod adapter;\nmod data;\n",
+          "src/adapter.rs": "use crate::data::Item;\n",
+          "src/data.rs": "pub struct Item;\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: {targets: [{to: demo::data, allow: [demo::adapter]}]}\n",
+          "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "Only the adapter may use the data package.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/data.rs\nsrc/lib.rs\nsrc/orders.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: {targets: [{to: demo::data, allow: [demo::adapter]}]}\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\nmod orders;\nmod data;\n```\n\n`src/orders.rs`\n\n```rust\nuse crate::data::Item;\n```\n\n`src/data.rs`\n\n```rust\npub struct Item;\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "src/lib.rs": "mod orders;\nmod data;\n",
+          "src/orders.rs": "use crate::data::Item;\n",
+          "src/data.rs": "pub struct Item;\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: {targets: [{to: demo::data, allow: [demo::adapter]}]}\n",
+          "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+        },
+        "output": "error protected_dependencies src/orders.rs:1 package demo::orders: package demo::orders may not import demo::data (allowed packages: demo::adapter)\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "go": {
+      "pass": {
+        "markdown": "Only the adapter may use the data package.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/adapter/adapter.go\nsrc/data/data.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: {targets: [{to: src/data, allow: [src/adapter]}]}\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/adapter/adapter.go`\n\n```go\npackage adapter\n\nimport \"example.com/demo/src/data\"\n\nfunc Run() {\n\tdata.Run()\n}\n```\n\n`src/data/data.go`\n\n```go\npackage data\n\nfunc Run() {}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "go.mod": "module example.com/demo\n\ngo 1.21\n",
+          "src/adapter/adapter.go": "package adapter\n\nimport \"example.com/demo/src/data\"\n\nfunc Run() {\n\tdata.Run()\n}\n",
+          "src/data/data.go": "package data\n\nfunc Run() {}\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: {targets: [{to: src/data, allow: [src/adapter]}]}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "Only the adapter may use the data package.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/data/data.go\nsrc/orders/orders.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: {targets: [{to: src/data, allow: [src/adapter]}]}\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/orders/orders.go`\n\n```go\npackage orders\n\nimport \"example.com/demo/src/data\"\n\nfunc Run() {\n\tdata.Run()\n}\n```\n\n`src/data/data.go`\n\n```go\npackage data\n\nfunc Run() {}\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "go.mod": "module example.com/demo\n\ngo 1.21\n",
+          "src/orders/orders.go": "package orders\n\nimport \"example.com/demo/src/data\"\n\nfunc Run() {\n\tdata.Run()\n}\n",
+          "src/data/data.go": "package data\n\nfunc Run() {}\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: {targets: [{to: src/data, allow: [src/adapter]}]}\n"
+        },
+        "output": "error protected_dependencies src/orders/orders.go:3 package src/orders: package src/orders may not import src/data (allowed packages: src/adapter)\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "kotlin": {
+      "pass": {
+        "markdown": "Only the adapter may use the data package.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/adapter/Adapter.kt\nsrc/data/Data.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: {targets: [{to: data, allow: [adapter]}]}\n```\n\n`src/adapter/Adapter.kt`\n\n```kotlin\npackage adapter\n\nimport data.Data\n\nclass Adapter {\n    val data = Data()\n}\n```\n\n`src/data/Data.kt`\n\n```kotlin\npackage data\n\nclass Data\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "src/adapter/Adapter.kt": "package adapter\n\nimport data.Data\n\nclass Adapter {\n    val data = Data()\n}\n",
+          "src/data/Data.kt": "package data\n\nclass Data\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: {targets: [{to: data, allow: [adapter]}]}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "Only the adapter may use the data package.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/data/Data.kt\nsrc/orders/Orders.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: {targets: [{to: data, allow: [adapter]}]}\n```\n\n`src/orders/Orders.kt`\n\n```kotlin\npackage orders\n\nimport data.Data\n\nclass Orders {\n    val data = Data()\n}\n```\n\n`src/data/Data.kt`\n\n```kotlin\npackage data\n\nclass Data\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "src/orders/Orders.kt": "package orders\n\nimport data.Data\n\nclass Orders {\n    val data = Data()\n}\n",
+          "src/data/Data.kt": "package data\n\nclass Data\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: {targets: [{to: data, allow: [adapter]}]}\n"
+        },
+        "output": "error protected_dependencies src/orders/Orders.kt:3 package orders: package orders may not import data (allowed packages: adapter)\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "stub": {
+      "pass": {
+        "markdown": "This check does not apply to this language.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: true\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: true\n",
+          "src/api/one.stub": "one\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This check does not apply to this language.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: true\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  protected_dependencies: true\n",
+          "src/api/one.stub": "one\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "expect_pass": false,
+      "expect_fail": false
+    }
+  }
+}
