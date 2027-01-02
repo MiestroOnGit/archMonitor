@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add `no_relative_package_imports` for production JavaScript and TypeScript imports crossing package roots.
+
 - `no_undeclared_dependencies` reports missing or development-only packages imported at runtime by JavaScript or TypeScript.
 
 - Workspace imports in JavaScript and TypeScript now follow `package.json` exports. `no_internal_imports` flags blocked or unlisted subpaths.

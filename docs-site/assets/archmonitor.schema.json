@@ -1035,6 +1035,43 @@
           ],
           "description": "production packages may not depend on test packages"
         },
+        "no_relative_package_imports": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "exclude": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                },
+                "severity": {
+                  "enum": [
+                    "error",
+                    "warn",
+                    "off",
+                    null
+                  ]
+                }
+              },
+              "type": "object"
+            }
+          ],
+          "description": "Use a package name for imports between npm packages"
+        },
         "no_undeclared_dependencies": {
           "anyOf": [
             {
@@ -2227,6 +2264,43 @@
                   }
                 ],
                 "description": "production packages may not depend on test packages"
+              },
+              "no_relative_package_imports": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "enabled": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      },
+                      "exclude": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": [
+                          "array",
+                          "null"
+                        ]
+                      },
+                      "severity": {
+                        "enum": [
+                          "error",
+                          "warn",
+                          "off",
+                          null
+                        ]
+                      }
+                    },
+                    "type": "object"
+                  }
+                ],
+                "description": "Use a package name for imports between npm packages"
               },
               "no_undeclared_dependencies": {
                 "anyOf": [

@@ -1,5 +1,9 @@
 const RULE_SUMMARIES: &[(&str, &str)] = &[
     (
+        "no_relative_package_imports",
+        "Use a package name for imports between npm packages",
+    ),
+    (
         "no_undeclared_dependencies",
         "runtime imports must be declared in the nearest package.json",
     ),

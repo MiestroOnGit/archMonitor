@@ -233,6 +233,14 @@
 					"mono": true
 				},
 				{
+					"title": "no_relative_package_imports",
+					"page_title": "Relative imports across package roots",
+					"description": "Use a package name for imports between npm packages.",
+					"path": "rules/no-relative-package-imports.html",
+					"content": "rules/no-relative-package-imports.html",
+					"mono": true
+				},
+				{
 					"title": "no_undeclared_dependencies",
 					"page_title": "Declare runtime dependencies",
 					"description": "runtime imports must be declared in the nearest package.json.",

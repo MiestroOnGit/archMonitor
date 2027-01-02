@@ -1153,6 +1153,7 @@ RULES = [
 	"no_nested_types",
 	"no_production_depends_on_test",
 	"no_undeclared_dependencies",
+	"no_relative_package_imports",
 	"forbidden_dependencies",
 	"no_duplicate_code",
 	"no_unused_code",
@@ -1185,6 +1186,16 @@ def npm_pair(rule: str, lang: str) -> dict:
 		skip = na(lang, base, "This check applies to JavaScript and TypeScript only.")
 		return {"pass": skip, "fail": skip, "expect_pass": False, "expect_fail": False}
 	ext = "js" if lang == "javascript" else "ts"
+	if rule == "no_relative_package_imports":
+		base.update({"src/app/package.json": '{}\n', "src/shop/package.json": '{"name":"shop","exports":"./index.js"}\n', "src/shop/index.js": "export {};\n"})
+		ok = {**base, f"src/app/main.{ext}": "import 'shop';\n"}
+		fail = {**base, f"src/app/main.{ext}": "import '../shop/index.js';\n"}
+		return {
+			"pass": example(lang, ok, "Use the package name.", "**Result:** the check reports no finding."),
+			"fail": example(lang, fail, "A relative import leaves the package.", "**Result:** the check reports a finding."),
+			"expect_pass": True,
+			"expect_fail": True,
+		}
 	base[f"src/app.{ext}"] = "import 'shop';\n"
 	ok = {**base, "package.json": '{"dependencies":{"shop":"1"}}\n'}
 	fail = {**base, "package.json": '{"devDependencies":{"shop":"1"}}\n'}
@@ -1197,7 +1208,7 @@ def npm_pair(rule: str, lang: str) -> dict:
 
 
 def pair_for(rule: str, lang: str) -> dict:
-	if rule == "no_undeclared_dependencies":
+	if rule in {"no_undeclared_dependencies", "no_relative_package_imports"}:
 		return npm_pair(rule, lang)
 	if lang in go_kotlin_examples.LANGUAGES:
 		return go_kotlin_examples.pair(rule, lang, config, example)

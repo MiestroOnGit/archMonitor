@@ -1,0 +1,263 @@
+{
+  "rule": "no_relative_package_imports",
+  "languages": {
+    "java": {
+      "pass": {
+        "markdown": "This check applies to JavaScript and TypeScript only.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/One.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n```\n\n`src/api/One.java`\n\n```java\npackage api;\n\npublic class One {}\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n",
+          "src/api/One.java": "package api;\n\npublic class One {}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This check applies to JavaScript and TypeScript only.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/One.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n```\n\n`src/api/One.java`\n\n```java\npackage api;\n\npublic class One {}\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n",
+          "src/api/One.java": "package api;\n\npublic class One {}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "expect_pass": false,
+      "expect_fail": false
+    },
+    "csharp": {
+      "pass": {
+        "markdown": "This check applies to JavaScript and TypeScript only.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/One.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n```\n\n`src/api/One.cs`\n\n```csharp\nnamespace api;\n\npublic class One {}\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n",
+          "src/api/One.cs": "namespace api;\n\npublic class One {}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This check applies to JavaScript and TypeScript only.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/One.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n```\n\n`src/api/One.cs`\n\n```csharp\nnamespace api;\n\npublic class One {}\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n",
+          "src/api/One.cs": "namespace api;\n\npublic class One {}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "expect_pass": false,
+      "expect_fail": false
+    },
+    "typescript": {
+      "pass": {
+        "markdown": "Use the package name.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/app/main.ts\nsrc/app/package.json\nsrc/shop/index.js\nsrc/shop/package.json\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n```\n\n`src/app/package.json`\n\n```ts\n{}\n```\n\n`src/shop/package.json`\n\n```ts\n{\"name\":\"shop\",\"exports\":\"./index.js\"}\n```\n\n`src/shop/index.js`\n\n```ts\nexport {};\n```\n\n`src/app/main.ts`\n\n```ts\nimport 'shop';\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n",
+          "src/app/package.json": "{}\n",
+          "src/shop/package.json": "{\"name\":\"shop\",\"exports\":\"./index.js\"}\n",
+          "src/shop/index.js": "export {};\n",
+          "src/app/main.ts": "import 'shop';\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "A relative import leaves the package.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/app/main.ts\nsrc/app/package.json\nsrc/shop/index.js\nsrc/shop/package.json\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n```\n\n`src/app/package.json`\n\n```ts\n{}\n```\n\n`src/shop/package.json`\n\n```ts\n{\"name\":\"shop\",\"exports\":\"./index.js\"}\n```\n\n`src/shop/index.js`\n\n```ts\nexport {};\n```\n\n`src/app/main.ts`\n\n```ts\nimport '../shop/index.js';\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n",
+          "src/app/package.json": "{}\n",
+          "src/shop/package.json": "{\"name\":\"shop\",\"exports\":\"./index.js\"}\n",
+          "src/shop/index.js": "export {};\n",
+          "src/app/main.ts": "import '../shop/index.js';\n"
+        },
+        "output": "error no_relative_package_imports src/app/main.ts:1 package src/app type src/shop: relative import ../shop/index.js crosses from src/app/package.json to src/shop/package.json\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "javascript": {
+      "pass": {
+        "markdown": "Use the package name.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/app/main.js\nsrc/app/package.json\nsrc/shop/index.js\nsrc/shop/package.json\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n```\n\n`src/app/package.json`\n\n```js\n{}\n```\n\n`src/shop/package.json`\n\n```js\n{\"name\":\"shop\",\"exports\":\"./index.js\"}\n```\n\n`src/shop/index.js`\n\n```js\nexport {};\n```\n\n`src/app/main.js`\n\n```js\nimport 'shop';\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n",
+          "src/app/package.json": "{}\n",
+          "src/shop/package.json": "{\"name\":\"shop\",\"exports\":\"./index.js\"}\n",
+          "src/shop/index.js": "export {};\n",
+          "src/app/main.js": "import 'shop';\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "A relative import leaves the package.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/app/main.js\nsrc/app/package.json\nsrc/shop/index.js\nsrc/shop/package.json\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n```\n\n`src/app/package.json`\n\n```js\n{}\n```\n\n`src/shop/package.json`\n\n```js\n{\"name\":\"shop\",\"exports\":\"./index.js\"}\n```\n\n`src/shop/index.js`\n\n```js\nexport {};\n```\n\n`src/app/main.js`\n\n```js\nimport '../shop/index.js';\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n",
+          "src/app/package.json": "{}\n",
+          "src/shop/package.json": "{\"name\":\"shop\",\"exports\":\"./index.js\"}\n",
+          "src/shop/index.js": "export {};\n",
+          "src/app/main.js": "import '../shop/index.js';\n"
+        },
+        "output": "error no_relative_package_imports src/app/main.js:1 package src/app type src/shop: relative import ../shop/index.js crosses from src/app/package.json to src/shop/package.json\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "python": {
+      "pass": {
+        "markdown": "This check applies to JavaScript and TypeScript only.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n```\n\n`src/api/one.py`\n\n```python\nVALUE = 1\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n",
+          "src/api/one.py": "VALUE = 1\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This check applies to JavaScript and TypeScript only.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n```\n\n`src/api/one.py`\n\n```python\nVALUE = 1\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n",
+          "src/api/one.py": "VALUE = 1\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "expect_pass": false,
+      "expect_fail": false
+    },
+    "c": {
+      "pass": {
+        "markdown": "This check applies to JavaScript and TypeScript only.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.c\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n```\n\n`src/api/one.c`\n\n```c\nint one(void) { return 1; }\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n",
+          "src/api/one.c": "int one(void) { return 1; }\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This check applies to JavaScript and TypeScript only.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.c\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n```\n\n`src/api/one.c`\n\n```c\nint one(void) { return 1; }\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n",
+          "src/api/one.c": "int one(void) { return 1; }\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "expect_pass": false,
+      "expect_fail": false
+    },
+    "cpp": {
+      "pass": {
+        "markdown": "This check applies to JavaScript and TypeScript only.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.cpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n```\n\n`src/api/one.cpp`\n\n```cpp\nint one() { return 1; }\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n",
+          "src/api/one.cpp": "int one() { return 1; }\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This check applies to JavaScript and TypeScript only.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.cpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n```\n\n`src/api/one.cpp`\n\n```cpp\nint one() { return 1; }\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n",
+          "src/api/one.cpp": "int one() { return 1; }\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "expect_pass": false,
+      "expect_fail": false
+    },
+    "rust": {
+      "pass": {
+        "markdown": "This check applies to JavaScript and TypeScript only.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/lib.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\npub fn one() {}\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n",
+          "src/lib.rs": "pub fn one() {}\n",
+          "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This check applies to JavaScript and TypeScript only.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/lib.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\npub fn one() {}\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n",
+          "src/lib.rs": "pub fn one() {}\n",
+          "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "expect_pass": false,
+      "expect_fail": false
+    },
+    "go": {
+      "pass": {
+        "markdown": "This check applies to JavaScript and TypeScript only.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/app/app.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/app/app.go`\n\n```go\npackage app\n\nfunc Run() {}\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n",
+          "src/app/app.go": "package app\n\nfunc Run() {}\n",
+          "go.mod": "module example.com/demo\n\ngo 1.21\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This check applies to JavaScript and TypeScript only.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/app/app.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/app/app.go`\n\n```go\npackage app\n\nfunc Run() {}\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n",
+          "src/app/app.go": "package app\n\nfunc Run() {}\n",
+          "go.mod": "module example.com/demo\n\ngo 1.21\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "expect_pass": false,
+      "expect_fail": false
+    },
+    "kotlin": {
+      "pass": {
+        "markdown": "This check applies to JavaScript and TypeScript only.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/app/App.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n```\n\n`src/app/App.kt`\n\n```kotlin\npackage app\n\nclass App\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n",
+          "src/app/App.kt": "package app\n\nclass App\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This check applies to JavaScript and TypeScript only.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/app/App.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n```\n\n`src/app/App.kt`\n\n```kotlin\npackage app\n\nclass App\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n",
+          "src/app/App.kt": "package app\n\nclass App\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "expect_pass": false,
+      "expect_fail": false
+    },
+    "stub": {
+      "pass": {
+        "markdown": "This check applies to JavaScript and TypeScript only.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n",
+          "src/api/one.stub": "one\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This check applies to JavaScript and TypeScript only.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_relative_package_imports: true\n",
+          "src/api/one.stub": "one\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "expect_pass": false,
+      "expect_fail": false
+    }
+  }
+}

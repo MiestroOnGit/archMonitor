@@ -113,3 +113,49 @@ fn undeclared(
         None,
     ))
 }
+
+pub(crate) struct NoRelativePackageImports;
+
+impl Rule for NoRelativePackageImports {
+    fn id(&self) -> &'static str {
+        "no_relative_package_imports"
+    }
+
+    fn evaluate(&self, graph: &ArchGraph, policies: &PolicyIndex) -> Vec<Finding> {
+        graph
+            .edges
+            .iter()
+            .filter(|edge| !edge.type_only && !edge.is_in_test_code(graph, policies))
+            .filter(|edge| edge.raw_target.starts_with("./") || edge.raw_target.starts_with("../"))
+            .filter_map(|edge| {
+                let from = graph.packages.get(&edge.from_package)?;
+                if !matches!(from.language.as_str(), "typescript" | "javascript") {
+                    return None;
+                }
+                let rule = import_rule(policies, from, &edge.from_file, self.id())?;
+                let (source_dir, source) = owner(graph, &edge.from_file)?;
+                let (target_dir, target) = owner(graph, edge.to_file.as_deref()?)?;
+                if source_dir == target_dir || !source.valid || !target.valid {
+                    return None;
+                }
+                Some(finding(
+                    self.id(),
+                    rule.severity,
+                    format!(
+                        "relative import {} crosses from {} to {}",
+                        edge.raw_target,
+                        slash_path(&source_dir.join("package.json")),
+                        slash_path(&target_dir.join("package.json"))
+                    ),
+                    Some(edge.from_file.clone()),
+                    Some(edge.line),
+                    Some(from.name.clone()),
+                    graph
+                        .packages
+                        .get(&edge.to_package)
+                        .map(|to| to.name.clone()),
+                ))
+            })
+            .collect()
+    }
+}

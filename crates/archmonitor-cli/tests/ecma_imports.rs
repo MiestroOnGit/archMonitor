@@ -150,3 +150,28 @@ fn production_dependencies_belong_in_the_nearest_manifest() {
     );
     workspace(config, "import '@demo/shop/view/order';", 1);
 }
+
+#[test]
+fn relative_imports_stop_at_the_nearest_package_root() {
+    let config = "severity: error\nrules: {no_relative_package_imports: true}";
+    let source =
+        "import type {Order} from '../shop/types/order';\nrequire('../shop/old/order.js');";
+    let report = workspace(config, source, 1);
+    let findings = report["findings"].as_array().unwrap();
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0]["line"], 2);
+    assert!(findings[0]["message"]
+        .as_str()
+        .unwrap()
+        .contains("pkg/shop/package.json"));
+    workspace(config, "import '@demo/shop';", 0);
+    check(
+        config,
+        &[
+            ("package.json", "{}"),
+            ("app/main.js", "import '../shared/api';"),
+            ("shared/api.js", "export {};"),
+        ],
+        0,
+    );
+}
