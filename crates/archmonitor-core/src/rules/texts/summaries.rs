@@ -1,5 +1,9 @@
 const RULE_SUMMARIES: &[(&str, &str)] = &[
     (
+        "no_undeclared_dependencies",
+        "runtime imports must be declared in the nearest package.json",
+    ),
+    (
         "min_interface_implementations",
         "each contract must have at least N concrete implementations",
     ),

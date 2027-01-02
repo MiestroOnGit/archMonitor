@@ -395,6 +395,9 @@ def all_rule_costs(rules: list[str], cost: dict) -> str:
 	rows = []
 	for rule in rules:
 		each = measured_with(rule, cost)
+		if rule not in each["rules"]:
+			rows.append([f'<a href="{rule.replace("_", "-")}.html"><code>{rule}</code></a>', "Not measured yet"])
+			continue
 		link = f'<a href="{rule.replace("_", "-")}.html#cost"><code>{rule}</code></a>'
 		runs = rule_runs(rule, cost)
 		slow = [run for run in runs if run["has_time"]]

@@ -277,6 +277,10 @@ To keep the defaults for other languages, set `test_paths` in a [language overri
 
 `test_paths` still applies to `no_package_cycles`, `max_package_fan_out`, `package_dependency_direction`, `forbidden_dependencies`, `no_duplicate_code`, and `no_unused_code` when this rule is off.
 
+### `no_undeclared_dependencies`
+
+Enable `no_undeclared_dependencies: true` under `rules` to check production JavaScript and TypeScript imports against the nearest `package.json`. Declare runtime packages under `dependencies`, `peerDependencies`, or `optionalDependencies`. A `devDependencies` entry alone fails. Tests, type-only imports, local aliases, Node built-ins, package self-imports, and files without a readable manifest are skipped.
+
 ### `forbidden_dependencies`
 
 Use `forbidden` to block imports of specific project packages or external libraries.

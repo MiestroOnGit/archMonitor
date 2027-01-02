@@ -36,6 +36,7 @@ pub(crate) const IMPORT_RULES: &[&str] = &[
     "package_dependency_direction",
     "no_internal_imports",
     "no_production_depends_on_test",
+    "no_undeclared_dependencies",
 ];
 
 impl super::LoadedConfig {

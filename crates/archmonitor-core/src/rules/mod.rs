@@ -73,6 +73,7 @@ pub fn builtin_rules() -> Vec<Box<dyn Rule>> {
         Box::new(no_internal_imports::NoInternalImports),
         Box::new(no_nested_types::NoNestedTypes),
         Box::new(test_code::NoProductionDependsOnTest),
+        Box::new(no_internal_imports::NoUndeclaredDependencies),
         Box::new(test_code::WeakenedTests),
         Box::new(missed_edits::MissedEdits),
         Box::new(forbidden_dependencies::ForbiddenDependencies),

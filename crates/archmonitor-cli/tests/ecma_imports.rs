@@ -124,3 +124,29 @@ fn exports_choose_conditions_in_manifest_order_and_block_private_subpaths() {
         assert_eq!(lines, expected);
     }
 }
+
+#[test]
+fn production_dependencies_belong_in_the_nearest_manifest() {
+    let config = "severity: error\nrules: {no_undeclared_dependencies: true}";
+    let manifest = r#"{"name":"web","devDependencies":{"@demo/kit":"1"},"optionalDependencies":{"opt":"1"},"peerDependencies":{"lib":"*"},"dependencies":{"ok":"1"}}"#;
+    let report=check(config,&[
+        ("package.json",r#"{"dependencies":{"missing":"1"}}"#),
+        ("src/package.json",manifest),
+        ("src/app.ts","import type {T} from 'types';\nimport 'node:os'; import 'fs/promises'; import 'web/ui'; import 'ok'; import 'opt'; import 'lib';\nimport '@demo/kit/form';\nrequire('missing');"),
+        ("src/test/app.js","require('tests');")
+    ],1);
+    let findings = report["findings"].as_array().unwrap();
+    assert_eq!(findings.len(), 2);
+    assert_eq!(findings[0]["line"], 3);
+    assert!(findings[0]["message"]
+        .as_str()
+        .unwrap()
+        .contains("only in devDependencies"));
+    assert_eq!(findings[1]["line"], 4);
+    check(
+        config,
+        &[("package.json", manifest), ("src/app.js", "import 'lib';")],
+        0,
+    );
+    workspace(config, "import '@demo/shop/view/order';", 1);
+}

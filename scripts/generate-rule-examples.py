@@ -1152,6 +1152,7 @@ RULES = [
 	"no_internal_imports",
 	"no_nested_types",
 	"no_production_depends_on_test",
+	"no_undeclared_dependencies",
 	"forbidden_dependencies",
 	"no_duplicate_code",
 	"no_unused_code",
@@ -1171,7 +1172,33 @@ def build_rule(rule: str) -> dict:
 	return {"rule": rule, "languages": languages}
 
 
+def npm_pair(rule: str, lang: str) -> dict:
+	base = {"archmonitor.yaml": config(f"  {rule}: true")}
+	if lang not in {"javascript", "typescript"}:
+		if lang in go_kotlin_examples.LANGUAGES:
+			base.update(go_kotlin_examples.tree(lang, ("app",)))
+			if lang == "go":
+				base["go.mod"] = go_kotlin_examples.GO_MOD
+		else:
+			path, content = unit(lang)
+			base[path] = content
+		skip = na(lang, base, "This check applies to JavaScript and TypeScript only.")
+		return {"pass": skip, "fail": skip, "expect_pass": False, "expect_fail": False}
+	ext = "js" if lang == "javascript" else "ts"
+	base[f"src/app.{ext}"] = "import 'shop';\n"
+	ok = {**base, "package.json": '{"dependencies":{"shop":"1"}}\n'}
+	fail = {**base, "package.json": '{"devDependencies":{"shop":"1"}}\n'}
+	return {
+		"pass": example(lang, ok, "The application declares its runtime dependency.", "**Result:** the check reports no finding."),
+		"fail": example(lang, fail, "The application uses a development dependency at runtime.", "**Result:** the check reports a finding."),
+		"expect_pass": True,
+		"expect_fail": True,
+	}
+
+
 def pair_for(rule: str, lang: str) -> dict:
+	if rule == "no_undeclared_dependencies":
+		return npm_pair(rule, lang)
 	if lang in go_kotlin_examples.LANGUAGES:
 		return go_kotlin_examples.pair(rule, lang, config, example)
 	note = "This example lowers the limit so the files stay short."

@@ -61,6 +61,7 @@ fn rules_lists_every_builtin_rule() {
         "no_internal_imports",
         "no_nested_types",
         "no_production_depends_on_test",
+        "no_undeclared_dependencies",
         "weakened_tests",
         "missed_edits",
         "forbidden_dependencies",

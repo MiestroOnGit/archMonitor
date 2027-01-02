@@ -77,7 +77,16 @@ pub fn resolve_imports(
             }
         }
         let found = resolve_specifier(&index, &mut configs, &import, links, &packages);
-        match exports::resolve(&index, &packages, &import, found, &mut facts.import_access) {
+        let resolved =
+            exports::resolve(&index, &packages, &import, found, &mut facts.import_access);
+        if import.type_only && matches!(resolved, ResolveResult::External) {
+            facts.type_only_external.push((
+                import.from_file.clone(),
+                import.line,
+                import.specifier.clone(),
+            ));
+        }
+        match resolved {
             ResolveResult::Project(target) => facts.edges.push(EdgeFact {
                 from_package: import.from_package,
                 from_file: import.from_file,
@@ -101,6 +110,7 @@ pub fn resolve_imports(
             }),
         }
     }
+    facts.npm_packages = packages.manifests;
 }
 
 enum ResolveResult {
