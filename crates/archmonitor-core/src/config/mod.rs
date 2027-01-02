@@ -298,6 +298,7 @@ pub const BUILTIN_RULE_IDS: &[&str] = &[
     "no_base_uses_derived",
     "no_type_cycles",
     "no_package_cycles",
+    "namespace_matches_folders",
     "max_package_fan_out",
     "no_internal_imports",
     "no_nested_types",

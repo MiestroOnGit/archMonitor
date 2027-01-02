@@ -252,6 +252,13 @@ Enable `no_base_uses_derived` to keep C# base classes independent of their desce
 ```yaml
 rules:
   no_base_uses_derived: true
+### `namespace_matches_folders`
+
+Enable `namespace_matches_folders` to check C# files compiled by a discovered `.csproj`. The expected namespace is `RootNamespace` followed by the folders under the project. With no explicit root, the project filename supplies it. For example, `Orders.csproj` expects `Orders.Data` in `Data/Item.cs`. Keep the project file in the checked roots. Linked files outside the project folder are skipped. Conditional or computed roots produce a coverage note. No build rule is required.
+
+```yaml
+rules:
+  namespace_matches_folders: true
 ```
 
 ### `no_package_cycles`

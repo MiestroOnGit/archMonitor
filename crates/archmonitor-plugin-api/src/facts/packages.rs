@@ -16,3 +16,11 @@ pub struct PackageFact {
     pub parent: Option<PackageId>,
     pub files: Vec<PathBuf>,
 }
+
+/// A namespace at its declaration, before partial types and packages merge.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NamespaceFact {
+    pub name: String,
+    pub file: PathBuf,
+    pub line: u32,
+}

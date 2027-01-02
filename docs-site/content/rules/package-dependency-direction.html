@@ -67,3 +67,13 @@ flowchart TD
 <p>Use <code>independent_packages</code> to keep each feature and its descendants independent of sibling features. Give <code>parents</code> as full package names or directory paths relative to the config. New children join automatically. List common packages under <code>shared</code> and set <code>indirect: true</code> to follow paths through helpers, including shared packages. Tests are skipped by default.</p>
 <pre><code>rules:
   independent_packages: {parents: [features], shared: [features/kernel]}</code></pre>
+<h2 id="namespace-matches-folders"><code>namespace_matches_folders</code></h2>
+<p>Enable <code>namespace_matches_folders</code> to check C# files compiled by a discovered <code>.csproj</code>. The expected namespace is <code>RootNamespace</code> followed by the folders under the project. With no explicit root, the project filename supplies it. For example, <code>Orders.csproj</code> expects <code>Orders.Data</code> in <code>Data/Item.cs</code>. Keep the project file in the checked roots. Linked files outside the project folder are skipped. Conditional or computed roots produce a coverage note. No build rule is required.</p>
+<pre><code>rules:
+  namespace_matches_folders: true</code></pre>
+<section class="rule-examples" data-rule="namespace_matches_folders">
+	<h3>Passing example</h3>
+	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>
+	<h3>Failing example</h3>
+	<div class="example-body" data-outcome="fail"><p class="example-status">Loading examples.</p></div>
+</section>

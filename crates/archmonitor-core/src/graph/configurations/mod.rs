@@ -13,14 +13,21 @@ pub(crate) struct Projection {
 impl ArchGraph {
     /// A proposed import uses the same build views as a real one.
     pub(crate) fn by_build(&self, evaluate: impl Fn(&Self) -> Vec<Finding>) -> Vec<Finding> {
+        self.by_build_named(|view, _| evaluate(view))
+    }
+
+    pub(crate) fn by_build_named(
+        &self,
+        evaluate: impl Fn(&Self, &[String]) -> Vec<Finding>,
+    ) -> Vec<Finding> {
         if self.projections.is_empty() {
-            return evaluate(self);
+            return evaluate(self, &[]);
         }
         let mut keys = BTreeMap::new();
         let mut found: Vec<Finding> = Vec::new();
         for projection in &self.projections {
             let mut counts = BTreeMap::new();
-            for item in evaluate(&projection.graph) {
+            for item in evaluate(&projection.graph, &projection.names) {
                 let key = (
                     item.file.clone(),
                     item.line,

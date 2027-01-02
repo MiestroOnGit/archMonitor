@@ -68,6 +68,7 @@ fn rules_lists_every_builtin_rule() {
         "no_base_uses_derived",
         "no_type_cycles",
         "no_package_cycles",
+        "namespace_matches_folders",
         "max_package_fan_out",
         "no_internal_imports",
         "no_nested_types",

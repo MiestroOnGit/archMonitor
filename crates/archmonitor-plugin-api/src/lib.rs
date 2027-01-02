@@ -25,6 +25,9 @@ pub use facts::{
     InjectionFact, InjectionSite, LanguageFacts, NameUse, PackageFact, ParseDiagnostic, Strength,
     SupertypeFact, TestFact, TypeFact, TypeKind, TypeTarget, TypeUseFact, UnresolvedDependency,
     UsageFacts, UseTarget, VisibilityFact,
+    InjectionFact, InjectionSite, LanguageFacts, NameUse, NamespaceFact, PackageFact,
+    ParseDiagnostic, Strength, SupertypeFact, TestFact, TypeFact, TypeKind, UnresolvedDependency,
+    UsageFacts, UseTarget,
 };
 pub use frontend::{
     FrontendError, LanguageFrontend, Site, SourceComment, SourceLinks, SourceToken, TokenKind,

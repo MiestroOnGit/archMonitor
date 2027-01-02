@@ -26,6 +26,7 @@
 - Use `no_internal_imports.rust_public_signatures` to find public Rust signatures that expose another crate’s internal types.
 
 - Set `no_internal_imports.rust_crate_items` to report other modules using a Rust `pub(crate)` item.
+- Enable `namespace_matches_folders` to check C# namespace declarations against the owning project and source folders.
 
 - C# projects can check `ProjectReference` declarations with `build_rules`. The JSON graph lists project source files and root namespaces.
 

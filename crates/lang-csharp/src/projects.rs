@@ -24,12 +24,15 @@ pub(super) fn read(
             return None;
         }
     };
+    let name = path.file_stem()?.to_str()?.to_string();
+    let root_namespace =
+        (!project.namespace_uncertain).then(|| project.namespace.unwrap_or_else(|| name.clone()));
     let mut module = BuildModule {
-        name: path.file_stem()?.to_str()?.to_string(),
+        name,
         manifest: path.clone(),
         owners: vec![],
         references: vec![],
-        root_namespace: project.namespace,
+        root_namespace,
         owner_conditions: BTreeMap::new(),
     };
     let sources: Vec<_> = files

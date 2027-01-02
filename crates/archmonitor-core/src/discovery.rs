@@ -141,11 +141,7 @@ pub(crate) fn discover_with_configs_of(
     )?;
     drop_links_to_found_files(&mut candidates);
 
-    let manifests = if config.raw.build_rules.is_empty() {
-        vec![]
-    } else {
-        language::manifests(&candidates, frontends)?
-    };
+    let manifests = language::manifests(&candidates, frontends, config)?;
     let files = read_files(candidates, frontends)?;
     // A nested config can exclude a file that no frontend reads.
     excluded.files.retain(|path| is_source(path, frontends));

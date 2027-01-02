@@ -44,6 +44,9 @@ pub fn all_cases() -> Vec<Case> {
         "no_relative_package_imports",
         "no_private_python_imports",
         "no_unreachable_files",
+        "namespace_matches_folders",
+        "no_duplicate_code",
+        "no_unused_code",
     ];
     cases.extend(own_cases.flat_map(|language| {
         let cases = rules.map(|rule| examples::cases_of(language, rule));
@@ -132,6 +135,7 @@ fn skipped_rule(language: &str, rule: &str) -> bool {
         (_, "no_undeclared_dependencies" | "no_relative_package_imports") => {
             !matches!(language, "typescript" | "javascript")
         }
+        (lang, "namespace_matches_folders") => !matches!(lang, "csharp"),
         ("javascript" | "c", "min_interface_implementations") => true,
         ("c", "max_injected_dependencies") => true,
         ("stub", rule) => !matches!(

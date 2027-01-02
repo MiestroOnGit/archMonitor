@@ -100,10 +100,19 @@ pub(super) fn assign_language(
 pub(super) fn manifests(
     candidates: &[super::Candidate],
     frontends: &[&dyn LanguageFrontend],
+    config: &super::LoadedConfig,
 ) -> Result<Vec<archmonitor_plugin_api::SourceFile>, super::ConfigError> {
+    let all = !config.raw.build_rules.is_empty();
+    if !all && !config.turns_on("namespace_matches_folders") {
+        return Ok(vec![]);
+    }
     let mut files = Vec::new();
     for file in candidates {
-        if file.is_link || !frontends.iter().any(|it| it.is_manifest(&file.relative)) {
+        if file.is_link
+            || !frontends
+                .iter()
+                .any(|it| (all || it.id().as_str() == "csharp") && it.is_manifest(&file.relative))
+        {
             continue;
         }
         let contents =

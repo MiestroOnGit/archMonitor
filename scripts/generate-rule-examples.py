@@ -1154,6 +1154,7 @@ RULES = [
 	"no_type_cycles",
 	"no_file_cycles",
 	"protected_dependencies",
+	"namespace_matches_folders",
 	"min_interface_implementations",
 	"max_package_width",
 	"max_package_depth",
@@ -1191,6 +1192,9 @@ def boundary_pair(rule, lang, trees):
 	if trees is None:
 		value = 2 if rule.startswith("max_") else "true"
 		files = {"archmonitor.yaml": config(f"  {rule}: {value}")}
+def namespace_matches_folders_examples(lang: str) -> dict:
+	files = {"archmonitor.yaml": config("  namespace_matches_folders: true")}
+	if lang != "csharp":
 		if lang in go_kotlin_examples.LANGUAGES:
 			files.update(go_kotlin_examples.tree(lang, ("api",)))
 			if lang == "go":
@@ -1443,6 +1447,16 @@ def reachability_pair(rule: str, lang: str) -> dict:
 	return {
 		"pass": example(lang, ok, "The entry file loads the other file.", "**Result:** the check reports no finding."),
 		"fail": example(lang, fail, "The entry file loads nothing.", "**Result:** the check reports a finding."),
+		skip = na(lang, files, "This check applies to C# projects.")
+		return {"pass": skip, "fail": skip, "expect_pass": False, "expect_fail": False}
+	files["src/Orders.csproj"] = '<Project Sdk="Microsoft.NET.Sdk" />\n'
+	path = "src/Data/Item.cs"
+	ok = {**files, path: "namespace Orders.Data;\npublic class Item {}\n"}
+	bad = {**files, path: "namespace Views;\npublic class Item {}\n"}
+	note = "The Data folder under Orders.csproj gives the namespace Orders.Data."
+	return {
+		"pass": example(lang, ok, note, "The check reports no finding."),
+		"fail": example(lang, bad, note, "The check reports a namespace mismatch."),
 		"expect_pass": True,
 		"expect_fail": True,
 	}
@@ -1479,6 +1493,8 @@ def pair_for(rule: str, lang: str) -> dict:
 		return python_api_pair(rule, lang)
 	if rule in {"no_undeclared_dependencies", "no_relative_package_imports"}:
 		return npm_pair(rule, lang)
+	if rule == "namespace_matches_folders":
+		return namespace_matches_folders_examples(lang)
 	if lang in go_kotlin_examples.LANGUAGES:
 		return go_kotlin_examples.pair(rule, lang, config, example)
 	note = "This example lowers the limit so the files stay short."

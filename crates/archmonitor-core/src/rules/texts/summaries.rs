@@ -84,6 +84,10 @@ const RULE_SUMMARIES: &[(&str, &str)] = &[
         "packages may not form dependency cycles",
     ),
     (
+        "namespace_matches_folders",
+        "C# namespaces must match their project and folders",
+    ),
+    (
         "max_package_fan_out",
         "a package may depend on at most N other packages",
     ),

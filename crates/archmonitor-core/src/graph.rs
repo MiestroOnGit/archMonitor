@@ -39,6 +39,7 @@ pub struct ArchGraph {
     pub(crate) projections: Vec<configurations::Projection>,
     pub(crate) modules: Vec<archmonitor_plugin_api::BuildModule>,
     pub(crate) manifests: Vec<SourceFile>,
+    pub(crate) namespaces: Vec<archmonitor_plugin_api::NamespaceFact>,
     pub(crate) build_notes: Vec<String>,
     pub(crate) npm_packages: BTreeMap<PathBuf, archmonitor_plugin_api::NpmManifest>,
     pub(crate) type_only_external: Vec<(PathBuf, u32, String)>,
@@ -55,8 +56,7 @@ pub struct ArchGraph {
     pub(crate) tests: BTreeMap<LanguageId, Vec<TestFact>>,
     /// The path that code imports a package by, if its language has rules about it.
     pub(crate) import_paths: BTreeMap<PackageId, String>,
-    /// Files that only a test build compiles, because another file says so,
-    /// each with the language that knows it.
+    /// Files that other files declare for test builds only.
     pub(crate) test_files: BTreeSet<(LanguageId, PathBuf)>,
     /// The tokens of each file, if a rule needs them.
     pub(crate) tokens: Vec<FileTokens>,
@@ -217,6 +217,7 @@ fn absorb_language_facts(graph: &mut ArchGraph, item: &LanguageFacts) {
         .uncertain_signatures
         .extend(item.sites.uncertain_signatures.clone());
     graph.crate_items.extend(item.sites.crate_items.clone());
+    graph.namespaces.extend(item.namespaces.clone());
     graph.diagnostics.extend(item.diagnostics.clone());
     graph.qualified.extend(item.qualified.clone());
     graph.unresolved.extend(item.unresolved.clone());
