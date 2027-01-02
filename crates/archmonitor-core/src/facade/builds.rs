@@ -7,7 +7,7 @@ use crate::graph::{
         assignments::{Assignment, Options},
         Projection,
     },
-    merge_graph, ArchGraph,
+    merge_with_links, ArchGraph,
 };
 use archmonitor_plugin_api::{BuildRegion, ExtractContext, LanguageFacts, LanguageId, SourceLinks};
 use std::collections::{BTreeMap, BTreeSet};
@@ -63,7 +63,7 @@ impl CheckFacade {
             .filter(|f| !groups.contains_key(&family(&f.language)))
             .collect();
         if !remaining.is_empty() {
-            let mut fixed = merge_graph(&remaining);
+            let mut fixed = merge_with_links(&remaining, input.links);
             fixed.files = graph
                 .files
                 .iter()
@@ -88,9 +88,13 @@ impl CheckFacade {
                 .filter(|f| family(&f.language) == id)
                 .collect();
             for (name, assignment) in all {
+                let before = graph.build_notes.len();
                 let active =
                     active_files(&files, &regions, &assignment, &mut graph.build_notes, &name);
-                let projected = self.project(&input, active, &id, graph)?;
+                let mut projected = self.project(&input, active, &id, graph)?;
+                if graph.build_notes.len() != before {
+                    possible_loads(&mut projected, graph, &files, &regions, &assignment);
+                }
                 let names = (!name.is_empty()).then_some(name).into_iter().collect();
                 graph.projections.push(Projection {
                     names,
@@ -135,7 +139,7 @@ impl CheckFacade {
                 );
             }
         }
-        let mut projected = merge_graph(&facts);
+        let mut projected = merge_with_links(&facts, input.links);
         projected.functions.clear();
         projected.tests.clear();
         let active: BTreeSet<_> = context
@@ -255,4 +259,30 @@ pub(super) fn extract_roots(project_root: &Path, config: &super::LoadedConfig) -
             })
             .collect()
     }
+}
+
+/// A missing import cannot prove a file unreachable when its guard is unknown.
+fn possible_loads(
+    view: &mut ArchGraph,
+    union: &ArchGraph,
+    files: &[&SourceFile],
+    regions: &Regions,
+    assignment: &Assignment,
+) {
+    let uncertain: BTreeSet<_> = files
+        .iter()
+        .filter_map(|file| {
+            let mask = regions.get(&file.relative_path)?;
+            mask.iter()
+                .any(|region| assignment.matches(&region.condition).is_err())
+                .then_some(&file.relative_path)
+        })
+        .collect();
+    view.possible_loads
+        .extend(union.edges.iter().filter_map(|edge| {
+            if edge.in_test || !uncertain.contains(&edge.from_file) {
+                return None;
+            }
+            Some((edge.from_file.clone(), edge.to_file.clone()?))
+        }));
 }

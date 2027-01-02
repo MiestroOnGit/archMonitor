@@ -40,7 +40,6 @@ impl Rule for NoInternalImports {
             .filter(|item| access.get(&(&item.from_file, item.line, &item.target)) == Some(&false))
             .filter_map(|item| blocked_export(graph, policies, item))
             .collect();
-        let mut findings = Vec::new();
         let mut reported = kotlin::Reported::new();
         // A fully qualified signature is already an import at this location.
         let mut leaks = std::collections::BTreeSet::new();

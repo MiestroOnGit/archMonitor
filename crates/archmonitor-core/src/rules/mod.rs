@@ -54,7 +54,19 @@ impl RuleEngine {
     pub fn evaluate(&self, graph: &ArchGraph, policies: &PolicyIndex) -> Vec<Finding> {
         let mut findings = Vec::new();
         for rule in &self.rules {
-            if crate::config::IMPORT_RULES.contains(&rule.id()) {
+            if crate::config::IMPORT_RULES.contains(&rule.id())
+                || matches!(
+                    rule.id(),
+                    "no_type_cycles"
+                        | "no_base_uses_derived"
+                        | "no_duplicate_rust_loads"
+                        | "go_interface_ownership"
+                        | "no_go_blank_imports"
+                        | "max_go_exported_types"
+                        | "go_package_contents"
+                        | "no_go_private_results"
+                )
+            {
                 findings.extend(graph.by_build(|view| rule.evaluate(view, policies)));
             } else {
                 findings.extend(rule.evaluate(graph, policies));

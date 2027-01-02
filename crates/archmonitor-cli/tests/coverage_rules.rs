@@ -363,3 +363,14 @@ fn kotlin_internal_visibility_distinguishes_declarations_sharing_a_file() {
         0,
     );
 }
+
+#[test]
+fn an_unknown_condition_cannot_prove_the_target_unreachable() {
+    let files = [
+        ("main.c", "#if VERSION > 12\n#include \"api.h\"\n#endif\n"),
+        ("api.h", "#include \"impl.h\"\n"),
+        ("impl.h", "int read();\n"),
+    ];
+    let report = check("no_unreachable_files: {entry_files: [main.c]}", &files, 0);
+    assert!(report.to_string().contains("unsupported expression"));
+}

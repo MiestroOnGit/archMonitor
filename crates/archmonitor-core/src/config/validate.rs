@@ -210,17 +210,13 @@ fn dependency_fields(id: &str) -> &'static [&'static str] {
         "no_private_header_leaks" => &["indirect", "skip_tests"],
         "go_package_contents" => &["only"],
         "no_type_cycles" | "no_file_cycles" | "no_package_cycles" => &["skip_type_imports"],
-        "no_internal_imports" => &["allow_parent", "allow_within", "rust_crate_items"],
-        "no_internal_imports" => &["allow_parent", "allow_within", "kotlin_internal"],
-        "no_type_cycles" => &["skip_type_imports"],
-        "no_file_cycles" => &["skip_type_imports"],
         "no_internal_imports" => &[
             "allow_parent",
             "allow_within",
+            "kotlin_internal",
             "rust_crate_items",
             "rust_public_signatures",
         ],
-        "no_package_cycles" => &["skip_type_imports"],
         "no_production_depends_on_test" => &["test_paths"],
         "package_dependency_direction" => &[
             "indirect",

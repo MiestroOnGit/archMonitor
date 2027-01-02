@@ -183,6 +183,7 @@ fn settings(rule: &ResolvedRule, policy: &ResolvedPolicy) -> Vec<String> {
         }
         if params.rust_crate_items {
             lines.push("Rust pub(crate) items stay in their module".into());
+        }
         if params.kotlin_internal {
             lines.push("Kotlin internal declarations".to_string());
         }

@@ -1151,6 +1151,43 @@
           ],
           "description": "a change should not leave out a file that nearly always changes with another one"
         },
+        "namespace_matches_folders": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "exclude": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                },
+                "severity": {
+                  "enum": [
+                    "error",
+                    "warn",
+                    "off",
+                    null
+                  ]
+                }
+              },
+              "type": "object"
+            }
+          ],
+          "description": "C# namespaces must match their project and folders"
+        },
         "no_base_uses_derived": {
           "anyOf": [
             {
@@ -1243,6 +1280,43 @@
             }
           ],
           "description": "a block of code may not appear more than once in the same language"
+        },
+        "no_duplicate_rust_loads": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "exclude": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                },
+                "severity": {
+                  "enum": [
+                    "error",
+                    "warn",
+                    "off",
+                    null
+                  ]
+                }
+              },
+              "type": "object"
+            }
+          ],
+          "description": "Find Rust source files loaded more than once in a crate"
         },
         "no_file_cycles": {
           "anyOf": [
@@ -1393,6 +1467,12 @@
                   },
                   "type": [
                     "array",
+                    "null"
+                  ]
+                },
+                "kotlin_internal": {
+                  "type": [
+                    "boolean",
                     "null"
                   ]
                 },
@@ -3604,6 +3684,43 @@
                 ],
                 "description": "a change should not leave out a file that nearly always changes with another one"
               },
+              "namespace_matches_folders": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "enabled": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      },
+                      "exclude": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": [
+                          "array",
+                          "null"
+                        ]
+                      },
+                      "severity": {
+                        "enum": [
+                          "error",
+                          "warn",
+                          "off",
+                          null
+                        ]
+                      }
+                    },
+                    "type": "object"
+                  }
+                ],
+                "description": "C# namespaces must match their project and folders"
+              },
               "no_base_uses_derived": {
                 "anyOf": [
                   {
@@ -3696,6 +3813,43 @@
                   }
                 ],
                 "description": "a block of code may not appear more than once in the same language"
+              },
+              "no_duplicate_rust_loads": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "enabled": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      },
+                      "exclude": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": [
+                          "array",
+                          "null"
+                        ]
+                      },
+                      "severity": {
+                        "enum": [
+                          "error",
+                          "warn",
+                          "off",
+                          null
+                        ]
+                      }
+                    },
+                    "type": "object"
+                  }
+                ],
+                "description": "Find Rust source files loaded more than once in a crate"
               },
               "no_file_cycles": {
                 "anyOf": [
@@ -3846,6 +4000,12 @@
                         },
                         "type": [
                           "array",
+                          "null"
+                        ]
+                      },
+                      "kotlin_internal": {
+                        "type": [
+                          "boolean",
                           "null"
                         ]
                       },

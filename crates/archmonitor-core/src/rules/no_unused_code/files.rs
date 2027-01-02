@@ -159,6 +159,11 @@ impl Rule for NoUnreachableFiles {
 
 fn imports<'a>(graph: &'a ArchGraph, files: &Files<'a>) -> Imports<'a> {
     let mut imports = Imports::new();
+    for (file, target) in &graph.possible_loads {
+        if files.contains_key(file.as_path()) && files.contains_key(target.as_path()) {
+            imports.entry(file).or_default().push(target);
+        }
+    }
     for edge in graph.edges.iter().filter(|edge| !edge.in_test) {
         let Some(&kind) = files.get(edge.from_file.as_path()) else {
             continue;

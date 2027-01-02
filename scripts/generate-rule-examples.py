@@ -1151,11 +1151,7 @@ RULES = [
 	"independent_packages",
 	"no_unresolved_project_imports",
 	"max_package_fan_in",
-	"no_base_uses_derived",
-	"no_type_cycles",
 	"no_file_cycles",
-	"protected_dependencies",
-	"namespace_matches_folders",
 	"min_interface_implementations",
 	"max_package_width",
 	"max_package_depth",
@@ -1166,11 +1162,6 @@ RULES = [
 	"no_internal_imports",
 	"no_nested_types",
 	"no_production_depends_on_test",
-	"no_undeclared_dependencies",
-	"no_relative_package_imports",
-	"no_private_python_imports",
-	"no_duplicate_rust_loads",
-	"no_unreachable_files",
 	"forbidden_dependencies",
 	"no_duplicate_code",
 	"no_unused_code",
@@ -1180,6 +1171,15 @@ RULES = [
 	"max_function_lines",
 	"max_nesting_depth",
 	"max_cyclomatic_complexity",
+	"protected_dependencies",
+	"no_base_uses_derived",
+	"no_type_cycles",
+	"namespace_matches_folders",
+	"no_undeclared_dependencies",
+	"no_relative_package_imports",
+	"no_private_python_imports",
+	"no_duplicate_rust_loads",
+	"no_unreachable_files",
 ]
 
 
@@ -1194,9 +1194,6 @@ def boundary_pair(rule, lang, trees):
 	if trees is None:
 		value = 2 if rule.startswith("max_") else "true"
 		files = {"archmonitor.yaml": config(f"  {rule}: {value}")}
-def namespace_matches_folders_examples(lang: str) -> dict:
-	files = {"archmonitor.yaml": config("  namespace_matches_folders: true")}
-	if lang != "csharp":
 		if lang in go_kotlin_examples.LANGUAGES:
 			files.update(go_kotlin_examples.tree(lang, ("api",)))
 			if lang == "go":
@@ -1210,39 +1207,6 @@ def namespace_matches_folders_examples(lang: str) -> dict:
 	return {
 		"pass": example(lang, ok, note, "**Result:** the check reports no finding."),
 		"fail": example(lang, bad, note, "**Result:** the check reports a finding."),
-def unsupported(lang: str, base: dict, message: str) -> dict:
-	if lang in go_kotlin_examples.LANGUAGES:
-		base.update(go_kotlin_examples.tree(lang, ("app",)))
-		if lang == "go":
-			base["go.mod"] = go_kotlin_examples.GO_MOD
-	else:
-		path, content = unit(lang)
-		base[path] = content
-	skip = na(lang, base, message)
-	return {"pass": skip, "fail": skip, "expect_pass": False, "expect_fail": False}
-
-
-def npm_pair(rule: str, lang: str) -> dict:
-	base = {"archmonitor.yaml": config(f"  {rule}: true")}
-	if lang not in {"javascript", "typescript"}:
-		return unsupported(lang, base, "This check applies to JavaScript and TypeScript only.")
-	ext = "js" if lang == "javascript" else "ts"
-	if rule == "no_relative_package_imports":
-		base.update({"src/app/package.json": '{}\n', "src/shop/package.json": '{"name":"shop","exports":"./index.js"}\n', "src/shop/index.js": "export {};\n"})
-		ok = {**base, f"src/app/main.{ext}": "import 'shop';\n"}
-		fail = {**base, f"src/app/main.{ext}": "import '../shop/index.js';\n"}
-		return {
-			"pass": example(lang, ok, "Use the package name.", "**Result:** the check reports no finding."),
-			"fail": example(lang, fail, "A relative import leaves the package.", "**Result:** the check reports a finding."),
-			"expect_pass": True,
-			"expect_fail": True,
-		}
-	base[f"src/app.{ext}"] = "import 'shop';\n"
-	ok = {**base, "package.json": '{"dependencies":{"shop":"1"}}\n'}
-	fail = {**base, "package.json": '{"devDependencies":{"shop":"1"}}\n'}
-	return {
-		"pass": example(lang, ok, "The application declares its runtime dependency.", "**Result:** the check reports no finding."),
-		"fail": example(lang, fail, "The application uses a development dependency at runtime.", "**Result:** the check reports a finding."),
 		"expect_pass": True,
 		"expect_fail": True,
 	}
@@ -1260,7 +1224,6 @@ def no_file_cycles_trees(lang):
 	}[lang]
 	ok = {"archmonitor.yaml": config("  no_file_cycles: true"), f"src/a.{ext}": dep.format("b"), f"src/b.{ext}": "\n"}
 	return ok, {**ok, f"src/b.{ext}": dep.format("a")}, "The second import closes a loop inside one directory."
-
 
 
 def package_tree(lang, imports):
@@ -1301,7 +1264,6 @@ def max_package_fan_in_trees(lang):
 	return tree(None), tree("hub"), "Adding a consumer takes the hub over its limit."
 
 
-
 def no_unresolved_project_imports_trees(lang):
 	if lang == "stub":
 		return None
@@ -1312,7 +1274,6 @@ def no_unresolved_project_imports_trees(lang):
 		files["archmonitor.yaml"] = config("  no_unresolved_project_imports: {project_prefixes: [missing, 'crate', 'example.com/demo']}")
 		return files
 	return tree(None), tree("missing"), "The project declares no package called missing."
-
 
 
 def independent_packages_trees(lang):
@@ -1326,14 +1287,12 @@ def independent_packages_trees(lang):
 	return tree(None), tree("sales"), "Orders and sales are independent features."
 
 
-
 def no_private_header_leaks_trees(lang):
 	if lang not in {"c", "cpp"}:
 		return None
 	ext = "h" if lang == "c" else "hpp"
 	ok = {"archmonitor.yaml": config("  no_private_header_leaks: true"), f"src/pub.{ext}": "void save();\n", f"src/impl.{ext}": "void write();\n"}
 	return ok, {**ok, f"src/pub.{ext}": f'#include "impl.{ext}"\n'}, "A public header should hide its implementation."
-
 
 
 def no_go_blank_imports_trees(lang):
@@ -1360,6 +1319,24 @@ def go_package_contents_trees(lang):
 	return tree("interface"), tree("struct"), "This package declares interfaces only."
 
 
+def no_go_private_results_trees(lang):
+	if lang != "go":
+		return None
+	def tree(name):
+		return {"archmonitor.yaml": config("  no_go_private_results: true"), "src/api.go": f"package api\ntype {name} struct{{}}\nfunc Find() *{name} {{ return nil }}\n"}
+	return tree("Row"), tree("row"), "Callers should be able to name the result type."
+
+
+def go_interface_ownership_trees(lang):
+	if lang != "go":
+		return None
+	def tree(ports):
+		return {"archmonitor.yaml": config(f"  go_interface_ownership: {{ports: [{ports}]}}"), "go.mod": go_kotlin_examples.GO_MOD,
+			"src/data/db.go": "package data\ntype Reader interface { Get() }\n",
+			"src/app/app.go": 'package app\nimport "example.com/demo/src/data"\nfunc Run(r data.Reader) {}\n'}
+	return tree("src/data"), tree("src/ports"), "The consumer imports an interface from a different package."
+
+
 def protected_dependencies_trees(lang):
 	if lang == "stub":
 		return None
@@ -1369,13 +1346,6 @@ def protected_dependencies_trees(lang):
 		files["archmonitor.yaml"] = config(f"  protected_dependencies: {{targets: [{{to: {root}data, allow: [{root}adapter]}}]}}")
 		return files
 	return tree("adapter"), tree("orders"), "Only the adapter may use the data package."
-
-def no_go_private_results_trees(lang):
-	if lang != "go":
-		return None
-	def tree(name):
-		return {"archmonitor.yaml": config("  no_go_private_results: true"), "src/api.go": f"package api\ntype {name} struct{{}}\nfunc Find() *{name} {{ return nil }}\n"}
-	return tree("Row"), tree("row"), "Callers should be able to name the result type."
 
 
 def no_type_cycles_trees(lang):
@@ -1409,6 +1379,69 @@ def no_base_uses_derived_trees(lang):
 	}
 	bad = {**ok, "src/Base.cs": "namespace Shape;\npublic class Base { public Leaf Make() => new Leaf(); }\n"}
 	return ok, bad, "The factory method couples Base to its subclass Leaf."
+
+
+def namespace_matches_folders_examples(lang: str) -> dict:
+	files = {"archmonitor.yaml": config("  namespace_matches_folders: true")}
+	if lang != "csharp":
+		if lang in go_kotlin_examples.LANGUAGES:
+			files.update(go_kotlin_examples.tree(lang, ("api",)))
+			if lang == "go":
+				files["go.mod"] = go_kotlin_examples.GO_MOD
+		else:
+			path, content = unit(lang)
+			files[path] = content
+		skip = na(lang, files, "This check applies to C# projects.")
+		return {"pass": skip, "fail": skip, "expect_pass": False, "expect_fail": False}
+	files["src/Orders.csproj"] = '<Project Sdk="Microsoft.NET.Sdk" />\n'
+	path = "src/Data/Item.cs"
+	ok = {**files, path: "namespace Orders.Data;\npublic class Item {}\n"}
+	bad = {**files, path: "namespace Views;\npublic class Item {}\n"}
+	note = "The Data folder under Orders.csproj gives the namespace Orders.Data."
+	return {
+		"pass": example(lang, ok, note, "The check reports no finding."),
+		"fail": example(lang, bad, note, "The check reports a namespace mismatch."),
+		"expect_pass": True,
+		"expect_fail": True,
+	}
+
+
+def unsupported(lang: str, base: dict, message: str) -> dict:
+	if lang in go_kotlin_examples.LANGUAGES:
+		base.update(go_kotlin_examples.tree(lang, ("app",)))
+		if lang == "go":
+			base["go.mod"] = go_kotlin_examples.GO_MOD
+	else:
+		path, content = unit(lang)
+		base[path] = content
+	skip = na(lang, base, message)
+	return {"pass": skip, "fail": skip, "expect_pass": False, "expect_fail": False}
+
+
+def npm_pair(rule: str, lang: str) -> dict:
+	base = {"archmonitor.yaml": config(f"  {rule}: true")}
+	if lang not in {"javascript", "typescript"}:
+		return unsupported(lang, base, "This check applies to JavaScript and TypeScript only.")
+	ext = "js" if lang == "javascript" else "ts"
+	if rule == "no_relative_package_imports":
+		base.update({"src/app/package.json": '{}\n', "src/shop/package.json": '{"name":"shop","exports":"./index.js"}\n', "src/shop/index.js": "export {};\n"})
+		ok = {**base, f"src/app/main.{ext}": "import 'shop';\n"}
+		fail = {**base, f"src/app/main.{ext}": "import '../shop/index.js';\n"}
+		return {
+			"pass": example(lang, ok, "Use the package name.", "**Result:** the check reports no finding."),
+			"fail": example(lang, fail, "A relative import leaves the package.", "**Result:** the check reports a finding."),
+			"expect_pass": True,
+			"expect_fail": True,
+		}
+	base[f"src/app.{ext}"] = "import 'shop';\n"
+	ok = {**base, "package.json": '{"dependencies":{"shop":"1"}}\n'}
+	fail = {**base, "package.json": '{"devDependencies":{"shop":"1"}}\n'}
+	return {
+		"pass": example(lang, ok, "The application declares its runtime dependency.", "**Result:** the check reports no finding."),
+		"fail": example(lang, fail, "The application uses a development dependency at runtime.", "**Result:** the check reports a finding."),
+		"expect_pass": True,
+		"expect_fail": True,
+	}
 
 
 def python_api_pair(rule: str, lang: str) -> dict:
@@ -1449,16 +1482,6 @@ def reachability_pair(rule: str, lang: str) -> dict:
 	return {
 		"pass": example(lang, ok, "The entry file loads the other file.", "**Result:** the check reports no finding."),
 		"fail": example(lang, fail, "The entry file loads nothing.", "**Result:** the check reports a finding."),
-		skip = na(lang, files, "This check applies to C# projects.")
-		return {"pass": skip, "fail": skip, "expect_pass": False, "expect_fail": False}
-	files["src/Orders.csproj"] = '<Project Sdk="Microsoft.NET.Sdk" />\n'
-	path = "src/Data/Item.cs"
-	ok = {**files, path: "namespace Orders.Data;\npublic class Item {}\n"}
-	bad = {**files, path: "namespace Views;\npublic class Item {}\n"}
-	note = "The Data folder under Orders.csproj gives the namespace Orders.Data."
-	return {
-		"pass": example(lang, ok, note, "The check reports no finding."),
-		"fail": example(lang, bad, note, "The check reports a namespace mismatch."),
 		"expect_pass": True,
 		"expect_fail": True,
 	}
@@ -1477,14 +1500,6 @@ def rust_load_pair(rule: str, lang: str) -> dict:
 		"expect_pass": True,
 		"expect_fail": True,
 	}
-def go_interface_ownership_trees(lang):
-	if lang != "go":
-		return None
-	def tree(ports):
-		return {"archmonitor.yaml": config(f"  go_interface_ownership: {{ports: [{ports}]}}"), "go.mod": go_kotlin_examples.GO_MOD,
-			"src/data/db.go": "package data\ntype Reader interface { Get() }\n",
-			"src/app/app.go": 'package app\nimport "example.com/demo/src/data"\nfunc Run(r data.Reader) {}\n'}
-	return tree("src/data"), tree("src/ports"), "The consumer imports an interface from a different package."
 
 
 def pair_for(rule: str, lang: str) -> dict:
@@ -1506,14 +1521,16 @@ def pair_for(rule: str, lang: str) -> dict:
 		return boundary_pair(rule, lang, no_unresolved_project_imports_trees(lang))
 	if rule == "max_package_fan_in":
 		return boundary_pair(rule, lang, max_package_fan_in_trees(lang))
-	if rule == "no_base_uses_derived":
-		return boundary_pair(rule, lang, no_base_uses_derived_trees(lang))
-	if rule == "no_type_cycles":
-		return boundary_pair(rule, lang, no_type_cycles_trees(lang))
 	if rule == "no_file_cycles":
 		return boundary_pair(rule, lang, no_file_cycles_trees(lang))
 	if rule == "protected_dependencies":
 		return boundary_pair(rule, lang, protected_dependencies_trees(lang))
+	if rule == "no_base_uses_derived":
+		return boundary_pair(rule, lang, no_base_uses_derived_trees(lang))
+	if rule == "no_type_cycles":
+		return boundary_pair(rule, lang, no_type_cycles_trees(lang))
+	if rule == "namespace_matches_folders":
+		return namespace_matches_folders_examples(lang)
 	if rule == "no_duplicate_rust_loads":
 		return rust_load_pair(rule, lang)
 	if rule == "no_unreachable_files":
@@ -1522,8 +1539,6 @@ def pair_for(rule: str, lang: str) -> dict:
 		return python_api_pair(rule, lang)
 	if rule in {"no_undeclared_dependencies", "no_relative_package_imports"}:
 		return npm_pair(rule, lang)
-	if rule == "namespace_matches_folders":
-		return namespace_matches_folders_examples(lang)
 	if lang in go_kotlin_examples.LANGUAGES:
 		return go_kotlin_examples.pair(rule, lang, config, example)
 	note = "This example lowers the limit so the files stay short."

@@ -41,6 +41,7 @@ pub struct ArchGraph {
     pub(crate) manifests: Vec<SourceFile>,
     pub(crate) namespaces: Vec<archmonitor_plugin_api::NamespaceFact>,
     pub(crate) build_notes: Vec<String>,
+    pub(crate) possible_loads: Vec<(PathBuf, PathBuf)>,
     pub(crate) npm_packages: BTreeMap<PathBuf, archmonitor_plugin_api::NpmManifest>,
     pub(crate) type_only_external: Vec<(PathBuf, u32, String)>,
     pub(crate) import_access: Vec<archmonitor_plugin_api::ImportAccess>,
