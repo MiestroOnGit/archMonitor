@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- JavaScript and TypeScript checks now follow JSDoc imports and triple-slash path references. `skip_type_imports` skips both.
+
 - All versions of the documentation now share the current layout and a button to copy commands, examples, and check output.
 - The Markdown guides and the site now use the same setup steps, rule descriptions, and examples.
 

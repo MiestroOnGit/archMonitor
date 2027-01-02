@@ -18,6 +18,7 @@
 </ul>
 
 <h2>Resolution</h2>
+<p>JSDoc <code>@import</code>, type queries such as <code>/** @type {import('./user').User} */</code>, and leading <code>/// &lt;reference path="types.ts" /&gt;</code> directives count as type-only imports. Reference paths start at the importing file's directory.</p>
 <p>ES imports can resolve to TypeScript or JavaScript. <code>./user.service</code> finds <code>user.service.ts</code>, and <code>./app.js</code> can resolve to <code>app.ts</code>.</p>
 <p>For aliases such as <code>$lib</code>, set <code>paths</code> in <code>tsconfig.json</code> or <code>jsconfig.json</code>.</p>
 <ul>

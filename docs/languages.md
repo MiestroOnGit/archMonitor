@@ -96,6 +96,8 @@ Partial declarations merge by qualified name. Nested types count as static unles
 
 TypeScript and JavaScript can import each other. `./user.service` finds `user.service.ts`, and `./app.js` can resolve to `app.ts`. For Vue and Svelte, archMonitor reads only `<script>` blocks as TypeScript.
 
+JSDoc `@import`, type queries such as `/** @type {import('./user').User} */`, and leading `/// <reference path="types.ts" />` directives count as type-only imports. Reference paths start at the importing file's directory.
+
 For aliases such as `$lib`, set `paths` in `tsconfig.json` or `jsconfig.json`.
 
 - Targets start at `baseUrl` when set. Otherwise they start in the directory of the config that declares them.

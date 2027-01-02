@@ -6,6 +6,7 @@ mod modules;
 mod paths;
 mod references;
 mod tsconfig;
+mod type_comments;
 mod usage;
 mod workspace;
 
@@ -16,6 +17,7 @@ pub use paths::{
     is_relative_specifier, looks_like_framework_alias, normalize_rel, package_name, parent_dir,
     unquote,
 };
+pub use type_comments::comment_imports;
 pub use usage::{AliasRoutes, EcmaUsage};
 
 /// The literal argument of `import()` or `require()`, including its delimiters.

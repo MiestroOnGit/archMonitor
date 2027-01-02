@@ -136,6 +136,14 @@ fn visit(
             visit_children(node, source, language, &next, pending);
             return;
         }
+        "comment" => extract_common::ecma::comment_imports(
+            node,
+            source,
+            &ctx.file,
+            &ctx.package_id,
+            |span| Some(Site::new(&ctx.file, span)),
+            &mut pending.imports,
+        ),
         "import_statement" => {
             collect_import_statement(node, source, ctx, pending);
             return;
