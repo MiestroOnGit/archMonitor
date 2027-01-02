@@ -64,6 +64,17 @@ fn ignored_or_erased_imports_do_not_hide_another_route() {
 }
 
 #[test]
+fn a_test_file_cannot_change_the_target_policy() {
+    let files = [
+        ("hub/other.test.js", ""),
+        ("app/a.ts", "import '../hub/x';"),
+        ("hub/x.ts", "export {};"),
+    ];
+    let hit=check("max_package_fan_in: 8\noverrides:\n  - languages: [typescript]\n    rules: {max_package_fan_in: 0}",&files,1);
+    assert_eq!(hit["findings"][0]["file"], "hub/x.ts");
+}
+
+#[test]
 fn fan_in_counts_distinct_production_packages_against_the_targets_limit() {
     let files = [
         ("app/a.ts", "import '../hub/lib'; import '../hub/lib';"),
