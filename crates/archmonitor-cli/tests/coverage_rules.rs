@@ -212,3 +212,45 @@ fn an_unlisted_helper_does_not_hide_the_target() {
         0,
     );
 }
+
+#[test]
+fn a_parent_is_not_a_sibling_and_dotted_directories_stay_whole() {
+    let files = [
+        ("features.a/a.ts", "import '../features.b/b';"),
+        ("features.b/b.ts", "export {};"),
+    ];
+    check("independent_packages: {parents: ['.']}", &files, 1);
+    check("independent_packages: {parents: [features]}", &files, 0);
+    check(
+        "independent_packages: {parents: ['.']}",
+        &[("app.ts", "import './features.b/b';"), files[1]],
+        0,
+    );
+}
+
+#[test]
+fn every_immediate_child_is_a_slice() {
+    let rule = "independent_packages: {parents: [features], shared: [features/kernel]}";
+    let mut files = [
+        ("features/a/ui/x.ts", "import '../../b/lib';"),
+        ("features/a/db.ts", "export {};"),
+        ("features/b/lib.ts", "export {};"),
+        ("features/kernel/util.ts", "import '../b/lib';"),
+    ];
+    check(rule, &files, 1);
+    files[0].1 = "import '../db'; import '../../kernel/util';";
+    check(rule, &files, 0);
+    check(
+        "independent_packages: {parents: [features], shared: [features/kernel], indirect: true}",
+        &files,
+        1,
+    );
+    let java = [
+        (
+            "A.java",
+            "package shop.a; import shop.b.B; class A { B b; }",
+        ),
+        ("B.java", "package shop.b; public class B {}"),
+    ];
+    check("independent_packages: {parents: [shop]}", &java, 1);
+}

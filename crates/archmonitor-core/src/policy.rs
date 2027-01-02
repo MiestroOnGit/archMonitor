@@ -16,6 +16,8 @@ use std::sync::{Arc, Mutex};
 
 #[derive(Clone, Debug)]
 pub struct RuleParams {
+    pub shared: Scoped<Vec<String>>,
+    pub parents: Scoped<Vec<String>>,
     pub indirect: bool,
     pub exhaustive: bool,
     pub project_prefixes: Vec<String>,
@@ -51,6 +53,8 @@ impl Default for RuleParams {
             project_prefixes: Default::default(),
             exhaustive: Default::default(),
             indirect: Default::default(),
+            parents: Default::default(),
+            shared: Default::default(),
             min: None,
             max: None,
             allow_static_nested: false,
@@ -305,6 +309,8 @@ fn apply_table(params: &mut RuleParams, directory: &Path, table: &RuleTable) {
     overwrite_if_configured(&mut params.project_prefixes, &table.project_prefixes);
     overwrite_if_configured(&mut params.exhaustive, &table.exhaustive);
     overwrite_if_configured(&mut params.indirect, &table.indirect);
+    overwrite_scoped(&mut params.parents, directory, &table.parents);
+    overwrite_scoped(&mut params.shared, directory, &table.shared);
     overwrite_if_configured(&mut params.min_tokens, &table.min_tokens);
     overwrite_if_configured(&mut params.ignore_names, &table.ignore_names);
     overwrite_if_configured(&mut params.entry_points, &table.entry_points);

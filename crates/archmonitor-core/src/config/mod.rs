@@ -284,6 +284,7 @@ pub const BUILTIN_RULE_IDS: &[&str] = &[
     "no_file_cycles",
     "max_package_fan_in",
     "no_unresolved_project_imports",
+    "independent_packages",
     "no_package_cycles",
     "max_package_fan_out",
     "no_internal_imports",
