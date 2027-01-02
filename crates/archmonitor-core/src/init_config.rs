@@ -38,6 +38,7 @@ const RULES: &[Entry] = &[
     Off("no_nested_types", Field("allow_static_nested", "false")),
     Off("max_package_fan_out", Value("12")),
     Off("no_production_depends_on_test", Value("true")),
+    Off("no_undeclared_dependencies", Value("true")),
     Off("weakened_tests", Value("true")),
     Off("missed_edits", Value("true")),
     Off("forbidden_dependencies", Field("forbidden", "[]")),

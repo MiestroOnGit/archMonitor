@@ -5,6 +5,7 @@ mod diagnostics;
 mod functions;
 mod implementations;
 mod injections;
+mod npm;
 mod packages;
 mod sites;
 mod tests;
@@ -16,6 +17,7 @@ pub use diagnostics::ParseDiagnostic;
 pub use functions::FunctionFact;
 pub use implementations::{ImplementationFact, SupertypeFact};
 pub use injections::{InjectionFact, InjectionSite};
+pub use npm::{npm_package_name, NpmManifest};
 pub use packages::PackageFact;
 pub use sites::FactSites;
 pub use tests::{AssertionFact, Strength, TestFact};
@@ -38,6 +40,10 @@ pub struct LanguageFacts {
     pub edges: Vec<EdgeFact>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub import_access: Vec<ImportAccess>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub npm_packages: BTreeMap<PathBuf, NpmManifest>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub type_only_external: Vec<(PathBuf, u32, String)>,
     pub implementations: Vec<ImplementationFact>,
     pub injections: Vec<InjectionFact>,
     pub unresolved: Vec<UnresolvedDependency>,

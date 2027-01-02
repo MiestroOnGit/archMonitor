@@ -37,7 +37,9 @@ fn local_export(
     resolution: ResolveResult,
     access: &mut Vec<ImportAccess>,
 ) -> ResolveResult {
-    let name = super::super::workspace::package_name(&import.specifier);
+    let Some(name) = archmonitor_plugin_api::npm_package_name(&import.specifier) else {
+        return resolution;
+    };
     let key = format!(".{}", &import.specifier[name.len()..]);
     let Some(path) = target(&packages.exports[dir], &key, import) else {
         access.push(mark(import, false));

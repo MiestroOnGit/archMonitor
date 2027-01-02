@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `no_undeclared_dependencies` reports missing or development-only packages imported at runtime by JavaScript or TypeScript.
+
 - Workspace imports in JavaScript and TypeScript now follow `package.json` exports. `no_internal_imports` flags blocked or unlisted subpaths.
 
 - Vue and Svelte template tags can add dependencies on other components when a SCIP index resolves the tag.

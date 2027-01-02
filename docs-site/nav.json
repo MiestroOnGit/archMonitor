@@ -233,6 +233,14 @@
 					"mono": true
 				},
 				{
+					"title": "no_undeclared_dependencies",
+					"page_title": "Declare runtime dependencies",
+					"description": "runtime imports must be declared in the nearest package.json.",
+					"path": "rules/no-undeclared-dependencies.html",
+					"content": "rules/no-undeclared-dependencies.html",
+					"mono": true
+				},
+				{
 					"title": "no_production_depends_on_test",
 					"page_title": "Keep test dependencies out of production code",
 					"description": "Use no_production_depends_on_test to find production imports of test code.",
