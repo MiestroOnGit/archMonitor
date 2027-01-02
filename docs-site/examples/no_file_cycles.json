@@ -1,0 +1,261 @@
+{
+  "rule": "no_file_cycles",
+  "languages": {
+    "java": {
+      "pass": {
+        "markdown": "This check does not apply to this language.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/One.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n```\n\n`src/api/One.java`\n\n```java\npackage api;\n\npublic class One {}\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n",
+          "src/api/One.java": "package api;\n\npublic class One {}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This check does not apply to this language.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/One.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n```\n\n`src/api/One.java`\n\n```java\npackage api;\n\npublic class One {}\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n",
+          "src/api/One.java": "package api;\n\npublic class One {}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "expect_pass": false,
+      "expect_fail": false
+    },
+    "csharp": {
+      "pass": {
+        "markdown": "This check does not apply to this language.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/One.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n```\n\n`src/api/One.cs`\n\n```csharp\nnamespace api;\n\npublic class One {}\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n",
+          "src/api/One.cs": "namespace api;\n\npublic class One {}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This check does not apply to this language.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/One.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n```\n\n`src/api/One.cs`\n\n```csharp\nnamespace api;\n\npublic class One {}\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n",
+          "src/api/One.cs": "namespace api;\n\npublic class One {}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "expect_pass": false,
+      "expect_fail": false
+    },
+    "typescript": {
+      "pass": {
+        "markdown": "The second import closes a loop inside one directory.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/a.ts\nsrc/b.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n```\n\n`src/a.ts`\n\n```ts\nimport './b';\n```\n\n`src/b.ts`\n\n```ts\n\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n",
+          "src/a.ts": "import './b';\n",
+          "src/b.ts": "\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "The second import closes a loop inside one directory.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/a.ts\nsrc/b.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n```\n\n`src/a.ts`\n\n```ts\nimport './b';\n```\n\n`src/b.ts`\n\n```ts\nimport './a';\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n",
+          "src/a.ts": "import './b';\n",
+          "src/b.ts": "import './a';\n"
+        },
+        "output": "error no_file_cycles src/a.ts:1 file cycle: src/a.ts -> src/b.ts -> src/a.ts\n  at src/a.ts:1 imports src/b.ts\n  at src/b.ts:1 imports src/a.ts\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "javascript": {
+      "pass": {
+        "markdown": "The second import closes a loop inside one directory.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/a.js\nsrc/b.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n```\n\n`src/a.js`\n\n```js\nimport './b.js';\n```\n\n`src/b.js`\n\n```js\n\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n",
+          "src/a.js": "import './b.js';\n",
+          "src/b.js": "\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "The second import closes a loop inside one directory.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/a.js\nsrc/b.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n```\n\n`src/a.js`\n\n```js\nimport './b.js';\n```\n\n`src/b.js`\n\n```js\nimport './a.js';\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n",
+          "src/a.js": "import './b.js';\n",
+          "src/b.js": "import './a.js';\n"
+        },
+        "output": "error no_file_cycles src/a.js:1 file cycle: src/a.js -> src/b.js -> src/a.js\n  at src/a.js:1 imports src/b.js\n  at src/b.js:1 imports src/a.js\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "python": {
+      "pass": {
+        "markdown": "The second import closes a loop inside one directory.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/a.py\nsrc/b.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n```\n\n`src/a.py`\n\n```python\nfrom . import b\n```\n\n`src/b.py`\n\n```python\n\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n",
+          "src/a.py": "from . import b\n",
+          "src/b.py": "\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "The second import closes a loop inside one directory.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/a.py\nsrc/b.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n```\n\n`src/a.py`\n\n```python\nfrom . import b\n```\n\n`src/b.py`\n\n```python\nfrom . import a\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n",
+          "src/a.py": "from . import b\n",
+          "src/b.py": "from . import a\n"
+        },
+        "output": "error no_file_cycles src/a.py:1 file cycle: src/a.py -> src/b.py -> src/a.py\n  at src/a.py:1 imports src/b.py\n  at src/b.py:1 imports src/a.py\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "c": {
+      "pass": {
+        "markdown": "The second import closes a loop inside one directory.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/a.h\nsrc/b.h\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n```\n\n`src/a.h`\n\n```c\n#include \"b.h\"\n```\n\n`src/b.h`\n\n```c\n\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n",
+          "src/a.h": "#include \"b.h\"\n",
+          "src/b.h": "\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "The second import closes a loop inside one directory.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/a.h\nsrc/b.h\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n```\n\n`src/a.h`\n\n```c\n#include \"b.h\"\n```\n\n`src/b.h`\n\n```c\n#include \"a.h\"\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n",
+          "src/a.h": "#include \"b.h\"\n",
+          "src/b.h": "#include \"a.h\"\n"
+        },
+        "output": "error no_file_cycles src/a.h:1 file cycle: src/a.h -> src/b.h -> src/a.h\n  at src/a.h:1 imports src/b.h\n  at src/b.h:1 imports src/a.h\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "cpp": {
+      "pass": {
+        "markdown": "The second import closes a loop inside one directory.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/a.hpp\nsrc/b.hpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n```\n\n`src/a.hpp`\n\n```cpp\n#include \"b.hpp\"\n```\n\n`src/b.hpp`\n\n```cpp\n\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n",
+          "src/a.hpp": "#include \"b.hpp\"\n",
+          "src/b.hpp": "\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "The second import closes a loop inside one directory.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/a.hpp\nsrc/b.hpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n```\n\n`src/a.hpp`\n\n```cpp\n#include \"b.hpp\"\n```\n\n`src/b.hpp`\n\n```cpp\n#include \"a.hpp\"\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n",
+          "src/a.hpp": "#include \"b.hpp\"\n",
+          "src/b.hpp": "#include \"a.hpp\"\n"
+        },
+        "output": "error no_file_cycles src/a.hpp:1 file cycle: src/a.hpp -> src/b.hpp -> src/a.hpp\n  at src/a.hpp:1 imports src/b.hpp\n  at src/b.hpp:1 imports src/a.hpp\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "rust": {
+      "pass": {
+        "markdown": "This check does not apply to this language.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/lib.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\npub fn one() {}\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n",
+          "src/lib.rs": "pub fn one() {}\n",
+          "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This check does not apply to this language.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/lib.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\npub fn one() {}\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n",
+          "src/lib.rs": "pub fn one() {}\n",
+          "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "expect_pass": false,
+      "expect_fail": false
+    },
+    "go": {
+      "pass": {
+        "markdown": "This check does not apply to this language.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/api/api.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/api/api.go`\n\n```go\npackage api\n\nfunc Run() {}\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n",
+          "src/api/api.go": "package api\n\nfunc Run() {}\n",
+          "go.mod": "module example.com/demo\n\ngo 1.21\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This check does not apply to this language.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/api/api.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/api/api.go`\n\n```go\npackage api\n\nfunc Run() {}\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n",
+          "src/api/api.go": "package api\n\nfunc Run() {}\n",
+          "go.mod": "module example.com/demo\n\ngo 1.21\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "expect_pass": false,
+      "expect_fail": false
+    },
+    "kotlin": {
+      "pass": {
+        "markdown": "This check does not apply to this language.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n```\n\n`src/api/Api.kt`\n\n```kotlin\npackage api\n\nclass Api\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n",
+          "src/api/Api.kt": "package api\n\nclass Api\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This check does not apply to this language.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n```\n\n`src/api/Api.kt`\n\n```kotlin\npackage api\n\nclass Api\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n",
+          "src/api/Api.kt": "package api\n\nclass Api\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "expect_pass": false,
+      "expect_fail": false
+    },
+    "stub": {
+      "pass": {
+        "markdown": "This check does not apply to this language.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n",
+          "src/api/one.stub": "one\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This check does not apply to this language.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_file_cycles: true\n",
+          "src/api/one.stub": "one\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "expect_pass": false,
+      "expect_fail": false
+    }
+  }
+}
