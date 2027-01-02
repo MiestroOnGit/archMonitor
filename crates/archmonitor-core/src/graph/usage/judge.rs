@@ -3,14 +3,19 @@
 //! The source tells for each name which declarations it may stand for. Where an index knows
 //! the name at the same place, the index decides.
 
-use super::{families::Families, UnusedFunction};
+use super::{
+    around::Around,
+    families::{Families, Use},
+    UnusedFunction,
+};
 use crate::scip::{BoundScip, Place, Scip};
-use archmonitor_plugin_api::{FunctionDeclaration, NameUse, SourceFile, UsageFacts, UseTarget};
 use archmonitor_plugin_api::{LinkQuestion, LinkRequest, LinkUse, Site};
+use archmonitor_plugin_api::{NameUse, SourceFile, UsageFacts, UseTarget};
 use std::collections::{HashMap, HashSet};
 
 pub(super) struct Judge<'a> {
     files: &'a [SourceFile],
+    tests: &'a HashSet<&'a std::path::Path>,
     facts: &'a UsageFacts,
     scip: &'a Scip,
     fallback_files: &'a HashSet<usize>,
@@ -42,16 +47,10 @@ enum Origin {
     Declaration(usize),
 }
 
-/// The declarations around a place, while the places of a file go by in order.
-struct Around<'a> {
-    declarations: &'a [FunctionDeclaration],
-    waiting: std::iter::Peekable<std::slice::Iter<'a, usize>>,
-    open: Vec<usize>,
-}
-
 impl<'a> Judge<'a> {
     pub(super) fn new(
         files: &'a [SourceFile],
+        tests: &'a HashSet<&'a std::path::Path>,
         facts: &'a UsageFacts,
         bound: &'a BoundScip<'_>,
         record: Option<super::RecordUse<'a>>,
@@ -74,6 +73,7 @@ impl<'a> Judge<'a> {
         }
         let mut judge = Self {
             files,
+            tests,
             facts,
             scip,
             fallback_files: &bound.fallback_files,
@@ -94,7 +94,7 @@ impl<'a> Judge<'a> {
     pub(super) fn unused(mut self) -> Vec<UnusedFunction> {
         for (index, declaration) in self.facts.declarations.iter().enumerate() {
             if declaration.is_entry_point {
-                self.families.mark_used(index);
+                self.families.mark_used(index, Use::Production);
             }
         }
         let facts = self.facts;
@@ -115,7 +115,7 @@ impl<'a> Judge<'a> {
         let mut unused: Vec<usize> = Vec::new();
         for (index, declaration) in facts.declarations.iter().enumerate() {
             // The one that it overrides is reported for both.
-            if declaration.overrides.is_empty() && !self.families.is_used(index) {
+            if declaration.overrides.is_empty() && self.families.usage(index) != Use::Production {
                 unused.push(index);
             }
         }
@@ -133,7 +133,7 @@ impl<'a> Judge<'a> {
             .collect()
     }
 
-    fn describe(&self, index: usize, family: &[usize]) -> UnusedFunction {
+    fn describe(&mut self, index: usize, family: &[usize]) -> UnusedFunction {
         let declarations = &self.facts.declarations;
         let declaration = &declarations[index];
         let file = &self.files[declaration.file];
@@ -150,6 +150,8 @@ impl<'a> Judge<'a> {
             needs_package: declaration.needs_package,
             separator: declaration.separator,
             in_test: declaration.in_test,
+            test_only: self.families.usage(index) == Use::Test,
+            ambiguous: self.families.usage(index) == Use::PossibleTest,
         }
     }
 
@@ -180,7 +182,7 @@ impl<'a> Judge<'a> {
             self.families.join(symbol, above);
             if self.origins[to] == Origin::Outside {
                 // A library that knows the other one may call it.
-                self.families.mark_used(symbol);
+                self.families.mark_used(symbol, Use::Production);
             }
         }
     }
@@ -269,7 +271,11 @@ impl<'a> Judge<'a> {
         for place in places.iter().filter(is_use) {
             around.move_to(place.start);
             let member = self.member(place.symbol);
-            self.use_member(member, &around.open);
+            let at = places.partition_point(|p| p.start < place.start);
+            let here = places[at..].iter().take_while(|p| p.start == place.start);
+            let definite =
+                self.agreed_target(here.filter(|p| p.end == place.end && !p.is_definition));
+            self.use_member(member, &around.open, file, definite);
         }
     }
 
@@ -325,6 +331,7 @@ impl<'a> Judge<'a> {
             && named
                 .iter()
                 .any(|&i| self.facts.declarations[i].file == file);
+        let definite = Use::confirmed(name, &named, self.facts);
         for index in named {
             if scoped && self.is_indexed[index] && self.facts.declarations[index].file != file {
                 continue;
@@ -333,7 +340,7 @@ impl<'a> Judge<'a> {
             let may_reach = declaration.fits_outside_types || name.target != UseTarget::Outside;
             let is_open = !(is_known && self.is_indexed[index]);
             if is_open && may_reach && declaration.takes(name.arguments) {
-                self.use_member(index, around);
+                self.use_member(index, around, file, definite);
             }
         }
     }
@@ -364,32 +371,23 @@ impl<'a> Judge<'a> {
     }
 
     /// Count a use, unless it is in the function itself or in one that overrides it.
-    fn use_member(&mut self, member: usize, around: &[usize]) {
+    fn use_member(&mut self, member: usize, around: &[usize], file: usize, definite: bool) {
         let family = self.families.find(member);
         let is_own = |index: &usize| self.families.find(*index) == family;
-        if !around.iter().any(is_own) {
-            self.families.mark_used(family);
+        if around.iter().any(is_own) {
+            return;
         }
-    }
-}
-
-impl<'a> Around<'a> {
-    /// `declared` are the declarations of the file, by where they start.
-    fn new(declarations: &'a [FunctionDeclaration], declared: &'a [usize]) -> Self {
-        Self {
-            declarations,
-            waiting: declared.iter().peekable(),
-            open: Vec::new(),
-        }
-    }
-
-    fn move_to(&mut self, at: usize) {
-        let declarations = self.declarations;
-        let starts = |index: &&usize| declarations[**index].range.start <= at;
-        while let Some(index) = self.waiting.next_if(starts) {
-            self.open.push(*index);
-        }
-        self.open
-            .retain(|index| declarations[*index].range.end > at);
+        let test = self
+            .tests
+            .contains(self.files[file].relative_path.as_path())
+            || around
+                .iter()
+                .any(|index| self.facts.declarations[*index].in_test);
+        let usage = match (test, definite) {
+            (false, _) => Use::Production,
+            (true, true) => Use::Test,
+            (true, false) => Use::PossibleTest,
+        };
+        self.families.mark_used(family, usage);
     }
 }

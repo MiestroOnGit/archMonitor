@@ -1,5 +1,6 @@
 //! Which functions nothing uses, by the source and by SCIP indexes.
 
+mod around;
 mod extract;
 mod families;
 mod judge;
@@ -26,6 +27,8 @@ pub(crate) struct UnusedFunction {
     pub(crate) needs_package: bool,
     pub(crate) separator: &'static str,
     pub(crate) in_test: bool,
+    pub(crate) test_only: bool,
+    pub(crate) ambiguous: bool,
 }
 
 /// What a check learns about the uses.
@@ -41,6 +44,7 @@ pub(super) type RecordUse<'a> = &'a dyn Fn(archmonitor_plugin_api::LinkRequest<'
 /// Find the functions without a use.
 pub(crate) fn find_unused(
     files: &[SourceFile],
+    tests: &std::collections::HashSet<&std::path::Path>,
     frontends: &[Box<dyn LanguageFrontend>],
     bound: &BoundScip<'_>,
     links: Option<&dyn archmonitor_plugin_api::SourceLinks>,
@@ -51,6 +55,6 @@ pub(crate) fn find_unused(
         frontends,
         links.or_else(|| (!bound.places.is_empty()).then_some(bound)),
     );
-    let unused = Judge::new(files, &facts, bound, record).unused();
+    let unused = Judge::new(files, tests, &facts, bound, record).unused();
     Usage { without, unused }
 }
