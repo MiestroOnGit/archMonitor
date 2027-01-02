@@ -59,6 +59,12 @@ impl Rule for PackageDependencyDirection {
                 None,
             ));
         }
+        findings.extend(super::dependencies::indirect::indirect(
+            graph,
+            policies,
+            self.id(),
+            dependency_allowed,
+        ));
         findings
     }
 }
