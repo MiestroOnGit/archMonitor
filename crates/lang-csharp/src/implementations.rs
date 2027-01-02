@@ -45,6 +45,7 @@ pub(crate) fn resolve_implementations(
     };
     for_each_read(files, &language, read, |found| {
         facts.edges.extend(found.edges);
+        facts.type_uses.extend(found.type_uses);
         facts.unresolved.extend(found.unresolved);
         facts.implementations.extend(found.implementations);
     });
@@ -75,17 +76,19 @@ fn resolve_file_implementations(
             usings.push(item.clone());
         }
     }
+    let values = ValueNames::new(&declared.members, source);
     ReferenceScan {
         source,
         file: &file.relative_path,
         index,
-        values: &ValueNames::new(&declared.members, source),
+        values: &values,
     }
     .collect(tree.root_node(), facts);
     let mut walker = ImplWalker {
         source,
         file: &file.relative_path,
         package: String::new(),
+        values: &values,
         usings: &usings,
         index,
         types: index_types,
@@ -124,7 +127,108 @@ fn walk_implementations(node: Node<'_>, walker: &mut ImplWalker<'_>, namespace: 
         return;
     }
 
+    record_type_use(node, walker);
     walk_child_nodes(node, walker, namespace);
+}
+
+fn type_position(node: Node<'_>) -> bool {
+    let Some(parent) = node.parent() else {
+        return false;
+    };
+    parent.child_by_field_name("type") == Some(node)
+        || parent.child_by_field_name("returns") == Some(node)
+        || matches!(
+            parent.kind(),
+            "base_list"
+                | "type_argument_list"
+                | "nullable_type"
+                | "array_type"
+                | "pointer_type"
+                | "ref_type"
+                | "scoped_type"
+        )
+}
+
+// Only the left side of a member access can name a type. A parameter,
+// local, inherited member or field of the same name shadows it.
+fn type_token<'a>(node: Node<'a>, walker: &ImplWalker<'_>) -> Option<Node<'a>> {
+    let parent = node.parent()?;
+    if parent.kind() != "member_access_expression"
+        || parent.child_by_field_name("expression") != Some(node)
+    {
+        return base_name(node).filter(|_| type_position(node));
+    }
+    let name = dotted_name(node, walker.source)?;
+    let first = name.split('.').next()?;
+    if walker.values.is_value(node, first) {
+        return None;
+    }
+    if node.kind() == "member_access_expression" {
+        base_name(node.child_by_field_name("name")?)
+    } else {
+        base_name(node)
+    }
+}
+
+fn record_type_use(node: Node<'_>, walker: &mut ImplWalker<'_>) {
+    use archmonitor_plugin_api::{TypeTarget, TypeUseFact};
+    let Some(owner) = walker.stack.last() else {
+        return;
+    };
+    let Some(token) = type_token(node, walker) else {
+        return;
+    };
+    let Some(name) = dotted_name(node, walker.source) else {
+        return;
+    };
+    if extract_common::is_type_parameter(node, &name, walker.source) {
+        return;
+    }
+    let wanted = WantedType {
+        name: name.trim_start_matches("global::"),
+        arity: Some(argument_count(node)),
+    };
+    let source = resolve_type_name(wanted, owner, walker).or_else(|| {
+        let (alias, tail) = wanted.name.split_once('.')?;
+        let item = walker
+            .usings
+            .iter()
+            .find(|u| u.alias.as_deref() == Some(alias))?;
+        wanted.qualified(&format!("{}.{tail}", item.target), walker.types)
+    });
+    let candidates = source
+        .as_ref()
+        .map(|ty| alternatives(wanted, owner, ty, walker))
+        .unwrap_or_default();
+    let indexed = || {
+        walker.sites.referenced(
+            &Site::new(walker.file, token.byte_range()),
+            LinkUse::TypeReference,
+            !candidates.is_empty(),
+            wanted,
+        )
+    };
+    let target = match candidates.as_slice() {
+        [] => {
+            let Some(ty) = source.as_ref().or_else(indexed) else {
+                return;
+            };
+            TypeTarget::Resolved(ty.id.clone())
+        }
+        [one] => TypeTarget::Resolved(one.id.clone()),
+        many => indexed()
+            .filter(|ty| many.iter().any(|c| c.id == ty.id))
+            .map_or(TypeTarget::Ambiguous, |ty| {
+                TypeTarget::Resolved(ty.id.clone())
+            }),
+    };
+    walker.facts.type_uses.push(TypeUseFact {
+        owner: owner.id.clone(),
+        target,
+        file: walker.file.to_path_buf(),
+        line: line_of(node),
+        type_only: false,
+    });
 }
 
 fn walk_namespace(node: Node<'_>, walker: &mut ImplWalker<'_>, namespace: &str) {
@@ -150,9 +254,7 @@ fn walk_named_type(node: Node<'_>, walker: &mut ImplWalker<'_>, namespace: &str)
     };
     emit_contracts(node, fact, &site, walker);
     walker.stack.push(fact.clone());
-    if let Some(body) = node.child_by_field_name("body") {
-        walk_child_nodes(body, walker, namespace);
-    }
+    walk_child_nodes(node, walker, namespace);
     walker.stack.pop();
 }
 

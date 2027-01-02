@@ -1142,6 +1142,7 @@ def duplicate_files(lang: str, failing: bool) -> dict[str, str]:
 
 
 RULES = [
+	"no_type_cycles",
 	"no_file_cycles",
 	"min_interface_implementations",
 	"max_package_width",
@@ -1209,7 +1210,30 @@ def no_file_cycles_trees(lang):
 
 
 
+def no_type_cycles_trees(lang):
+	if lang not in {"java", "csharp", "kotlin"}:
+		return None
+	config_file = {"archmonitor.yaml": config("  no_type_cycles: true")}
+
+	def files(cycle):
+		if lang == "kotlin":
+			back = "(val order: Order)" if cycle else ""
+			return {
+				**config_file,
+				"src/api/Order.kt": "package api\n\nclass Order(val line: Line)\n",
+				"src/api/Line.kt": f"package api\n\nclass Line{back}\n",
+			}
+		source = java_source if lang == "java" else csharp_source
+		order = source("api", "Order", "    public Line line;")
+		line = source("api", "Line", "    public Order order;" if cycle else "")
+		return {**config_file, **dict([order, line])}
+
+	return files(False), files(True), "A reference from Line back to Order closes the cycle."
+
+
 def pair_for(rule: str, lang: str) -> dict:
+	if rule == "no_type_cycles":
+		return boundary_pair(rule, lang, no_type_cycles_trees(lang))
 	if rule == "no_file_cycles":
 		return boundary_pair(rule, lang, no_file_cycles_trees(lang))
 	if lang in go_kotlin_examples.LANGUAGES:

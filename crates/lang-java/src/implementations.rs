@@ -66,7 +66,43 @@ fn walk_implementations(node: Node<'_>, walker: &mut ImplWalker<'_>) {
         return;
     }
 
+    if matches!(node.kind(), "type_identifier" | "scoped_type_identifier") {
+        record_type_use(node, walker);
+    }
     walk_child_nodes(node, walker);
+}
+
+fn record_type_use(node: Node<'_>, walker: &mut ImplWalker<'_>) {
+    let Some(owner) = walker.stack.last() else {
+        return;
+    };
+    if node
+        .parent()
+        .is_some_and(|p| p.kind() == "scoped_type_identifier")
+    {
+        return;
+    }
+    let Some((name, token)) = type_node_name(node, walker.source) else {
+        return;
+    };
+    if extract_common::is_type_parameter(node, &name, walker.source) {
+        return;
+    }
+    let (names, stars) = names_in_scope(&name, owner, walker);
+    walker
+        .facts
+        .type_uses
+        .push(archmonitor_plugin_api::TypeUseFact {
+            owner: owner.id.clone(),
+            target: archmonitor_plugin_api::TypeTarget::Jvm {
+                names,
+                stars,
+                site: Some(Site::new(walker.file, token.byte_range())),
+            },
+            file: walker.file.to_path_buf(),
+            line: line_of(node),
+            type_only: false,
+        });
 }
 
 fn is_anonymous_host(node: Node<'_>) -> bool {
@@ -86,9 +122,7 @@ fn walk_named_type(node: Node<'_>, walker: &mut ImplWalker<'_>) {
     };
     emit_contracts(node, fact, site, walker);
     walker.stack.push(fact.clone());
-    if let Some(body) = node.child_by_field_name("body") {
-        walk_child_nodes(body, walker);
-    }
+    walk_child_nodes(node, walker);
     walker.stack.pop();
 }
 

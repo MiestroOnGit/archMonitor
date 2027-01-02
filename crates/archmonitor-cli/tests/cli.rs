@@ -57,6 +57,7 @@ fn rules_lists_every_builtin_rule() {
         "max_injected_dependencies",
         "package_dependency_direction",
         "no_file_cycles",
+        "no_type_cycles",
         "no_package_cycles",
         "max_package_fan_out",
         "no_internal_imports",

@@ -6,6 +6,7 @@ use std::path::PathBuf;
 pub enum LinkUse {
     Import,
     Type,
+    TypeReference,
     Injection,
     Implementation,
     Test,

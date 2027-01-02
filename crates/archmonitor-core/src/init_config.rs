@@ -36,6 +36,7 @@ const RULES: &[Entry] = &[
     Note("Extra rules stay commented until you enable them."),
     Off("no_file_cycles", Value("true")),
     Off("no_internal_imports", Value("true")),
+    Off("no_type_cycles", Value("true")),
     Off("no_nested_types", Field("allow_static_nested", "false")),
     Off("max_package_fan_out", Value("12")),
     Off("no_production_depends_on_test", Value("true")),

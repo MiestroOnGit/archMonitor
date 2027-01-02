@@ -85,3 +85,32 @@ where
         walk_named(child, visit);
     }
 }
+
+/// A reference to a generic parameter does not name a project type, even if
+/// the enclosing package has a class of that name.
+pub fn is_type_parameter(node: Node<'_>, name: &str, source: &str) -> bool {
+    let mut parent = node.parent();
+    while let Some(context) = parent {
+        if !context.kind().ends_with("_declaration") {
+            parent = context.parent();
+            continue;
+        }
+        let mut cursor = context.walk();
+        let lists = context
+            .named_children(&mut cursor)
+            .filter(|n| matches!(n.kind(), "type_parameters" | "type_parameter_list"));
+        for list in lists {
+            let mut cursor = list.walk();
+            let mut params = list.named_children(&mut cursor);
+            if params.any(|p| {
+                p.child_by_field_name("name")
+                    .or_else(|| p.named_child(0))
+                    .is_some_and(|token| node_text(token, source) == name)
+            }) {
+                return true;
+            }
+        }
+        parent = context.parent();
+    }
+    false
+}

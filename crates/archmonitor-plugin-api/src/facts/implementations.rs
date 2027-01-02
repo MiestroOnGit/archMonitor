@@ -26,3 +26,28 @@ pub struct SupertypeFact {
     pub file: PathBuf,
     pub line: u32,
 }
+
+/// A reference in the body, signature or base list of one declared type.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TypeUseFact {
+    pub owner: TypeId,
+    pub target: TypeTarget,
+    pub file: PathBuf,
+    pub line: u32,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub type_only: bool,
+}
+
+/// JVM names can refer to a declaration in the other frontend. Resolve those
+/// after merging, keeping equally ranked wildcard candidates together.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum TypeTarget {
+    Resolved(TypeId),
+    Ambiguous,
+    Jvm {
+        names: Vec<String>,
+        stars: Vec<String>,
+        #[serde(skip)]
+        site: Option<crate::Site>,
+    },
+}

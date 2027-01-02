@@ -43,6 +43,7 @@ pub(crate) struct TypeWalk<'a> {
     pub(crate) file: &'a Path,
     package: &'a str,
     pub(crate) supertypes: Vec<Supertype>,
+    pub(crate) type_uses: Vec<Supertype>,
     pub(crate) platform_types: Vec<PlatformType>,
     /// Simple names of classes such as `data class Order`.
     pub(crate) data_types: Vec<(String, Site)>,
@@ -59,6 +60,7 @@ impl<'a> TypeWalk<'a> {
             file,
             package,
             supertypes: Vec::new(),
+            type_uses: Vec::new(),
             platform_types: Vec::new(),
             data_types: Vec::new(),
             declarations: Vec::new(),
@@ -103,6 +105,9 @@ pub(crate) fn collect_types(node: Node<'_>, walk: &mut TypeWalk<'_>, facts: &mut
             walk.outer.pop();
         }
         None => {
+            if node.kind() == "user_type" || node.kind() == "call_expression" {
+                record_type_use(node, walk);
+            }
             if node.kind() == "companion_object" {
                 record_companion(node, walk);
             }
@@ -111,6 +116,38 @@ pub(crate) fn collect_types(node: Node<'_>, walk: &mut TypeWalk<'_>, facts: &mut
         }
     }
     walk.in_function = previous;
+}
+
+fn record_type_use(node: Node<'_>, walk: &mut TypeWalk<'_>) {
+    let Some((owner, scope)) = walk.outer.last() else {
+        return;
+    };
+    let (name, token) = if node.kind() == "call_expression" {
+        let Some(callee) = node.named_child(0).filter(|n| n.kind() == "identifier") else {
+            return;
+        };
+        let name = node_text(callee, walk.source);
+        if !name.starts_with(char::is_uppercase) {
+            return;
+        }
+        (name.to_owned(), Some(callee))
+    } else {
+        let Some(name) = type_name(node, walk.source) else {
+            return;
+        };
+        (name, last_identifier(node))
+    };
+    if extract_common::is_type_parameter(node, &name, walk.source) {
+        return;
+    }
+    walk.type_uses.push(Supertype {
+        implementor: owner.clone(),
+        declaration: None,
+        site: token.map(|token| Site::new(walk.file, token.byte_range())),
+        scope: scope.clone(),
+        name,
+        line: line_of(node),
+    });
 }
 
 fn visit_children(node: Node<'_>, walk: &mut TypeWalk<'_>, facts: &mut LanguageFacts) {

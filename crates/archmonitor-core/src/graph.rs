@@ -2,6 +2,9 @@ mod function_names;
 mod supertypes;
 pub(crate) use supertypes::resolve_peers;
 mod tokens;
+mod type_uses;
+use type_uses::graph_type;
+pub use type_uses::GraphType;
 mod usage;
 
 pub use self::function_names::FunctionNames;
@@ -12,7 +15,7 @@ use crate::history::History;
 use archmonitor_plugin_api::{
     EdgeFact, FileMetrics, FunctionFact, ImplementationFact, InjectionFact, LanguageFacts,
     LanguageFrontend, LanguageId, PackageFact, PackageId, ParseDiagnostic, SourceFile, TestFact,
-    TypeFact, TypeId, TypeKind, UnresolvedDependency,
+    TypeId, UnresolvedDependency,
 };
 use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -24,6 +27,8 @@ pub struct ArchGraph {
     pub packages: BTreeMap<PackageId, GraphPackage>,
     pub types: BTreeMap<TypeId, GraphType>,
     pub edges: Vec<ResolvedEdge>,
+    pub(crate) type_uses: Vec<type_uses::TypeEdge>,
+    pub(crate) ambiguous_type_uses: BTreeSet<(PathBuf, u32)>,
     pub implementations: Vec<ImplementationFact>,
     pub injections: Vec<InjectionFact>,
     pub unresolved: Vec<UnresolvedDependency>,
@@ -70,24 +75,6 @@ pub struct GraphPackage {
     pub parent: Option<PackageId>,
     pub children: Vec<PackageId>,
     pub files: Vec<PathBuf>,
-}
-
-#[derive(Clone, Debug)]
-pub struct GraphType {
-    pub id: TypeId,
-    pub name: String,
-    pub qualified_name: String,
-    pub package_id: PackageId,
-    pub language: LanguageId,
-    pub file: PathBuf,
-    pub line: u32,
-    pub kind: TypeKind,
-    pub parent_type: Option<TypeId>,
-    pub is_contract: bool,
-    pub is_concrete: bool,
-    pub is_nested: bool,
-    pub nested_in_function: bool,
-    pub is_static_nested: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -157,6 +144,9 @@ impl ArchGraph {
                 .map(|(file, line)| (file.clone(), line))
                 .collect()
         };
+        for edge in &mut self.type_uses {
+            edge.accepted = accepts("no_type_cycles", &edge.file, edge.line);
+        }
         self.accepted_file_cycles = accepted("no_file_cycles");
         self.accepted_paths = accepted("forbidden_dependencies");
         self.accepted_cycle_imports = accepted("no_package_cycles");
@@ -200,11 +190,19 @@ impl ArchGraph {
 
 /// Merge resolved frontend facts into one language-neutral graph.
 pub fn merge_graph(facts: &[LanguageFacts]) -> ArchGraph {
+    merge_with_links(facts, None)
+}
+
+pub(crate) fn merge_with_links(
+    facts: &[LanguageFacts],
+    links: Option<&dyn archmonitor_plugin_api::SourceLinks>,
+) -> ArchGraph {
     let mut graph = ArchGraph::default();
     for item in facts {
         absorb_language_facts(&mut graph, item);
     }
     link_supertypes(&mut graph, facts);
+    type_uses::resolve(&mut graph, facts, links);
     fill_package_children(&mut graph);
     sort_package_members(&mut graph);
     graph
@@ -283,25 +281,6 @@ fn new_graph_package(package: &PackageFact) -> GraphPackage {
         parent: package.parent.clone(),
         children: Vec::new(),
         files: package.files.clone(),
-    }
-}
-
-fn graph_type(item: &LanguageFacts, ty: &TypeFact) -> GraphType {
-    GraphType {
-        id: ty.id.clone(),
-        name: ty.name.clone(),
-        qualified_name: ty.qualified_name.clone(),
-        package_id: ty.package_id.clone(),
-        language: item.language.clone(),
-        file: ty.file.clone(),
-        line: ty.line,
-        kind: ty.kind,
-        parent_type: ty.parent_type.clone(),
-        is_contract: ty.is_contract,
-        is_concrete: ty.is_concrete,
-        is_nested: ty.is_nested,
-        nested_in_function: ty.nested_in_function,
-        is_static_nested: ty.is_static_nested,
     }
 }
 

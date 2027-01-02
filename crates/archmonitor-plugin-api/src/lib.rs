@@ -16,7 +16,8 @@ pub use context::{physical_line_count, slash_path, ExtractContext, FileMetrics, 
 pub use facts::{
     AssertionFact, EdgeFact, FactSites, FunctionDeclaration, FunctionFact, ImplementationFact,
     InjectionFact, InjectionSite, LanguageFacts, NameUse, PackageFact, ParseDiagnostic, Strength,
-    SupertypeFact, TestFact, TypeFact, TypeKind, UnresolvedDependency, UsageFacts, UseTarget,
+    SupertypeFact, TestFact, TypeFact, TypeKind, TypeTarget, TypeUseFact, UnresolvedDependency,
+    UsageFacts, UseTarget,
 };
 pub use frontend::{
     FrontendError, LanguageFrontend, Site, SourceComment, SourceLinks, SourceToken, TokenKind,
