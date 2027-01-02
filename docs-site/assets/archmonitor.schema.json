@@ -1154,6 +1154,91 @@
           ],
           "description": "named layers may depend only in the configured direction"
         },
+        "protected_dependencies": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "exclude": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                },
+                "severity": {
+                  "enum": [
+                    "error",
+                    "warn",
+                    "off",
+                    null
+                  ]
+                },
+                "skip_tests": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "targets": {
+                  "items": {
+                    "additionalProperties": false,
+                    "oneOf": [
+                      {
+                        "required": [
+                          "to"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "external"
+                        ]
+                      }
+                    ],
+                    "properties": {
+                      "allow": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "external": {
+                        "type": "string"
+                      },
+                      "include_children": {
+                        "type": "boolean"
+                      },
+                      "to": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "allow"
+                    ],
+                    "type": "object"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            }
+          ],
+          "description": "only listed packages can use a protected package or library"
+        },
         "weakened_tests": {
           "anyOf": [
             {
@@ -2309,6 +2394,91 @@
                   }
                 ],
                 "description": "named layers may depend only in the configured direction"
+              },
+              "protected_dependencies": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "enabled": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      },
+                      "exclude": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": [
+                          "array",
+                          "null"
+                        ]
+                      },
+                      "severity": {
+                        "enum": [
+                          "error",
+                          "warn",
+                          "off",
+                          null
+                        ]
+                      },
+                      "skip_tests": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      },
+                      "targets": {
+                        "items": {
+                          "additionalProperties": false,
+                          "oneOf": [
+                            {
+                              "required": [
+                                "to"
+                              ]
+                            },
+                            {
+                              "required": [
+                                "external"
+                              ]
+                            }
+                          ],
+                          "properties": {
+                            "allow": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "external": {
+                              "type": "string"
+                            },
+                            "include_children": {
+                              "type": "boolean"
+                            },
+                            "to": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "allow"
+                          ],
+                          "type": "object"
+                        },
+                        "type": [
+                          "array",
+                          "null"
+                        ]
+                      }
+                    },
+                    "type": "object"
+                  }
+                ],
+                "description": "only listed packages can use a protected package or library"
               },
               "severity": {
                 "enum": [

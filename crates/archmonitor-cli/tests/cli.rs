@@ -63,6 +63,7 @@ fn rules_lists_every_builtin_rule() {
         "no_production_depends_on_test",
         "weakened_tests",
         "missed_edits",
+        "protected_dependencies",
         "forbidden_dependencies",
         "no_duplicate_code",
         "no_unused_code",

@@ -1,3 +1,4 @@
+use crate::config::ProtectedTarget;
 use crate::config::{
     ForbiddenDependency, LoadedConfig, RuleTable, RuleValue, Severity, BUILTIN_RULE_IDS,
     WARN_ONLY_RULE_IDS,
@@ -16,6 +17,7 @@ use std::sync::{Arc, Mutex};
 
 #[derive(Clone, Debug)]
 pub struct RuleParams {
+    pub targets: Scoped<Vec<ProtectedTarget>>,
     pub min: Option<u64>,
     pub max: Option<u64>,
     pub allow_static_nested: bool,
@@ -45,6 +47,7 @@ pub struct RuleParams {
 impl Default for RuleParams {
     fn default() -> Self {
         Self {
+            targets: Default::default(),
             min: None,
             max: None,
             allow_static_nested: false,
@@ -296,6 +299,7 @@ fn apply_table(params: &mut RuleParams, directory: &Path, table: &RuleTable) {
     if let Some(max) = table.max {
         params.max = Some(max);
     }
+    overwrite_scoped(&mut params.targets, directory, &table.targets);
     overwrite_if_configured(&mut params.min_tokens, &table.min_tokens);
     overwrite_if_configured(&mut params.ignore_names, &table.ignore_names);
     overwrite_if_configured(&mut params.entry_points, &table.entry_points);

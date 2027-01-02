@@ -30,6 +30,7 @@ fn builtin_rules_registers_every_plan_rule() {
             "no_production_depends_on_test",
             "weakened_tests",
             "missed_edits",
+            "protected_dependencies",
             "forbidden_dependencies",
             "no_duplicate_code",
             "no_unused_code",
