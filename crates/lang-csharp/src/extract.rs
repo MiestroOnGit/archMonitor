@@ -108,11 +108,30 @@ fn visit_compilation_unit(node: Node<'_>, ctx: &mut CollectCtx<'_>, facts: &mut 
     for child in named_children(node) {
         if child.kind() == "file_scoped_namespace_declaration" {
             apply_file_scoped_namespace(child, ctx);
+            record_namespace(child, ctx, facts);
             visit_children(child, ctx, facts);
             continue;
         }
+        if ctx.package.is_empty() && is_type_declaration(child.kind()) {
+            record_namespace(child, ctx, facts);
+        }
         visit_node(child, ctx, facts);
     }
+}
+
+fn record_namespace(node: Node<'_>, ctx: &CollectCtx<'_>, facts: &mut LanguageFacts) {
+    if facts.namespaces.last().is_some_and(|prior| {
+        prior.file == ctx.file && prior.name == ctx.package && ctx.package.is_empty()
+    }) {
+        return;
+    }
+    facts
+        .namespaces
+        .push(archmonitor_plugin_api::NamespaceFact {
+            name: ctx.package.clone(),
+            file: ctx.file.clone(),
+            line: line_of(node),
+        });
 }
 
 fn apply_file_scoped_namespace(node: Node<'_>, ctx: &mut CollectCtx<'_>) {
@@ -158,6 +177,12 @@ fn visit_namespace(node: Node<'_>, ctx: &mut CollectCtx<'_>, facts: &mut Languag
     ctx.package = join_namespace(&previous_package, &namespace_name(node, ctx.source));
     ctx.package_id = PackageId::new(&LanguageId::csharp(), &ctx.package);
     if let Some(body) = node.child_by_field_name("body") {
+        // In nested namespace blocks, only the block that declares types
+        // gives their namespace.
+        let members = named_children(body);
+        if members.is_empty() || members.iter().any(|n| is_type_declaration(n.kind())) {
+            record_namespace(node, ctx, facts);
+        }
         visit_children(body, ctx, facts);
     } else {
         visit_children(node, ctx, facts);

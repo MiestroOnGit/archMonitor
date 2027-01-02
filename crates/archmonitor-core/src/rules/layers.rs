@@ -1,5 +1,6 @@
 //! Which packages a name in `layers` or `may_depend_on` covers.
 
+pub(super) mod namespace_matches_folders;
 use crate::scope::PackageNames;
 
 /// Whether a package is in a layer. A layer with a `/` is a path and covers the

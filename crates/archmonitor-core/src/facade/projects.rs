@@ -26,6 +26,7 @@ impl CheckFacade {
             let modules = frontend.build_modules(&manifests, &pipeline.files, &mut pipeline.notes);
             for mut module in modules {
                 filter_owners(&mut module, &pipeline.config, &mut pipeline.notes);
+                note_uncertain_root(&module, &pipeline.config, &mut pipeline.notes);
                 graph.modules.push(module);
             }
         }
@@ -55,7 +56,7 @@ pub(super) fn check(
     comments: &Suppressions,
     notes: &mut Vec<String>,
 ) -> Vec<Finding> {
-    if graph.modules.is_empty() {
+    if graph.modules.is_empty() || policies.config().raw.build_rules.is_empty() {
         return vec![];
     }
     let config = policies.config().for_manifests();
@@ -215,4 +216,19 @@ fn filter_owners(module: &mut BuildModule, config: &LoadedConfig, notes: &mut Ve
         }
         active
     });
+}
+
+fn note_uncertain_root(module: &BuildModule, policy: &LoadedConfig, notes: &mut Vec<String>) {
+    if module.root_namespace.is_none()
+        && module
+            .manifest
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("csproj"))
+        && policy.turns_on("namespace_matches_folders")
+    {
+        notes.push(format!(
+            "{}: skipped namespace layout because RootNamespace depends on MSBuild",
+            module.manifest.display()
+        ));
+    }
 }
