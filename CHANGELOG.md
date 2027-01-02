@@ -15,6 +15,7 @@
 - Enable `no_unresolved_project_imports` to report missing relative imports, local aliases, quoted headers, and other imports the frontend identifies as local.
 - Set `max_package_fan_in` to cap the number of other production packages that depend on each package.
 - Enable `no_base_uses_derived` to find C# base classes that refer to a direct or indirect subclass.
+- Set `no_internal_imports.kotlin_internal` to keep Kotlin `internal` declarations in their package, including imports from Java.
 
 - Enable `no_type_cycles` to find mutually dependent types inside a JVM package or a C# namespace.
 

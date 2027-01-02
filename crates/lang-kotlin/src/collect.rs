@@ -81,6 +81,20 @@ pub(crate) fn collect_file(
         .collect();
     let mut walk = TypeWalk::new(source, &file.relative_path, &package);
     collect_types(root, &mut walk, facts);
+    let mut top_level = vec![];
+    for node in named_children(root) {
+        if let Some((name, site)) = top_level_name(node, source, &file.relative_path) {
+            facts
+                .visibility
+                .push(archmonitor_plugin_api::VisibilityFact {
+                    qualified_name: crate::syntax::qualify(&package, &name),
+                    file: file.relative_path.clone(),
+                    line: line_of(node),
+                    internal: crate::syntax::has_modifier(node, "internal", source),
+                });
+            top_level.push((name, site));
+        }
+    }
     PendingFile {
         path: file.relative_path.clone(),
         supertypes: walk.supertypes,
@@ -94,10 +108,7 @@ pub(crate) fn collect_file(
             .into_iter()
             .filter_map(|node| alias_sites(node, &file.relative_path))
             .collect(),
-        top_level: named_children(root)
-            .into_iter()
-            .filter_map(|child| top_level_name(child, source, &file.relative_path))
-            .collect(),
+        top_level,
         type_aliases: named_children(root)
             .into_iter()
             .filter(|child| child.kind() == "type_alias")

@@ -32,6 +32,7 @@ pub struct RuleParams {
     /// Let packages inside one internal package import each other.
     pub allow_within: bool,
     pub rust_crate_items: bool,
+    pub kotlin_internal: bool,
     pub skip_comments: bool,
     /// Leave out imports in test code.
     pub skip_tests: bool,
@@ -69,6 +70,7 @@ impl Default for RuleParams {
             allow_parent: true,
             allow_within: true,
             rust_crate_items: false,
+            kotlin_internal: false,
             skip_comments: true,
             skip_tests: true,
             skip_type_imports: false,
@@ -335,6 +337,7 @@ fn apply_table(params: &mut RuleParams, directory: &Path, table: &RuleTable) {
     overwrite_if_configured(&mut params.allow_parent, &table.allow_parent);
     overwrite_if_configured(&mut params.allow_within, &table.allow_within);
     overwrite_if_configured(&mut params.rust_crate_items, &table.rust_crate_items);
+    overwrite_if_configured(&mut params.kotlin_internal, &table.kotlin_internal);
     overwrite_if_configured(&mut params.skip_comments, &table.skip_comments);
     overwrite_if_configured(&mut params.skip_tests, &table.skip_tests);
     overwrite_if_configured(&mut params.skip_type_imports, &table.skip_type_imports);

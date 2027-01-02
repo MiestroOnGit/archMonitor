@@ -84,6 +84,16 @@ pub(crate) fn collect_types(node: Node<'_>, walk: &mut TypeWalk<'_>, facts: &mut
             let fact = type_fact(node, name, walk);
             record_supertypes(node, (&fact.id, &fact.qualified_name), walk);
             record_platform_half(node, &fact, walk);
+            if !walk.in_function {
+                facts
+                    .visibility
+                    .push(archmonitor_plugin_api::VisibilityFact {
+                        qualified_name: fact.qualified_name.clone(),
+                        file: fact.file.clone(),
+                        line: fact.line,
+                        internal: has_modifier(node, "internal", walk.source),
+                    });
+            }
             if let Some(token) = node.child_by_field_name("name") {
                 let site = Site::new(walk.file, token.byte_range());
                 walk.declarations.push((site.clone(), facts.types.len()));

@@ -190,6 +190,8 @@ fn settings(rule: &ResolvedRule, policy: &ResolvedPolicy) -> Vec<String> {
         lines.push(format!("internal names: {names}"));
         if params.rust_crate_items {
             lines.push("Rust pub(crate) items stay in their module".into());
+        if params.kotlin_internal {
+            lines.push("Kotlin internal declarations".to_string());
         }
     }
     if !params.exclude.value.is_empty() {
