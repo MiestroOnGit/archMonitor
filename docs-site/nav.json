@@ -241,6 +241,14 @@
 					"mono": true
 				},
 				{
+					"title": "no_duplicate_rust_loads",
+					"page_title": "Duplicate Rust file loads",
+					"description": "Find Rust source files loaded more than once in a crate.",
+					"path": "rules/no-duplicate-rust-loads.html",
+					"content": "rules/no-duplicate-rust-loads.html",
+					"mono": true
+				},
+				{
 					"title": "no_private_python_imports",
 					"page_title": "Private Python imports",
 					"description": "Keep private Python modules and names inside their package.",

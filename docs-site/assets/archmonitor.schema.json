@@ -853,6 +853,43 @@
           ],
           "description": "a block of code may not appear more than once in the same language"
         },
+        "no_duplicate_rust_loads": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "exclude": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                },
+                "severity": {
+                  "enum": [
+                    "error",
+                    "warn",
+                    "off",
+                    null
+                  ]
+                }
+              },
+              "type": "object"
+            }
+          ],
+          "description": "Find Rust source files loaded more than once in a crate"
+        },
         "no_internal_imports": {
           "anyOf": [
             {
@@ -2199,6 +2236,43 @@
                   }
                 ],
                 "description": "a block of code may not appear more than once in the same language"
+              },
+              "no_duplicate_rust_loads": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "enabled": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      },
+                      "exclude": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": [
+                          "array",
+                          "null"
+                        ]
+                      },
+                      "severity": {
+                        "enum": [
+                          "error",
+                          "warn",
+                          "off",
+                          null
+                        ]
+                      }
+                    },
+                    "type": "object"
+                  }
+                ],
+                "description": "Find Rust source files loaded more than once in a crate"
               },
               "no_internal_imports": {
                 "anyOf": [
