@@ -13,12 +13,12 @@ pub(crate) struct ReferenceScan<'a> {
     pub(crate) file: &'a Path,
     pub(crate) package: &'a str,
     pub(crate) index: &'a TypeIndex<'a>,
+    pub(crate) values: std::collections::HashSet<&'a str>,
     pub(crate) kotlin: &'a JvmPeers,
 }
 
 impl ReferenceScan<'_> {
-    /// Add one edge per line and target. A dotted name that is not a project
-    /// type is usually a field chain, so it is dropped instead of reported.
+    /// Add one edge per line and target.
     pub(crate) fn collect(&self, root: Node<'_>, facts: &mut LanguageFacts) {
         let mut seen = BTreeSet::new();
         self.visit(root, &mut seen, facts);
@@ -35,7 +35,7 @@ impl ReferenceScan<'_> {
             return;
         }
         if let Some(edge) = self
-            .edge(node)
+            .edge(node, seen, facts)
             .filter(|edge| seen.insert((edge.line, edge.raw_target.clone())))
         {
             if edge.to_package.as_str().starts_with("kotlin:") {
@@ -66,10 +66,21 @@ impl ReferenceScan<'_> {
         }
     }
 
-    fn edge(&self, node: Node<'_>) -> Option<EdgeFact> {
+    fn edge(
+        &self,
+        node: Node<'_>,
+        seen: &mut BTreeSet<(u32, String)>,
+        facts: &mut LanguageFacts,
+    ) -> Option<EdgeFact> {
         let name = qualified_name(node, self.source)?;
-        let (to_package, to_file, raw_target) = match self.index.longest_qualified_prefix(&name) {
-            Some(ty) => {
+        let (root, tail) = name.split_once('.')?;
+        let chain = node.kind() == "field_access";
+        if chain && self.values.contains(root) {
+            return None;
+        }
+        let from_package = PackageId::new(&LanguageId::java(), self.package);
+        let (to_package, to_file, raw_target) =
+            if let Some(ty) = self.index.longest_qualified_prefix(&name) {
                 let sites = JvmPeers::segments(node, self.source, self.file, &name);
                 let ty = self.index.indexed_copy(ty, &sites).unwrap_or(ty);
                 (
@@ -77,18 +88,29 @@ impl ReferenceScan<'_> {
                     Some(ty.file.clone()),
                     ty.qualified_name.clone(),
                 )
-            }
-            None => {
-                let (package, file) = self.kotlin.named_in_code(&name)?;
+            } else if let Some((package, file)) = self.kotlin.named_in_code(&name) {
                 (package, file, name)
-            }
-        };
+            } else {
+                let line = line_of(node);
+                let has_type = tail
+                    .split('.')
+                    .any(|part| part.starts_with(char::is_uppercase));
+                if (!chain || has_type) && seen.insert((line, name.clone())) {
+                    facts.qualified.push(extract_common::qualified_library(
+                        from_package,
+                        self.file,
+                        line,
+                        &name,
+                    ));
+                }
+                return None;
+            };
         // The name alone, because Java and Kotlin share their packages.
         if to_package.as_str().split_once(':')?.1 == self.package {
             return None;
         }
         Some(EdgeFact {
-            from_package: PackageId::new(&LanguageId::java(), self.package),
+            from_package,
             from_file: self.file.to_path_buf(),
             to_package,
             to_file,

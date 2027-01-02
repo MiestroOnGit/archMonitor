@@ -40,20 +40,7 @@ pub(crate) fn resolve(
         for import in &file.imports {
             resolve_import(file, import, &index, &java, links, facts);
         }
-        for reference in &file.references {
-            let Some((target, name)) =
-                reference_target(&reference.name, &reference.sites, &index, &java)
-            else {
-                continue;
-            };
-            let Some(edge) = edge(file, target, reference.line, &name) else {
-                continue;
-            };
-            if edge.to_package.as_str().starts_with("java:") {
-                java.record_import(&edge, &reference.sites, links, facts);
-            }
-            facts.edges.push(edge);
-        }
+        resolve_references(file, &index, &java, links, facts);
         for supertype in &file.supertypes {
             let target = supertype
                 .site
@@ -91,6 +78,34 @@ pub(crate) fn resolve(
                 facts,
             );
         }
+    }
+}
+
+fn resolve_references(
+    file: &PendingFile,
+    index: &TypeIndex,
+    java: &JvmPeers,
+    links: Option<&dyn SourceLinks>,
+    facts: &mut LanguageFacts,
+) {
+    for reference in &file.references {
+        let Some((target, name)) = reference_target(&reference.name, &reference.sites, index, java)
+        else {
+            facts.qualified.push(extract_common::qualified_library(
+                file.package_id(),
+                &file.path,
+                reference.line,
+                &reference.name,
+            ));
+            continue;
+        };
+        let Some(edge) = edge(file, target, reference.line, &name) else {
+            continue;
+        };
+        if edge.to_package.as_str().starts_with("java:") {
+            java.record_import(&edge, &reference.sites, links, facts);
+        }
+        facts.edges.push(edge);
     }
 }
 

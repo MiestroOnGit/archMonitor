@@ -6,6 +6,8 @@ mod data_types;
 pub mod ecma;
 mod functions;
 mod jvm;
+mod qualified;
+pub use qualified::{jvm_values, qualified_library};
 mod lookup;
 mod metrics;
 mod pipeline;
