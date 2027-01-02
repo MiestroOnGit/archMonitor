@@ -228,6 +228,26 @@ fn every_immediate_child_is_a_slice() {
 }
 
 #[test]
+fn a_direct_cross_package_include_takes_precedence_in_indirect_mode() {
+    let files = [
+        (
+            "a/pub.h",
+            "#include \"../b/pub.h\"\n#include \"../b/impl.h\"\n",
+        ),
+        ("b/pub.h", "#include \"impl.h\"\n"),
+        ("b/impl.h", ""),
+    ];
+    let hit = check("no_private_header_leaks: {indirect: true}", &files, 1);
+    let origin = hit["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|f| f["file"] == "a/pub.h")
+        .unwrap();
+    assert_eq!(origin["line"], 2);
+}
+
+#[test]
 fn public_headers_cannot_include_their_own_implementation() {
     for (header, target) in [("a.h", "impl.h"), ("a.hpp", "b.cpp"), ("a.h", "b.c")] {
         let include = format!("#include \"{target}\"\n");
