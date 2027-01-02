@@ -35,7 +35,7 @@
 
 <h2>Limits</h2>
 <ul>
-	<li>archMonitor reads only the first <code>#if</code> branch. It skips types and dependencies in <code>#elif</code> and <code>#else</code> even with a SCIP index.</li>
+	<li>Dependency rules check <code>#if</code>, <code>#elif</code>, and <code>#else</code> under <a href="../config.html#build-configurations">build configurations</a>. Other checks use the first arm.</li>
 	<li>The frontend does not use Roslyn, MSBuild, source generators, implicit SDK usings, or <code>.csproj</code> project references.</li>
 	<li>It skips Razor, <code>.csx</code>, F#, VB, and delegates. It creates no synthetic type for top-level statements.</li>
 	<li><a href="../limits.html#reflection">Reflective lookups</a> such as <code>Type.GetType</code> add no dependencies.</li>

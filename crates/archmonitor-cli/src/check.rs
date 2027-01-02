@@ -145,7 +145,10 @@ impl CheckArgs {
         let failed = match self.fail_on {
             FailOn::Error => report.error_count() > 0,
             // A check that read no source file is no proof that the code is fine.
-            FailOn::Warn => report.has_problems() || report.files_checked == 0,
+            FailOn::Warn => {
+                report.has_problems()
+                    || (report.files_checked == 0 && report.manifests_checked == 0)
+            }
             FailOn::Never => false,
         };
         u8::from(failed)

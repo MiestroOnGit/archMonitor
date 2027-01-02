@@ -16,6 +16,7 @@ mod min_interface_implementations;
 mod missed_edits;
 mod no_duplicate_code;
 mod no_internal_imports;
+pub(crate) use no_internal_imports::rust::coverage as item_coverage;
 mod no_nested_types;
 use dependencies::no_package_cycles;
 mod no_unused_code;
@@ -52,7 +53,11 @@ impl RuleEngine {
     pub fn evaluate(&self, graph: &ArchGraph, policies: &PolicyIndex) -> Vec<Finding> {
         let mut findings = Vec::new();
         for rule in &self.rules {
-            findings.extend(rule.evaluate(graph, policies));
+            if crate::config::IMPORT_RULES.contains(&rule.id()) {
+                findings.extend(graph.by_build(|view| rule.evaluate(view, policies)));
+            } else {
+                findings.extend(rule.evaluate(graph, policies));
+            }
         }
         findings
             .into_iter()

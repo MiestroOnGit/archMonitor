@@ -33,6 +33,12 @@ pub(crate) fn render_text(report: &CheckReport, detail: TextDetail) -> String {
         }
     }
 
+    if report.manifests_checked != 0 {
+        out.push_str(&format!(
+            "{} build manifest(s) checked\n",
+            report.manifests_checked
+        ));
+    }
     out.push_str(&format!(
         "{} error(s), {} warning(s) in {} file(s){}\n",
         report.error_count(),
@@ -53,6 +59,9 @@ fn push_finding(out: &mut String, label: &str, finding: &Finding) {
         subject.unwrap_or_default(),
         finding.message
     ));
+    if !finding.builds.is_empty() {
+        out.push_str(&format!("  build {}\n", finding.builds.join(" or ")));
+    }
     for related in &finding.related {
         let location = location_label(Some(related.file.as_path()), related.line);
         out.push_str(&format!("  at {location} {}\n", related.message));

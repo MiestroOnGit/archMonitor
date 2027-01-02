@@ -3,6 +3,8 @@
 //! Frontends extract and resolve language facts. Core never sees a language AST.
 //! External plugins speak the same [`LanguageFacts`] JSON protocol.
 
+mod build;
+pub use build::{manifest_path, BuildModule, BuildReference, BuildRegion, Condition};
 mod context;
 mod facts;
 mod frontend;
@@ -21,6 +23,9 @@ pub use facts::{
     InjectionFact, InjectionSite, LanguageFacts, NameUse, PackageFact, ParseDiagnostic, Strength,
     SupertypeFact, TestFact, TypeFact, TypeKind, TypeTarget, TypeUseFact, UnresolvedDependency,
     UsageFacts, UseTarget,
+    InjectionFact, InjectionSite, ItemUse, LanguageFacts, NameUse, PackageFact, ParseDiagnostic,
+    Strength, SupertypeFact, TestFact, TypeFact, TypeKind, UnresolvedDependency, UsageFacts,
+    UseTarget,
 };
 pub use frontend::{
     FrontendError, LanguageFrontend, Site, SourceComment, SourceLinks, SourceToken, TokenKind,

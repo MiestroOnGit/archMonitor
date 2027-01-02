@@ -193,10 +193,10 @@ In C and C++, `no_unused_code` can recognize a use even when the source contains
 ### Other source-level gaps
 
 - Java annotation processors do not run. archMonitor recognizes only the constructors Lombok generates for `@RequiredArgsConstructor` and `@AllArgsConstructor`. Without `@FunctionalInterface`, a Java interface still needs a class implementation even if lambdas implement it.
-- In C#, archMonitor reads only the first `#if` branch, without evaluating the condition. Types and dependencies in `#elif` and `#else` stay unchecked, even with a SCIP index. A simple base type name from a parent namespace can count as an implementation without adding a dependency.
+- C# dependency rules read `#if`, `#elif`, and `#else` under [build configurations](configuration.md#build-configurations). Other checks still use the first arm. A simple base type name from a parent namespace can count as an implementation without adding a dependency.
 - C# support excludes Roslyn, MSBuild, source generators, implicit SDK usings, `.csproj` references, Razor, `.csx`, F#, VB, delegates, and synthetic types for top-level statements.
 - Python can miss `ABC` and `Protocol` contracts with dynamic bases.
-- archMonitor ignores Go build tags and checks files for every platform.
+- Go dependency checks combine `//go:build` tags and platform file names. Other checks read all platforms.
 - An embedded library type can make a Go struct look like an implementation when none exists. This can hide a `min_interface_implementations` finding.
 - If a Go interface embeds a library interface such as `io.Closer`, archMonitor checks only the known methods. A type without `Close` can qualify.
 - The Kotlin frontend skips Gradle scripts and other `.kts` files.

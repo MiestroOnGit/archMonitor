@@ -1,10 +1,12 @@
 mod active;
+mod builds;
 mod change;
 mod code;
 mod evidence;
 mod links;
 mod moves;
 mod path_comments;
+mod projects;
 mod question;
 mod snapshot;
 mod spelling;
@@ -112,11 +114,15 @@ impl CheckFacade {
         graph.earlier = earlier;
         let policies = PolicyIndex::new(pipeline.config);
         self.classify_packages(&graph, &policies);
-        let suppressions =
-            Suppressions::read(&pipeline.files, &self.frontends, &mut graph.diagnostics);
+        let suppressions = Suppressions::read(
+            pipeline.files.iter().chain(&graph.manifests),
+            &self.frontends,
+            &mut graph.diagnostics,
+        );
         graph.accept_imports(|rule, file, line| suppressions.cover(rule, file, line));
 
         let mut notes = pipeline.notes;
+        crate::rules::item_coverage(&graph, &policies, &mut notes);
         if policies.config().turns_on("no_duplicate_code") {
             let without = attach_tokens(&mut graph, &pipeline.files, &self.frontends);
             notes.extend(without.iter().map(|language| {
@@ -124,10 +130,18 @@ impl CheckFacade {
             }));
         }
         let engine = RuleEngine::new(builtin_rules());
-        let findings = engine.evaluate(&graph, &policies);
+        let mut findings = engine.evaluate(&graph, &policies);
+        findings.extend(projects::check(
+            &graph,
+            &policies,
+            &engine,
+            &suppressions,
+            &mut notes,
+        ));
 
         let mut report = CheckReport {
             files_checked: graph.files.len(),
+            manifests_checked: graph.modules.len(),
             files_excluded: pipeline.excluded.files.len(),
             directories_excluded: pipeline.excluded.directories.len(),
             excluded: pipeline.excluded,
@@ -199,11 +213,12 @@ impl CheckFacade {
     ) -> Result<ArchGraph, FacadeError> {
         let extract_cx = ExtractContext {
             project_root: source_root.to_path_buf(),
-            roots: extract_roots(source_root, config),
+            roots: builds::extract_roots(source_root, config),
             files: files.to_vec(),
             with_tests: plan.with_tests(),
         };
 
+        let groups = self.conditions(&extract_cx);
         let mut facts = Vec::new();
         for frontend in &self.frontends {
             let files: Vec<SourceFile> = files
@@ -214,7 +229,10 @@ impl CheckFacade {
             if files.is_empty() {
                 continue;
             }
-            let extracted = plan.read(frontend.as_ref(), &extract_cx, &files, links)?;
+            // Only active imports get to ask for required links.
+            let projected = groups.contains_key(&builds::family(&frontend.id()));
+            let use_links = links.filter(|_| !projected);
+            let extracted = plan.read(frontend.as_ref(), &extract_cx, &files, use_links)?;
             facts.push(normalize_facts(frontend.as_ref(), extracted));
         }
 
@@ -223,6 +241,13 @@ impl CheckFacade {
         let frontends: Vec<&dyn LanguageFrontend> =
             self.frontends.iter().map(|it| it.as_ref()).collect();
         attach_file_metrics(&mut graph, files, &frontends);
+        let inputs = builds::Conditional {
+            context: &extract_cx,
+            plan,
+            links,
+            named: &config.raw.build_configurations,
+        };
+        self.project_builds(inputs, &mut graph, facts, groups)?;
         if let Some(links) = test_links {
             let policies = PolicyIndex::new(config.clone());
             test_calls::TestCalls::resolve(&mut graph, files, &frontends, &policies, links);
@@ -291,6 +316,8 @@ fn ignored_config_notes(config: &LoadedConfig) -> Vec<String> {
             ("baseline", raw.baseline.is_some()),
             ("change_check", raw.change_check.is_some()),
             ("scip", raw.scip.is_some()),
+            ("build_rules", !raw.build_rules.is_empty()),
+            ("build_configurations", !raw.build_configurations.is_empty()),
         ];
         for (setting, _) in settings.iter().filter(|(_, is_set)| *is_set) {
             notes.push(format!(
@@ -311,9 +338,10 @@ fn coverage_notes(
     config: &LoadedConfig,
     frontends: &[&dyn LanguageFrontend],
     files: &[SourceFile],
+    has_manifests: bool,
 ) -> Vec<String> {
     let mut notes = Vec::new();
-    if files.is_empty() {
+    if files.is_empty() && !has_manifests {
         notes.push("no source files matched the configured roots; nothing was checked".into());
     }
     notes.extend(unknown_language_notes(&config.raw, frontends));
@@ -348,26 +376,6 @@ fn resolved_config_path(options: &CheckOptions) -> Option<PathBuf> {
             options.project_root.join(path)
         }
     })
-}
-
-fn extract_roots(project_root: &Path, config: &LoadedConfig) -> Vec<PathBuf> {
-    if config.raw.roots.is_empty() {
-        vec![project_root.to_path_buf()]
-    } else {
-        config
-            .raw
-            .roots
-            .iter()
-            .map(|root| {
-                let path = PathBuf::from(root);
-                if path.is_absolute() {
-                    path
-                } else {
-                    project_root.join(path)
-                }
-            })
-            .collect()
-    }
 }
 
 fn normalize_facts(frontend: &dyn LanguageFrontend, mut facts: LanguageFacts) -> LanguageFacts {

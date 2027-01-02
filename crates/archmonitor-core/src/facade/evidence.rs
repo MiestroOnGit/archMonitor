@@ -111,6 +111,7 @@ impl CheckFacade {
             (testing && (paired || trace)).then_some(resolver),
         )?;
         type_coverage(config, &graph, notes);
+        notes.append(&mut graph.build_notes);
         if needs.usage {
             self.add_usage(
                 config,

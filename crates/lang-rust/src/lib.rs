@@ -52,6 +52,23 @@ impl LanguageFrontend for RustFrontend {
         LanguageId::rust()
     }
 
+    fn is_manifest(&self, path: &std::path::Path) -> bool {
+        path.file_name().is_some_and(|name| name == "Cargo.toml")
+    }
+
+    fn build_modules(
+        &self,
+        manifests: &[SourceFile],
+        files: &[SourceFile],
+        notes: &mut Vec<String>,
+    ) -> Vec<archmonitor_plugin_api::BuildModule> {
+        workspace::references::read(manifests, files, notes)
+    }
+
+    fn build_regions(&self, file: &SourceFile) -> Vec<archmonitor_plugin_api::BuildRegion> {
+        paths::build::regions(file)
+    }
+
     fn file_extensions(&self) -> &[&str] {
         &["rs"]
     }

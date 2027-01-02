@@ -1,3 +1,4 @@
+pub(super) mod rust;
 use super::support::{
     edge_is_resolved, file_name_is_entry, finding, header_in_include_or_root, import_rule,
     internal_names_for, name_matches_internal, package_policy, path_has_internal_name,
@@ -60,6 +61,12 @@ impl Rule for NoInternalImports {
                 ));
             }
         }
+        findings.extend(
+            graph
+                .crate_items
+                .iter()
+                .filter_map(|item| rust::restricted(graph, policies, item)),
+        );
         findings
     }
 }

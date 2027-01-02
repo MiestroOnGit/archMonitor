@@ -47,6 +47,7 @@ lang-stub = { package = "archmonitor-lang-stub", path = "crates/lang-stub", vers
 anyhow = "1.0"
 clap = { version = "4.6", features = ["derive"] }
 globset = "0.4"
+quick-xml = "0.37.5"
 ignore = "0.4"
 mimalloc = { version = "3.7", features = ["override"] }
 rayon = "1.10"

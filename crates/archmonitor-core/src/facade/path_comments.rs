@@ -92,7 +92,8 @@ impl PathComments {
             let imports = kept.flat_map(|comment| &comment.imports);
             accepted.extend(imports.map(|(file, line, _)| (file.clone(), *line)));
         }
-        open_paths(&self.graph, &self.policies, &accepted)
+        self.graph
+            .by_build(|view| open_paths(view, &self.policies, &accepted))
     }
 }
 

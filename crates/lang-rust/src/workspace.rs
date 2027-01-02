@@ -4,6 +4,7 @@ mod path_deps;
 
 use self::members::member_dirs;
 use self::path_deps::{path_dependency_dirs, Inherited};
+pub(crate) mod references;
 use crate::manifest::{read_manifest, WorkspaceSection};
 use std::collections::BTreeSet;
 use std::path::{Component, Path, PathBuf};

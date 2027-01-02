@@ -1,3 +1,4 @@
+pub(crate) mod configurations;
 mod function_names;
 mod supertypes;
 pub(crate) use supertypes::resolve_peers;
@@ -19,7 +20,7 @@ use archmonitor_plugin_api::{
 };
 use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::rc::Rc;
 
 #[derive(Clone, Debug, Default)]
@@ -30,6 +31,12 @@ pub struct ArchGraph {
     pub edges: Vec<ResolvedEdge>,
     pub(crate) type_uses: Vec<type_uses::TypeEdge>,
     pub(crate) ambiguous_type_uses: BTreeSet<(PathBuf, u32)>,
+    pub(crate) uncertain_items: Vec<(PackageId, PathBuf, u32, String)>,
+    pub(crate) crate_items: Vec<archmonitor_plugin_api::ItemUse>,
+    pub(crate) projections: Vec<configurations::Projection>,
+    pub(crate) modules: Vec<archmonitor_plugin_api::BuildModule>,
+    pub(crate) manifests: Vec<SourceFile>,
+    pub(crate) build_notes: Vec<String>,
     pub implementations: Vec<ImplementationFact>,
     pub injections: Vec<InjectionFact>,
     pub(crate) qualified: Vec<UnresolvedDependency>,
@@ -226,6 +233,10 @@ pub(crate) fn merge_with_links(
 }
 
 fn absorb_language_facts(graph: &mut ArchGraph, item: &LanguageFacts) {
+    graph
+        .uncertain_items
+        .extend(item.sites.uncertain_items.clone());
+    graph.crate_items.extend(item.sites.crate_items.clone());
     graph.diagnostics.extend(item.diagnostics.clone());
     graph.qualified.extend(item.qualified.clone());
     graph.unresolved.extend(item.unresolved.clone());

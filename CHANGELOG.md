@@ -22,6 +22,14 @@
 - Use `protected_dependencies` to restrict access to a package or library.
 - Java, Kotlin, and C# now check qualified library names against `forbidden_dependencies`, including indirect bans. A matching source file can resolve a one-segment JVM package such as `infra.Db` across Java and Kotlin.
 - Declare the public packages or files of a module with `encapsulation.modules` and `no_internal_imports`.
+- Set `no_internal_imports.rust_crate_items` to report other modules using a Rust `pub(crate)` item.
+
+- C# projects can check `ProjectReference` declarations with `build_rules`. The JSON graph lists project source files and root namespaces.
+
+- Check cycles, fan-out, layer direction, and bans on declared Cargo dependencies with the optional `build_rules` section. These policies leave source package counts unchanged.
+
+- Dependency checks now distinguish conditional imports in Go, Rust, C#, C, and C++. Set `build_configurations` to name the builds to check. Previously skipped C# branches can produce new findings.
+
 - All versions of the documentation now share the current layout and a button to copy commands, examples, and check output.
 - The Markdown guides and the site now use the same setup steps, rule descriptions, and examples.
 - Java and Kotlin files under `src/testFixtures` count as tests unless `test_paths` replaces the built-in test names.

@@ -1,5 +1,6 @@
 mod impls;
 mod macros;
+pub(crate) mod visibility;
 
 use self::impls::ImplSource;
 use self::macros::{call_parts, takes_trait};
@@ -64,6 +65,11 @@ impl ItemWalker<'_> {
         aliases: &mut Vec<UseItem>,
         nested_scope: bool,
     ) {
+        if !nested_scope && !scope.in_function && scope.parent_type.is_none() {
+            self.collected
+                .visibility
+                .record(child, self.source, scope, self.file);
+        }
         match child.kind() {
             "use_declaration" => self.collect_use(child, scope, aliases),
             "extern_crate_declaration" => self.collect_extern(child, scope),

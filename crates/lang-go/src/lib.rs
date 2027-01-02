@@ -3,6 +3,7 @@
 //! Packages are directories. `go.mod` maps import paths to them. Go has no
 //! `implements`, so a type implements an interface when its methods match.
 
+mod build;
 mod clauses;
 mod collect;
 mod functions;
@@ -36,6 +37,10 @@ pub struct GoFrontend;
 impl LanguageFrontend for GoFrontend {
     fn id(&self) -> LanguageId {
         LanguageId::go()
+    }
+
+    fn build_regions(&self, file: &SourceFile) -> Vec<archmonitor_plugin_api::BuildRegion> {
+        build::regions(file)
     }
 
     fn file_extensions(&self) -> &[&str] {

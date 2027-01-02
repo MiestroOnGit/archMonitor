@@ -32,11 +32,25 @@ impl CheckFacade {
         let Some(path) = path else {
             let mut out = describe(&policies.for_everything(), None);
             let raw = &policies.config().raw;
+            if !raw.build_rules.is_empty() {
+                out.push_str(&manifest_rules(policies.config()));
+            }
+            for name in raw.build_configurations.keys() {
+                out.push_str(&format!("build configuration {name}\n"));
+            }
             if !raw.overrides.is_empty() || !policies.config().nested.is_empty() {
                 out.push_str("Overrides or nested configs change this for some paths. Name a path to see its rules.\n");
             }
             return Ok(out);
         };
+        if pipeline
+            .graph
+            .modules
+            .iter()
+            .any(|module| module.manifest == path)
+        {
+            return Ok(manifest_rules(policies.config()));
+        }
         let languages = self.languages_at(path, &pipeline.graph);
         if languages.is_empty() {
             let path = slash_path(path);
@@ -168,6 +182,9 @@ fn settings(rule: &ResolvedRule, policy: &ResolvedPolicy) -> Vec<String> {
     if rule.id == "no_internal_imports" {
         let names = policy.encapsulation.internal_names.join(", ");
         lines.push(format!("internal names: {names}"));
+        if params.rust_crate_items {
+            lines.push("Rust pub(crate) items stay in their module".into());
+        }
     }
     if !params.exclude.value.is_empty() {
         let excluded = params.exclude.value.join(", ");
@@ -188,4 +205,10 @@ fn relative_note<T>(setting: &Scoped<T>) -> String {
             slash_path(&setting.directory)
         )
     }
+}
+
+fn manifest_rules(config: &crate::config::LoadedConfig) -> String {
+    let policies = PolicyIndex::new(config.for_manifests());
+    let settings = describe(&policies.for_everything(), None);
+    format!("build_rules\n{settings}")
 }

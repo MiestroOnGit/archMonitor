@@ -137,6 +137,8 @@ pub struct RuleTable {
     #[serde(default)]
     pub allow_within: Option<bool>,
     #[serde(default)]
+    pub rust_crate_items: Option<bool>,
+    #[serde(default)]
     pub skip_comments: Option<bool>,
     #[serde(default)]
     pub skip_tests: Option<bool>,

@@ -12,8 +12,17 @@ use std::collections::BTreeMap;
 const SUGGESTION_DISTANCE: usize = 4;
 
 pub(super) fn validate(raw: &RawConfig, exclude_patterns: &[String]) -> Result<(), String> {
+    for (name, build) in &raw.build_configurations {
+        build.validate(name)?;
+    }
     validate_globs("exclude", exclude_patterns)?;
     validate_rules("rules", &raw.rules)?;
+    for id in raw.build_rules.keys() {
+        if !super::builds::BUILD_RULES.contains(&id.as_str()) {
+            return Err(format!("build_rules does not support {id}"));
+        }
+    }
+    validate_rules("build_rules", &raw.build_rules)?;
     for (index, override_cfg) in raw.overrides.iter().enumerate() {
         let scope = format!("overrides[{index}]");
         validate_globs(&format!("{scope}.paths"), &override_cfg.paths)?;
@@ -169,6 +178,7 @@ pub(super) fn rule_fields(id: &str) -> &'static [&'static str] {
         "no_file_cycles" | "no_package_cycles" => &["skip_type_imports"],
         "no_type_cycles" => &["skip_type_imports"],
         "no_file_cycles" => &["skip_type_imports"],
+        "no_internal_imports" => &["allow_parent", "allow_within", "rust_crate_items"],
         "no_package_cycles" => &["skip_type_imports"],
         "no_production_depends_on_test" => &["test_paths"],
         "package_dependency_direction" => &[
@@ -193,7 +203,7 @@ fn limit_fields(id: &str) -> &'static [&'static str] {
 }
 
 /// Every rule-specific setting and whether the config sets it.
-fn set_fields(table: &RuleTable) -> [(&'static str, bool); 23] {
+fn set_fields(table: &RuleTable) -> [(&'static str, bool); 24] {
     [
         ("project_prefixes", table.project_prefixes.is_some()),
         ("exhaustive", table.exhaustive.is_some()),
@@ -207,6 +217,7 @@ fn set_fields(table: &RuleTable) -> [(&'static str, bool); 23] {
         ("allow_static_nested", table.allow_static_nested.is_some()),
         ("allow_parent", table.allow_parent.is_some()),
         ("allow_within", table.allow_within.is_some()),
+        ("rust_crate_items", table.rust_crate_items.is_some()),
         ("skip_comments", table.skip_comments.is_some()),
         ("skip_tests", table.skip_tests.is_some()),
         ("skip_type_imports", table.skip_type_imports.is_some()),

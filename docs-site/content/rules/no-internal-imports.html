@@ -34,6 +34,7 @@ encapsulation:
 <p>Both settings default to <code>true</code>. Here, <code>allow_parent: false</code> blocks imports by the parent. <code>allow_within: false</code> blocks imports between packages inside the same internal package. Use an <a href="../overrides.html">override</a> to change either setting for a language or path. The Go exception still applies.</p>
 
 <h2>Finding</h2>
+<p>Set <code>rust_crate_items: true</code> under <code>no_internal_imports</code> to keep Rust <code>pub(crate)</code> items in their declaring module. This optional check follows explicit imports, aliases, and qualified paths in the same crate. Findings include the declaration. A duplicate declaration produces a coverage note. A wildcard import alone does not identify an item.</p>
 {{FINDING no_internal_imports}}
 
 <h2>Diagram</h2>

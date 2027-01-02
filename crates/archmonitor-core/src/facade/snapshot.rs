@@ -10,6 +10,8 @@ use std::path::Path;
 
 #[derive(Serialize)]
 pub(super) struct GraphSnapshot {
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    build_modules: Vec<archmonitor_plugin_api::BuildModule>,
     packages: Vec<PackageSnapshot>,
     types: Vec<TypeSnapshot>,
     edges: Vec<EdgeSnapshot>,
@@ -111,6 +113,7 @@ impl GraphSnapshot {
             import.in_test |= test_files.contains(import.from_file.as_path());
         }
         Self {
+            build_modules: graph.modules.clone(),
             packages: graph
                 .packages
                 .values()

@@ -96,3 +96,28 @@ pub(super) fn assign_language(
     }
     language_for_extension(ext, frontends).map(|(id, _)| id)
 }
+
+pub(super) fn manifests(
+    candidates: &[super::Candidate],
+    frontends: &[&dyn LanguageFrontend],
+) -> Result<Vec<archmonitor_plugin_api::SourceFile>, super::ConfigError> {
+    let mut files = Vec::new();
+    for file in candidates {
+        if file.is_link || !frontends.iter().any(|it| it.is_manifest(&file.relative)) {
+            continue;
+        }
+        let contents =
+            std::fs::read_to_string(&file.path).map_err(|source| super::ConfigError::Io {
+                path: file.path.clone(),
+                source,
+            })?;
+        files.push(archmonitor_plugin_api::SourceFile {
+            path: file.path.clone(),
+            relative_path: archmonitor_plugin_api::slash_path(&file.relative).into(),
+            language: LanguageId::new("manifest"),
+            contents,
+        });
+    }
+    files.sort_by(|a, b| a.relative_path.cmp(&b.relative_path));
+    Ok(files)
+}

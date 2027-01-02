@@ -44,6 +44,10 @@ impl LanguageFrontend for CppFrontend {
         LanguageId::cpp()
     }
 
+    fn build_regions(&self, file: &SourceFile) -> Vec<archmonitor_plugin_api::BuildRegion> {
+        extract_common::conditions::directives(file, tree_sitter_cpp::LANGUAGE.into())
+    }
+
     fn file_extensions(&self) -> &[&str] {
         &["cc", "cpp", "cxx", "cppm", "ixx", "hpp", "hh", "hxx", "h"]
     }

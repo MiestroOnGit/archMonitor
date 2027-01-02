@@ -41,9 +41,6 @@ fn holds(root: &Value, schema: &Value, keyword: &str, argument: &Value, value: &
         "minimum" => value
             .as_f64()
             .is_none_or(|number| number >= argument.as_f64().unwrap()),
-        "minItems" => value
-            .as_array()
-            .is_none_or(|items| items.len() as u64 >= argument.as_u64().unwrap()),
         "items" => value
             .as_array()
             .is_none_or(|items| items.iter().all(|item| check(root, argument, item))),
@@ -61,6 +58,23 @@ fn holds(root: &Value, schema: &Value, keyword: &str, argument: &Value, value: &
                 .filter(|(key, _)| schema["properties"].get(key).is_none());
             others.all(|(_, item)| check(root, argument, item))
         }),
+        _ => check_limits(root, keyword, argument, value),
+    }
+}
+
+fn check_limits(root: &Value, keyword: &str, argument: &Value, value: &Value) -> bool {
+    match keyword {
+        "propertyNames" => value.as_object().is_none_or(|object| {
+            object
+                .keys()
+                .all(|key| check(root, argument, &Value::String(key.clone())))
+        }),
+        "minLength" => value
+            .as_str()
+            .is_none_or(|s| s.chars().count() as u64 >= argument.as_u64().unwrap()),
+        "minItems" => value
+            .as_array()
+            .is_none_or(|items| items.len() as u64 >= argument.as_u64().unwrap()),
         _ => panic!("the validator does not know the keyword {keyword}"),
     }
 }

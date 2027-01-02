@@ -297,6 +297,7 @@ encapsulation:
 ```
 
 Import other packages through their public entry points. The rule checks imports between packages. It uses the `encapsulation` settings of the target package and skips Rust `mod` declarations. The compiler handles language visibility.
+Import other packages through their public entry points. The rule checks imports between packages. It uses the `encapsulation` settings of the target package and skips Rust `mod` declarations. By default the compiler handles language visibility.
 
 By default, `internal` and `impl` mark internal code. C# also recognizes `Internal`. The rule looks for `internal_names` in package names, path segments, and file names without extensions.
 
@@ -314,6 +315,8 @@ encapsulation:
   public_entries:
     typescript: [index.ts, index.tsx]
 ```
+
+Set `rust_crate_items: true` under `no_internal_imports` to keep Rust `pub(crate)` items in their declaring module. This optional check follows explicit imports, aliases, and qualified paths in the same crate. Findings include the declaration. A duplicate declaration produces a coverage note. A wildcard import alone does not identify an item.
 
 An allowed parent can bypass the entry file. A file with its own internal name, such as `api/internal/impl.ts`, stays private. In Go, `x` and every package under `x` can import `x/internal` regardless of these settings.
 
