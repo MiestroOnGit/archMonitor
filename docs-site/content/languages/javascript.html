@@ -10,6 +10,7 @@
 <p>Plain JavaScript has no interface contracts, so <code>min_interface_implementations</code> cannot report findings.</p>
 
 <h2>Resolution</h2>
+<p>JSDoc <code>@import</code>, type queries such as <code>/** @type {import('./user').User} */</code>, and leading <code>/// &lt;reference path="types.ts" /&gt;</code> directives count as type-only imports. Reference paths start at the importing file's directory.</p>
 <p>Relative imports resolve against project files. For aliases, archMonitor reads <code>jsconfig.json</code> or <code>tsconfig.json</code> and follows the <a href="typescript.html#resolution">TypeScript lookup rules</a>. <a href="../limits.html#dynamic-import">Dynamic imports</a> need a quoted path or a template string without substitutions.</p>
 
 <h2>Encapsulation</h2>
