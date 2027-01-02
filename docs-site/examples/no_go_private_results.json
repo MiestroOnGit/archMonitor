@@ -1,0 +1,249 @@
+{
+  "rule": "no_go_private_results",
+  "languages": {
+    "java": {
+      "pass": {
+        "markdown": "This check does not apply to this language.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/One.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n```\n\n`src/api/One.java`\n\n```java\npackage api;\n\npublic class One {}\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n",
+          "src/api/One.java": "package api;\n\npublic class One {}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This check does not apply to this language.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/One.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n```\n\n`src/api/One.java`\n\n```java\npackage api;\n\npublic class One {}\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n",
+          "src/api/One.java": "package api;\n\npublic class One {}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "expect_pass": false,
+      "expect_fail": false
+    },
+    "csharp": {
+      "pass": {
+        "markdown": "This check does not apply to this language.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/One.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n```\n\n`src/api/One.cs`\n\n```csharp\nnamespace api;\n\npublic class One {}\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n",
+          "src/api/One.cs": "namespace api;\n\npublic class One {}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This check does not apply to this language.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/One.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n```\n\n`src/api/One.cs`\n\n```csharp\nnamespace api;\n\npublic class One {}\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n",
+          "src/api/One.cs": "namespace api;\n\npublic class One {}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "expect_pass": false,
+      "expect_fail": false
+    },
+    "typescript": {
+      "pass": {
+        "markdown": "This check does not apply to this language.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n```\n\n`src/api/one.ts`\n\n```ts\nexport const one = 1;\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n",
+          "src/api/one.ts": "export const one = 1;\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This check does not apply to this language.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n```\n\n`src/api/one.ts`\n\n```ts\nexport const one = 1;\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n",
+          "src/api/one.ts": "export const one = 1;\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "expect_pass": false,
+      "expect_fail": false
+    },
+    "javascript": {
+      "pass": {
+        "markdown": "This check does not apply to this language.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n```\n\n`src/api/one.js`\n\n```js\nexport const one = 1;\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n",
+          "src/api/one.js": "export const one = 1;\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This check does not apply to this language.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n```\n\n`src/api/one.js`\n\n```js\nexport const one = 1;\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n",
+          "src/api/one.js": "export const one = 1;\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "expect_pass": false,
+      "expect_fail": false
+    },
+    "python": {
+      "pass": {
+        "markdown": "This check does not apply to this language.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n```\n\n`src/api/one.py`\n\n```python\nVALUE = 1\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n",
+          "src/api/one.py": "VALUE = 1\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This check does not apply to this language.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n```\n\n`src/api/one.py`\n\n```python\nVALUE = 1\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n",
+          "src/api/one.py": "VALUE = 1\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "expect_pass": false,
+      "expect_fail": false
+    },
+    "c": {
+      "pass": {
+        "markdown": "This check does not apply to this language.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.c\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n```\n\n`src/api/one.c`\n\n```c\nint one(void) { return 1; }\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n",
+          "src/api/one.c": "int one(void) { return 1; }\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This check does not apply to this language.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.c\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n```\n\n`src/api/one.c`\n\n```c\nint one(void) { return 1; }\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n",
+          "src/api/one.c": "int one(void) { return 1; }\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "expect_pass": false,
+      "expect_fail": false
+    },
+    "cpp": {
+      "pass": {
+        "markdown": "This check does not apply to this language.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.cpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n```\n\n`src/api/one.cpp`\n\n```cpp\nint one() { return 1; }\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n",
+          "src/api/one.cpp": "int one() { return 1; }\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This check does not apply to this language.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.cpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n```\n\n`src/api/one.cpp`\n\n```cpp\nint one() { return 1; }\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n",
+          "src/api/one.cpp": "int one() { return 1; }\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "expect_pass": false,
+      "expect_fail": false
+    },
+    "rust": {
+      "pass": {
+        "markdown": "This check does not apply to this language.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/lib.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\npub fn one() {}\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n",
+          "src/lib.rs": "pub fn one() {}\n",
+          "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This check does not apply to this language.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/lib.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\npub fn one() {}\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n",
+          "src/lib.rs": "pub fn one() {}\n",
+          "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "expect_pass": false,
+      "expect_fail": false
+    },
+    "go": {
+      "pass": {
+        "markdown": "Callers should be able to name the result type.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n```\n\n`src/api.go`\n\n```go\npackage api\ntype Row struct{}\nfunc Find() *Row { return nil }\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n",
+          "src/api.go": "package api\ntype Row struct{}\nfunc Find() *Row { return nil }\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "Callers should be able to name the result type.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n```\n\n`src/api.go`\n\n```go\npackage api\ntype row struct{}\nfunc Find() *row { return nil }\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n",
+          "src/api.go": "package api\ntype row struct{}\nfunc Find() *row { return nil }\n"
+        },
+        "output": "error no_go_private_results src/api.go:3 package src: exported function Find returns unexported type row\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "kotlin": {
+      "pass": {
+        "markdown": "This check does not apply to this language.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n```\n\n`src/api/Api.kt`\n\n```kotlin\npackage api\n\nclass Api\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n",
+          "src/api/Api.kt": "package api\n\nclass Api\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This check does not apply to this language.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/Api.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n```\n\n`src/api/Api.kt`\n\n```kotlin\npackage api\n\nclass Api\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n",
+          "src/api/Api.kt": "package api\n\nclass Api\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "expect_pass": false,
+      "expect_fail": false
+    },
+    "stub": {
+      "pass": {
+        "markdown": "This check does not apply to this language.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n",
+          "src/api/one.stub": "one\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This check does not apply to this language.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_go_private_results: true\n",
+          "src/api/one.stub": "one\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "expect_pass": false,
+      "expect_fail": false
+    }
+  }
+}

@@ -229,6 +229,15 @@ rules:
   go_package_contents: { only: interfaces }
 ```
 
+### `no_go_private_results`
+
+Enable `no_go_private_results` to check exported functions and methods for unexported result types declared in the same package. The rule follows named results, pointers, and containers. It skips test files, imported names, and predeclared types without a local declaration.
+
+```yaml
+rules:
+  no_go_private_results: true
+```
+
 ### `no_package_cycles`
 
 A package cannot depend on itself through another package. `init` enables this rule.

@@ -14,7 +14,7 @@ fn check(
     graph: &ArchGraph,
     policies: &PolicyIndex,
     id: &str,
-    message: impl Fn(&GoSite, &ResolvedRule) -> Option<String>,
+    message: impl Fn(&archmonitor_plugin_api::GoFact, &ResolvedRule) -> Option<String>,
 ) -> Vec<Finding> {
     graph
         .go
@@ -28,7 +28,7 @@ fn check(
             Some(finding(
                 id,
                 rule.severity,
-                message(&fact.site, &rule)?,
+                message(fact, &rule)?,
                 Some(fact.file.clone()),
                 Some(fact.line),
                 Some(package.name.clone()),
@@ -44,7 +44,8 @@ impl Rule for NoGoBlankImports {
         "no_go_blank_imports"
     }
     fn evaluate(&self, graph: &ArchGraph, policies: &PolicyIndex) -> Vec<Finding> {
-        check(graph, policies, self.id(), |site, _| {
+        check(graph, policies, self.id(), |fact, _| {
+            let site = &fact.site;
             if let GoSite::BlankImport { path, main: false } = site {
                 Some(format!("blank import of {path} outside package main"))
             } else {
@@ -122,7 +123,8 @@ impl Rule for GoPackageContents {
     }
     fn evaluate(&self, graph: &ArchGraph, policies: &PolicyIndex) -> Vec<Finding> {
         use archmonitor_plugin_api::TypeKind;
-        check(graph, policies, self.id(), |site, rule| {
+        check(graph, policies, self.id(), |fact, rule| {
+            let site = &fact.site;
             let only = match rule.params.only.as_str() {
                 "" => "no_functions",
                 other => other,
@@ -138,6 +140,35 @@ impl Rule for GoPackageContents {
                 _ => false,
             };
             rejected.then(|| format!("Go declaration violates the {only} package restriction"))
+        })
+    }
+}
+
+pub struct NoGoPrivateResults;
+impl Rule for NoGoPrivateResults {
+    fn id(&self) -> &'static str {
+        "no_go_private_results"
+    }
+    fn evaluate(&self, graph: &ArchGraph, policies: &PolicyIndex) -> Vec<Finding> {
+        let declared: std::collections::HashSet<_> = graph
+            .go
+            .iter()
+            .filter_map(|fact| {
+                let GoSite::NamedType { name, .. } = &fact.site else {
+                    return None;
+                };
+                let pkg = graph.packages.get(&fact.package)?;
+                (!is_test_file_of(&policies.for_package(pkg), &fact.file))
+                    .then_some((&fact.package, name))
+            })
+            .collect();
+        check(graph, policies, self.id(), |fact, _| {
+            let GoSite::Return { function, name } = &fact.site else {
+                return None;
+            };
+            declared
+                .contains(&(&fact.package, name))
+                .then(|| format!("exported function {function} returns unexported type {name}"))
         })
     }
 }
