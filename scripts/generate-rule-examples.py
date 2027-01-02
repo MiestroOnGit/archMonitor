@@ -1142,6 +1142,7 @@ def duplicate_files(lang: str, failing: bool) -> dict[str, str]:
 
 
 RULES = [
+	"no_unresolved_project_imports",
 	"max_package_fan_in",
 	"no_file_cycles",
 	"min_interface_implementations",
@@ -1249,7 +1250,22 @@ def max_package_fan_in_trees(lang):
 
 
 
+def no_unresolved_project_imports_trees(lang):
+	if lang == "stub":
+		return None
+	def tree(target):
+		files = package_tree(lang, {"orders": target})
+		if lang == "rust" and target:
+			files["src/orders.rs"] = "mod missing;\n"
+		files["archmonitor.yaml"] = config("  no_unresolved_project_imports: {project_prefixes: [missing, 'crate', 'example.com/demo']}")
+		return files
+	return tree(None), tree("missing"), "The project declares no package called missing."
+
+
+
 def pair_for(rule: str, lang: str) -> dict:
+	if rule == "no_unresolved_project_imports":
+		return boundary_pair(rule, lang, no_unresolved_project_imports_trees(lang))
 	if rule == "max_package_fan_in":
 		return boundary_pair(rule, lang, max_package_fan_in_trees(lang))
 	if rule == "no_file_cycles":
