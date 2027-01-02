@@ -77,3 +77,8 @@ flowchart LR
 <p>Enable <code>go_package_contents</code> for a package with <code>overrides</code>. The default <code>only: no_functions</code> rejects top-level functions and methods. <code>only: interfaces</code> and <code>only: structs</code> also reject constants, variables, and types other than literal declarations of the selected kind. Tests are exempt.</p>
 <pre><code>rules:
   go_package_contents: { only: interfaces }</code></pre>
+
+<h2 id="no-go-private-results"><code>no_go_private_results</code></h2>
+<p>Enable <code>no_go_private_results</code> to check exported functions and methods for unexported result types declared in the same package. The rule follows named results, pointers, and containers. It skips test files, imported names, and predeclared types without a local declaration.</p>
+<pre><code>rules:
+  no_go_private_results: true</code></pre>

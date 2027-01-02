@@ -1142,6 +1142,7 @@ def duplicate_files(lang: str, failing: bool) -> dict[str, str]:
 
 
 RULES = [
+	"no_go_private_results",
 	"go_package_contents",
 	"max_go_exported_types",
 	"no_go_blank_imports",
@@ -1324,9 +1325,17 @@ def protected_dependencies_trees(lang):
 		return files
 	return tree("adapter"), tree("orders"), "Only the adapter may use the data package."
 
+def no_go_private_results_trees(lang):
+	if lang != "go":
+		return None
+	def tree(name):
+		return {"archmonitor.yaml": config("  no_go_private_results: true"), "src/api.go": f"package api\ntype {name} struct{{}}\nfunc Find() *{name} {{ return nil }}\n"}
+	return tree("Row"), tree("row"), "Callers should be able to name the result type."
 
 
 def pair_for(rule: str, lang: str) -> dict:
+	if rule == "no_go_private_results":
+		return boundary_pair(rule, lang, no_go_private_results_trees(lang))
 	if rule == "go_package_contents":
 		return boundary_pair(rule, lang, go_package_contents_trees(lang))
 	if rule == "max_go_exported_types":

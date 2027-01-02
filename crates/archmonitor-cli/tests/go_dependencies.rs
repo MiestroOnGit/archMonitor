@@ -93,3 +93,23 @@ fn go_package_roles_distinguish_structs_and_named_scalars() {
     );
     check("go_package_contents: {only: invalid}", &file, 2);
 }
+
+#[test]
+fn private_results_are_resolved_in_the_declaring_package() {
+    let rule = "no_go_private_results: true";
+    let data = (
+        "data.go",
+        "package api\ntype row struct{}\ntype Row struct{}\n",
+    );
+    let mut files = [
+        data,
+        (
+            "api.go",
+            "package api\nfunc Find() (rows []*row, err error) {return}\n",
+        ),
+    ];
+    let hit = check(rule, &files, 1);
+    assert_eq!(hit["findings"][0]["file"], "api.go");
+    files[1].1="package api\nfunc Find() (rows []*Row, err error) {return}\nfunc find() row {return row{}}\n";
+    check(rule, &files, 0);
+}

@@ -1155,6 +1155,12 @@
                     "off",
                     null
                   ]
+                },
+                "skip_type_imports": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
                 }
               },
               "type": "object"
@@ -1198,6 +1204,43 @@
             }
           ],
           "description": "Keep blank Go imports in the main package."
+        },
+        "no_go_private_results": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "exclude": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                },
+                "severity": {
+                  "enum": [
+                    "error",
+                    "warn",
+                    "off",
+                    null
+                  ]
+                }
+              },
+              "type": "object"
+            }
+          ],
+          "description": "Flag public Go functions that return a private type."
         },
         "no_internal_imports": {
           "anyOf": [
@@ -2898,6 +2941,43 @@
                   }
                 ],
                 "description": "Keep blank Go imports in the main package."
+              },
+              "no_go_private_results": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "enabled": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      },
+                      "exclude": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": [
+                          "array",
+                          "null"
+                        ]
+                      },
+                      "severity": {
+                        "enum": [
+                          "error",
+                          "warn",
+                          "off",
+                          null
+                        ]
+                      }
+                    },
+                    "type": "object"
+                  }
+                ],
+                "description": "Flag public Go functions that return a private type."
               },
               "no_internal_imports": {
                 "anyOf": [

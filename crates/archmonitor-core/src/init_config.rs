@@ -43,6 +43,7 @@ const RULES: &[Entry] = &[
     Off("max_go_exported_types", Value("12")),
     Off("go_package_contents", Value("true")),
     Off("protected_dependencies", Field("targets", "[]")),
+    Off("no_go_private_results", Value("true")),
     Off("no_internal_imports", Value("true")),
     Off("no_nested_types", Field("allow_static_nested", "false")),
     Off("max_package_fan_out", Value("12")),
