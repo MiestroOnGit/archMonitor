@@ -30,18 +30,7 @@ impl CheckFacade {
         let path = path.as_deref().map(Path::new);
         let policies = PolicyIndex::new(pipeline.config);
         let Some(path) = path else {
-            let mut out = describe(&policies.for_everything(), None);
-            let raw = &policies.config().raw;
-            if !raw.build_rules.is_empty() {
-                out.push_str(&manifest_rules(policies.config()));
-            }
-            for name in raw.build_configurations.keys() {
-                out.push_str(&format!("build configuration {name}\n"));
-            }
-            if !raw.overrides.is_empty() || !policies.config().nested.is_empty() {
-                out.push_str("Overrides or nested configs change this for some paths. Name a path to see its rules.\n");
-            }
-            return Ok(out);
+            return Ok(root_rules(&policies));
         };
         if pipeline
             .graph
@@ -188,6 +177,10 @@ fn settings(rule: &ResolvedRule, policy: &ResolvedPolicy) -> Vec<String> {
     if rule.id == "no_internal_imports" {
         let names = policy.encapsulation.internal_names.join(", ");
         lines.push(format!("internal names: {names}"));
+        if params.rust_public_signatures {
+            lines
+                .push("Rust public signatures cannot expose another crate’s internal types".into());
+        }
         if params.rust_crate_items {
             lines.push("Rust pub(crate) items stay in their module".into());
         if params.kotlin_internal {
@@ -219,4 +212,22 @@ fn manifest_rules(config: &crate::config::LoadedConfig) -> String {
     let policies = PolicyIndex::new(config.for_manifests());
     let settings = describe(&policies.for_everything(), None);
     format!("build_rules\n{settings}")
+}
+
+fn root_rules(policies: &PolicyIndex) -> String {
+    let mut out = describe(&policies.for_everything(), None);
+    let raw = &policies.config().raw;
+    if raw.rules.is_empty() && !raw.build_rules.is_empty() {
+        out.clear();
+    }
+    if !raw.build_rules.is_empty() {
+        out.push_str(&manifest_rules(policies.config()));
+    }
+    for name in raw.build_configurations.keys() {
+        out.push_str(&format!("build configuration {name}\n"));
+    }
+    if !raw.overrides.is_empty() || !policies.config().nested.is_empty() {
+        out.push_str("Overrides or nested configs change this for some paths. Name a path to see its rules.\n");
+    }
+    out
 }

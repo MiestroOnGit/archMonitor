@@ -33,6 +33,7 @@ pub struct RuleParams {
     pub allow_within: bool,
     pub rust_crate_items: bool,
     pub kotlin_internal: bool,
+    pub rust_public_signatures: bool,
     pub skip_comments: bool,
     /// Leave out imports in test code.
     pub skip_tests: bool,
@@ -71,6 +72,7 @@ impl Default for RuleParams {
             allow_within: true,
             rust_crate_items: false,
             kotlin_internal: false,
+            rust_public_signatures: false,
             skip_comments: true,
             skip_tests: true,
             skip_type_imports: false,
@@ -338,6 +340,10 @@ fn apply_table(params: &mut RuleParams, directory: &Path, table: &RuleTable) {
     overwrite_if_configured(&mut params.allow_within, &table.allow_within);
     overwrite_if_configured(&mut params.rust_crate_items, &table.rust_crate_items);
     overwrite_if_configured(&mut params.kotlin_internal, &table.kotlin_internal);
+    overwrite_if_configured(
+        &mut params.rust_public_signatures,
+        &table.rust_public_signatures,
+    );
     overwrite_if_configured(&mut params.skip_comments, &table.skip_comments);
     overwrite_if_configured(&mut params.skip_tests, &table.skip_tests);
     overwrite_if_configured(&mut params.skip_type_imports, &table.skip_type_imports);

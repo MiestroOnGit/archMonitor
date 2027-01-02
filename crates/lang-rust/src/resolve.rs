@@ -1,4 +1,5 @@
 mod impls;
+mod signatures;
 
 use self::impls::resolve_impls;
 use crate::index::ModuleIndex;
@@ -42,6 +43,7 @@ pub fn resolve_facts(
         &mut unresolved,
         &mut seen_edges,
     );
+    signatures::resolve(index, collected, facts, links);
     crate::collect::visibility::resolve(index, collected, facts);
     resolve_impls(index, collected, facts, links);
     facts.edges = edges;

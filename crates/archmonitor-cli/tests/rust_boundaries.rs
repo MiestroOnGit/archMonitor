@@ -132,3 +132,106 @@ fn duplicate_targets_are_uncertain() {
         .iter()
         .any(|n| n.as_str().unwrap().contains("ambiguous pub(crate)")));
 }
+
+fn workspace() -> TempDir {
+    let dir = TempDir::new().unwrap();
+    write(&dir, "Cargo.toml", "[workspace]\nmembers=['api','store']\n");
+    write(
+        &dir,
+        "api/Cargo.toml",
+        "[package]\nname='api'\nversion='0.1.0'\n[dependencies]\nstore={path='../store'}\n",
+    );
+    write(
+        &dir,
+        "store/Cargo.toml",
+        "[package]\nname='store'\nversion='0.1.0'\n",
+    );
+    write(
+        &dir,
+        "store/src/lib.rs",
+        "pub mod internal;\npub use internal::Row as Record;\npub struct Public;\n",
+    );
+    write(&dir, "store/src/internal.rs", "pub struct Row;\n");
+    write(
+        &dir,
+        "archmonitor.toml",
+        "severity='error'\n[rules.no_internal_imports]\nrust_public_signatures=true\n",
+    );
+    dir
+}
+
+#[test]
+fn public_signatures_follow_renamed_imports_and_type_aliases() {
+    let dir = workspace();
+    let source = r#"use store::Record as Raw;
+type ResultRow = Raw;
+pub fn load() -> Option<ResultRow> { None }
+fn private(_: Raw) {}
+pub fn body_only(){ let _:Option<Raw>=None; }
+pub struct View {pub row: Raw, hidden: Raw}
+pub trait Repo {fn save(&self, value: Raw);}
+impl View {pub fn first(&self) -> &Raw {&self.row}}
+mod hidden {use store::Record; pub fn private(_:Record){}}
+pub fn generic<Raw>(_: Raw){}
+"#;
+    write(&dir, "api/src/lib.rs", source);
+    let report = check(&dir, 1);
+    let found = report["findings"].as_array().unwrap();
+    assert_eq!(found.len(), 4, "{report}");
+    for line in [3, 6, 7, 8] {
+        let found = found.iter().find(|f| f["line"] == line).unwrap();
+        assert_eq!(found["file"], "api/src/lib.rs");
+        assert_eq!(found["rule_id"], "no_internal_imports");
+        assert_eq!(found["related"][0]["file"], "store/src/internal.rs");
+    }
+    write(
+        &dir,
+        "archmonitor.toml",
+        "severity='error'\n[rules]\nno_internal_imports=true\n",
+    );
+    check(&dir, 0);
+    write(
+        &dir,
+        "archmonitor.toml",
+        "severity='error'\n[rules.no_internal_imports]\nrust_public_signatures=true\n",
+    );
+    write(
+        &dir,
+        "api/src/lib.rs",
+        &source.replace("store::Record", "store::Public"),
+    );
+    check(&dir, 0);
+}
+
+#[test]
+fn ambiguous_signature_targets_produce_coverage_notes() {
+    let dir = workspace();
+    write(
+        &dir,
+        "api/src/lib.rs",
+        "use store::Record as Shared;\nuse store::Public as Shared;\npub fn save(_: Shared){}\n",
+    );
+    let report = check(&dir, 0);
+    assert!(
+        report["notes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|n| n.as_str().unwrap().contains("ambiguous public type Shared")),
+        "{report}"
+    );
+}
+
+#[test]
+fn a_qualified_public_type_reports_the_signature_once() {
+    let dir = workspace();
+    write(
+        &dir,
+        "api/src/lib.rs",
+        "pub fn save(_:store::internal::Row){}\n",
+    );
+    let report = check(&dir, 1);
+    let found = report["findings"].as_array().unwrap();
+    assert_eq!(found.len(), 1, "{report}");
+    assert_eq!(found[0]["related"][0]["file"], "store/src/internal.rs");
+}

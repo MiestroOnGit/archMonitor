@@ -211,6 +211,12 @@ fn dependency_fields(id: &str) -> &'static [&'static str] {
         "no_internal_imports" => &["allow_parent", "allow_within", "kotlin_internal"],
         "no_type_cycles" => &["skip_type_imports"],
         "no_file_cycles" => &["skip_type_imports"],
+        "no_internal_imports" => &[
+            "allow_parent",
+            "allow_within",
+            "rust_crate_items",
+            "rust_public_signatures",
+        ],
         "no_package_cycles" => &["skip_type_imports"],
         "no_production_depends_on_test" => &["test_paths"],
         "package_dependency_direction" => &[
@@ -235,7 +241,7 @@ fn limit_fields(id: &str) -> &'static [&'static str] {
 }
 
 /// Every rule-specific setting and whether the config sets it.
-fn set_fields(table: &RuleTable) -> [(&'static str, bool); 26] {
+fn set_fields(table: &RuleTable) -> [(&'static str, bool); 27] {
     [
         ("project_prefixes", table.project_prefixes.is_some()),
         ("exhaustive", table.exhaustive.is_some()),
@@ -251,6 +257,10 @@ fn set_fields(table: &RuleTable) -> [(&'static str, bool); 26] {
         ("allow_within", table.allow_within.is_some()),
         ("rust_crate_items", table.rust_crate_items.is_some()),
         ("kotlin_internal", table.kotlin_internal.is_some()),
+        (
+            "rust_public_signatures",
+            table.rust_public_signatures.is_some(),
+        ),
         ("skip_comments", table.skip_comments.is_some()),
         ("skip_tests", table.skip_tests.is_some()),
         ("skip_type_imports", table.skip_type_imports.is_some()),

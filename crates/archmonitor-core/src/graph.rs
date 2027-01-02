@@ -32,6 +32,8 @@ pub struct ArchGraph {
     pub(crate) kotlin_internal: BTreeMap<String, archmonitor_plugin_api::VisibilityFact>,
     pub(crate) type_uses: Vec<type_uses::TypeEdge>,
     pub(crate) ambiguous_type_uses: BTreeSet<(PathBuf, u32)>,
+    pub(crate) signatures: Vec<(PackageId, archmonitor_plugin_api::ItemUse)>,
+    pub(crate) uncertain_signatures: Vec<(PackageId, PathBuf, u32, String)>,
     pub(crate) uncertain_items: Vec<(PackageId, PathBuf, u32, String)>,
     pub(crate) crate_items: Vec<archmonitor_plugin_api::ItemUse>,
     pub(crate) projections: Vec<configurations::Projection>,
@@ -210,6 +212,10 @@ fn absorb_language_facts(graph: &mut ArchGraph, item: &LanguageFacts) {
     graph
         .uncertain_items
         .extend(item.sites.uncertain_items.clone());
+    graph.signatures.extend(item.sites.signatures.clone());
+    graph
+        .uncertain_signatures
+        .extend(item.sites.uncertain_signatures.clone());
     graph.crate_items.extend(item.sites.crate_items.clone());
     graph.diagnostics.extend(item.diagnostics.clone());
     graph.qualified.extend(item.qualified.clone());

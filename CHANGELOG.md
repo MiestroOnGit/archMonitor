@@ -23,6 +23,8 @@
 - Use `protected_dependencies` to restrict access to a package or library.
 - Java, Kotlin, and C# now check qualified library names against `forbidden_dependencies`, including indirect bans. A matching source file can resolve a one-segment JVM package such as `infra.Db` across Java and Kotlin.
 - Declare the public packages or files of a module with `encapsulation.modules` and `no_internal_imports`.
+- Use `no_internal_imports.rust_public_signatures` to find public Rust signatures that expose another crate’s internal types.
+
 - Set `no_internal_imports.rust_crate_items` to report other modules using a Rust `pub(crate)` item.
 
 - C# projects can check `ProjectReference` declarations with `build_rules`. The JSON graph lists project source files and root namespaces.

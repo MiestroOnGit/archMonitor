@@ -66,6 +66,11 @@ impl ItemWalker<'_> {
         nested_scope: bool,
     ) {
         if !nested_scope && !scope.in_function && scope.parent_type.is_none() {
+            if !scope.in_test {
+                self.collected
+                    .signatures
+                    .record(child, self.source, &scope.module, self.file);
+            }
             self.collected
                 .visibility
                 .record(child, self.source, scope, self.file);

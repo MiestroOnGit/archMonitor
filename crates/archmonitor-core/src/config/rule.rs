@@ -141,6 +141,8 @@ pub struct RuleTable {
     #[serde(default)]
     pub kotlin_internal: Option<bool>,
     #[serde(default)]
+    pub rust_public_signatures: Option<bool>,
+    #[serde(default)]
     pub skip_comments: Option<bool>,
     #[serde(default)]
     pub skip_tests: Option<bool>,

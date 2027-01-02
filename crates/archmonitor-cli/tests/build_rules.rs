@@ -197,6 +197,16 @@ skip_tests=false
 forbidden=[{from="app", external="vendor"}]
 "#,
     );
+    let active = cargo_bin_cmd!("archmonitor")
+        .current_dir(dir.path())
+        .args(["rules", "--active"])
+        .assert()
+        .success();
+    let settings = String::from_utf8_lossy(&active.get_output().stdout);
+    assert!(
+        settings.starts_with("build_rules\nerror forbidden_dependencies"),
+        "{settings}"
+    );
     let path = "app/Cargo.toml";
     let manifest = "[package]\nname='app'\n[dev-dependencies]\n";
     write(&dir, path, &format!("{manifest}vendor='1'\n"));

@@ -319,6 +319,8 @@ encapsulation:
 
 Set `rust_crate_items: true` under `no_internal_imports` to keep Rust `pub(crate)` items in their declaring module. This optional check follows explicit imports, aliases, and qualified paths in the same crate. Findings include the declaration. A duplicate declaration produces a coverage note. A wildcard import alone does not identify an item.
 
+Set `rust_public_signatures: true` under `no_internal_imports` to catch public Rust signatures that expose a type from another crate’s internal modules. The target crate’s `internal_names` identify those modules. This check follows explicit imports, re-exports, and simple type aliases. An available SCIP definition can resolve other aliases. Ambiguous types get a note. The checker skips private modules, function bodies, and generated signatures.
+
 An allowed parent can bypass the entry file. A file with its own internal name, such as `api/internal/impl.ts`, stays private. In Go, `x` and every package under `x` can import `x/internal` regardless of these settings.
 
 | Language | Public entry points |

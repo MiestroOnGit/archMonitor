@@ -42,7 +42,18 @@ impl Rule for NoInternalImports {
             .collect();
         let mut findings = Vec::new();
         let mut reported = kotlin::Reported::new();
+        // A fully qualified signature is already an import at this location.
+        let mut leaks = std::collections::BTreeSet::new();
+        for (target, item) in &graph.signatures {
+            if let Some(finding) = rust::signature(graph, policies, target, item) {
+                leaks.insert((target, &item.file, item.line));
+                findings.push(finding);
+            }
+        }
         for edge in &graph.edges {
+            if leaks.contains(&(&edge.to_package, &edge.from_file, edge.line)) {
+                continue;
+            }
             if graph.is_same_package(&edge.from_package, &edge.to_package) {
                 continue;
             }
