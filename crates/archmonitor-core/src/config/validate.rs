@@ -102,6 +102,13 @@ fn validate_table(scope: &str, id: &str, table: &RuleTable) -> Result<(), String
         }
         validate_globs(&format!("{scope}.test_paths"), test_paths)?;
     }
+    if let Some(only) = &table.only {
+        if !matches!(only.as_str(), "structs" | "interfaces" | "no_functions") {
+            return Err(format!(
+                "{scope}.only must be structs, interfaces or no_functions"
+            ));
+        }
+    }
     if let Some(shared) = &table.shared {
         validate_globs(&format!("{scope}.shared"), shared)?;
     }
@@ -154,7 +161,8 @@ pub(super) fn rule_fields(id: &str) -> &'static [&'static str] {
         "no_unresolved_project_imports" => &["skip_tests", "project_prefixes"],
         "independent_packages" => &["parents", "shared", "indirect", "skip_tests"],
         "no_private_header_leaks" => &["indirect", "skip_tests"],
-        "no_file_cycles" | "no_package_cycles" => &["skip_type_imports"],
+        "go_package_contents" => &["only"],
+        "no_package_cycles" => &["skip_type_imports"],
         "no_production_depends_on_test" => &["test_paths"],
         "package_dependency_direction" => &[
             "indirect",
@@ -164,6 +172,12 @@ pub(super) fn rule_fields(id: &str) -> &'static [&'static str] {
             "skip_tests",
         ],
         "forbidden_dependencies" => &["forbidden", "skip_tests"],
+        _ => limit_fields(id),
+    }
+}
+
+fn limit_fields(id: &str) -> &'static [&'static str] {
+    match id {
         _ if id.starts_with("min_") => &["min"],
         _ if id.starts_with("max_") => &["max"],
         _ => &[],
@@ -171,13 +185,14 @@ pub(super) fn rule_fields(id: &str) -> &'static [&'static str] {
 }
 
 /// Every rule-specific setting and whether the config sets it.
-fn set_fields(table: &RuleTable) -> [(&'static str, bool); 20] {
+fn set_fields(table: &RuleTable) -> [(&'static str, bool); 21] {
     [
         ("project_prefixes", table.project_prefixes.is_some()),
         ("exhaustive", table.exhaustive.is_some()),
         ("indirect", table.indirect.is_some()),
         ("parents", table.parents.is_some()),
         ("shared", table.shared.is_some()),
+        ("only", table.only.is_some()),
         ("min", table.min.is_some()),
         ("max", table.max.is_some()),
         ("allow_static_nested", table.allow_static_nested.is_some()),

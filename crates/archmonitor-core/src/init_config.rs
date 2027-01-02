@@ -41,6 +41,7 @@ const RULES: &[Entry] = &[
     Off("no_private_header_leaks", Value("true")),
     Off("no_go_blank_imports", Value("true")),
     Off("max_go_exported_types", Value("12")),
+    Off("go_package_contents", Value("true")),
     Off("no_internal_imports", Value("true")),
     Off("no_nested_types", Field("allow_static_nested", "false")),
     Off("max_package_fan_out", Value("12")),

@@ -63,6 +63,7 @@ fn rules_lists_every_builtin_rule() {
         "no_private_header_leaks",
         "no_go_blank_imports",
         "max_go_exported_types",
+        "go_package_contents",
         "no_package_cycles",
         "max_package_fan_out",
         "no_internal_imports",

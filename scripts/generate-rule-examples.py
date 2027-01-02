@@ -1142,6 +1142,7 @@ def duplicate_files(lang: str, failing: bool) -> dict[str, str]:
 
 
 RULES = [
+	"go_package_contents",
 	"max_go_exported_types",
 	"no_go_blank_imports",
 	"no_private_header_leaks",
@@ -1304,7 +1305,17 @@ def max_go_exported_types_trees(lang):
 	return tree("type helper int\n"), tree("type Role int\n"), "The limit is one exported type."
 
 
+def go_package_contents_trees(lang):
+	if lang != "go":
+		return None
+	def tree(kind):
+		return {"archmonitor.yaml": config("  go_package_contents: {only: interfaces}"), "src/api.go": f"package ports\ntype Reader {kind}{{}}\n"}
+	return tree("interface"), tree("struct"), "This package declares interfaces only."
+
+
 def pair_for(rule: str, lang: str) -> dict:
+	if rule == "go_package_contents":
+		return boundary_pair(rule, lang, go_package_contents_trees(lang))
 	if rule == "max_go_exported_types":
 		return boundary_pair(rule, lang, max_go_exported_types_trees(lang))
 	if rule == "no_go_blank_imports":

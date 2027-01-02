@@ -76,6 +76,7 @@ pub fn builtin_rules() -> Vec<Box<dyn Rule>> {
         Box::new(dependencies::no_private_header_leaks::NoPrivateHeaderLeaks),
         Box::new(dependencies::go::NoGoBlankImports),
         Box::new(dependencies::go::MaxGoExportedTypes),
+        Box::new(dependencies::go::GoPackageContents),
         Box::new(no_package_cycles::NoPackageCycles),
         Box::new(max_package_fan_out::MaxPackageFanOut),
         Box::new(no_internal_imports::NoInternalImports),

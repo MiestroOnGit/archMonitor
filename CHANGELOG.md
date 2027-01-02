@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Enable `go_package_contents` for a package with `overrides`.
 - Set `max_go_exported_types` to cap exported top-level types and aliases in each production Go package.
 - Enable `no_go_blank_imports` to flag a blank import outside `package main`.
 - Go dependency rules now count remote symbols named by `//go:linkname`.

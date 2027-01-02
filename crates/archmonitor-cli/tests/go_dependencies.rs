@@ -67,3 +67,29 @@ fn exported_types_include_aliases_but_ignore_local_and_test_types() {
     check("max_go_exported_types: 2", &files, 0);
     check("max_go_exported_types: true", &files, 2);
 }
+
+#[test]
+fn go_package_roles_distinguish_structs_and_named_scalars() {
+    let file = [(
+        "ports/api.go",
+        "package ports\ntype API interface{ Run() }\n",
+    )];
+    check("go_package_contents: {only: interfaces}", &file, 0);
+    check("go_package_contents: {only: structs}", &file, 1);
+    check(
+        "go_package_contents: {only: structs}",
+        &[("a.go", "package p\ntype A int\n")],
+        1,
+    );
+    check(
+        "go_package_contents: {only: structs}",
+        &[("a.go", "package p\ntype A struct{}\n")],
+        0,
+    );
+    check(
+        "go_package_contents: {only: no_functions}",
+        &[("a.go", "package p\nfunc Run() {}\n")],
+        1,
+    );
+    check("go_package_contents: {only: invalid}", &file, 2);
+}
