@@ -1142,6 +1142,7 @@ def duplicate_files(lang: str, failing: bool) -> dict[str, str]:
 
 
 RULES = [
+	"independent_packages",
 	"no_unresolved_project_imports",
 	"max_package_fan_in",
 	"no_file_cycles",
@@ -1263,7 +1264,21 @@ def no_unresolved_project_imports_trees(lang):
 
 
 
+def independent_packages_trees(lang):
+	if lang == "stub":
+		return None
+	def tree(peer):
+		files = package_tree(lang, {"orders": peer, "sales": None})
+		parent = "demo" if lang == "rust" else "src"
+		files["archmonitor.yaml"] = config(f"  independent_packages: {{parents: [{parent}, '.']}}")
+		return files
+	return tree(None), tree("sales"), "Orders and sales are independent features."
+
+
+
 def pair_for(rule: str, lang: str) -> dict:
+	if rule == "independent_packages":
+		return boundary_pair(rule, lang, independent_packages_trees(lang))
 	if rule == "no_unresolved_project_imports":
 		return boundary_pair(rule, lang, no_unresolved_project_imports_trees(lang))
 	if rule == "max_package_fan_in":
