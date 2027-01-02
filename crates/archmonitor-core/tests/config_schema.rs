@@ -167,6 +167,13 @@ fn schema_and_loader_agree_on_the_settings_of_each_rule() {
             let config = json!({ "rules": { (*id): { setting: value } } });
             let (valid, loaded) = (is_valid(&schema, &config), loader.load(&config));
             assert_eq!(valid, loaded.is_ok(), "{id}.{setting}: {loaded:?}");
+            let manifest = json!({"build_rules": {(*id):{setting:value}}});
+            let supported = is_valid(&schema, &manifest);
+            assert_eq!(
+                supported,
+                loader.load(&manifest).is_ok(),
+                "build_rules.{id}.{setting}"
+            );
         }
         for setting in ["enabled", "severity", "exclude"] {
             assert!(
@@ -202,6 +209,9 @@ fn collect_paths(value: &Value, path: &str, found: &mut BTreeSet<String>) {
     match value {
         Value::Object(object) => {
             for (key, item) in object {
+                // Both collections use RuleTable. Their allowed fields are
+                // checked individually in the test above.
+                let path = if path == "build_rules" { "rules" } else { path };
                 let is_rule = BUILTIN_RULE_IDS.contains(&key.as_str());
                 let key = if is_rule { "<rule>" } else { key };
                 let path = format!("{path}.{key}").trim_start_matches('.').to_string();

@@ -1,6 +1,23 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
+pub(crate) const BUILD_RULES: &[&str] = &[
+    "no_package_cycles",
+    "max_package_fan_out",
+    "package_dependency_direction",
+    "forbidden_dependencies",
+];
+
+impl super::LoadedConfig {
+    pub(crate) fn for_manifests(&self) -> Self {
+        let mut config = self.clone();
+        config.raw.rules = std::mem::take(&mut config.raw.build_rules);
+        config.raw.overrides.clear();
+        config.nested.clear();
+        config
+    }
+}
+
 /// Each named build sets its own targets and flags. Omitted flags are off.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]

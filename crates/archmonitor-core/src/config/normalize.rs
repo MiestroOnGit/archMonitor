@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 
 pub(super) fn normalize(raw: &mut RawConfig) {
     normalize_rules(&mut raw.rules);
+    normalize_rules(&mut raw.build_rules);
     for override_cfg in &mut raw.overrides {
         normalize_patterns(&mut override_cfg.paths);
         normalize_rules(&mut override_cfg.rules);

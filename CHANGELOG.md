@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Check cycles, fan-out, layer direction, and bans on declared Cargo dependencies with the optional `build_rules` section. These policies leave source package counts unchanged.
+
 - Dependency checks now distinguish conditional imports in Go, Rust, C#, C, and C++. Set `build_configurations` to name the builds to check. Previously skipped C# branches can produce new findings.
 
 - All versions of the documentation now share the current layout and a button to copy commands, examples, and check output.

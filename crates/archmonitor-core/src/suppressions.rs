@@ -52,13 +52,16 @@ pub(crate) struct Suppressions(HashMap<PathBuf, Vec<Suppression>>);
 impl Suppressions {
     /// Read the comments, and report the ones that are not valid. An invalid
     /// comment suppresses nothing.
-    pub(crate) fn read(
-        files: &[SourceFile],
+    pub(crate) fn read<'a>(
+        files: impl IntoIterator<Item = &'a SourceFile>,
         frontends: &[Box<dyn LanguageFrontend>],
         diagnostics: &mut Vec<ParseDiagnostic>,
     ) -> Self {
         let mut by_file = HashMap::new();
-        for file in files.iter().filter(|file| file.contents.contains(MARKER)) {
+        for file in files
+            .into_iter()
+            .filter(|file| file.contents.contains(MARKER))
+        {
             let frontend = frontends.iter().find(|item| item.id() == file.language);
             let comments = frontend
                 .and_then(|frontend| frontend.comments(file))
@@ -171,7 +174,8 @@ fn unused_notes(
 ) -> BTreeSet<String> {
     let is_configured = |id: &String| {
         !CHANGE_RULE_IDS.contains(&id.as_str())
-            && config.rule_maps().any(|rules| rules.contains_key(id))
+            && (config.rule_maps().any(|rules| rules.contains_key(id))
+                || config.raw.build_rules.contains_key(id))
     };
     let all = by_file
         .iter()

@@ -4,7 +4,7 @@
 //! External plugins speak the same [`LanguageFacts`] JSON protocol.
 
 mod build;
-pub use build::{BuildRegion, Condition};
+pub use build::{manifest_path, BuildModule, BuildReference, BuildRegion, Condition};
 mod context;
 mod facts;
 mod frontend;

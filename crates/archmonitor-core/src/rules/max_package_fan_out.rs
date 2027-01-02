@@ -66,6 +66,7 @@ impl Rule for MaxPackageFanOut {
                 );
                 let mut finding = package_finding(&rule, package, message).measured(count, max);
                 finding.file = found.checked_file(package, &rule).or(finding.file);
+                add_manifest_lines(&mut finding, package, graph, found);
                 findings.push(finding);
             }
         }
@@ -82,4 +83,26 @@ fn is_excluded_import(graph: &ArchGraph, policies: &PolicyIndex, edge: &Resolved
         .as_ref()
         .and_then(|it| it.rule(MaxPackageFanOut.id()));
     rule.is_some_and(|rule| path_excluded(&edge.from_file, &rule.params.exclude))
+}
+
+fn add_manifest_lines(
+    finding: &mut Finding,
+    package: &GraphPackage,
+    graph: &ArchGraph,
+    found: &FanOut<'_>,
+) {
+    let id = &package.id;
+    if package.language.as_str() == "manifest" {
+        finding.related = graph
+            .edges
+            .iter()
+            .filter(|edge| {
+                edge.from_package == *id
+                    && found.targets.contains(&edge.to_package)
+                    && !edge.in_test
+            })
+            .map(|edge| super::support::related_edge(graph, edge))
+            .collect();
+        finding.line = finding.related.first().and_then(|place| place.line);
+    }
 }

@@ -11,6 +11,7 @@ pub(super) struct View<'a> {
     options: &'a CheckOptions,
     pub(super) config: LoadedConfig,
     files: Vec<SourceFile>,
+    manifests: Vec<SourceFile>,
     notes: Vec<String>,
     excluded: Excluded,
 }
@@ -49,12 +50,18 @@ impl CheckFacade {
         config.nested = std::mem::take(&mut discovery.nested);
         let mut notes = ignored_config_notes(&config);
         notes.append(&mut discovery.unreadable);
-        notes.extend(coverage_notes(&config, &frontend_refs, &discovery.files));
+        notes.extend(coverage_notes(
+            &config,
+            &frontend_refs,
+            &discovery.files,
+            !discovery.manifests.is_empty(),
+        ));
         Ok(View {
             code,
             options,
             config,
             files: discovery.files,
+            manifests: discovery.manifests,
             excluded: discovery.excluded,
             notes,
         })
@@ -142,11 +149,13 @@ impl CheckFacade {
             options,
             config,
             files,
+            manifests,
             excluded,
             mut notes,
         } = view;
         let mut pipeline = self.pipeline(code, options, config, files, purpose, attempt)?;
         pipeline.excluded = excluded;
+        self.read_projects(&mut pipeline, manifests);
         if !pipeline.files.is_empty() {
             notes.extend(unmatched_setting_notes(&pipeline.config, &pipeline.graph));
         }
@@ -169,6 +178,7 @@ impl<'a> View<'a> {
             options,
             config: v.config.clone(),
             files: std::mem::take(&mut v.files),
+            manifests: std::mem::take(&mut v.graph.manifests),
             notes: std::mem::take(&mut v.notes),
             excluded: std::mem::take(&mut v.excluded),
         }

@@ -83,6 +83,7 @@ impl CheckFacade {
         question: &Question,
     ) -> Result<Answer, FacadeError> {
         let mut pipeline = self.run_pipeline(options)?;
+        super::projects::select_manifest(&mut pipeline, &question.from, self.note);
         let policies = PolicyIndex::new(pipeline.config.clone());
         let spelling = Spelling::new(options, &pipeline);
         let lookup = Lookup::new(&pipeline.graph, &self.frontends, spelling);

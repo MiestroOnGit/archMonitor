@@ -33,6 +33,12 @@ pub(crate) fn render_text(report: &CheckReport, detail: TextDetail) -> String {
         }
     }
 
+    if report.manifests_checked != 0 {
+        out.push_str(&format!(
+            "{} build manifest(s) checked\n",
+            report.manifests_checked
+        ));
+    }
     out.push_str(&format!(
         "{} error(s), {} warning(s) in {} file(s){}\n",
         report.error_count(),
