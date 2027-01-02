@@ -1142,6 +1142,7 @@ def duplicate_files(lang: str, failing: bool) -> dict[str, str]:
 
 
 RULES = [
+	"max_package_fan_in",
 	"no_file_cycles",
 	"min_interface_implementations",
 	"max_package_width",
@@ -1209,7 +1210,48 @@ def no_file_cycles_trees(lang):
 
 
 
+def package_tree(lang, imports):
+	files = {}
+	if lang == "go":
+		files["go.mod"] = go_kotlin_examples.GO_MOD
+	if lang == "rust":
+		files["src/lib.rs"] = "".join(f"mod {p};\n" for p in imports)
+	for name, target in imports.items():
+		if lang in go_kotlin_examples.LANGUAGES:
+			files.update(go_kotlin_examples.tree(lang, (name, target) if target else (name,)))
+		elif lang in {"java", "csharp"}:
+			decl = java_source if lang == "java" else csharp_source
+			using = f"{target}.{target.capitalize()}" if target and lang == "java" else target
+			path, text = decl(name, name.capitalize(), "", [using] if using else [])
+			files[path] = text
+		elif lang in {"c", "cpp"}:
+			ext = "h" if lang == "c" else "hpp"
+			files[f"src/{name}/api.{ext}"] = f'#include "../{target}/api.{ext}"\n' if target else "void save();\n"
+		elif lang == "rust":
+			files[f"src/{name}.rs"] = f"use crate::{target}::Item;\n" if target else "pub struct Item;\n"
+		elif lang == "python":
+			files[f"src/{name}/api.py"] = f"from {target}.api import value\n" if target else "value = 1\n"
+		else:
+			ext = "js" if lang == "javascript" else "ts"
+			files[f"src/{name}/api.{ext}"] = f"import '../{target}/api.{ext}';\n" if target else "export const value = 1;\n"
+	return files
+
+
+def max_package_fan_in_trees(lang):
+	if lang == "stub":
+		return None
+	def tree(extra):
+		files = package_tree(lang, {"hub": None, "orders": "hub", "sales": extra})
+		limit = 2 if lang == "rust" else 1
+		files["archmonitor.yaml"] = config(f"  max_package_fan_in: {limit}")
+		return files
+	return tree(None), tree("hub"), "Adding a consumer takes the hub over its limit."
+
+
+
 def pair_for(rule: str, lang: str) -> dict:
+	if rule == "max_package_fan_in":
+		return boundary_pair(rule, lang, max_package_fan_in_trees(lang))
 	if rule == "no_file_cycles":
 		return boundary_pair(rule, lang, no_file_cycles_trees(lang))
 	if lang in go_kotlin_examples.LANGUAGES:
