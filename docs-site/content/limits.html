@@ -41,10 +41,10 @@
 <h2>Other source-level gaps</h2>
 <ul>
 	<li>Java annotation processors do not run. archMonitor recognizes only the constructors Lombok generates for <code>@RequiredArgsConstructor</code> and <code>@AllArgsConstructor</code>. Without <code>@FunctionalInterface</code>, a Java interface still needs a class implementation even if lambdas implement it.</li>
-	<li>In C#, archMonitor reads only the first <code>#if</code> branch, without evaluating the condition. Types and dependencies in <code>#elif</code> and <code>#else</code> stay unchecked, even with a SCIP index. A simple base type name from a parent namespace can count as an implementation without adding a dependency.</li>
+	<li>C# dependency rules check every conditional arm under <a href="config.html#build-configurations">build configurations</a>. Other checks use the first arm. A simple base type name from a parent namespace can count as an implementation without adding a dependency.</li>
 	<li>C# support excludes Roslyn, MSBuild, source generators, implicit SDK usings, <code>.csproj</code> references, Razor, <code>.csx</code>, F#, VB, delegates, and synthetic types for top-level statements.</li>
 	<li>Python can miss <code>ABC</code> and <code>Protocol</code> contracts with dynamic bases.</li>
-	<li>archMonitor ignores Go build tags and checks files for every platform.</li>
+	<li>Go dependency checks combine <code>//go:build</code> or legacy <code>// +build</code> tags and platform file names. Other checks read all platforms.</li>
 	<li>An embedded library type can make a Go struct look like an implementation when none exists. This can hide a <code>min_interface_implementations</code> finding.</li>
 	<li>If a Go interface embeds a library interface such as <code>io.Closer</code>, archMonitor checks only the known methods. A type without <code>Close</code> can qualify.</li>
 	<li>The Kotlin frontend skips Gradle scripts and other <code>.kts</code> files.</li>

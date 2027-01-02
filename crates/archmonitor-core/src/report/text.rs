@@ -53,6 +53,9 @@ fn push_finding(out: &mut String, label: &str, finding: &Finding) {
         subject.unwrap_or_default(),
         finding.message
     ));
+    if !finding.builds.is_empty() {
+        out.push_str(&format!("  build {}\n", finding.builds.join(" or ")));
+    }
     for related in &finding.related {
         let location = location_label(Some(related.file.as_path()), related.line);
         out.push_str(&format!("  at {location} {}\n", related.message));

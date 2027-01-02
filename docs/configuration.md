@@ -255,6 +255,38 @@ overrides:
 
 `internal_names` replaces the defaults. Names match whole path segments or file stems. For example, `internal_names: [detail]` matches `detail/` and `detail.rs`. It ignores type names like `OrderDetail`. Set `internal_names: []` to clear the list.
 
+## Build configurations
+
+A Linux file can import package B while a Windows file imports package A. Those two imports cannot make a cycle. Dependency rules check the whole path or package count in one build at a time.
+
+Set `build_configurations` in the root config to check only the builds you name.
+
+```yaml
+build_configurations:
+  server:
+    goos: linux
+    goarch: amd64
+    tags: [cloud]
+    target_os: linux
+    target_arch: x86_64
+    features: [db]
+    symbols: [RELEASE]
+  desktop:
+    goos: windows
+    goarch: amd64
+    target_os: windows
+    target_arch: x86_64
+    symbols: [DEBUG]
+```
+
+- Go combines `//go:build` or legacy `// +build` with the file name. Set `goos`, `goarch`, and any extra `tags`.
+- Rust checks `cfg` and `cfg_attr` with `cfg` predicates. Set `features`, `target_os`, `target_arch`, `target_env`, and `target_family` as needed. Common operating systems imply a family. Use `symbols` for custom flags.
+- C, C++, and C# use `symbols` for conditional directives. Boolean expressions support parentheses, negation, conjunction, and disjunction. C and C++ also support `defined`, `#ifdef`, and `#ifndef`.
+
+Omitted flags are off. A missing target, unsupported expression, or conditional path that cannot be resolved gets a note and contributes no uncertain import. Notes alone never fail a check.
+
+Without named builds, archMonitor tries up to 64 assignments per language family. Beyond that limit it samples complete builds, including individual flags, and notes that other combinations need named builds. Text, JSON (`builds`), and SARIF (`properties.builds`) list matching builds on findings. Metrics still cover the full source.
+
 ## SCIP indexes
 
 [Eight architecture rules](rules.md#scip-and-the-architecture-graph) use SCIP to resolve imports, implementations, and injected types, even with [`no_unused_code`](rules.md#no_unused_code) off. `no_unused_code` uses indexes to identify the function a call reaches. In change checks, `weakened_tests` uses them to distinguish test helpers with the same name.

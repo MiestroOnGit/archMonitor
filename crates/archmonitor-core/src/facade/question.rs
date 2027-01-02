@@ -133,11 +133,10 @@ impl CheckFacade {
         let Some(from) = new.map(|import| import.from_package.clone()) else {
             return Vec::new();
         };
-        let mut edges = std::mem::take(&mut pipeline.graph.edges);
-        edges.retain(|edge| {
-            edge.line == NEW_LINE || !pipeline.graph.is_same_package(&edge.from_package, &from)
-        });
-        pipeline.graph.edges = edges;
+        for projection in &mut pipeline.graph.projections {
+            only_new_edges(&mut projection.graph, &from);
+        }
+        only_new_edges(&mut pipeline.graph, &from);
         let mut findings = self.evaluate(pipeline, policies);
         findings.retain(|it| it.line == Some(NEW_LINE) && it.rule_id == "forbidden_dependencies");
         findings
@@ -156,6 +155,12 @@ impl CheckFacade {
     }
 }
 
+fn only_new_edges(graph: &mut ArchGraph, from: &archmonitor_plugin_api::PackageId) {
+    let mut edges = std::mem::take(&mut graph.edges);
+    edges.retain(|edge| edge.line == NEW_LINE || !graph.is_same_package(&edge.from_package, from));
+    graph.edges = edges;
+}
+
 /// The import that the question is about, once for each file that could have it.
 enum Import {
     Library(Vec<UnresolvedDependency>),
@@ -165,6 +170,9 @@ enum Import {
 impl Import {
     /// Take out the imports that make the same dependency.
     fn take_out(&self, graph: &mut ArchGraph) {
+        for projection in &mut graph.projections {
+            self.take_out(&mut projection.graph);
+        }
         match self {
             Self::Library(imports) => {
                 let Some(import) = imports.first() else {
@@ -188,7 +196,27 @@ impl Import {
         }
     }
 
+    fn add_active(&self, graph: &mut ArchGraph, all: &[crate::GraphFile]) {
+        let active = |path: &PathBuf| {
+            graph.files.iter().any(|f| f.path == *path) || !all.iter().any(|f| f.path == *path)
+        };
+        match self {
+            Self::Library(imports) => graph
+                .unresolved
+                .extend(imports.iter().filter(|i| active(&i.from_file)).cloned()),
+            Self::Project(imports) => graph.edges.extend(
+                imports
+                    .iter()
+                    .filter(|i| active(&i.from_file) && i.to_file.as_ref().is_none_or(active))
+                    .cloned(),
+            ),
+        }
+    }
+
     fn add(self, graph: &mut ArchGraph) {
+        for projection in &mut graph.projections {
+            self.add_active(&mut projection.graph, &graph.files);
+        }
         match self {
             Self::Library(imports) => graph.unresolved.extend(imports),
             Self::Project(imports) => graph.edges.extend(imports),

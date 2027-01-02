@@ -186,6 +186,7 @@ pub(crate) fn finding(
     type_name: Option<String>,
 ) -> Finding {
     Finding {
+        builds: Vec::new(),
         rule_id: rule_id.to_string(),
         severity,
         message,

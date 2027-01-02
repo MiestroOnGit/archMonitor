@@ -110,6 +110,7 @@ impl CheckFacade {
             links,
             (testing && (paired || trace)).then_some(resolver),
         )?;
+        notes.append(&mut graph.build_notes);
         if needs.usage {
             self.add_usage(files, &mut graph, bound, notes, trace.then_some(decisions));
         }

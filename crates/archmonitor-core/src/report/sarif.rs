@@ -121,6 +121,9 @@ fn finding_result(finding: &Finding) -> Value {
     if let Some(type_name) = &finding.type_name {
         properties.insert("type".into(), json!(type_name));
     }
+    if !finding.builds.is_empty() {
+        properties.insert("builds".into(), json!(finding.builds));
+    }
     if let Some(remediation) = &finding.remediation {
         properties.insert("remediation".into(), json!(remediation));
     }

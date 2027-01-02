@@ -42,6 +42,7 @@ pub fn config_schema() -> String {
             "baseline": baseline_schema(),
             "change_check": change_check_schema(),
             "scip": scip_schema(),
+            "build_configurations": super::builds::schema(),
         },
         "definitions": {
             "rules": rules_schema(&severity, false),

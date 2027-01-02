@@ -42,6 +42,15 @@ pub(crate) fn discover_mods_in_file(
     }
 }
 
+pub(crate) fn loads(file: &SourceFile) -> Vec<(u32, String)> {
+    pending_mod_items(file, "")
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|item| !item.inline)
+        .map(|item| (item.line, format!("mod {}", item.name)))
+        .collect()
+}
+
 fn pending_mod_items(file: &SourceFile, module: &str) -> Option<Vec<ModItem>> {
     let language: extract_common::Language = tree_sitter_rust::LANGUAGE.into();
     let tree = parse_source(language, &file.contents).ok()?;

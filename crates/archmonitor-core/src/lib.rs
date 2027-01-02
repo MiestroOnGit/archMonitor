@@ -25,10 +25,10 @@ mod suppressions;
 pub use crate::config::BUILTIN_RULE_IDS;
 pub use baseline::{Baseline, BaselineError};
 pub use config::{
-    config_schema, find_project_root, load_config, BaselineConfig, ChangeCheckConfig, ConfigError,
-    ConfigFormat, EncapsulationConfig, Growth, LoadedConfig, NestedConfig, OverrideConfig,
-    RawConfig, Response, RuleTable, RuleValue, ScipConfig, ScipMode, ScipNeeds, Severity,
-    CONFIG_FILES, SCHEMA_URL,
+    config_schema, find_project_root, load_config, BaselineConfig, BuildConfiguration,
+    ChangeCheckConfig, ConfigError, ConfigFormat, EncapsulationConfig, Growth, LoadedConfig,
+    NestedConfig, OverrideConfig, RawConfig, Response, RuleTable, RuleValue, ScipConfig, ScipMode,
+    ScipNeeds, Severity, CONFIG_FILES, SCHEMA_URL,
 };
 pub use discovery::{discover_files, DiscoveryResult, Excluded};
 pub use encapsulation::{classify_visibility, ResolvedEncapsulation, Visibility};

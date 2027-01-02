@@ -34,6 +34,10 @@ impl LanguageFrontend for CFrontend {
         LanguageId::c()
     }
 
+    fn build_regions(&self, file: &SourceFile) -> Vec<archmonitor_plugin_api::BuildRegion> {
+        extract_common::conditions::directives(file, tree_sitter_c::LANGUAGE.into())
+    }
+
     fn file_extensions(&self) -> &[&str] {
         &["c", "h"]
     }

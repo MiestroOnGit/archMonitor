@@ -20,6 +20,8 @@ pub enum OutputFormat {
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Finding {
     pub rule_id: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub builds: Vec<String>,
     pub severity: Severity,
     pub message: String,
     pub file: Option<PathBuf>,
@@ -100,7 +102,7 @@ pub enum Change {
     Ignored,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct RelatedLocation {
     pub file: PathBuf,
     pub line: Option<u32>,

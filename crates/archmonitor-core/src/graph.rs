@@ -1,3 +1,4 @@
+pub(crate) mod configurations;
 mod function_names;
 mod supertypes;
 pub(crate) use supertypes::resolve_peers;
@@ -24,6 +25,8 @@ pub struct ArchGraph {
     pub packages: BTreeMap<PackageId, GraphPackage>,
     pub types: BTreeMap<TypeId, GraphType>,
     pub edges: Vec<ResolvedEdge>,
+    pub(crate) projections: Vec<configurations::Projection>,
+    pub(crate) build_notes: Vec<String>,
     pub implementations: Vec<ImplementationFact>,
     pub injections: Vec<InjectionFact>,
     pub unresolved: Vec<UnresolvedDependency>,
@@ -158,6 +161,16 @@ impl ArchGraph {
         };
         self.accepted_paths = accepted("forbidden_dependencies");
         self.accepted_cycle_imports = accepted("no_package_cycles");
+        for projected in &mut self.projections {
+            projected
+                .graph
+                .accepted_cycle_imports
+                .clone_from(&self.accepted_cycle_imports);
+            projected
+                .graph
+                .accepted_paths
+                .clone_from(&self.accepted_paths);
+        }
     }
 
     /// Add a package, unless the graph has it.

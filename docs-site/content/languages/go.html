@@ -33,6 +33,6 @@
 <ul>
 	<li>Inferred library methods can hide a <code>min_interface_implementations</code> finding.</li>
 	<li>For an interface that embeds <code>io.Closer</code>, archMonitor checks only the methods it knows. A type without <code>Close</code> can qualify.</li>
-	<li>Build tags do not filter files. Code for every platform counts. Use <a href="../exclude.html"><code>exclude</code></a> to skip generated files or <code>vendor</code>.</li>
+	<li>Dependency rules combine <code>//go:build</code> or legacy <code>// +build</code> tags and file names under <a href="../config.html#build-configurations">build configurations</a>. Other checks read all platforms. Use <a href="../exclude.html"><code>exclude</code></a> to skip generated files or <code>vendor</code>.</li>
 </ul>
 <p>See <a href="../limits.html">source-level limits</a>.</p>
