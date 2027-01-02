@@ -28,6 +28,7 @@ pub fn comment_imports(
             line: (comment.start_position().row + line + 1) as u32,
             specifier,
             type_only: true,
+            require: false,
         });
     };
     if let Some(jsdoc) = text.strip_prefix("/**") {

@@ -98,6 +98,8 @@ TypeScript and JavaScript can import each other. `./user.service` finds `user.se
 
 JSDoc `@import`, type queries such as `/** @type {import('./user').User} */`, and leading `/// <reference path="types.ts" />` directives count as type-only imports. Reference paths start at the importing file's directory.
 
+A workspace package can declare public entries in `package.json` under `exports`. archMonitor resolves literal targets, subpaths, and wildcard patterns. It takes the first matching `node`, `import`, `require`, `types`, or `default` branch in declaration order. A `null` target blocks a subpath. Without `exports`, the existing entry-file and internal-name settings apply.
+
 For aliases such as `$lib`, set `paths` in `tsconfig.json` or `jsconfig.json`.
 
 - Targets start at `baseUrl` when set. Otherwise they start in the directory of the config that declares them.

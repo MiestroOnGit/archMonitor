@@ -32,6 +32,7 @@
 <p>An import without <code>type</code> still counts, even if it only names types. With <code>verbatimModuleSyntax</code>, <code>import { type X }</code> still loads the module. Use <code>import type</code> to avoid loading it.</p>
 
 <h2>Encapsulation</h2>
+<p>A workspace package can declare public entries in <code>package.json</code> under <code>exports</code>. archMonitor resolves literal targets, subpaths, and wildcard patterns. It takes the first matching <code>node</code>, <code>import</code>, <code>require</code>, <code>types</code>, or <code>default</code> branch in declaration order. A <code>null</code> target blocks a subpath. Without <code>exports</code>, the existing entry-file and internal-name settings apply.</p>
 <p>The default public entry files are <code>index.ts</code>, <code>index.js</code>, and <code>index.tsx</code>. Without an entry file, the whole package is public. A path or package name that matches <code>encapsulation.internal_names</code> remains internal. The defaults are <code>internal</code> and <code>impl</code>.</p>
 
 <h2>Limits</h2>

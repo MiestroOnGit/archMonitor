@@ -212,7 +212,9 @@ An allowed parent can bypass the entry file. A file with its own internal name, 
 | C and C++ | Headers in the package root or under `include/` |
 | Java and C# | A type is internal if a parent directory holds other files in the same package or namespace. |
 
-For TypeScript, JavaScript, Python, and Rust, import through a listed entry file if one exists. Without one, only internal names restrict access. See [Encapsulation](configuration.md#encapsulation) for the defaults.
+A workspace package can declare public entries in `package.json` under `exports`. archMonitor resolves literal targets, subpaths, and wildcard patterns. It takes the first matching `node`, `import`, `require`, `types`, or `default` branch in declaration order. A `null` target blocks a subpath. Without `exports`, the existing entry-file and internal-name settings apply.
+
+For TypeScript, JavaScript, Python, and Rust without declared exports, import through a listed entry file if one exists. Without one, only internal names restrict access. See [Encapsulation](configuration.md#encapsulation) for the defaults.
 
 ### `no_nested_types`
 

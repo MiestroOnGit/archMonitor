@@ -19,7 +19,8 @@
 		<tr><td>Java and C#</td><td>A type is internal if a parent directory holds other files in the same package or namespace.</td></tr>
 	</tbody>
 </table>
-<p>For TypeScript, JavaScript, Python, and Rust, import through a listed entry file if one exists. Without one, only internal names restrict access.</p>
+<p>A workspace package can declare public entries in <code>package.json</code> under <code>exports</code>. archMonitor resolves literal targets, subpaths, and wildcard patterns. It takes the first matching <code>node</code>, <code>import</code>, <code>require</code>, <code>types</code>, or <code>default</code> branch in declaration order. A <code>null</code> target blocks a subpath. Without <code>exports</code>, the existing entry-file and internal-name settings apply.</p>
+<p>For TypeScript, JavaScript, Python, and Rust without declared exports, import through a listed entry file if one exists. Without one, only internal names restrict access.</p>
 
 <h2>Configuration</h2>
 <pre><code>rules:

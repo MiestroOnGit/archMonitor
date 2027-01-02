@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 pub(super) struct Packages {
     roots: HashSet<PathBuf>,
     imports: HashMap<PathBuf, Value>,
+    pub(super) exports: HashMap<PathBuf, serde_yaml_ng::Value>,
     names: HashMap<String, Option<PathBuf>>,
     workspaces: HashMap<PathBuf, Vec<Pattern>>,
 }
@@ -48,6 +49,14 @@ impl Packages {
                 .entry(name.to_string())
                 .and_modify(|owner| *owner = None)
                 .or_insert_with(|| Some(dir.to_owned()));
+        }
+        if package.get("exports").is_some() {
+            let json = std::fs::read_to_string(&manifest).unwrap_or_default();
+            // Match `exports` conditions in declaration order, not alphabetical order.
+            if let Ok(ordered) = serde_json::from_str::<serde_yaml_ng::Value>(&json) {
+                self.exports
+                    .insert(dir.to_owned(), ordered["exports"].clone());
+            }
         }
         if package["imports"].is_object() {
             self.imports
@@ -116,11 +125,7 @@ impl Packages {
         if specifier.contains(':') || BUILTINS.contains(&specifier) {
             return None;
         }
-        let count = usize::from(specifier.starts_with('@'));
-        let name = specifier
-            .match_indices('/')
-            .nth(count)
-            .map_or(specifier, |(at, _)| &specifier[..at]);
+        let name = package_name(specifier);
         let target = self.names.get(name)?.as_deref()?;
         if from == target || self.in_same_workspace(from, target) {
             return Some(target);
@@ -151,6 +156,14 @@ impl Packages {
         };
         member(from) && member(target)
     }
+}
+
+pub(super) fn package_name(specifier: &str) -> &str {
+    let count = usize::from(specifier.starts_with('@'));
+    specifier
+        .match_indices('/')
+        .nth(count)
+        .map_or(specifier, |(at, _)| &specifier[..at])
 }
 
 fn membership(value: &Value) -> Option<Vec<Pattern>> {

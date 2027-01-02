@@ -11,7 +11,7 @@ mod tests;
 mod types;
 mod usage;
 
-pub use dependencies::{EdgeFact, UnresolvedDependency};
+pub use dependencies::{EdgeFact, ImportAccess, UnresolvedDependency};
 pub use diagnostics::ParseDiagnostic;
 pub use functions::FunctionFact;
 pub use implementations::{ImplementationFact, SupertypeFact};
@@ -36,6 +36,8 @@ pub struct LanguageFacts {
     pub packages: Vec<PackageFact>,
     pub types: Vec<TypeFact>,
     pub edges: Vec<EdgeFact>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub import_access: Vec<ImportAccess>,
     pub implementations: Vec<ImplementationFact>,
     pub injections: Vec<InjectionFact>,
     pub unresolved: Vec<UnresolvedDependency>,

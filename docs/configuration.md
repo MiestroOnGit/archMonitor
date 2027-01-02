@@ -227,7 +227,7 @@ Run `archmonitor check` from the project root to apply all configs. Run it insid
 
 | Language | Default visibility |
 | --- | --- |
-| TypeScript and JavaScript | Public entries are `index.ts`, `index.js`, and `index.tsx`. |
+| TypeScript and JavaScript | Without `package.json` exports, public entries are `index.ts`, `index.js`, and `index.tsx`. |
 | Python | The public entry is `__init__.py`. |
 | Rust | Public entries are `lib.rs`, `mod.rs`, and `main.rs`. |
 | Go | Packages under `x` may import `x/internal`. Packages are otherwise public unless marked internal. |
