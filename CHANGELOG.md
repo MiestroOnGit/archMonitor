@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Set `no_internal_imports.kotlin_internal` to keep Kotlin `internal` declarations in their package, including imports from Java.
+
 - Enable `no_type_cycles` to find mutually dependent types inside a JVM package or a C# namespace.
 
 - Enable `no_file_cycles` to check imports within one JS/TS, Python, or C/C++ package.

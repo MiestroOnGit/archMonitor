@@ -1,3 +1,4 @@
+mod kotlin;
 use super::support::{
     edge_is_resolved, file_name_is_entry, finding, header_in_include_or_root, import_rule,
     internal_names_for, name_matches_internal, package_policy, path_has_internal_name,
@@ -21,6 +22,7 @@ impl Rule for NoInternalImports {
 
     fn evaluate(&self, graph: &ArchGraph, policies: &PolicyIndex) -> Vec<Finding> {
         let mut findings = Vec::new();
+        let mut reported = kotlin::Reported::new();
         for edge in &graph.edges {
             if graph.is_same_package(&edge.from_package, &edge.to_package) {
                 continue;
@@ -40,6 +42,11 @@ impl Rule for NoInternalImports {
             let Some(rule) = import_rule(policies, from, &edge.from_file, self.id()) else {
                 continue;
             };
+            if let Some(name) = kotlin::imported(graph, target, &edge.raw_target, &rule) {
+                reported.insert((edge.from_file.as_path(), name.qualified_name.as_str()));
+                findings.push(kotlin::report(&rule, name, &edge.from_file, edge.line));
+                continue;
+            }
             let target_policy = package_policy(policies, target);
             if import_targets_internal(graph, from, target, edge, &target_policy, &rule.params) {
                 findings.push(finding(
@@ -56,6 +63,7 @@ impl Rule for NoInternalImports {
                 ));
             }
         }
+        findings.extend(kotlin::type_uses(graph, policies, reported));
         findings
     }
 }

@@ -201,7 +201,7 @@ The rule skips imports within the same package, unresolved imports, external lib
 
 ### `no_internal_imports`
 
-Import other packages through their public entry points. The rule checks imports between packages. It uses the `encapsulation` settings of the target package and skips Rust `mod` declarations. The compiler handles language visibility.
+Import other packages through their public entry points. The rule checks imports between packages. It uses the `encapsulation` settings of the target package and skips Rust `mod` declarations. By default the compiler handles language visibility. Set `kotlin_internal: true` to keep Kotlin `internal` types and top-level declarations inside their package. This applies to Java and Kotlin callers. A wildcard import needs a resolved type use. If a public overload shares a name, importing that name alone cannot prove a violation.
 
 By default, `internal` and `impl` mark internal code. C# also recognizes `Internal`. The rule looks for `internal_names` in package names, path segments, and file names without extensions.
 

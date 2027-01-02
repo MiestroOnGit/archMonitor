@@ -19,7 +19,7 @@ pub use injections::{InjectionFact, InjectionSite};
 pub use packages::PackageFact;
 pub use sites::FactSites;
 pub use tests::{AssertionFact, Strength, TestFact};
-pub use types::{TypeFact, TypeKind};
+pub use types::{TypeFact, TypeKind, VisibilityFact};
 pub use usage::{FunctionDeclaration, NameUse, UsageFacts, UseTarget};
 
 use crate::ids::{LanguageId, PackageId};
@@ -39,6 +39,8 @@ pub struct LanguageFacts {
     pub implementations: Vec<ImplementationFact>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub type_uses: Vec<TypeUseFact>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub visibility: Vec<VisibilityFact>,
     pub injections: Vec<InjectionFact>,
     pub unresolved: Vec<UnresolvedDependency>,
     pub diagnostics: Vec<ParseDiagnostic>,

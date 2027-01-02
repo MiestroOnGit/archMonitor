@@ -931,6 +931,12 @@
                     "null"
                   ]
                 },
+                "kotlin_internal": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
                 "severity": {
                   "enum": [
                     "error",
@@ -2170,6 +2176,12 @@
                         },
                         "type": [
                           "array",
+                          "null"
+                        ]
+                      },
+                      "kotlin_internal": {
+                        "type": [
+                          "boolean",
                           "null"
                         ]
                       },

@@ -111,6 +111,7 @@ rules:
 		<tr><td><code>min</code> and <code>max</code></td><td>Lower and upper limits.</td></tr>
 		<tr><td><code>allow_static_nested</code></td><td>Allow static nested types in <code>no_nested_types</code>. Defaults to <code>false</code>.</td></tr>
 		<tr><td><code>allow_parent</code></td><td>Let a package import internal packages directly below it. Defaults to <code>true</code> for <code>no_internal_imports</code>.</td></tr>
+		<tr><td><code>kotlin_internal</code></td><td>Restrict Kotlin <code>internal</code> declarations to their package. Defaults to <code>false</code> for <code>no_internal_imports</code>.</td></tr>
 		<tr><td><code>allow_within</code></td><td>Let packages in the same internal package import each other. Defaults to <code>true</code> for <code>no_internal_imports</code>.</td></tr>
 		<tr><td><code>skip_comments</code></td><td>Omit comment-only lines from <code>max_lines_per_file</code>. Defaults to <code>true</code>.</td></tr>
 		<tr><td><code>skip_tests</code></td><td>Skip test code in <code>package_dependency_direction</code>, <code>forbidden_dependencies</code>, <code>no_duplicate_code</code>, and <code>no_unused_code</code>. Defaults to <code>true</code>.</td></tr>
