@@ -2,10 +2,8 @@ use crate::graph::{ArchGraph, ResolvedEdge};
 use crate::policy::PolicyIndex;
 use crate::report::Finding;
 use crate::rules::{
-    support::{
-        edge_is_resolved, package_finding, path_excluded, related_edge, shared_package_rule,
-    },
-    test_code::InTestCode,
+    support::{edge_is_resolved, package_finding, package_rule, path_excluded, related_edge},
+    test_code::{is_test_file_of, InTestCode},
     Rule,
 };
 use archmonitor_plugin_api::PackageId;
@@ -45,7 +43,7 @@ impl Rule for MaxPackageFanIn {
         incoming
             .into_iter()
             .filter_map(|(target, sources)| {
-                let (package, rule) = shared_package_rule(graph, policies, &target, self.id())?;
+                let (package, rule, file) = target_rule(graph, policies, &target, self.id())?;
                 let count = sources.len() as u64;
                 let max = rule.params.max?;
                 if count <= max {
@@ -56,13 +54,7 @@ impl Rule for MaxPackageFanIn {
                     count, package.name
                 );
                 let mut item = package_finding(&rule, package, msg).measured(count, max);
-                item.file = graph
-                    .shared_packages(&target)
-                    .into_iter()
-                    .flat_map(|p| &p.files)
-                    .find(|p| !path_excluded(p, &rule.params.exclude))
-                    .cloned();
-                item.file.as_ref()?;
+                item.file = Some(file.clone());
                 item.related = sources
                     .values()
                     .map(|edge| related_edge(graph, edge))
@@ -71,4 +63,24 @@ impl Rule for MaxPackageFanIn {
             })
             .collect()
     }
+}
+
+fn target_rule<'a>(
+    graph: &'a ArchGraph,
+    policies: &PolicyIndex,
+    target: &PackageId,
+    id: &str,
+) -> Option<(
+    &'a crate::graph::GraphPackage,
+    crate::policy::ResolvedRule,
+    &'a std::path::PathBuf,
+)> {
+    graph.shared_packages(target).into_iter().find_map(|p| {
+        let rule = package_rule(policies, p, id)?;
+        let policy = policies.for_package(p);
+        let file = p.files.iter().find(|file| {
+            !is_test_file_of(&policy, file) && !path_excluded(file, &rule.params.exclude)
+        })?;
+        Some((p, rule, file))
+    })
 }
