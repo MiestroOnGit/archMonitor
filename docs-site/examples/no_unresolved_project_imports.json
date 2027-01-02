@@ -1,0 +1,253 @@
+{
+  "rule": "no_unresolved_project_imports",
+  "languages": {
+    "java": {
+      "pass": {
+        "markdown": "The project declares no package called missing.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/orders/Orders.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: {project_prefixes: [missing, 'crate', 'example.com/demo']}\n```\n\n`src/orders/Orders.java`\n\n```java\npackage orders;\n\npublic class Orders {}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "src/orders/Orders.java": "package orders;\n\npublic class Orders {}\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: {project_prefixes: [missing, 'crate', 'example.com/demo']}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "The project declares no package called missing.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/orders/Orders.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: {project_prefixes: [missing, 'crate', 'example.com/demo']}\n```\n\n`src/orders/Orders.java`\n\n```java\npackage orders;\n\nimport missing.Missing;\n\npublic class Orders {}\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "src/orders/Orders.java": "package orders;\n\nimport missing.Missing;\n\npublic class Orders {}\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: {project_prefixes: [missing, 'crate', 'example.com/demo']}\n"
+        },
+        "output": "error no_unresolved_project_imports src/orders/Orders.java:3 package orders: cannot resolve project import missing.Missing\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "csharp": {
+      "pass": {
+        "markdown": "The project declares no package called missing.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/orders/Orders.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: {project_prefixes: [missing, 'crate', 'example.com/demo']}\n```\n\n`src/orders/Orders.cs`\n\n```csharp\nnamespace orders;\n\npublic class Orders {}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "src/orders/Orders.cs": "namespace orders;\n\npublic class Orders {}\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: {project_prefixes: [missing, 'crate', 'example.com/demo']}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "The project declares no package called missing.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/orders/Orders.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: {project_prefixes: [missing, 'crate', 'example.com/demo']}\n```\n\n`src/orders/Orders.cs`\n\n```csharp\nusing missing;\nnamespace orders;\n\npublic class Orders {}\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "src/orders/Orders.cs": "using missing;\nnamespace orders;\n\npublic class Orders {}\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: {project_prefixes: [missing, 'crate', 'example.com/demo']}\n"
+        },
+        "output": "error no_unresolved_project_imports src/orders/Orders.cs:1 package orders: cannot resolve project import missing\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "typescript": {
+      "pass": {
+        "markdown": "The project declares no package called missing.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/orders/api.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: {project_prefixes: [missing, 'crate', 'example.com/demo']}\n```\n\n`src/orders/api.ts`\n\n```ts\nexport const value = 1;\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "src/orders/api.ts": "export const value = 1;\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: {project_prefixes: [missing, 'crate', 'example.com/demo']}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "The project declares no package called missing.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/orders/api.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: {project_prefixes: [missing, 'crate', 'example.com/demo']}\n```\n\n`src/orders/api.ts`\n\n```ts\nimport '../missing/api.ts';\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "src/orders/api.ts": "import '../missing/api.ts';\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: {project_prefixes: [missing, 'crate', 'example.com/demo']}\n"
+        },
+        "output": "error no_unresolved_project_imports src/orders/api.ts:1 package src/orders: cannot resolve project import ../missing/api.ts\nnote 1 import(s) did not resolve and were not checked; list them with --verbose\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "javascript": {
+      "pass": {
+        "markdown": "The project declares no package called missing.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/orders/api.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: {project_prefixes: [missing, 'crate', 'example.com/demo']}\n```\n\n`src/orders/api.js`\n\n```js\nexport const value = 1;\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "src/orders/api.js": "export const value = 1;\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: {project_prefixes: [missing, 'crate', 'example.com/demo']}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "The project declares no package called missing.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/orders/api.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: {project_prefixes: [missing, 'crate', 'example.com/demo']}\n```\n\n`src/orders/api.js`\n\n```js\nimport '../missing/api.js';\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "src/orders/api.js": "import '../missing/api.js';\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: {project_prefixes: [missing, 'crate', 'example.com/demo']}\n"
+        },
+        "output": "error no_unresolved_project_imports src/orders/api.js:1 package src/orders: cannot resolve project import ../missing/api.js\nnote 1 import(s) did not resolve and were not checked; list them with --verbose\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "python": {
+      "pass": {
+        "markdown": "The project declares no package called missing.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/orders/api.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: {project_prefixes: [missing, 'crate', 'example.com/demo']}\n```\n\n`src/orders/api.py`\n\n```python\nvalue = 1\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "src/orders/api.py": "value = 1\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: {project_prefixes: [missing, 'crate', 'example.com/demo']}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "The project declares no package called missing.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/orders/api.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: {project_prefixes: [missing, 'crate', 'example.com/demo']}\n```\n\n`src/orders/api.py`\n\n```python\nfrom missing.api import value\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "src/orders/api.py": "from missing.api import value\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: {project_prefixes: [missing, 'crate', 'example.com/demo']}\n"
+        },
+        "output": "error no_unresolved_project_imports src/orders/api.py:1 package src/orders: cannot resolve project import missing.api\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "c": {
+      "pass": {
+        "markdown": "The project declares no package called missing.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/orders/api.h\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: {project_prefixes: [missing, 'crate', 'example.com/demo']}\n```\n\n`src/orders/api.h`\n\n```c\nvoid save();\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "src/orders/api.h": "void save();\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: {project_prefixes: [missing, 'crate', 'example.com/demo']}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "The project declares no package called missing.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/orders/api.h\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: {project_prefixes: [missing, 'crate', 'example.com/demo']}\n```\n\n`src/orders/api.h`\n\n```c\n#include \"../missing/api.h\"\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "src/orders/api.h": "#include \"../missing/api.h\"\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: {project_prefixes: [missing, 'crate', 'example.com/demo']}\n"
+        },
+        "output": "error no_unresolved_project_imports src/orders/api.h:1 package src/orders: cannot resolve project import ../missing/api.h\nnote 1 import(s) did not resolve and were not checked; list them with --verbose\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "cpp": {
+      "pass": {
+        "markdown": "The project declares no package called missing.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/orders/api.hpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: {project_prefixes: [missing, 'crate', 'example.com/demo']}\n```\n\n`src/orders/api.hpp`\n\n```cpp\nvoid save();\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "src/orders/api.hpp": "void save();\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: {project_prefixes: [missing, 'crate', 'example.com/demo']}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "The project declares no package called missing.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/orders/api.hpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: {project_prefixes: [missing, 'crate', 'example.com/demo']}\n```\n\n`src/orders/api.hpp`\n\n```cpp\n#include \"../missing/api.hpp\"\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "src/orders/api.hpp": "#include \"../missing/api.hpp\"\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: {project_prefixes: [missing, 'crate', 'example.com/demo']}\n"
+        },
+        "output": "error no_unresolved_project_imports src/orders/api.hpp:1 package src/orders: cannot resolve project import ../missing/api.hpp\nnote 1 import(s) did not resolve and were not checked; list them with --verbose\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "rust": {
+      "pass": {
+        "markdown": "The project declares no package called missing.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/lib.rs\nsrc/orders.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: {project_prefixes: [missing, 'crate', 'example.com/demo']}\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\nmod orders;\n```\n\n`src/orders.rs`\n\n```rust\npub struct Item;\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "src/lib.rs": "mod orders;\n",
+          "src/orders.rs": "pub struct Item;\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: {project_prefixes: [missing, 'crate', 'example.com/demo']}\n",
+          "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "The project declares no package called missing.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/lib.rs\nsrc/orders.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: {project_prefixes: [missing, 'crate', 'example.com/demo']}\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\nmod orders;\n```\n\n`src/orders.rs`\n\n```rust\nmod missing;\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "src/lib.rs": "mod orders;\n",
+          "src/orders.rs": "mod missing;\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: {project_prefixes: [missing, 'crate', 'example.com/demo']}\n",
+          "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+        },
+        "output": "error no_unresolved_project_imports src/orders.rs:1 package demo::orders: cannot resolve project import mod missing\nnote 1 import(s) did not resolve and were not checked; list them with --verbose\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "go": {
+      "pass": {
+        "markdown": "The project declares no package called missing.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/orders/orders.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: {project_prefixes: [missing, 'crate', 'example.com/demo']}\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/orders/orders.go`\n\n```go\npackage orders\n\nfunc Run() {}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "go.mod": "module example.com/demo\n\ngo 1.21\n",
+          "src/orders/orders.go": "package orders\n\nfunc Run() {}\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: {project_prefixes: [missing, 'crate', 'example.com/demo']}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "The project declares no package called missing.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/orders/orders.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: {project_prefixes: [missing, 'crate', 'example.com/demo']}\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/orders/orders.go`\n\n```go\npackage orders\n\nimport \"example.com/demo/src/missing\"\n\nfunc Run() {\n\tmissing.Run()\n}\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "go.mod": "module example.com/demo\n\ngo 1.21\n",
+          "src/orders/orders.go": "package orders\n\nimport \"example.com/demo/src/missing\"\n\nfunc Run() {\n\tmissing.Run()\n}\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: {project_prefixes: [missing, 'crate', 'example.com/demo']}\n"
+        },
+        "output": "error no_unresolved_project_imports src/orders/orders.go:3 package src/orders: cannot resolve project import example.com/demo/src/missing\nnote 1 import(s) did not resolve and were not checked; list them with --verbose\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "kotlin": {
+      "pass": {
+        "markdown": "The project declares no package called missing.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/orders/Orders.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: {project_prefixes: [missing, 'crate', 'example.com/demo']}\n```\n\n`src/orders/Orders.kt`\n\n```kotlin\npackage orders\n\nclass Orders\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "src/orders/Orders.kt": "package orders\n\nclass Orders\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: {project_prefixes: [missing, 'crate', 'example.com/demo']}\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "The project declares no package called missing.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/orders/Orders.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: {project_prefixes: [missing, 'crate', 'example.com/demo']}\n```\n\n`src/orders/Orders.kt`\n\n```kotlin\npackage orders\n\nimport missing.Missing\n\nclass Orders {\n    val missing = Missing()\n}\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "src/orders/Orders.kt": "package orders\n\nimport missing.Missing\n\nclass Orders {\n    val missing = Missing()\n}\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: {project_prefixes: [missing, 'crate', 'example.com/demo']}\n"
+        },
+        "output": "error no_unresolved_project_imports src/orders/Orders.kt:3 package orders: cannot resolve project import missing.Missing\n1 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "stub": {
+      "pass": {
+        "markdown": "This check does not apply to this language.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: true\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: true\n",
+          "src/api/one.stub": "one\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This check does not apply to this language.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: true\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unresolved_project_imports: true\n",
+          "src/api/one.stub": "one\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "expect_pass": false,
+      "expect_fail": false
+    }
+  }
+}
