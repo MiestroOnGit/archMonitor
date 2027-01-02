@@ -30,7 +30,7 @@ impl Rule for ForbiddenDependencies {
         // A frontend may take `com.fasterxml` for a missing part of a `com.example`
         // project, so every unresolved name counts, not only the external ones.
         let mut globs = LibraryGlobs::default();
-        findings.extend(graph.unresolved.iter().filter_map(|item| {
+        findings.extend(graph.libraries().filter_map(|item| {
             forbidden_library_finding(self.id(), graph, policies, item, &mut globs)
         }));
         findings.extend(indirect::findings(

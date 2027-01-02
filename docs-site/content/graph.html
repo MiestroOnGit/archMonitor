@@ -28,6 +28,7 @@
 
 <h2>Unresolved targets</h2>
 <p>When an import, include, or <code>use</code> has no known project target, the graph lists it under <code>unresolved</code>. External libraries stay there too. Neither creates a project edge.</p>
+<p>Qualified Java, Kotlin, and C# names that could name an external library appear under <code>qualified</code>. They do not increase the unresolved import count.</p>
 
 <h2>Partial parses</h2>
 <p>If Tree-sitter reports <code>ERROR</code> nodes, archMonitor records a diagnostic and keeps the facts it can recover.</p>

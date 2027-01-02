@@ -57,14 +57,13 @@ impl JvmPeers {
     }
 
     /// The package and file of a class of the other language that code names in
-    /// full. Only a name such as `com.shop.Table` counts: `store.open` is more
-    /// likely a variable and its member.
+    /// full. For a one-segment package require a matching source file too:
+    /// a member such as `store.Current` is more likely a value.
     pub fn named_in_code(&self, name: &str) -> Option<(PackageId, Option<PathBuf>)> {
         let (package, member) = self.split(name)?;
-        (is_class(member) && package.contains('.')).then(|| {
-            let id = PackageId::new(&self.language, package);
-            (id, self.file_named(package, member))
-        })
+        let file = self.file_named(package, member);
+        (is_class(member) && (package.contains('.') || file.is_some()))
+            .then(|| (PackageId::new(&self.language, package), file))
     }
 
     /// Record a supertype. `own` is what this language found for it: a type, or

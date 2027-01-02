@@ -20,8 +20,7 @@ pub(crate) struct ReferenceScan<'a> {
 type Seen = BTreeSet<(u32, String)>;
 
 impl ReferenceScan<'_> {
-    /// Add one edge per line and target. A dotted name that is not a project
-    /// type is usually a member chain, so it is dropped instead of reported.
+    /// Add one edge per line and target.
     pub(crate) fn collect(&self, root: Node<'_>, facts: &mut LanguageFacts) {
         self.visit_children(root, "", &mut BTreeSet::new(), facts);
     }
@@ -79,7 +78,7 @@ impl ReferenceScan<'_> {
             self.visit_children(node, namespace, seen, facts);
             return;
         }
-        if let Some(edge) = self.edge(node, namespace) {
+        if let Some(edge) = self.edge(node, namespace, seen, facts) {
             if seen.insert((edge.line, edge.raw_target.clone())) {
                 facts.edges.push(edge);
             }
@@ -105,18 +104,37 @@ impl ReferenceScan<'_> {
         }
     }
 
-    fn edge(&self, node: Node<'_>, namespace: &str) -> Option<EdgeFact> {
+    fn edge(
+        &self,
+        node: Node<'_>,
+        namespace: &str,
+        seen: &mut Seen,
+        facts: &mut LanguageFacts,
+    ) -> Option<EdgeFact> {
         let name = dotted_name(node, self.source)?;
         // `[A.Required]` is short for `A.RequiredAttribute`.
         let is_attribute = node
             .parent()
             .is_some_and(|parent| parent.kind() == "attribute");
         let attribute = is_attribute.then(|| format!("{name}Attribute"));
-        let ty = attribute
+        if self.starts_with_a_value(node, &name) {
+            return None;
+        }
+        let Some(ty) = attribute
             .and_then(|name| self.find(&name, namespace))
-            .or_else(|| self.find(&name, namespace))?;
+            .or_else(|| self.find(&name, namespace))
+        else {
+            let line = line_of(node);
+            if name.contains('.') && seen.insert((line, name.clone())) {
+                let from = PackageId::new(&LanguageId::csharp(), namespace);
+                facts.qualified.push(extract_common::qualified_library(
+                    from, self.file, line, &name,
+                ));
+            }
+            return None;
+        };
         let to_package = package_of_type(ty);
-        if to_package == namespace || self.starts_with_a_value(node, &name) {
+        if to_package == namespace {
             return None;
         }
         let language = LanguageId::csharp();

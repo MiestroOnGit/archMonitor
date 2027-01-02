@@ -38,7 +38,7 @@ impl PathComments {
     ) -> Option<Self> {
         let edges = graph.edges.iter();
         let edges = edges.map(|it| (&it.from_file, it.line, &it.raw_target));
-        let libraries = graph.unresolved.iter();
+        let libraries = graph.libraries();
         let libraries = libraries.map(|it| (&it.from_file, it.line, &it.target));
         let accepted = &graph.accepted_paths;
         let imports: Vec<_> = edges

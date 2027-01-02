@@ -40,6 +40,7 @@ fn resolve_file_implementations(
         package: &package,
         index,
         kotlin,
+        values: extract_common::jvm_values(tree.root_node(), source),
     }
     .collect(tree.root_node(), facts);
     let mut walker = ImplWalker {
