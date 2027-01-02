@@ -17,6 +17,7 @@ mod collect;
 mod contracts;
 mod functions;
 mod lookup;
+mod modules;
 mod pending;
 mod plain;
 mod resolve;
@@ -44,7 +45,7 @@ impl LanguageFrontend for CppFrontend {
     }
 
     fn file_extensions(&self) -> &[&str] {
-        &["cc", "cpp", "cxx", "hpp", "hh", "hxx", "h"]
+        &["cc", "cpp", "cxx", "cppm", "ixx", "hpp", "hh", "hxx", "h"]
     }
 
     fn extract(
@@ -96,12 +97,14 @@ fn extract(
     files: &[SourceFile],
     links: Option<&dyn SourceLinks>,
 ) -> Result<LanguageFacts, FrontendError> {
-    let (read, names) = readable_cpp(files, &tree_sitter_cpp::LANGUAGE.into());
+    let (mut read, names) = readable_cpp(files, &tree_sitter_cpp::LANGUAGE.into());
+    let modules = modules::Modules::read(&mut read);
     let hooks = CppHooks {
         pending: RefCell::default(),
         links,
     };
     let mut facts = run_frontend_pipeline(&hooks, cx, &read)?;
+    modules.resolve(&mut facts);
     names.apply(&mut facts.functions);
     facts.tests = cx.with_tests.then(|| tests_in(files));
     Ok(facts)

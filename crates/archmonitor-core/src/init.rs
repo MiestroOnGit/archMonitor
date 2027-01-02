@@ -232,7 +232,7 @@ fn record_source_extension(scan: &mut ProjectScan, path: &Path) {
         "py" => scan.saw_python_source = true,
         "c" => scan.saw_c_source = true,
         "h" => scan.saw_c_header = true,
-        "cc" | "cpp" | "cxx" | "hpp" | "hh" | "hxx" => scan.saw_cpp_source = true,
+        "cc" | "cpp" | "cxx" | "cppm" | "ixx" | "hpp" | "hh" | "hxx" => scan.saw_cpp_source = true,
         "rs" => scan.saw_rust_source = true,
         "cs" => scan.saw_csharp_source = true,
         "go" => scan.saw_go_source = true,
