@@ -133,6 +133,10 @@ fn validate_dependencies(scope: &str, table: &RuleTable) -> Result<(), String> {
     if table.min_tokens.is_some_and(|min| min < MIN_TOKENS) {
         return Err(format!("{scope}.min_tokens must be at least {MIN_TOKENS}"));
     }
+    validate_targets(scope, table)
+}
+
+fn check_bans(scope: &str, table: &RuleTable) -> Result<(), String> {
     for pair in table.forbidden.iter().flatten() {
         if pair.to.is_some() == pair.external.is_some() {
             return Err(format!(
@@ -171,6 +175,7 @@ pub(super) fn rule_fields(id: &str) -> &'static [&'static str] {
             "may_depend_on",
             "skip_tests",
         ],
+        "protected_dependencies" => &["targets", "skip_tests"],
         "forbidden_dependencies" => &["forbidden", "skip_tests"],
         _ => limit_fields(id),
     }
@@ -185,7 +190,7 @@ fn limit_fields(id: &str) -> &'static [&'static str] {
 }
 
 /// Every rule-specific setting and whether the config sets it.
-fn set_fields(table: &RuleTable) -> [(&'static str, bool); 21] {
+fn set_fields(table: &RuleTable) -> [(&'static str, bool); 22] {
     [
         ("project_prefixes", table.project_prefixes.is_some()),
         ("exhaustive", table.exhaustive.is_some()),
@@ -193,6 +198,7 @@ fn set_fields(table: &RuleTable) -> [(&'static str, bool); 21] {
         ("parents", table.parents.is_some()),
         ("shared", table.shared.is_some()),
         ("only", table.only.is_some()),
+        ("targets", table.targets.is_some()),
         ("min", table.min.is_some()),
         ("max", table.max.is_some()),
         ("allow_static_nested", table.allow_static_nested.is_some()),
@@ -221,6 +227,21 @@ fn validate_globs(scope: &str, patterns: &[String]) -> Result<(), String> {
     for pattern in patterns {
         Glob::new(&pattern.replace('\\', "/"))
             .map_err(|err| format!("invalid glob '{pattern}' in {scope}: {err}"))?;
+    }
+    Ok(())
+}
+
+fn validate_targets(scope: &str, table: &RuleTable) -> Result<(), String> {
+    check_bans(scope, table)?;
+    for t in table.targets.iter().flatten() {
+        if t.to.is_some() == t.external.is_some() {
+            return Err(format!(
+                "{scope}.targets entries need either 'to' or 'external'"
+            ));
+        }
+        for name in t.to.iter().chain(&t.external) {
+            validate_globs(scope, std::slice::from_ref(name))?;
+        }
     }
     Ok(())
 }

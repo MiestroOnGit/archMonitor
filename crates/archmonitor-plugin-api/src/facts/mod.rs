@@ -42,6 +42,10 @@ pub struct LanguageFacts {
     pub edges: Vec<EdgeFact>,
     pub implementations: Vec<ImplementationFact>,
     pub injections: Vec<InjectionFact>,
+    /// Qualified names in code that could name a library. Keep these separate
+    /// from unresolved imports, since some can also be member expressions.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub qualified: Vec<UnresolvedDependency>,
     pub unresolved: Vec<UnresolvedDependency>,
     pub diagnostics: Vec<ParseDiagnostic>,
     /// Function and method metrics. Older plugins may omit this field.

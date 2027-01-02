@@ -1,3 +1,4 @@
+use crate::config::ProtectedTarget;
 use crate::config::{
     ForbiddenDependency, LoadedConfig, RuleTable, RuleValue, Severity, BUILTIN_RULE_IDS,
     WARN_ONLY_RULE_IDS,
@@ -22,6 +23,7 @@ pub struct RuleParams {
     pub indirect: bool,
     pub exhaustive: bool,
     pub project_prefixes: Vec<String>,
+    pub targets: Scoped<Vec<ProtectedTarget>>,
     pub min: Option<u64>,
     pub max: Option<u64>,
     pub allow_static_nested: bool,
@@ -57,6 +59,7 @@ impl Default for RuleParams {
             parents: Default::default(),
             shared: Default::default(),
             only: Default::default(),
+            targets: Default::default(),
             min: None,
             max: None,
             allow_static_nested: false,
@@ -314,6 +317,7 @@ fn apply_table(params: &mut RuleParams, directory: &Path, table: &RuleTable) {
     overwrite_scoped(&mut params.parents, directory, &table.parents);
     overwrite_scoped(&mut params.shared, directory, &table.shared);
     overwrite_if_configured(&mut params.only, &table.only);
+    overwrite_scoped(&mut params.targets, directory, &table.targets);
     overwrite_if_configured(&mut params.min_tokens, &table.min_tokens);
     overwrite_if_configured(&mut params.ignore_names, &table.ignore_names);
     overwrite_if_configured(&mut params.entry_points, &table.entry_points);

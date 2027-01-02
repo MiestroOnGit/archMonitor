@@ -80,6 +80,10 @@ const RULE_SUMMARIES: &[(&str, &str)] = &[
         "a change should not leave out a file that nearly always changes with another one",
     ),
     (
+        "protected_dependencies",
+        "only listed packages can use a protected package or library",
+    ),
+    (
         "forbidden_dependencies",
         "configured packages may not depend on other packages or libraries",
     ),

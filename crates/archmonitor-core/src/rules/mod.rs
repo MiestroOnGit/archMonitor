@@ -84,6 +84,7 @@ pub fn builtin_rules() -> Vec<Box<dyn Rule>> {
         Box::new(test_code::NoProductionDependsOnTest),
         Box::new(test_code::WeakenedTests),
         Box::new(missed_edits::MissedEdits),
+        Box::new(forbidden_dependencies::protected::ProtectedDependencies),
         Box::new(forbidden_dependencies::ForbiddenDependencies),
         Box::new(no_duplicate_code::NoDuplicateCode),
         Box::new(no_unused_code::NoUnusedCode),

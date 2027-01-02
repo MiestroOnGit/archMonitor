@@ -16,6 +16,8 @@ pub(super) struct GraphSnapshot {
     implementations: Vec<archmonitor_plugin_api::ImplementationFact>,
     injections: Vec<archmonitor_plugin_api::InjectionFact>,
     unresolved: Vec<archmonitor_plugin_api::UnresolvedDependency>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    qualified: Vec<archmonitor_plugin_api::UnresolvedDependency>,
     diagnostics: Vec<archmonitor_plugin_api::ParseDiagnostic>,
     files: Vec<FileSnapshot>,
     functions: Vec<FunctionSnapshot>,
@@ -104,7 +106,8 @@ impl GraphSnapshot {
     pub(super) fn new(graph: &ArchGraph, policies: &PolicyIndex, with_tokens: bool) -> Self {
         let test_files = test_files(graph, policies);
         let mut unresolved = graph.unresolved.clone();
-        for import in &mut unresolved {
+        let mut qualified = graph.qualified.clone();
+        for import in unresolved.iter_mut().chain(&mut qualified) {
             import.in_test |= test_files.contains(import.from_file.as_path());
         }
         Self {
@@ -162,6 +165,7 @@ impl GraphSnapshot {
             implementations: graph.implementations.clone(),
             injections: graph.injections.clone(),
             unresolved,
+            qualified,
             diagnostics: graph.diagnostics.clone(),
             files: graph
                 .files

@@ -14,6 +14,8 @@
 - Enable `no_unresolved_project_imports` to report missing relative imports, local aliases, quoted headers, and other imports the frontend identifies as local.
 - Set `max_package_fan_in` to cap the number of other production packages that depend on each package.
 - Enable `no_file_cycles` to check imports within one JS/TS, Python, or C/C++ package.
+- Use `protected_dependencies` to restrict access to a package or library.
+- Java, Kotlin, and C# now check qualified library names against `forbidden_dependencies`, including indirect bans. A matching source file can resolve a one-segment JVM package such as `infra.Db` across Java and Kotlin.
 - All versions of the documentation now share the current layout and a button to copy commands, examples, and check output.
 - The Markdown guides and the site now use the same setup steps, rule descriptions, and examples.
 

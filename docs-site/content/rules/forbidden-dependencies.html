@@ -10,7 +10,7 @@
 	<li>A glob must match the whole name. Use <code>**/domain</code> for the package alone or <code>**/domain/**</code> to include its children. A single <code>*</code> can span dots and slashes.</li>
 	<li><code>external</code> matches imports that do not resolve to a project package. It includes subpackages, so <code>org.springframework</code> covers <code>org.springframework.web.Controller</code>. Globs such as <code>@angular/*</code> also work.</li>
 </ul>
-<p>For Rust crates, <code>external</code> matches both <code>async-trait</code> and <code>async_trait</code>. Node built-ins match with or without the prefix, as in <code>fs</code> and <code>node:fs</code>. In Java, C#, and Kotlin, only <code>import</code> and <code>using</code> lines count. The rule misses fully qualified library names used directly in code.</p>
+<p>For Rust crates, <code>external</code> matches both <code>async-trait</code> and <code>async_trait</code>. Node built-ins match with or without the prefix, as in <code>fs</code> and <code>node:fs</code>. In Java, C#, and Kotlin, <code>external</code> also matches qualified library names in code. For example, <code>vendor.sdk.Client</code> can violate a ban on <code>vendor.sdk</code> even without an import. Project types take precedence. A member access can look like a library use if the value comes from outside the file.</p>
 
 <h2>Configuration</h2>
 <pre><code>rules:
@@ -80,3 +80,10 @@ flowchart LR
 <p>Enable <code>no_unresolved_project_imports</code> to report missing relative imports, local aliases, quoted headers, and other imports the frontend identifies as local. For Java, Kotlin, and C#, set <code>project_prefixes</code> to your package or namespace roots to avoid matching unrelated libraries. Prefixes also cover local angle includes. Tests are skipped by default.</p>
 <pre><code>rules:
   no_unresolved_project_imports: {project_prefixes: [com.shop, shop/]}</code></pre>
+<h2 id="protected-dependencies"><code>protected_dependencies</code></h2>
+<p>Use <code>protected_dependencies</code> to restrict access to a package or library. Each target takes <code>to</code> or <code>external</code> with the same matching rules as dependency bans. List exact importer names, paths, or IDs in <code>allow</code>. Descendants require <code>include_children: true</code>. The importing package must satisfy every matching restriction. Tests are skipped by default.</p>
+<pre><code>rules:
+  protected_dependencies:
+    targets:
+      - {to: store, allow: [adapter], include_children: true}
+      - {external: sqlalchemy, allow: [adapter]}</code></pre>

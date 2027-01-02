@@ -1150,6 +1150,7 @@ RULES = [
 	"no_unresolved_project_imports",
 	"max_package_fan_in",
 	"no_file_cycles",
+	"protected_dependencies",
 	"min_interface_implementations",
 	"max_package_width",
 	"max_package_depth",
@@ -1313,6 +1314,18 @@ def go_package_contents_trees(lang):
 	return tree("interface"), tree("struct"), "This package declares interfaces only."
 
 
+def protected_dependencies_trees(lang):
+	if lang == "stub":
+		return None
+	def tree(consumer):
+		files = package_tree(lang, {consumer: "data", "data": None})
+		root = "demo::" if lang == "rust" else "" if lang in {"java", "kotlin", "csharp"} else "src/"
+		files["archmonitor.yaml"] = config(f"  protected_dependencies: {{targets: [{{to: {root}data, allow: [{root}adapter]}}]}}")
+		return files
+	return tree("adapter"), tree("orders"), "Only the adapter may use the data package."
+
+
+
 def pair_for(rule: str, lang: str) -> dict:
 	if rule == "go_package_contents":
 		return boundary_pair(rule, lang, go_package_contents_trees(lang))
@@ -1330,6 +1343,8 @@ def pair_for(rule: str, lang: str) -> dict:
 		return boundary_pair(rule, lang, max_package_fan_in_trees(lang))
 	if rule == "no_file_cycles":
 		return boundary_pair(rule, lang, no_file_cycles_trees(lang))
+	if rule == "protected_dependencies":
+		return boundary_pair(rule, lang, protected_dependencies_trees(lang))
 	if lang in go_kotlin_examples.LANGUAGES:
 		return go_kotlin_examples.pair(rule, lang, config, example)
 	note = "This example lowers the limit so the files stay short."

@@ -34,6 +34,7 @@ pub fn all_cases() -> Vec<Case> {
         "no_unresolved_project_imports",
         "max_package_fan_in",
         "no_file_cycles",
+        "protected_dependencies",
         "no_duplicate_code",
         "no_unused_code",
     ];

@@ -167,7 +167,7 @@ pub(super) fn libraries<'a>(
         return libraries;
     };
     let graph = imports.graph;
-    for item in &graph.unresolved {
+    for item in graph.libraries() {
         let Some(id) = &item.from_package else {
             continue;
         };

@@ -46,6 +46,7 @@ pub(crate) fn resolve_implementations(
     for_each_read(files, &language, read, |found| {
         facts.edges.extend(found.edges);
         facts.unresolved.extend(found.unresolved);
+        facts.qualified.extend(found.qualified);
         facts.implementations.extend(found.implementations);
     });
 }

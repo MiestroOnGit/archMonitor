@@ -1,4 +1,5 @@
 mod indirect;
+pub(super) mod protected;
 
 use super::support::{edge_is_resolved, finding, import_rule, subject_matches_glob};
 use super::test_code::InTestCode;
@@ -30,7 +31,7 @@ impl Rule for ForbiddenDependencies {
         // A frontend may take `com.fasterxml` for a missing part of a `com.example`
         // project, so every unresolved name counts, not only the external ones.
         let mut globs = LibraryGlobs::default();
-        findings.extend(graph.unresolved.iter().filter_map(|item| {
+        findings.extend(graph.libraries().filter_map(|item| {
             forbidden_library_finding(self.id(), graph, policies, item, &mut globs)
         }));
         findings.extend(indirect::findings(

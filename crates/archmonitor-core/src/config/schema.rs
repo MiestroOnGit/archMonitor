@@ -166,6 +166,11 @@ fn field_schema(field: &str) -> Value {
         "shared" => strings(),
         "parents" => strings(),
         "project_prefixes" => strings(),
+        "targets" => json!({"type":["array","null"],"items":{
+         "type":"object","additionalProperties":false,"required":["allow"],
+         "properties":{"to":{"type":"string"},"external":{"type":"string"},"include_children":{"type":"boolean"},"allow":{"type":"array","items":{"type":"string"}}},
+         "oneOf":[{"required":["to"]},{"required":["external"]}]
+        }}),
         "min" | "max" => json!({ "type": ["integer", "null"], "minimum": 0 }),
         "min_tokens" => json!({ "type": ["integer", "null"], "minimum": MIN_TOKENS }),
         "test_paths" => {

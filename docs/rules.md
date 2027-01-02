@@ -351,6 +351,18 @@ To keep the defaults for other languages, set `test_paths` in a [language overri
 
 `test_paths` still applies to `no_package_cycles`, `max_package_fan_out`, `package_dependency_direction`, `forbidden_dependencies`, `no_duplicate_code`, and `no_unused_code` when this rule is off.
 
+### `protected_dependencies`
+
+Use `protected_dependencies` to restrict access to a package or library. Each target takes `to` or `external` with the same matching rules as dependency bans. List exact importer names, paths, or IDs in `allow`. Descendants require `include_children: true`. The importing package must satisfy every matching restriction. Tests are skipped by default.
+
+```yaml
+rules:
+  protected_dependencies:
+    targets:
+      - {to: store, allow: [adapter], include_children: true}
+      - {external: sqlalchemy, allow: [adapter]}
+```
+
 ### `forbidden_dependencies`
 
 Use `forbidden` to block imports of specific project packages or external libraries.
@@ -373,7 +385,7 @@ Each entry pairs a `from` pattern with either `to` for another project package o
 - A glob must match the whole name. Use `**/domain` for the package alone or `**/domain/**` to include its children. A single `*` can span dots and slashes.
 - `external` matches imports that do not resolve to a project package. It includes subpackages, so `org.springframework` covers `org.springframework.web.Controller`. Globs such as `@angular/*` also work.
 
-For Rust crates, `external` matches both `async-trait` and `async_trait`. Node built-ins match with or without the prefix, as in `fs` and `node:fs`. In Java, C#, and Kotlin, only `import` and `using` lines count. The rule misses fully qualified library names used directly in code.
+For Rust crates, `external` matches both `async-trait` and `async_trait`. Node built-ins match with or without the prefix, as in `fs` and `node:fs`. In Java, C#, and Kotlin, `external` also matches qualified library names in code. For example, `vendor.sdk.Client` can violate a ban on `vendor.sdk` even without an import. Project types take precedence. A member access can look like a library use if the value comes from outside the file.
 
 Add `indirect: true` to catch imports through other packages. Try one pair first. In a closely connected project, most packages may reach one another.
 

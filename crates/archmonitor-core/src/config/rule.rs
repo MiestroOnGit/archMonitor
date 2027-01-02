@@ -119,6 +119,8 @@ pub struct RuleTable {
     #[serde(default)]
     pub project_prefixes: Option<Vec<String>>,
     #[serde(default)]
+    pub targets: Option<Vec<ProtectedTarget>>,
+    #[serde(default)]
     pub enabled: Option<bool>,
     #[serde(default)]
     pub severity: Option<Severity>,
@@ -178,4 +180,16 @@ pub struct EncapsulationConfig {
     pub internal_names: Option<Vec<String>>,
     #[serde(default, deserialize_with = "unique_keys::deserialize")]
     pub public_entries: BTreeMap<String, Vec<String>>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ProtectedTarget {
+    #[serde(default)]
+    pub to: Option<String>,
+    #[serde(default)]
+    pub external: Option<String>,
+    pub allow: Vec<String>,
+    #[serde(default)]
+    pub include_children: bool,
 }

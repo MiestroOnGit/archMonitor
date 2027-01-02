@@ -27,6 +27,7 @@ pub struct ArchGraph {
     pub edges: Vec<ResolvedEdge>,
     pub implementations: Vec<ImplementationFact>,
     pub injections: Vec<InjectionFact>,
+    pub(crate) qualified: Vec<UnresolvedDependency>,
     pub unresolved: Vec<UnresolvedDependency>,
     pub diagnostics: Vec<ParseDiagnostic>,
     pub files: Vec<GraphFile>,
@@ -146,12 +147,16 @@ const SHARED_PACKAGES: &[&[&str]] = &[
 ];
 
 impl ArchGraph {
+    pub(crate) fn libraries(&self) -> impl Iterator<Item = &UnresolvedDependency> {
+        self.unresolved.iter().chain(&self.qualified)
+    }
+
     /// Remember the imports that comments accept, where `accepts` gets a rule with a
     /// file and a line.
     pub(crate) fn accept_imports(&mut self, accepts: impl Fn(&str, &Path, u32) -> bool) {
         let accepted = |rule: &str| {
             let edges = self.edges.iter().map(|edge| (&edge.from_file, edge.line));
-            let libraries = self.unresolved.iter();
+            let libraries = self.unresolved.iter().chain(&self.qualified);
             let libraries = libraries.map(|item| (&item.from_file, item.line));
             edges
                 .chain(libraries)
@@ -224,6 +229,7 @@ pub fn merge_graph(facts: &[LanguageFacts]) -> ArchGraph {
 
 fn absorb_language_facts(graph: &mut ArchGraph, item: &LanguageFacts) {
     graph.diagnostics.extend(item.diagnostics.clone());
+    graph.qualified.extend(item.qualified.clone());
     graph.unresolved.extend(item.unresolved.clone());
     graph.implementations.extend(item.implementations.clone());
     graph.injections.extend(item.injections.clone());

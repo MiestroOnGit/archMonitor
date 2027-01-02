@@ -191,3 +191,36 @@ fn an_import_below_a_package_of_the_other_language_is_no_edge_to_it() {
         );
     }
 }
+
+#[test]
+fn one_segment_peer_package_needs_a_class_and_not_a_value() {
+    let result = report(
+        &[
+            ("infra/Db.java", "package infra; public class Db {}"),
+            (
+                "domain/A.kt",
+                "package domain\nclass A(val db: infra.Db)\nfun f(infra: Obj) = infra.Db\n",
+            ),
+        ],
+        "rules:\n  forbidden_dependencies: {forbidden: [{from: domain, to: infra}]}\n",
+    );
+    let findings = result["findings"].as_array().unwrap();
+    assert_eq!(findings.len(), 1, "{result}");
+    assert_eq!(findings[0]["line"], 2);
+}
+
+#[test]
+fn qualified_library_names_count_directly_and_through_a_helper() {
+    let result = report(&[
+        ("domain/Use.java", "package domain; import helper.H; class Use { H h; }"),
+        ("helper/H.java", "package helper;\npublic class H { vendor.sdk.Client a;\nvoid f(Object vendor) { vendor.sdk.Client.start(); } }"),
+        ("domain/C.cs", "namespace domain;\nclass C { global::vendor.sdk.Client c;\nvoid F(object vendor) { vendor.sdk.Client.start(); } }"),
+        ("domain/K.kt", "package domain\nclass K(val c: vendor.sdk.Client)\nfun f(vendor: Obj) = vendor.sdk.Client\n"),
+        ("domain/J.java", "package domain;\nclass J { vendor.sdk.Client a;\nString s = \"vendor.sdk.Client\";\nvendor.sdk2.Client b; }"),
+    ], "rules:\n  forbidden_dependencies: {forbidden: [{from: domain, external: vendor.sdk, indirect: true}]}\n");
+    let found = result["findings"].as_array().unwrap();
+    assert_eq!(found.len(), 4, "{result}");
+    assert_eq!(found.iter().filter(|f| f["line"] == 2).count(), 3);
+    assert!(found.iter().any(|f| f["related"][1]["line"] == 2));
+    assert!(result["unresolved"].as_array().is_none_or(Vec::is_empty));
+}

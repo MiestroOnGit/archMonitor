@@ -170,9 +170,11 @@ impl Import {
                 let Some(import) = imports.first() else {
                     return;
                 };
-                graph.unresolved.retain(|item| {
+                let different = |item: &UnresolvedDependency| {
                     (&item.from_package, &item.target) != (&import.from_package, &import.target)
-                });
+                };
+                graph.unresolved.retain(different);
+                graph.qualified.retain(different);
             }
             Self::Project(imports) => {
                 let Some(import) = imports.first() else {
