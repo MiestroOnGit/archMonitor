@@ -67,22 +67,21 @@ fn allowed(from: &GraphPackage, to: &GraphPackage, params: &RuleParams) -> bool 
     }
     let a = PackageNames::new(&params.parents.directory, from);
     let b = PackageNames::new(&params.parents.directory, to);
-    !params
-        .parents
-        .value
-        .iter()
-        .any(|parent| siblings(&a.name, &b.name, parent) || siblings(&a.path, &b.path, parent))
+    let separator = match from.language.as_str() {
+        "java" | "kotlin" | "csharp" => ".",
+        "rust" => "::",
+        _ => "/",
+    };
+    !params.parents.value.iter().any(|parent| {
+        siblings(&a.name, &b.name, parent, separator) || siblings(&a.path, &b.path, parent, "/")
+    })
 }
 
-fn siblings(a: &str, b: &str, parent: &str) -> bool {
-    let separator = if parent.contains('/') || a.contains('/') || b.contains('/') {
-        "/"
-    } else if a.contains("::") || b.contains("::") {
-        "::"
-    } else {
-        "."
-    };
+fn siblings(a: &str, b: &str, parent: &str, separator: &str) -> bool {
     let first = |name: &str| {
+        if name == parent || name.is_empty() {
+            return None;
+        }
         let path = if parent == "." {
             name
         } else {
