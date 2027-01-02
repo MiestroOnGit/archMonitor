@@ -93,7 +93,7 @@ fn arguments(text: &str) -> Vec<&str> {
     .collect()
 }
 
-fn predicate(text: &str, depth: u8) -> Condition {
+pub(crate) fn predicate(text: &str, depth: u8) -> Condition {
     let unknown = || Condition::Unknown(text.to_string());
     if depth > 64 {
         return unknown();

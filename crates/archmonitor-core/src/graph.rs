@@ -26,6 +26,8 @@ pub struct ArchGraph {
     pub types: BTreeMap<TypeId, GraphType>,
     pub edges: Vec<ResolvedEdge>,
     pub(crate) projections: Vec<configurations::Projection>,
+    pub(crate) modules: Vec<archmonitor_plugin_api::BuildModule>,
+    pub(crate) manifests: Vec<SourceFile>,
     pub(crate) build_notes: Vec<String>,
     pub implementations: Vec<ImplementationFact>,
     pub injections: Vec<InjectionFact>,

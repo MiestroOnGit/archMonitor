@@ -236,3 +236,23 @@ fn remove_inactive_modules(files: &mut Vec<SourceFile>, graph: &ArchGraph) {
     let active: BTreeSet<PathBuf> = active.into_iter().map(Path::to_path_buf).collect();
     files.retain(|f| active.contains(&f.relative_path));
 }
+
+pub(super) fn extract_roots(project_root: &Path, config: &super::LoadedConfig) -> Vec<PathBuf> {
+    if config.raw.roots.is_empty() {
+        vec![project_root.to_path_buf()]
+    } else {
+        config
+            .raw
+            .roots
+            .iter()
+            .map(|root| {
+                let path = PathBuf::from(root);
+                if path.is_absolute() {
+                    path
+                } else {
+                    project_root.join(path)
+                }
+            })
+            .collect()
+    }
+}

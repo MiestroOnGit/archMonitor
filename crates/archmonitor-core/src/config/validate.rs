@@ -17,6 +17,12 @@ pub(super) fn validate(raw: &RawConfig, exclude_patterns: &[String]) -> Result<(
     }
     validate_globs("exclude", exclude_patterns)?;
     validate_rules("rules", &raw.rules)?;
+    for id in raw.build_rules.keys() {
+        if !super::builds::BUILD_RULES.contains(&id.as_str()) {
+            return Err(format!("build_rules does not support {id}"));
+        }
+    }
+    validate_rules("build_rules", &raw.build_rules)?;
     for (index, override_cfg) in raw.overrides.iter().enumerate() {
         let scope = format!("overrides[{index}]");
         validate_globs(&format!("{scope}.paths"), &override_cfg.paths)?;

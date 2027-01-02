@@ -20,6 +20,7 @@ use walk::{unreadable_note, walk_root, walk_start, Pruned};
 #[derive(Clone, Debug, Default)]
 pub struct DiscoveryResult {
     pub files: Vec<SourceFile>,
+    pub manifests: Vec<SourceFile>,
     pub excluded: Excluded,
     /// A note for each directory that could not be read.
     pub unreadable: Vec<String>,
@@ -140,6 +141,11 @@ pub(crate) fn discover_with_configs_of(
     )?;
     drop_links_to_found_files(&mut candidates);
 
+    let manifests = if config.raw.build_rules.is_empty() {
+        vec![]
+    } else {
+        language::manifests(&candidates, frontends)?
+    };
     let files = read_files(candidates, frontends)?;
     // A nested config can exclude a file that no frontend reads.
     excluded.files.retain(|path| is_source(path, frontends));
@@ -152,6 +158,7 @@ pub(crate) fn discover_with_configs_of(
         paths.dedup();
     }
     Ok(DiscoveryResult {
+        manifests,
         files,
         excluded,
         unreadable,

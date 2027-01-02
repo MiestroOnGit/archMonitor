@@ -50,6 +50,8 @@ pub struct RawConfig {
     pub respect_gitignore: bool,
     #[serde(default, deserialize_with = "unique_keys::deserialize")]
     pub rules: BTreeMap<String, RuleValue>,
+    #[serde(default, deserialize_with = "unique_keys::deserialize")]
+    pub build_rules: BTreeMap<String, RuleValue>,
     #[serde(default)]
     pub overrides: Vec<OverrideConfig>,
     #[serde(default)]
@@ -172,6 +174,7 @@ impl Default for RawConfig {
             exclude_from: None,
             respect_gitignore: true,
             rules: BTreeMap::new(),
+            build_rules: BTreeMap::new(),
             overrides: Vec::new(),
             encapsulation: EncapsulationConfig::default(),
             baseline: None,

@@ -109,6 +109,21 @@ pub trait LanguageFrontend: Send + Sync {
         files: &[SourceFile],
     ) -> Result<LanguageFacts, FrontendError>;
 
+    /// Which manifests to collect alongside source files when checking build rules.
+    fn is_manifest(&self, _path: &Path) -> bool {
+        false
+    }
+
+    /// Read declared dependencies without evaluating a build script.
+    fn build_modules(
+        &self,
+        _manifests: &[SourceFile],
+        _files: &[SourceFile],
+        _notes: &mut Vec<String>,
+    ) -> Vec<crate::BuildModule> {
+        vec![]
+    }
+
     /// Source regions that only some builds compile.
     fn build_regions(&self, _file: &SourceFile) -> Vec<crate::BuildRegion> {
         Vec::new()

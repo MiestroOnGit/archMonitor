@@ -114,6 +114,8 @@ pub struct CheckReport {
     /// Number of source files the rules looked at.
     #[serde(default)]
     pub files_checked: usize,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub manifests_checked: usize,
     /// Number of source files that `exclude` kept out of the check one by one.
     /// Those in an excluded directory are not counted.
     #[serde(default)]

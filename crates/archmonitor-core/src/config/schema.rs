@@ -42,6 +42,7 @@ pub fn config_schema() -> String {
             "baseline": baseline_schema(),
             "change_check": change_check_schema(),
             "scip": scip_schema(),
+            "build_rules": build_rules_schema(&severity),
             "build_configurations": super::builds::schema(),
         },
         "definitions": {
@@ -116,6 +117,14 @@ fn override_schema(severity: &Value) -> Value {
             "encapsulation": { "$ref": "#/definitions/encapsulation" },
         },
     })
+}
+
+fn build_rules_schema(severity: &Value) -> Value {
+    let rules: Map<String, Value> = super::builds::BUILD_RULES
+        .iter()
+        .map(|id| (id.to_string(), rule_schema(id, severity)))
+        .collect();
+    json!({ "type": ["object","null"],"properties":rules,"additionalProperties":false })
 }
 
 fn rules_schema(severity: &Value, in_override: bool) -> Value {
