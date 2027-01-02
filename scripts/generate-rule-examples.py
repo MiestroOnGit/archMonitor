@@ -1142,6 +1142,7 @@ def duplicate_files(lang: str, failing: bool) -> dict[str, str]:
 
 
 RULES = [
+	"go_interface_ownership",
 	"no_go_private_results",
 	"go_package_contents",
 	"max_go_exported_types",
@@ -1476,9 +1477,19 @@ def rust_load_pair(rule: str, lang: str) -> dict:
 		"expect_pass": True,
 		"expect_fail": True,
 	}
+def go_interface_ownership_trees(lang):
+	if lang != "go":
+		return None
+	def tree(ports):
+		return {"archmonitor.yaml": config(f"  go_interface_ownership: {{ports: [{ports}]}}"), "go.mod": go_kotlin_examples.GO_MOD,
+			"src/data/db.go": "package data\ntype Reader interface { Get() }\n",
+			"src/app/app.go": 'package app\nimport "example.com/demo/src/data"\nfunc Run(r data.Reader) {}\n'}
+	return tree("src/data"), tree("src/ports"), "The consumer imports an interface from a different package."
 
 
 def pair_for(rule: str, lang: str) -> dict:
+	if rule == "go_interface_ownership":
+		return boundary_pair(rule, lang, go_interface_ownership_trees(lang))
 	if rule == "no_go_private_results":
 		return boundary_pair(rule, lang, no_go_private_results_trees(lang))
 	if rule == "go_package_contents":

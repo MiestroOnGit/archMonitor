@@ -297,6 +297,7 @@ pub const BUILTIN_RULE_IDS: &[&str] = &[
     "no_go_private_results",
     "no_base_uses_derived",
     "no_type_cycles",
+    "go_interface_ownership",
     "no_package_cycles",
     "namespace_matches_folders",
     "max_package_fan_out",

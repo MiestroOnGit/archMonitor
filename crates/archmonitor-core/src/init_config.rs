@@ -44,6 +44,7 @@ const RULES: &[Entry] = &[
     Off("go_package_contents", Value("true")),
     Off("protected_dependencies", Field("targets", "[]")),
     Off("no_go_private_results", Value("true")),
+    Off("go_interface_ownership", Value("true")),
     Off("no_internal_imports", Value("true")),
     Off("no_type_cycles", Value("true")),
     Off("no_base_uses_derived", Value("true")),

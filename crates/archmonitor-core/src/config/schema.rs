@@ -186,6 +186,7 @@ fn rule_schema(id: &str, severity: &Value, in_override: bool) -> Value {
 
 fn field_schema(field: &str) -> Value {
     match field {
+        "ports" => strings(),
         "only" => json!({"enum":["structs","interfaces","no_functions",null]}),
         "shared" => strings(),
         "parents" => strings(),

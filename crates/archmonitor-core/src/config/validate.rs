@@ -127,8 +127,11 @@ fn validate_table(scope: &str, id: &str, table: &RuleTable) -> Result<(), String
             ));
         }
     }
-    if let Some(shared) = &table.shared {
-        validate_globs(&format!("{scope}.shared"), shared)?;
+    for (key, patterns) in [("ports", &table.ports), ("shared", &table.shared)] {
+        validate_globs(
+            &format!("{scope}.{key}"),
+            patterns.as_deref().unwrap_or_default(),
+        )?;
     }
     validate_dependencies(scope, table)
 }
@@ -234,6 +237,7 @@ fn dependency_fields(id: &str) -> &'static [&'static str] {
 
 fn limit_fields(id: &str) -> &'static [&'static str] {
     match id {
+        "go_interface_ownership" => &["ports"],
         _ if id.starts_with("min_") => &["min"],
         _ if id.starts_with("max_") => &["max"],
         _ => &[],
@@ -241,7 +245,7 @@ fn limit_fields(id: &str) -> &'static [&'static str] {
 }
 
 /// Every rule-specific setting and whether the config sets it.
-fn set_fields(table: &RuleTable) -> [(&'static str, bool); 27] {
+fn set_fields(table: &RuleTable) -> [(&'static str, bool); 28] {
     [
         ("project_prefixes", table.project_prefixes.is_some()),
         ("exhaustive", table.exhaustive.is_some()),
@@ -250,6 +254,7 @@ fn set_fields(table: &RuleTable) -> [(&'static str, bool); 27] {
         ("shared", table.shared.is_some()),
         ("only", table.only.is_some()),
         ("targets", table.targets.is_some()),
+        ("ports", table.ports.is_some()),
         ("min", table.min.is_some()),
         ("max", table.max.is_some()),
         ("allow_static_nested", table.allow_static_nested.is_some()),

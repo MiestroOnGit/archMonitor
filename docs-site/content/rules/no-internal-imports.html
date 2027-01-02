@@ -94,3 +94,8 @@ encapsulation:
     - {root: com.shop.orders, packages: [com.shop.orders]}
     - {root: src/store, files: [src/store/api.ts]}
     - {root: inventory, packages: [inventory]}</code></pre>
+
+<h2 id="go-interface-ownership"><code>go_interface_ownership</code></h2>
+<p>Enable <code>go_interface_ownership</code> to flag a qualified project interface declared outside its consumer. <code>ports</code> accepts package globs for shared interfaces. Exclude generated mocks with <code>exclude</code>. The rule uses resolved package imports and literal interface declarations, including renamed imports. Tests, unresolved names, and concrete dependencies are exempt.</p>
+<pre><code>rules:
+  go_interface_ownership: { ports: [src/ports, src/api], exclude: [&#x27;**/mocks/**&#x27;] }</code></pre>

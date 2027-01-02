@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Enable `go_interface_ownership` to flag a qualified project interface declared outside its consumer.
 - Enable `no_go_private_results` to check exported functions and methods for unexported result types declared in the same package.
 - Enable `go_package_contents` for a package with `overrides`.
 - Set `max_go_exported_types` to cap exported top-level types and aliases in each production Go package.
