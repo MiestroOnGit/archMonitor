@@ -41,7 +41,10 @@ pub(super) fn is_source(path: &Path, frontends: &[&dyn LanguageFrontend]) -> boo
 }
 
 pub(super) fn is_cpp_source_ext(ext: &str) -> bool {
-    matches!(ext, "cc" | "cpp" | "cxx" | "hpp" | "hh" | "hxx")
+    matches!(
+        ext,
+        "cc" | "cpp" | "cxx" | "cppm" | "ixx" | "hpp" | "hh" | "hxx"
+    )
 }
 
 fn language_id_for_extension(ext: &str, cpp_present: bool) -> Option<&'static str> {
@@ -51,7 +54,7 @@ fn language_id_for_extension(ext: &str, cpp_present: bool) -> Option<&'static st
         "js" | "jsx" | "mjs" | "cjs" => "javascript",
         "py" => "python",
         "c" => "c",
-        "cc" | "cpp" | "cxx" | "hpp" | "hh" | "hxx" => "cpp",
+        "cc" | "cpp" | "cxx" | "cppm" | "ixx" | "hpp" | "hh" | "hxx" => "cpp",
         "rs" => "rust",
         "cs" => "csharp",
         "go" => "go",

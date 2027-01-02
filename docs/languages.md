@@ -14,7 +14,7 @@ Each frontend parses source and resolves names. archMonitor combines the results
 | JavaScript | `.js`, `.jsx`, `.mjs`, `.cjs` | A directory |
 | Python | `.py` | A directory |
 | C | `.c`, `.h` | A directory |
-| C++ | `.cc`, `.cpp`, `.cxx`, `.hpp`, `.hh`, `.hxx`, `.h` | A directory. Namespaces are optional. |
+| C++ | `.cc`, `.cpp`, `.cxx`, `.cppm`, `.ixx`, `.hpp`, `.hh`, `.hxx`, `.h` | A directory. Namespaces are optional. |
 | Rust | `.rs` | A module, with crate roots from `Cargo.toml` |
 | Go | `.go` | A directory, with import paths from `go.mod` |
 | Kotlin | `.kt` | A `package` header |
@@ -53,7 +53,7 @@ C and JavaScript have no contracts, so `min_interface_implementations` cannot re
 | JavaScript | ES imports and CommonJS `require` | Classes in classes or functions | Functions, methods, and arrow functions |
 | Python | `import` and `from` | Classes in classes or functions | Functions and lambdas |
 | C | `#include` | Structs, unions, and enums | Functions |
-| C++ | `#include` | Classes, structs, unions, and enums | Functions, methods, and lambdas |
+| C++ | `#include` and named module imports | Classes, structs, unions, and enums | Functions, methods, and lambdas |
 | Rust | `use`, `mod`, and inline paths | Types in types, functions, or `impl` blocks | Functions and closures |
 | Go | Imports through `go.mod` | Types in functions | Functions, methods, and function literals |
 | Kotlin | Imports and qualified names | Nested, inner, local, and anonymous types | Functions, secondary constructors, `init` blocks, accessors, and lambdas outside functions |
@@ -113,6 +113,8 @@ The first dot in a relative import means the current directory. Each extra dot m
 With `skip_type_imports: true`, `no_package_cycles` skips imports under `if TYPE_CHECKING:`. Ordinary imports inside functions still count.
 
 ### C and C++
+
+C++ resolves single-line `import` and `export import` declarations to a unique project module or partition, including `.cppm` and `.ixx` files. Duplicate declarations stay unresolved. Header units and module names supplied by a build are outside this search.
 
 1. For a quoted `#include`, archMonitor first looks in the directory of the including file.
 2. It looks for `compile_commands.json` in the project root, then in `build/`. If the including file has an entry, archMonitor uses its include paths. Otherwise it tries the paths from all entries.

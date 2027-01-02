@@ -52,7 +52,7 @@ fn walk_sources(root: &Path, dir: &Path, out: &mut Vec<SourceFile>) {
             walk_sources(root, &path, out);
         } else if matches!(
             path.extension().and_then(|e| e.to_str()),
-            Some("cc" | "cpp" | "cxx" | "hpp" | "hh" | "hxx" | "h")
+            Some("cc" | "cpp" | "cxx" | "cppm" | "ixx" | "hpp" | "hh" | "hxx" | "h")
         ) {
             out.push(SourceFile {
                 path: path.clone(),
@@ -70,7 +70,7 @@ fn frontend_keeps_cpp_identity_and_headers() {
     assert_eq!(frontend.id(), LanguageId::cpp());
     assert_eq!(
         frontend.file_extensions(),
-        &["cc", "cpp", "cxx", "hpp", "hh", "hxx", "h"]
+        &["cc", "cpp", "cxx", "cppm", "ixx", "hpp", "hh", "hxx", "h"]
     );
 }
 

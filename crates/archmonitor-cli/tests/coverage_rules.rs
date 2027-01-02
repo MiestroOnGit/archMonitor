@@ -253,3 +253,36 @@ fn include_paths_cross_packages_only_on_request() {
         2
     );
 }
+
+#[test]
+fn module_units_and_partitions_use_file_edges() {
+    let rule = "no_file_cycles: true";
+    let api = (
+        "api.cppm",
+        "export module shop.api;\nexport import :model;\n",
+    );
+    let part = (
+        "model.ixx",
+        "export module shop.api:model;\nimport shop.api;\n",
+    );
+    let report = check(rule, &[api, part], 1);
+    let cycle = &report["findings"][0];
+    assert_eq!(cycle["line"], 2);
+    assert_eq!(cycle["related"].as_array().unwrap().len(), 2);
+    check(
+        rule,
+        &[
+            api,
+            (
+                "model.ixx",
+                "export module shop.api:model;\n// import shop.api;\n",
+            ),
+        ],
+        0,
+    );
+    check(
+        rule,
+        &[api, part, ("second.cppm", "export module shop.api;\n")],
+        0,
+    );
+}

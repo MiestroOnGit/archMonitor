@@ -1,5 +1,5 @@
 <p>Each directory is a C++ package. Namespaces are optional and appear in qualified type names.</p>
-<p>The C++ frontend reads <code>.cc</code>, <code>.cpp</code>, <code>.cxx</code>, <code>.hpp</code>, <code>.hh</code>, and <code>.hxx</code> files. If archMonitor finds any of these extensions, C++ also reads all <code>.h</code> files.</p>
+<p>The C++ frontend reads <code>.cc</code>, <code>.cpp</code>, <code>.cxx</code>, <code>.cppm</code>, <code>.ixx</code>, <code>.hpp</code>, <code>.hh</code>, and <code>.hxx</code> files. If archMonitor finds any of these extensions, C++ also reads all <code>.h</code> files.</p>
 
 <h2>What it extracts</h2>
 <ul>
@@ -22,3 +22,4 @@
 
 <h2>Encapsulation</h2>
 <p>Headers in the package root or under <code>include/</code> are public unless their path contains a name from <code>encapsulation.internal_names</code>. The defaults are <code>internal</code> and <code>impl</code>. <code>no_internal_imports</code> reports includes of source files such as <code>other.cpp</code> from another package.</p>
+<p>C++ resolves single-line <code>import</code> and <code>export import</code> declarations to a unique project module or partition, including <code>.cppm</code> and <code>.ixx</code> files. Duplicate declarations stay unresolved. Header units and module names supplied by a build are outside this search.</p>
