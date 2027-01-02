@@ -47,6 +47,7 @@ pub struct ArchGraph {
     pub(crate) accepted_file_cycles: BTreeSet<(PathBuf, u32)>,
     pub(crate) accepted_cycle_imports: BTreeSet<(PathBuf, u32)>,
     /// Imports that a comment accepts as a part of a forbidden path.
+    pub(crate) accepted_indirect: BTreeMap<&'static str, BTreeSet<(PathBuf, u32)>>,
     pub(crate) accepted_paths: BTreeSet<(PathBuf, u32)>,
     /// The version from before a change, for the rules about what a change does.
     pub(crate) earlier: Option<Earlier>,
@@ -158,6 +159,10 @@ impl ArchGraph {
                 .collect()
         };
         self.accepted_file_cycles = accepted("no_file_cycles");
+        self.accepted_indirect.insert(
+            "package_dependency_direction",
+            accepted("package_dependency_direction"),
+        );
         self.accepted_paths = accepted("forbidden_dependencies");
         self.accepted_cycle_imports = accepted("no_package_cycles");
     }

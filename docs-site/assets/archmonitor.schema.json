@@ -1291,6 +1291,12 @@
                     "null"
                   ]
                 },
+                "indirect": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
                 "layers": {
                   "items": {
                     "type": "string"
@@ -2623,6 +2629,12 @@
                         ]
                       },
                       "exhaustive": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      },
+                      "indirect": {
                         "type": [
                           "boolean",
                           "null"

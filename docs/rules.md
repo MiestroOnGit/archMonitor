@@ -115,6 +115,8 @@ Other classes and structs count as services. So does an ambiguous name shared by
 
 ### `package_dependency_direction`
 
+Set `indirect: true` on `package_dependency_direction` to check the shortest paths through other packages, including helpers outside the layers. The starting package sets the allowed destinations. Each import on the path has its own location. Tests are skipped by default.
+
 Set `exhaustive: true` on `package_dependency_direction` to require every production package to match a declared layer. With `layers: [api, domain]`, an isolated `tools` directory also fails unless excluded. Test-only and empty packages are skipped.
 
 Use `layers` to set the order of dependencies or `may_depend_on` to list allowed targets.

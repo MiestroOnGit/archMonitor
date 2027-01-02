@@ -165,3 +165,37 @@ fn exhaustive_layers_include_packages_without_imports() {
         0,
     );
 }
+
+#[test]
+fn an_unlisted_helper_does_not_hide_the_target() {
+    let files = [
+        ("domain/d.ts", "import '../shared/s';"),
+        ("shared/s.ts", "import '../api/a';"),
+        ("api/a.ts", "export {};"),
+    ];
+    let report = check(
+        "package_dependency_direction: {layers: [api,domain], indirect: true}",
+        &files,
+        1,
+    );
+    let hits = report["findings"].as_array().unwrap();
+    assert_eq!(hits.len(), 1);
+    assert_eq!(hits[0]["related"][1]["file"], "shared/s.ts");
+    check(
+        "package_dependency_direction: {layers: [api,domain]}",
+        &files,
+        0,
+    );
+    check(
+        "package_dependency_direction: {may_depend_on: {domain: [shared]}, indirect: true}",
+        &files,
+        1,
+    );
+    let mut other = files;
+    other[1].1 = "export {};";
+    check(
+        "package_dependency_direction: {layers: [api,domain], indirect: true}",
+        &other,
+        0,
+    );
+}

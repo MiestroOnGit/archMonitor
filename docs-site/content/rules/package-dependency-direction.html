@@ -59,3 +59,6 @@ flowchart TD
 
 <h2 id="exhaustive"><code>exhaustive</code></h2>
 <p>Set <code>exhaustive: true</code> on <code>package_dependency_direction</code> to require every production package to match a declared layer. With <code>layers: [api, domain]</code>, an isolated <code>tools</code> directory also fails unless excluded. Test-only and empty packages are skipped.</p>
+
+<h2 id="indirect"><code>indirect</code></h2>
+<p>Set <code>indirect: true</code> on <code>package_dependency_direction</code> to check the shortest paths through other packages, including helpers outside the layers. The starting package sets the allowed destinations. Each import on the path has its own location. Tests are skipped by default.</p>
