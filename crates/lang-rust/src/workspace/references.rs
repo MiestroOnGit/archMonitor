@@ -60,6 +60,8 @@ pub(crate) fn read(
             name: name.to_string(),
             owners: owners(path, files, &inputs),
             references: Vec::new(),
+            root_namespace: None,
+            owner_conditions: Default::default(),
         };
         gather(
             &mut module,

@@ -211,3 +211,108 @@ forbidden=[{from="app", external="vendor"}]
     );
     check(&dir, 0);
 }
+
+#[test]
+fn csproj_identity_is_independent_of_namespace() {
+    let dir = project(
+        r#"
+build_configurations:
+  shipping: {configuration: Release}
+  debug: {configuration: Debug}
+rules:
+  max_package_fan_out: 0
+build_rules:
+  forbidden_dependencies:
+    forbidden: [{from: A/A.csproj, to: B/B.csproj}]
+"#,
+    );
+    let project = r#"<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><RootNamespace>Shared</RootNamespace></PropertyGroup>
+  <ItemGroup Condition="'$(Configuration)' == 'release'">
+    <ProjectReference Include="..\B\B.csproj" />
+    <Compile Remove="Generated/**/*.cs"/>
+    <Compile Include="../common/*.cs" Exclude="../common/Skip.cs"/>
+  </ItemGroup>
+  <ItemGroup><Compile Remove="Always.cs"/></ItemGroup>
+</Project>"#;
+    write(&dir, "A/A.csproj", project);
+    write(
+        &dir,
+        "B/B.csproj",
+        r#"<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup><EnableDefaultCompileItems>false</EnableDefaultCompileItems></PropertyGroup>
+<ItemGroup><Compile Include="B.cs"/></ItemGroup>
+</Project>"#,
+    );
+    write(&dir, "A/A.cs", "namespace Shared {class Client{}}");
+    write(&dir, "B/B.cs", "namespace Shared {class Service{}}");
+    for name in [
+        "A/Always.cs",
+        "A/Generated/G.cs",
+        "common/Util.cs",
+        "common/Skip.cs",
+        "B/Unused.cs",
+    ] {
+        write(&dir, name, "namespace Shared {}");
+    }
+    let report = check(&dir, 1);
+    let found = report["findings"].as_array().unwrap();
+    assert_eq!(found.len(), 1, "{report}");
+    assert_eq!(found[0]["file"], "A/A.csproj");
+    assert_eq!(found[0]["line"], 4);
+    assert_eq!(found[0]["builds"], json!(["shipping"]));
+    let graph = output(&dir, &["graph"], 0);
+    assert_eq!(graph["packages"].as_array().unwrap().len(), 1);
+    let modules = &graph["build_modules"];
+    assert_eq!(modules[0]["root_namespace"], "Shared");
+    assert_eq!(
+        modules[0]["owners"],
+        json!(["A/A.cs", "A/Generated/G.cs", "common/Util.cs"])
+    );
+    assert_eq!(modules[1]["owners"], json!(["B/B.cs"]));
+    write(&dir, "A/A.csproj", &project.replace("release", "other"));
+    check(&dir, 0);
+}
+
+#[test]
+fn csproj_cycle_must_be_possible_in_one_configuration() {
+    let dir = project("build_rules: {no_package_cycles: true}");
+    let reference = |target: &str, test: &str| {
+        format!(
+            r#"<Project>
+<ItemGroup><ProjectReference Include="{target}.csproj" Condition="{test}"/></ItemGroup>
+</Project>"#
+        )
+    };
+    let release = "'$(Configuration)'=='Release'";
+    write(&dir, "A.csproj", &reference("B", release));
+    write(
+        &dir,
+        "B.csproj",
+        &reference("A", "'$(Configuration)'=='Debug'"),
+    );
+    check(&dir, 0);
+    write(&dir, "B.csproj", &reference("A", "Exists('generated.cs')"));
+    let report = check(&dir, 0);
+    assert!(report["notes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|n| n.as_str().unwrap().contains("B.csproj:2")));
+    write(&dir, "B.csproj", &reference("A", release));
+    let report = check(&dir, 1);
+    assert_eq!(report["findings"][0]["rule_id"], "no_package_cycles");
+    assert_eq!(
+        report["findings"][0]["related"].as_array().unwrap().len(),
+        2
+    );
+    write(
+        &dir,
+        "B.csproj",
+        r#"<Project><ItemGroup>
+<ProjectReference Include="A.csproj"/>
+<ProjectReference Remove="A.csproj"/>
+</ItemGroup></Project>"#,
+    );
+    check(&dir, 0);
+}

@@ -96,6 +96,15 @@ impl Assignment {
             .into_iter()
             .filter_map(|(k, v)| Some((k.to_string(), v.clone()?)))
             .collect();
+        for (name, value) in [
+            ("configuration", &config.configuration),
+            ("platform", &config.platform),
+            ("target_framework", &config.target_framework),
+        ] {
+            if let Some(value) = value {
+                values.insert(name.to_string(), value.to_ascii_lowercase());
+            }
+        }
         if let Some(family) = config.target_os.as_deref().and_then(family) {
             values.insert("target_family".into(), family.into());
         }

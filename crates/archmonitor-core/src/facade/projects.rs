@@ -24,7 +24,10 @@ impl CheckFacade {
         let graph = &mut pipeline.graph;
         for frontend in &self.frontends {
             let modules = frontend.build_modules(&manifests, &pipeline.files, &mut pipeline.notes);
-            graph.modules.extend(modules);
+            for mut module in modules {
+                filter_owners(&mut module, &pipeline.config, &mut pipeline.notes);
+                graph.modules.push(module);
+            }
         }
         graph.manifests = manifests;
     }
@@ -183,4 +186,33 @@ fn add(
         });
     }
     Ok(())
+}
+
+/// Keep files that belong to the project in at least one checked configuration.
+fn filter_owners(module: &mut BuildModule, config: &LoadedConfig, notes: &mut Vec<String>) {
+    if module.owner_conditions.is_empty() {
+        return;
+    }
+    let mut options = Options::default();
+    for gate in module.owner_conditions.values() {
+        options.collect(gate);
+    }
+    let builds = options.builds(&config.raw.build_configurations, notes);
+    module.owners.retain(|path| {
+        let Some(gate) = module.owner_conditions.get(path) else {
+            return true;
+        };
+        let mut active = false;
+        for (name, build) in &builds {
+            match build.matches(gate) {
+                Ok(value) => active |= value,
+                Err(reason) => notes.push(format!(
+                    "uncertain build {name} at {} for {}: {reason}",
+                    module.manifest.display(),
+                    path.display()
+                )),
+            }
+        }
+        active
+    });
 }

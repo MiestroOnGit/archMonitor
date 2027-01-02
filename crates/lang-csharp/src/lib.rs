@@ -15,6 +15,7 @@ mod injections;
 mod names;
 mod packages;
 mod partials;
+mod projects;
 mod references;
 mod resolve;
 mod syntax;
@@ -40,6 +41,24 @@ pub struct CSharpFrontend;
 impl LanguageFrontend for CSharpFrontend {
     fn id(&self) -> LanguageId {
         LanguageId::csharp()
+    }
+
+    fn is_manifest(&self, path: &std::path::Path) -> bool {
+        path.extension()
+            .is_some_and(|name| name.eq_ignore_ascii_case("csproj"))
+    }
+
+    fn build_modules(
+        &self,
+        manifests: &[SourceFile],
+        files: &[SourceFile],
+        notes: &mut Vec<String>,
+    ) -> Vec<archmonitor_plugin_api::BuildModule> {
+        manifests
+            .iter()
+            .filter(|f| self.is_manifest(&f.relative_path))
+            .filter_map(|f| projects::read(f, files, notes))
+            .collect()
     }
 
     fn build_regions(&self, file: &SourceFile) -> Vec<archmonitor_plugin_api::BuildRegion> {

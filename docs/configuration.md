@@ -277,6 +277,8 @@ Name projects by manifest path or package name. For example, `archmonitor allows
 
 Cargo dependencies resolve by path. A renamed dependency uses its package name, and an inherited path starts at the workspace manifest. Each finding points to the member declaration. Build dependencies count, and development dependencies count only with `forbidden_dependencies.skip_tests: false`. Use `build_configurations` for target tables and name optional dependency features explicitly. The checker reads TOML without running Cargo or expanding feature graphs. It notes unsupported conditions and local targets outside the checked files.
 
+C# projects use the `.csproj` path or project file stem. Two projects with the same namespace stay distinct. A `ProjectReference` counts at its declaration. The source list includes SDK default files and applies `Compile` entries with `Include`, `Remove`, and `Exclude` globs. For example, a named build with `configuration: Release` selects a group with `Condition="'$(Configuration)' == 'Release'"`. Use `platform` and `target_framework` for the corresponding properties. The checker supports simple equality and inequality conditions. Other expressions get a note. The checker reads local XML without running targets or following MSBuild imports.
+
 ## Build configurations
 
 A Linux file can import package B while a Windows file imports package A. Those two imports cannot make a cycle. Dependency rules check the whole path or package count in one build at a time.
