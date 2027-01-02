@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Enable `no_file_cycles` to check imports within one JS/TS, Python, or C/C++ package.
 - All versions of the documentation now share the current layout and a button to copy commands, examples, and check output.
 - The Markdown guides and the site now use the same setup steps, rule descriptions, and examples.
 

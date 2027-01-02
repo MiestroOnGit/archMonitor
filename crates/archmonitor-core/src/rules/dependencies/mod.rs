@@ -1,6 +1,7 @@
 //! Shared traversal for rules that select different units of a dependency graph.
 mod hidden;
 pub(super) mod imports;
+pub(super) mod no_file_cycles;
 pub(super) mod no_package_cycles;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::hash::Hash;

@@ -20,6 +20,10 @@ const RULE_SUMMARIES: &[(&str, &str)] = &[
         "named layers may depend only in the configured direction",
     ),
     (
+        "no_file_cycles",
+        "files in a package may not form dependency cycles",
+    ),
+    (
         "no_package_cycles",
         "packages may not form dependency cycles",
     ),
