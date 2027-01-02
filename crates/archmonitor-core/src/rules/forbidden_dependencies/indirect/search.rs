@@ -10,20 +10,7 @@ use crate::rules::support::{finding, package_name, related_edge};
 use archmonitor_plugin_api::UnresolvedDependency;
 use std::collections::HashSet;
 
-/// One import on a path, and the index of the one before it.
-struct Step {
-    import: usize,
-    previous: Option<usize>,
-}
-
-/// The imports from the start of a path to `step`.
-fn path_to(steps: &[Step], step: usize) -> Vec<usize> {
-    let previous = |index: &usize| steps[*index].previous;
-    let path = std::iter::successors(Some(step), previous);
-    let mut path: Vec<usize> = path.map(|index| steps[index].import).collect();
-    path.reverse();
-    path
-}
+use crate::rules::dependencies::imports::{path_to, Step};
 
 /// The search for paths without the imports that a comment accepts.
 pub(super) struct Search<'a, 'b, 'c> {

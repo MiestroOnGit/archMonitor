@@ -2,8 +2,7 @@
 //! library, through the rest of the project.
 
 mod accepted;
-mod hidden;
-mod imports;
+use crate::rules::dependencies::imports;
 mod paths;
 mod search;
 

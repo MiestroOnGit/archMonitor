@@ -1,20 +1,20 @@
-mod path;
+use super::{cycles, shortest_cycle, DependencyView};
 
-use super::support::{
-    edge_is_resolved, package_finding, package_name, path_excluded, related_edge,
-    shared_package_rule,
-};
-use super::test_code::InTestCode;
-use super::Rule;
 use crate::graph::{ArchGraph, ResolvedEdge};
 use crate::policy::{PolicyIndex, ResolvedRule};
 use crate::report::Finding;
+use crate::rules::support::{
+    edge_is_resolved, package_finding, package_name, path_excluded, related_edge,
+    shared_package_rule,
+};
+use crate::rules::test_code::InTestCode;
+use crate::rules::Rule;
 use archmonitor_plugin_api::PackageId;
-use path::shortest_cycle;
-use std::collections::{BTreeMap, HashMap, HashSet};
+
+use std::collections::{BTreeMap, HashSet};
 
 /// Package dependencies, each with the first edge that creates it.
-type Adjacency<'a> = BTreeMap<PackageId, BTreeMap<PackageId, &'a ResolvedEdge>>;
+type Adjacency<'a> = DependencyView<PackageId, &'a ResolvedEdge>;
 
 pub struct NoPackageCycles;
 
@@ -26,18 +26,16 @@ impl Rule for NoPackageCycles {
     fn evaluate(&self, graph: &ArchGraph, policies: &PolicyIndex) -> Vec<Finding> {
         let mut adjacency = package_adjacency(graph, policies);
         let accepted = accept_imports(graph, policies, self.id(), &mut adjacency);
-        let cycles = strongly_connected_cycles(&adjacency)
-            .into_iter()
-            .filter_map(|mut group| {
-                group.sort_by(|a, b| {
-                    let names = (package_name(graph, a), package_name(graph, b));
-                    names.0.cmp(names.1).then_with(|| a.cmp(b))
-                });
-                let rule = group
-                    .iter()
-                    .find_map(|id| shared_package_rule(graph, policies, id, self.id()));
-                cycle_finding(graph, &adjacency, &group, &rule?.1)
+        let cycles = cycles(&adjacency).into_iter().filter_map(|mut group| {
+            group.sort_by(|a, b| {
+                let names = (package_name(graph, a), package_name(graph, b));
+                names.0.cmp(names.1).then_with(|| a.cmp(b))
             });
+            let rule = group
+                .iter()
+                .find_map(|id| shared_package_rule(graph, policies, id, self.id()));
+            cycle_finding(graph, &adjacency, &group, &rule?.1)
+        });
         accepted.into_iter().chain(cycles).collect()
     }
 }
@@ -149,7 +147,7 @@ fn accept_imports(
     if graph.accepted_cycle_imports.is_empty() {
         return Vec::new();
     }
-    let groups = strongly_connected_cycles(adjacency);
+    let groups = cycles(adjacency);
     let in_one_cycle = |from: &PackageId, to: &PackageId| {
         let mut groups = groups.iter();
         groups.any(|group| group.contains(from) && group.contains(to))
@@ -266,73 +264,4 @@ fn is_ancestor(graph: &ArchGraph, ancestor: &PackageId, node: &PackageId) -> boo
             .and_then(|package| package.parent.clone());
     }
     false
-}
-
-struct TarjanState {
-    index: usize,
-    stack: Vec<PackageId>,
-    on_stack: HashSet<PackageId>,
-    indices: HashMap<PackageId, usize>,
-    lowlink: HashMap<PackageId, usize>,
-    cycles: Vec<Vec<PackageId>>,
-}
-
-fn strongly_connected_cycles(adjacency: &Adjacency<'_>) -> Vec<Vec<PackageId>> {
-    let mut state = TarjanState {
-        index: 0,
-        stack: Vec::new(),
-        on_stack: HashSet::new(),
-        indices: HashMap::new(),
-        lowlink: HashMap::new(),
-        cycles: Vec::new(),
-    };
-
-    for node in adjacency.keys() {
-        if !state.indices.contains_key(node) {
-            tarjan(node, adjacency, &mut state);
-        }
-    }
-    state.cycles
-}
-
-fn tarjan(node: &PackageId, adjacency: &Adjacency<'_>, state: &mut TarjanState) {
-    state.indices.insert(node.clone(), state.index);
-    state.lowlink.insert(node.clone(), state.index);
-    state.index += 1;
-    state.stack.push(node.clone());
-    state.on_stack.insert(node.clone());
-
-    if let Some(neighbors) = adjacency.get(node) {
-        for neighbor in neighbors.keys() {
-            if !state.indices.contains_key(neighbor) {
-                tarjan(neighbor, adjacency, state);
-                let neighbor_low = *state.lowlink.get(neighbor).unwrap_or(&0);
-                let node_low = *state.lowlink.get(node).unwrap_or(&0);
-                state
-                    .lowlink
-                    .insert(node.clone(), node_low.min(neighbor_low));
-            } else if state.on_stack.contains(neighbor) {
-                let neighbor_index = *state.indices.get(neighbor).unwrap_or(&0);
-                let node_low = *state.lowlink.get(node).unwrap_or(&0);
-                state
-                    .lowlink
-                    .insert(node.clone(), node_low.min(neighbor_index));
-            }
-        }
-    }
-
-    if state.lowlink.get(node) == state.indices.get(node) {
-        let mut component = Vec::new();
-        while let Some(member) = state.stack.pop() {
-            state.on_stack.remove(&member);
-            let done = member == *node;
-            component.push(member);
-            if done {
-                break;
-            }
-        }
-        if component.len() > 1 {
-            state.cycles.push(component);
-        }
-    }
 }
