@@ -145,3 +145,36 @@ fn type_cycles_require_production_uses_and_unambiguous_targets() {
         "{report}"
     );
 }
+
+#[test]
+fn base_classes_may_not_use_direct_or_indirect_descendants() {
+    let rule = "no_base_uses_derived: true";
+    let classes = (
+        "Types.cs",
+        "namespace Demo;\nclass Middle : Base {}\nclass Leaf : Middle { public static int Count; }",
+    );
+    let base = ("Base.cs","namespace Demo;\nabstract class Base {\nMiddle Make() => new Middle();\nint Size() => Leaf.Count;\n}");
+    let report = check(rule, &[base, classes], 1);
+    let items = report["findings"].as_array().unwrap();
+    assert_eq!(items.len(), 2, "{report}");
+    assert_eq!(items[0]["rule_id"], "no_base_uses_derived");
+    assert_eq!(items[0]["file"], "Base.cs");
+    assert_eq!(items[0]["line"], 3);
+    assert_eq!(items[0]["related"].as_array().unwrap().len(), 1);
+    assert_eq!(items[1]["related"].as_array().unwrap().len(), 2);
+    check(rule, &[("Base.cs","namespace Demo; abstract class Base { int Size(Box Leaf) => Leaf.Count; } class Box { public int Count; }"),classes],0);
+    check(rule, &[("src/test/Base.cs", base.1), classes], 0);
+    check(
+        "no_base_uses_derived: {exclude: [Base.cs]}",
+        &[base, classes],
+        0,
+    );
+    check(
+        rule,
+        &[(
+            "I.cs",
+            "interface I { Impl Make(); } class Impl : I { public Impl Make() => this; }",
+        )],
+        0,
+    );
+}

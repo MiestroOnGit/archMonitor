@@ -58,3 +58,14 @@ flowchart LR
 	<h3>Failing example</h3>
 	<div class="example-body" data-outcome="fail"><p class="example-status">Loading examples.</p></div>
 </section>
+
+<h2 id="no-base-uses-derived"><code>no_base_uses_derived</code></h2>
+<p>Enable <code>no_base_uses_derived</code> to keep C# base classes independent of their descendants. A reference from a base to a derived class reports the use and the chain of class declarations leading back to the base. Interfaces, test files and uncertain parent links are skipped.</p>
+<pre><code>rules:
+  no_base_uses_derived: true</code></pre>
+<section class="rule-examples" data-rule="no_base_uses_derived">
+	<h3>Passing example</h3>
+	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>
+	<h3>Failing example</h3>
+	<div class="example-body" data-outcome="fail"><p class="example-status">Loading examples.</p></div>
+</section>

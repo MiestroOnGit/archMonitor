@@ -72,7 +72,7 @@ impl Policy for Kind {
         match self {
             Self::Import => crate::config::IMPORT_RULES.iter().any(|id| active(id)),
             Self::Type | Self::Implementation => active("min_interface_implementations"),
-            Self::TypeReference => active("no_type_cycles"),
+            Self::TypeReference => active("no_type_cycles") || active("no_base_uses_derived"),
             Self::Usage | Self::Alias => active("no_unused_code"),
             Self::Test => active("weakened_tests"),
             Self::Injection => active("max_injected_dependencies"),

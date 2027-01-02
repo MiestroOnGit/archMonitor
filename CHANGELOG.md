@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Enable `no_base_uses_derived` to find C# base classes that refer to a direct or indirect subclass.
+
 - Enable `no_type_cycles` to find mutually dependent types inside a JVM package or a C# namespace.
 
 - Enable `no_file_cycles` to check imports within one JS/TS, Python, or C/C++ package.

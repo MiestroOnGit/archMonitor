@@ -24,6 +24,7 @@ fn builtin_rules_registers_every_plan_rule() {
             "max_injected_dependencies",
             "package_dependency_direction",
             "no_file_cycles",
+            "no_base_uses_derived",
             "no_type_cycles",
             "no_package_cycles",
             "max_package_fan_out",
