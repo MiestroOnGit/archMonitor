@@ -30,21 +30,7 @@ impl CheckFacade {
         let path = path.as_deref().map(Path::new);
         let policies = PolicyIndex::new(pipeline.config);
         let Some(path) = path else {
-            let mut out = describe(&policies.for_everything(), None);
-            let raw = &policies.config().raw;
-            if raw.rules.is_empty() && !raw.build_rules.is_empty() {
-                out.clear();
-            }
-            if !raw.build_rules.is_empty() {
-                out.push_str(&manifest_rules(policies.config()));
-            }
-            for name in raw.build_configurations.keys() {
-                out.push_str(&format!("build configuration {name}\n"));
-            }
-            if !raw.overrides.is_empty() || !policies.config().nested.is_empty() {
-                out.push_str("Overrides or nested configs change this for some paths. Name a path to see its rules.\n");
-            }
-            return Ok(out);
+            return Ok(root_rules(&policies));
         };
         if pipeline
             .graph
@@ -208,4 +194,22 @@ fn manifest_rules(config: &crate::config::LoadedConfig) -> String {
     let policies = PolicyIndex::new(config.for_manifests());
     let settings = describe(&policies.for_everything(), None);
     format!("build_rules\n{settings}")
+}
+
+fn root_rules(policies: &PolicyIndex) -> String {
+    let mut out = describe(&policies.for_everything(), None);
+    let raw = &policies.config().raw;
+    if raw.rules.is_empty() && !raw.build_rules.is_empty() {
+        out.clear();
+    }
+    if !raw.build_rules.is_empty() {
+        out.push_str(&manifest_rules(policies.config()));
+    }
+    for name in raw.build_configurations.keys() {
+        out.push_str(&format!("build configuration {name}\n"));
+    }
+    if !raw.overrides.is_empty() || !policies.config().nested.is_empty() {
+        out.push_str("Overrides or nested configs change this for some paths. Name a path to see its rules.\n");
+    }
+    out
 }
