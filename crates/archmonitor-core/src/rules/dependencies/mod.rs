@@ -2,6 +2,7 @@
 mod cycle_evidence;
 mod hidden;
 pub(super) mod imports;
+pub(super) mod no_base_uses_derived;
 pub(super) mod no_file_cycles;
 pub(super) mod no_package_cycles;
 pub(super) mod no_type_cycles;

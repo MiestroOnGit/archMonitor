@@ -797,6 +797,43 @@
           ],
           "description": "a change should not leave out a file that nearly always changes with another one"
         },
+        "no_base_uses_derived": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "exclude": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                },
+                "severity": {
+                  "enum": [
+                    "error",
+                    "warn",
+                    "off",
+                    null
+                  ]
+                }
+              },
+              "type": "object"
+            }
+          ],
+          "description": "a C# base class may not use one of its descendants"
+        },
         "no_duplicate_code": {
           "anyOf": [
             {
@@ -2038,6 +2075,43 @@
                   }
                 ],
                 "description": "a change should not leave out a file that nearly always changes with another one"
+              },
+              "no_base_uses_derived": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "enabled": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      },
+                      "exclude": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": [
+                          "array",
+                          "null"
+                        ]
+                      },
+                      "severity": {
+                        "enum": [
+                          "error",
+                          "warn",
+                          "off",
+                          null
+                        ]
+                      }
+                    },
+                    "type": "object"
+                  }
+                ],
+                "description": "a C# base class may not use one of its descendants"
               },
               "no_duplicate_code": {
                 "anyOf": [

@@ -1142,6 +1142,7 @@ def duplicate_files(lang: str, failing: bool) -> dict[str, str]:
 
 
 RULES = [
+	"no_base_uses_derived",
 	"no_type_cycles",
 	"no_file_cycles",
 	"min_interface_implementations",
@@ -1231,7 +1232,21 @@ def no_type_cycles_trees(lang):
 	return files(False), files(True), "A reference from Line back to Order closes the cycle."
 
 
+def no_base_uses_derived_trees(lang):
+	if lang != "csharp":
+		return None
+	ok = {
+		"archmonitor.yaml": config("  no_base_uses_derived: true"),
+		"src/Base.cs": "namespace Shape;\npublic class Base {}\n",
+		"src/Leaf.cs": "namespace Shape;\npublic class Leaf : Base {}\n",
+	}
+	bad = {**ok, "src/Base.cs": "namespace Shape;\npublic class Base { public Leaf Make() => new Leaf(); }\n"}
+	return ok, bad, "The factory method couples Base to its subclass Leaf."
+
+
 def pair_for(rule: str, lang: str) -> dict:
+	if rule == "no_base_uses_derived":
+		return boundary_pair(rule, lang, no_base_uses_derived_trees(lang))
 	if rule == "no_type_cycles":
 		return boundary_pair(rule, lang, no_type_cycles_trees(lang))
 	if rule == "no_file_cycles":

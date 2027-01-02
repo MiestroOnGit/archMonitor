@@ -342,7 +342,7 @@ fn needs_tests(config: &LoadedConfig, purpose: Purpose) -> bool {
 }
 
 fn type_coverage(config: &LoadedConfig, graph: &crate::ArchGraph, notes: &mut Vec<String>) {
-    if config.turns_on("no_type_cycles") {
+    if config.turns_on("no_type_cycles") || config.turns_on("no_base_uses_derived") {
         for (file, line) in &graph.ambiguous_type_uses {
             notes.push(format!(
                 "{}:{line}: skipped ambiguous type reference",

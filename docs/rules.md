@@ -171,6 +171,15 @@ rules:
   no_type_cycles: true
 ```
 
+### `no_base_uses_derived`
+
+Enable `no_base_uses_derived` to keep C# base classes independent of their descendants. A reference from a base to a derived class reports the use and the chain of class declarations leading back to the base. Interfaces, test files and uncertain parent links are skipped.
+
+```yaml
+rules:
+  no_base_uses_derived: true
+```
+
 ### `no_package_cycles`
 
 A package cannot depend on itself through another package. `init` enables this rule.
