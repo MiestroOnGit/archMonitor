@@ -32,6 +32,9 @@ impl CheckFacade {
         let Some(path) = path else {
             let mut out = describe(&policies.for_everything(), None);
             let raw = &policies.config().raw;
+            if raw.rules.is_empty() && !raw.build_rules.is_empty() {
+                out.clear();
+            }
             if !raw.build_rules.is_empty() {
                 out.push_str(&manifest_rules(policies.config()));
             }
