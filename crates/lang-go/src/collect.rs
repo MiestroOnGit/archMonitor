@@ -62,6 +62,7 @@ pub(crate) struct PendingFile {
     pub(crate) path: PathBuf,
     pub(crate) package: String,
     pub(crate) imports: Vec<Import>,
+    pub(crate) qualified: Vec<(TypeRef, u32)>,
     pub(crate) types: Vec<Declaration>,
     /// Methods declared outside their type, by receiver type name.
     pub(crate) methods: Vec<(String, Method)>,
@@ -166,6 +167,7 @@ pub(crate) fn collect_file(
         path: file.relative_path.clone(),
         package,
         imports: Vec::new(),
+        qualified: crate::surface::qualified(root, source),
         types: Vec::new(),
         methods: Vec::new(),
         constructors: Vec::new(),

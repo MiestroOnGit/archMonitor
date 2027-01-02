@@ -56,6 +56,10 @@ const RULE_SUMMARIES: &[(&str, &str)] = &[
         "Flag public Go functions that return a private type.",
     ),
     (
+        "go_interface_ownership",
+        "Declare dependency interfaces in their consuming Go package or an allowed ports package.",
+    ),
+    (
         "no_package_cycles",
         "packages may not form dependency cycles",
     ),

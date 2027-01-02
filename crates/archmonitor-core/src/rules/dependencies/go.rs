@@ -172,3 +172,32 @@ impl Rule for NoGoPrivateResults {
         })
     }
 }
+
+pub struct GoInterfaceOwnership;
+impl Rule for GoInterfaceOwnership {
+    fn id(&self) -> &'static str {
+        "go_interface_ownership"
+    }
+    fn evaluate(&self, graph: &ArchGraph, policies: &PolicyIndex) -> Vec<Finding> {
+        use crate::{rules::support::subject_matches_glob, scope::PackageNames};
+        check(graph, policies, self.id(), |fact, rule| {
+            let GoSite::Interface { owner, name } = &fact.site else {
+                return None;
+            };
+            let target = graph.packages.get(owner)?;
+            let ports = &rule.params.ports;
+            let names = PackageNames::new(&ports.directory, target);
+            if ports
+                .value
+                .iter()
+                .any(|pattern| subject_matches_glob(pattern, &names))
+            {
+                return None;
+            }
+            Some(format!(
+                "interface {name} belongs to {} instead of the consumer or a ports package",
+                target.name
+            ))
+        })
+    }
+}

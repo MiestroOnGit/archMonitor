@@ -1,5 +1,6 @@
 //! Turn pending declarations into facts once every file is known.
 
+mod interfaces;
 use crate::collect::{Import, Pending, PendingFile, PLAIN_TYPES};
 use crate::methods::{library_methods, EmbeddedType, Method, MethodSets, TypeShape};
 use crate::modules::{ImportTarget, Modules, PackageSites};
@@ -38,6 +39,7 @@ pub(crate) fn resolve(
     for file in &mut files {
         resolver.add_imports(file, facts, &modules, &packages_by_site, links);
     }
+    interfaces::record(&resolver, &files, facts);
     let mut types = links.map(|links| {
         let sites = files
             .iter()

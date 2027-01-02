@@ -113,3 +113,14 @@ fn private_results_are_resolved_in_the_declaring_package() {
     files[1].1="package api\nfunc Find() (rows []*Row, err error) {return}\nfunc find() row {return row{}}\n";
     check(rule, &files, 0);
 }
+
+#[test]
+fn interfaces_belong_to_the_consumer_or_a_ports_package() {
+    let rule = "go_interface_ownership: true";
+    let files=[("go.mod","module example.org/app\n"),("data/a.go","package storage\ntype Read interface { Get() }\ntype Db struct{}\n"),("app/run.go","package app\nimport dep \"example.org/app/data\"\nfunc Run(r dep.Read, db dep.Db) {}\n")];
+    let report = check(rule, &files, 1);
+    assert_eq!(report["findings"].as_array().unwrap().len(), 1);
+    assert_eq!(report["findings"][0]["line"], 3);
+    check("go_interface_ownership: {ports: [data]}", &files, 0);
+    check("go_interface_ownership: {exclude: ['app/**']}", &files, 0);
+}

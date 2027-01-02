@@ -238,6 +238,15 @@ rules:
   no_go_private_results: true
 ```
 
+### `go_interface_ownership`
+
+Enable `go_interface_ownership` to flag a qualified project interface declared outside its consumer. `ports` accepts package globs for shared interfaces. Exclude generated mocks with `exclude`. The rule uses resolved package imports and literal interface declarations, including renamed imports. Tests, unresolved names, and concrete dependencies are exempt.
+
+```yaml
+rules:
+  go_interface_ownership: { ports: [src/ports, src/api], exclude: ['**/mocks/**'] }
+```
+
 ### `no_package_cycles`
 
 A package cannot depend on itself through another package. `init` enables this rule.

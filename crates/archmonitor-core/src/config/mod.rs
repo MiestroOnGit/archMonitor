@@ -290,6 +290,7 @@ pub const BUILTIN_RULE_IDS: &[&str] = &[
     "max_go_exported_types",
     "go_package_contents",
     "no_go_private_results",
+    "go_interface_ownership",
     "no_package_cycles",
     "max_package_fan_out",
     "no_internal_imports",
