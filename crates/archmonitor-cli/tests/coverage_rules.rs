@@ -167,6 +167,19 @@ fn exhaustive_layers_include_packages_without_imports() {
 }
 
 #[test]
+fn mixed_language_imports_keep_their_own_origin_policy() {
+    let files = [
+        ("domain/a.js", "import '../shared/link';"),
+        ("domain/b.ts", "import '../api/api';"),
+        ("api/api.ts", "export {};"),
+        ("shared/link.ts", "import '../api/api';"),
+    ];
+    let rule="package_dependency_direction: {indirect: true, layers: [domain, api]}\noverrides:\n  - languages: [javascript]\n    rules:\n      package_dependency_direction: {indirect: true, layers: [api, domain]}";
+    let hit = check(rule, &files, 1);
+    assert_eq!(hit["findings"][0]["file"], "domain/a.js");
+}
+
+#[test]
 fn an_unlisted_helper_does_not_hide_the_target() {
     let files = [
         ("domain/d.ts", "import '../shared/s';"),

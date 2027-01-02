@@ -38,10 +38,13 @@ pub(in crate::rules) fn indirect(
             continue;
         };
         if import.from != import.to && !(import.in_test && rule.params.skip_tests) {
-            starts.entry(&import.from).or_default().push(Step {
-                import: index,
-                previous: None,
-            });
+            starts
+                .entry(&import.edge.from_package)
+                .or_default()
+                .push(Step {
+                    import: index,
+                    previous: None,
+                });
         }
     }
     let mut findings = Vec::new();
