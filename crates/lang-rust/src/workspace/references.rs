@@ -2,7 +2,7 @@
 //! gets its path from the workspace but its declaration site from the member.
 use crate::paths::build::predicate;
 use archmonitor_plugin_api::{
-    manifest_path, BuildModule, BuildReference, Condition, LanguageId, SourceFile,
+    manifest_path, slash_path, BuildModule, BuildReference, Condition, LanguageId, SourceFile,
 };
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -141,7 +141,7 @@ fn reference(
         .map(|dir| {
             let path = manifest_path(root, dir)
                 .ok_or_else(|| format!("dependency outside project: {dir}"))?;
-            Ok::<_, String>(path.join("Cargo.toml"))
+            Ok::<_, String>(PathBuf::from(slash_path(&path.join("Cargo.toml"))))
         })
         .transpose()?;
     let mut condition = condition.clone();
