@@ -258,7 +258,7 @@ For an imported file, the rule checks its path. For an import that names only a 
 | Rust (`.rs`) | No additional file names |
 | Other extensions | Also `*.test`, `*.spec`, `test_*`, `*Test`, `*Tests`, and `*TestCase` before the extension. TypeScript and JavaScript examples include `*.test.ts`, `*.spec.ts`, and `*.spec.js`. |
 
-The names `*IT.java`, `src/testFixtures`, and `tests.py` alone do not mark test code.
+Java and Kotlin files under `src/testFixtures` count as test code. The names `*IT.java` and `tests.py` alone do not. To include integration tests, add `**/*IT.java` to your `test_paths` list.
 
 In Rust, items under `#[cfg(test)]`, `#[cfg(all(test, …))]`, or `#[test]` count as test code. This includes files under a `mod` with one of those attributes. Other builds can compile `#[cfg(any(test, feature = "mocks"))]`, so it counts as production code.
 
