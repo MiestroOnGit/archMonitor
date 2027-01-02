@@ -326,3 +326,66 @@ fn csproj_cycle_must_be_possible_in_one_configuration() {
     );
     check(&dir, 0);
 }
+
+#[test]
+fn folder_layout_uses_project_ownership_and_literal_root_namespace() {
+    let dir = project("rules: {namespace_matches_folders: true}");
+    write(
+        &dir,
+        "Shop/Orders.csproj",
+        r#"<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup><RootNamespace>Business</RootNamespace></PropertyGroup>
+<ItemGroup><Compile Remove="Old.cs"/></ItemGroup>
+</Project>"#,
+    );
+    write(&dir, "Shop/Old.cs", "namespace Invalid; class Old {}");
+    write(&dir, "Loose.cs", "namespace Outside; class Loose {}");
+    let file = "Shop/Data/View.cs";
+    write(&dir, file, "using System;\nnamespace Wrong;\nclass View {}");
+    let report = check(&dir, 1);
+    let items = report["findings"].as_array().unwrap();
+    assert_eq!(items.len(), 1, "{report}");
+    assert_eq!(items[0]["rule_id"], "namespace_matches_folders");
+    assert_eq!(items[0]["file"], file);
+    assert_eq!(items[0]["line"], 2);
+    assert_eq!(items[0]["related"][0]["file"], "Shop/Orders.csproj");
+    assert!(items[0]["message"]
+        .as_str()
+        .unwrap()
+        .contains("Business.Data"));
+    write(
+        &dir,
+        file,
+        "namespace Business { namespace Data { class View {} } }",
+    );
+    check(&dir, 0);
+    write(&dir, file, "namespace Business.Data; class View {}");
+    check(&dir, 0);
+}
+
+#[test]
+fn namespace_layout_checks_only_matching_builds_and_skips_dynamic_properties() {
+    let dir=project("build_configurations:\n  debug: {configuration: Debug, symbols: [DEBUG]}\n  release: {configuration: Release}\nrules: {namespace_matches_folders: true}");
+    let manifest = r#"<Project Sdk="Microsoft.NET.Sdk"><ItemGroup>
+<Compile Remove="View.cs" Condition="'$(Configuration)' == 'Debug'" />
+</ItemGroup></Project>"#;
+    write(&dir, "Orders.csproj", manifest);
+    let source = "#if DEBUG\nnamespace Other;\n#else\nnamespace Orders;\n#endif\nclass View {}";
+    write(&dir, "View.cs", source);
+    check(&dir, 0);
+    write(&dir, "View.cs", &source.replace("Orders", "Wrong"));
+    let report = check(&dir, 1);
+    assert_eq!(
+        report["findings"][0]["builds"],
+        json!(["release"]),
+        "{report}"
+    );
+    write(
+        &dir,
+        "Orders.csproj",
+        r#"<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><RootNamespace>$(Product)</RootNamespace></PropertyGroup></Project>"#,
+    );
+    assert!(check(&dir, 0)["notes"]
+        .to_string()
+        .contains("RootNamespace"));
+}

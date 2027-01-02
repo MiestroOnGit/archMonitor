@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Enable `namespace_matches_folders` to check C# namespace declarations against the owning project and source folders.
+
 - C# projects can check `ProjectReference` declarations with `build_rules`. The JSON graph lists project source files and root namespaces.
 
 - Check cycles, fan-out, layer direction, and bans on declared Cargo dependencies with the optional `build_rules` section. These policies leave source package counts unchanged.

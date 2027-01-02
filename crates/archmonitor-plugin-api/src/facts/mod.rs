@@ -16,7 +16,7 @@ pub use diagnostics::ParseDiagnostic;
 pub use functions::FunctionFact;
 pub use implementations::{ImplementationFact, SupertypeFact};
 pub use injections::{InjectionFact, InjectionSite};
-pub use packages::PackageFact;
+pub use packages::{NamespaceFact, PackageFact};
 pub use sites::FactSites;
 pub use tests::{AssertionFact, Strength, TestFact};
 pub use types::{TypeFact, TypeKind};
@@ -34,6 +34,8 @@ pub struct LanguageFacts {
     pub sites: FactSites,
     pub language: LanguageId,
     pub packages: Vec<PackageFact>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub namespaces: Vec<NamespaceFact>,
     pub types: Vec<TypeFact>,
     pub edges: Vec<EdgeFact>,
     pub implementations: Vec<ImplementationFact>,

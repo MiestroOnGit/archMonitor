@@ -9,6 +9,7 @@ pub(super) struct Project {
     pub sdk: bool,
     pub default_compile: Option<bool>,
     pub namespace: Option<String>,
+    pub namespace_uncertain: bool,
     pub items: Vec<Item>,
 }
 
@@ -123,10 +124,13 @@ impl Project {
 
     fn property(&mut self, stack: &[Item], value: &str) {
         let Some(item) = stack.last() else { return };
-        if stack
+        let conditional = stack
             .iter()
-            .any(|it| it.properties.contains_key("condition"))
-        {
+            .any(|it| it.properties.contains_key("condition"));
+        if item.kind == "rootnamespace" && (conditional || value.contains('$')) {
+            self.namespace_uncertain = true;
+        }
+        if conditional {
             return;
         }
         match item.kind.as_str() {

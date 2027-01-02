@@ -35,6 +35,7 @@ const RULES: &[Entry] = &[
     On("no_package_cycles", Value("true")),
     Note("Extra rules stay commented until you enable them."),
     Off("no_internal_imports", Value("true")),
+    Off("namespace_matches_folders", Value("true")),
     Off("no_nested_types", Field("allow_static_nested", "false")),
     Off("max_package_fan_out", Value("12")),
     Off("no_production_depends_on_test", Value("true")),

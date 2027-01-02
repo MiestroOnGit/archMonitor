@@ -1142,6 +1142,7 @@ def duplicate_files(lang: str, failing: bool) -> dict[str, str]:
 
 
 RULES = [
+	"namespace_matches_folders",
 	"min_interface_implementations",
 	"max_package_width",
 	"max_package_depth",
@@ -1171,7 +1172,34 @@ def build_rule(rule: str) -> dict:
 	return {"rule": rule, "languages": languages}
 
 
+def namespace_matches_folders_examples(lang: str) -> dict:
+	files = {"archmonitor.yaml": config("  namespace_matches_folders: true")}
+	if lang != "csharp":
+		if lang in go_kotlin_examples.LANGUAGES:
+			files.update(go_kotlin_examples.tree(lang, ("api",)))
+			if lang == "go":
+				files["go.mod"] = go_kotlin_examples.GO_MOD
+		else:
+			path, content = unit(lang)
+			files[path] = content
+		skip = na(lang, files, "This check applies to C# projects.")
+		return {"pass": skip, "fail": skip, "expect_pass": False, "expect_fail": False}
+	files["src/Orders.csproj"] = '<Project Sdk="Microsoft.NET.Sdk" />\n'
+	path = "src/Data/Item.cs"
+	ok = {**files, path: "namespace Orders.Data;\npublic class Item {}\n"}
+	bad = {**files, path: "namespace Views;\npublic class Item {}\n"}
+	note = "The Data folder under Orders.csproj gives the namespace Orders.Data."
+	return {
+		"pass": example(lang, ok, note, "The check reports no finding."),
+		"fail": example(lang, bad, note, "The check reports a namespace mismatch."),
+		"expect_pass": True,
+		"expect_fail": True,
+	}
+
+
 def pair_for(rule: str, lang: str) -> dict:
+	if rule == "namespace_matches_folders":
+		return namespace_matches_folders_examples(lang)
 	if lang in go_kotlin_examples.LANGUAGES:
 		return go_kotlin_examples.pair(rule, lang, config, example)
 	note = "This example lowers the limit so the files stay short."
