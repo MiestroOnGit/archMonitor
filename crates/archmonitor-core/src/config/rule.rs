@@ -163,11 +163,11 @@ pub struct ForbiddenDependency {
 #[serde(deny_unknown_fields)]
 pub struct EncapsulationConfig {
     #[serde(default)]
-    pub modules: Option<Vec<PublicApi>>,
-    #[serde(default)]
     pub internal_names: Option<Vec<String>>,
     #[serde(default, deserialize_with = "unique_keys::deserialize")]
     pub public_entries: BTreeMap<String, Vec<String>>,
+    #[serde(default)]
+    pub modules: Option<Vec<PublicApi>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
