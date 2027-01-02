@@ -41,20 +41,6 @@ pub(crate) fn resolve(
             resolve_import(file, import, &index, &java, links, facts);
         }
         resolve_references(file, &index, &java, links, facts);
-        for reference in &file.references {
-            let Some((target, name)) =
-                reference_target(&reference.name, &reference.sites, &index, &java)
-            else {
-                continue;
-            };
-            let Some(edge) = edge(file, target, reference.line, &name) else {
-                continue;
-            };
-            if edge.to_package.as_str().starts_with("java:") {
-                java.record_import(&edge, &reference.sites, links, facts);
-            }
-            facts.edges.push(edge);
-        }
         record_type_uses(file, &index, &aliases, facts);
         for supertype in &file.supertypes {
             let target = supertype
