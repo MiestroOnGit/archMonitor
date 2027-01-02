@@ -62,7 +62,9 @@ impl Policy for Kind {
         let active = |id: &str| {
             policy.rule(id).is_some_and(|r| {
                 r.enabled
-                    && !(type_only && id == "no_package_cycles" && r.params.skip_type_imports)
+                    && !(type_only
+                        && matches!(id, "no_package_cycles" | "no_file_cycles")
+                        && r.params.skip_type_imports)
                     && !crate::rules::path_excluded(&file.relative_path, &r.params.exclude)
             })
         };

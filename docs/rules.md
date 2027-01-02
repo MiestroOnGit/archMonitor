@@ -153,6 +153,15 @@ The longest match wins. With `src/api` and `src/api/web`, everything under `src/
 
 `init` leaves this rule commented out. The rule checks nothing until you set `layers` or `may_depend_on`.
 
+### `no_file_cycles`
+
+Enable `no_file_cycles` to check imports within one JS/TS, Python, or C/C++ package. Each group of mutually dependent files gets one shortest cycle with the import locations. Tests, unresolved imports, and self-references are skipped. Set `skip_type_imports` to ignore erased imports.
+
+```yaml
+rules:
+  no_file_cycles: {skip_type_imports: true}
+```
+
 ### `no_package_cycles`
 
 A package cannot depend on itself through another package. `init` enables this rule.

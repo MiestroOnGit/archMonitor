@@ -44,6 +44,7 @@ pub struct ArchGraph {
     /// The languages whose files use the others of their package without an import.
     pub(crate) whole_package_languages: BTreeSet<LanguageId>,
     /// Imports that a comment accepts as part of a cycle, as file and line.
+    pub(crate) accepted_file_cycles: BTreeSet<(PathBuf, u32)>,
     pub(crate) accepted_cycle_imports: BTreeSet<(PathBuf, u32)>,
     /// Imports that a comment accepts as a part of a forbidden path.
     pub(crate) accepted_paths: BTreeSet<(PathBuf, u32)>,
@@ -156,6 +157,7 @@ impl ArchGraph {
                 .map(|(file, line)| (file.clone(), line))
                 .collect()
         };
+        self.accepted_file_cycles = accepted("no_file_cycles");
         self.accepted_paths = accepted("forbidden_dependencies");
         self.accepted_cycle_imports = accepted("no_package_cycles");
     }
