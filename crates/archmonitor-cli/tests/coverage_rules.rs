@@ -89,3 +89,55 @@ fn fan_in_counts_distinct_production_packages_against_the_targets_limit() {
     check("max_package_fan_in: {severity: error}", &files, 2);
     check("max_package_fan_in: false", &files, 0);
 }
+
+#[test]
+fn missing_project_imports_are_distinct_from_libraries() {
+    let files=[("src/app.ts","import './missing';\nimport 'react';\nimport '@lib/missing';\n"),
+       ("tsconfig.json",r#"{"compilerOptions":{"paths":{"@lib/*":["./src/lib/*"]}}}"#),
+       ("src/lib/api.ts","export {};"),
+       ("src/a.c","#include <stdio.h>\n#include \"missing.h\"\n#include <shop/missing.h>\n"),
+       ("src/X.java","package com.shop;\nimport com.other.Lib;\nimport com.shop.db.Db;\nimport com.shopper.App;\nclass X {}"),
+       ("src/test/y.ts","import './unused';")];
+    let report = check(
+        "no_unresolved_project_imports: {project_prefixes: [com.shop, shop/]}",
+        &files,
+        1,
+    );
+    let mut messages = report["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| {
+            item["message"]
+                .as_str()
+                .unwrap()
+                .split_whitespace()
+                .last()
+                .unwrap()
+        })
+        .collect::<Vec<_>>();
+    messages.sort();
+    assert_eq!(
+        messages,
+        [
+            "./missing",
+            "@lib/missing",
+            "com.shop.db.Db",
+            "missing.h",
+            "shop/missing.h"
+        ]
+    );
+    check(
+        "no_unresolved_project_imports: true",
+        &[
+            ("a.ts", "import 'react';"),
+            ("lib.c", "#include <stdio.h>\n"),
+        ],
+        0,
+    );
+    check(
+        "no_unresolved_project_imports: {project_prefixes: ['']}",
+        &files,
+        2,
+    );
+}

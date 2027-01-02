@@ -16,6 +16,7 @@ use std::sync::{Arc, Mutex};
 
 #[derive(Clone, Debug)]
 pub struct RuleParams {
+    pub project_prefixes: Vec<String>,
     pub min: Option<u64>,
     pub max: Option<u64>,
     pub allow_static_nested: bool,
@@ -45,6 +46,7 @@ pub struct RuleParams {
 impl Default for RuleParams {
     fn default() -> Self {
         Self {
+            project_prefixes: Default::default(),
             min: None,
             max: None,
             allow_static_nested: false,
@@ -296,6 +298,7 @@ fn apply_table(params: &mut RuleParams, directory: &Path, table: &RuleTable) {
     if let Some(max) = table.max {
         params.max = Some(max);
     }
+    overwrite_if_configured(&mut params.project_prefixes, &table.project_prefixes);
     overwrite_if_configured(&mut params.min_tokens, &table.min_tokens);
     overwrite_if_configured(&mut params.ignore_names, &table.ignore_names);
     overwrite_if_configured(&mut params.entry_points, &table.entry_points);

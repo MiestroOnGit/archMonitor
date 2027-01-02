@@ -26,6 +26,7 @@ pub fn all_cases() -> Vec<Case> {
         .iter()
         .filter(|it| !["go", "kotlin"].contains(it));
     let rules = [
+        "no_unresolved_project_imports",
         "max_package_fan_in",
         "no_file_cycles",
         "no_duplicate_code",
