@@ -27,6 +27,7 @@ impl ArchGraph {
                     item.package.clone(),
                     item.message.clone(),
                     item.dependencies.clone(),
+                    item.related.clone(),
                 );
                 let count = counts.entry(key.clone()).or_insert(0);
                 *count += 1;

@@ -69,8 +69,32 @@ fn suffixes(file: &SourceFile) -> Vec<Condition> {
         .collect()
 }
 
+// Legacy Go constraints join separate lines with AND, space-separated
+// alternatives with OR, and the comma-separated terms within one alternative with AND.
+fn legacy_constraint(text: &str) -> Condition {
+    let term = |value: &str| {
+        let name = value.strip_prefix('!').unwrap_or(value);
+        if name.is_empty()
+            || !name
+                .chars()
+                .all(|c| c.is_alphanumeric() || matches!(c, '_' | '.'))
+        {
+            return Condition::Unknown(text.into());
+        }
+        if value.starts_with('!') {
+            tag(name).inverted()
+        } else {
+            tag(name)
+        }
+    };
+    let alternative = |value: &str| Condition::All(value.split(',').map(term).collect());
+    Condition::Any(text.split_whitespace().map(alternative).collect())
+}
+
 pub(super) fn regions(file: &SourceFile) -> Vec<BuildRegion> {
     let mut tests = suffixes(file);
+    let mut modern = Vec::new();
+    let mut legacy = Vec::new();
     for line in file.contents.lines().map(str::trim) {
         if line.starts_with("package ") {
             break;
@@ -79,9 +103,16 @@ pub(super) fn regions(file: &SourceFile) -> Vec<BuildRegion> {
             .strip_prefix("//go:build")
             .filter(|s| s.starts_with(char::is_whitespace))
         {
-            tests.push(expression(text, &|name| Some(tag(name))));
+            modern.push(expression(text, &|name| Some(tag(name))));
+        } else if let Some(text) = line
+            .strip_prefix("//")
+            .and_then(|body| body.trim_start().strip_prefix("+build"))
+            .filter(|s| s.starts_with(char::is_whitespace))
+        {
+            legacy.push(legacy_constraint(text));
         }
     }
+    tests.extend(if modern.is_empty() { legacy } else { modern });
     if tests.is_empty() {
         return vec![];
     }

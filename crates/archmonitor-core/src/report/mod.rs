@@ -102,7 +102,7 @@ pub enum Change {
     Ignored,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct RelatedLocation {
     pub file: PathBuf,
     pub line: Option<u32>,

@@ -44,7 +44,7 @@
 	<li>C# dependency rules check every conditional arm under <a href="config.html#build-configurations">build configurations</a>. Other checks use the first arm. A simple base type name from a parent namespace can count as an implementation without adding a dependency.</li>
 	<li>C# support excludes Roslyn, MSBuild, source generators, implicit SDK usings, <code>.csproj</code> references, Razor, <code>.csx</code>, F#, VB, delegates, and synthetic types for top-level statements.</li>
 	<li>Python can miss <code>ABC</code> and <code>Protocol</code> contracts with dynamic bases.</li>
-	<li>Go dependency checks combine <code>//go:build</code> tags and platform file names. Other checks read all platforms.</li>
+	<li>Go dependency checks combine <code>//go:build</code> or legacy <code>// +build</code> tags and platform file names. Other checks read all platforms.</li>
 	<li>An embedded library type can make a Go struct look like an implementation when none exists. This can hide a <code>min_interface_implementations</code> finding.</li>
 	<li>If a Go interface embeds a library interface such as <code>io.Closer</code>, archMonitor checks only the known methods. A type without <code>Close</code> can qualify.</li>
 	<li>The Kotlin frontend skips Gradle scripts and other <code>.kts</code> files.</li>

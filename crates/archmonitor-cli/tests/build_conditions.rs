@@ -194,3 +194,99 @@ fn invalid_builds_are_errors() {
         .assert()
         .code(2);
 }
+
+#[test]
+fn sample_complete_builds_after_the_matrix_limit() {
+    let dir = project(
+        "rules: {no_package_cycles: true}",
+        &[
+            (
+                "a/main.h",
+                "#ifdef FLAG0\n#include \"../b/api.h\"\n#endif\n",
+            ),
+            ("b/api.h", "#include \"../a/main.h\"\n"),
+        ],
+    );
+    for number in 1..=6 {
+        fs::write(
+            dir.path().join(format!("f{number}.h")),
+            format!("#ifdef FLAG{number}\nvoid f{number}();\n#endif\n"),
+        )
+        .unwrap();
+    }
+    let report = check(&dir, 1);
+    assert_eq!(report["findings"].as_array().unwrap().len(), 1);
+    assert!(report["notes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|note| note.as_str().unwrap().contains("sampling")));
+    fs::write(
+        dir.path().join("b/api.h"),
+        "#ifndef FLAG0\n#include \"../a/main.h\"\n#endif\n",
+    )
+    .unwrap();
+    check(&dir, 0);
+}
+
+#[test]
+fn the_same_cycle_can_have_different_witnesses() {
+    let dir=project("build_configurations: {debug: {symbols: [DEBUG]}, release: {}}\nrules: {no_package_cycles: true}",&[
+        ("a/main.h","#include \"../b/api.h\"\n"),
+        ("b/api.h","#ifdef DEBUG\n#include \"../a/main.h\"\n#else\n#include \"../a/main.h\"\n#endif\n"),
+    ]);
+    let report = check(&dir, 1);
+    let found = report["findings"].as_array().unwrap();
+    assert_eq!(found.len(), 2, "{report}");
+    for (build, line) in [("debug", 2), ("release", 4)] {
+        let item = found
+            .iter()
+            .find(|item| item["builds"] == serde_json::json!([build]))
+            .unwrap();
+        assert_eq!(item["related"][1]["line"], line);
+    }
+}
+
+#[test]
+fn inactive_mod_declarations_are_not_restored_by_comments() {
+    let dir=project(r#"
+build_configurations: {release: {}, debug: {features: [foo]}}
+rules: {forbidden_dependencies: {forbidden: [{from: "**", external: "std::fs"}]}}
+"#,&[
+        ("src/lib.rs","#[cfg(feature=\"foo\")]\nmod foo; // mod foo; module gated by configuration\nmod bar;\n"),
+        ("src/foo.rs","use std::fs::File;"),
+        ("src/bar.rs","fn hello() {}"),
+    ]);
+    let report = check(&dir, 1);
+    assert_eq!(
+        report["findings"][0]["builds"],
+        serde_json::json!(["debug"])
+    );
+}
+
+#[test]
+fn incompatible_legacy_go_tags_are_exclusive() {
+    let dir = project(
+        "rules: {no_package_cycles: true}",
+        &[
+            ("go.mod", "module example.org/code\ngo 1.18\n"),
+            ("a/a.go", "package a\n"),
+            ("b/b.go", "package b\n"),
+            (
+                "a/connection.go",
+                "// +build linux,!local\n\npackage a\nimport _ \"example.org/code/b\"\n",
+            ),
+            (
+                "b/connection.go",
+                "// +build windows\n\npackage b\nimport _ \"example.org/code/a\"\n",
+            ),
+        ],
+    );
+    check(&dir, 0);
+    fs::write(
+        dir.path().join("b/connection.go"),
+        "// +build windows linux\n\npackage b\nimport _ \"example.org/code/a\"\n",
+    )
+    .unwrap();
+    check(&dir, 1);
+}

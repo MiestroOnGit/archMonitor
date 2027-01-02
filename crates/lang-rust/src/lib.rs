@@ -52,6 +52,10 @@ impl LanguageFrontend for RustFrontend {
         LanguageId::rust()
     }
 
+    fn module_loads(&self, file: &SourceFile) -> Vec<(u32, String)> {
+        mods::loads(file)
+    }
+
     fn build_regions(&self, file: &SourceFile) -> Vec<archmonitor_plugin_api::BuildRegion> {
         paths::build::regions(file)
     }
