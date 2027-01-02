@@ -179,6 +179,10 @@ fn settings(rule: &ResolvedRule, policy: &ResolvedPolicy) -> Vec<String> {
     if rule.id == "no_internal_imports" {
         let names = policy.encapsulation.internal_names.join(", ");
         lines.push(format!("internal names: {names}"));
+        if params.rust_public_signatures {
+            lines
+                .push("Rust public signatures cannot expose another crate’s internal types".into());
+        }
         if params.rust_crate_items {
             lines.push("Rust pub(crate) items stay in their module".into());
         }

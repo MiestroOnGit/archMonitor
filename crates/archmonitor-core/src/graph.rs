@@ -25,6 +25,8 @@ pub struct ArchGraph {
     pub packages: BTreeMap<PackageId, GraphPackage>,
     pub types: BTreeMap<TypeId, GraphType>,
     pub edges: Vec<ResolvedEdge>,
+    pub(crate) signatures: Vec<(PackageId, archmonitor_plugin_api::ItemUse)>,
+    pub(crate) uncertain_signatures: Vec<(PackageId, PathBuf, u32, String)>,
     pub(crate) uncertain_items: Vec<(PackageId, PathBuf, u32, String)>,
     pub(crate) crate_items: Vec<archmonitor_plugin_api::ItemUse>,
     pub(crate) projections: Vec<configurations::Projection>,
@@ -202,6 +204,10 @@ fn absorb_language_facts(graph: &mut ArchGraph, item: &LanguageFacts) {
     graph
         .uncertain_items
         .extend(item.sites.uncertain_items.clone());
+    graph.signatures.extend(item.sites.signatures.clone());
+    graph
+        .uncertain_signatures
+        .extend(item.sites.uncertain_signatures.clone());
     graph.crate_items.extend(item.sites.crate_items.clone());
     graph.diagnostics.extend(item.diagnostics.clone());
     graph.unresolved.extend(item.unresolved.clone());

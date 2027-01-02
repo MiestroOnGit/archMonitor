@@ -6,6 +6,8 @@ use std::path::PathBuf;
 /// Targets are exact declaration spans, never symbols shared across indexes.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct FactSites {
+    pub signatures: Vec<(crate::PackageId, ItemUse)>,
+    pub uncertain_signatures: Vec<(crate::PackageId, PathBuf, u32, String)>,
     pub uncertain_items: Vec<(crate::PackageId, PathBuf, u32, String)>,
     pub crate_items: Vec<ItemUse>,
     pub declarations: HashMap<Site, TypeId>,
