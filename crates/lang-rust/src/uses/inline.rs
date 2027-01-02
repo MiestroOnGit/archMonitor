@@ -65,6 +65,7 @@ pub(crate) fn collect_inline_paths(
         local_types: BTreeSet::new(),
         seen: BTreeSet::new(),
         found: Vec::new(),
+        qualified: Vec::new(),
     };
     scan.collect_local_types(tree.root_node());
     let place = Place {
@@ -74,6 +75,7 @@ pub(crate) fn collect_inline_paths(
     scan.visit(tree.root_node(), place, false);
     let found = scan.found;
     collected.uses.extend(found);
+    collected.qualified_uses.extend(scan.qualified);
 }
 
 fn imports_by_module(file: &Path, collected: &Collected) -> BTreeMap<String, Imports> {
@@ -108,6 +110,7 @@ struct InlineScan<'a> {
     local_types: BTreeSet<String>,
     seen: BTreeSet<(String, u32, Vec<String>)>,
     found: Vec<PendingUse>,
+    qualified: Vec<PendingUse>,
 }
 
 impl InlineScan<'_> {
@@ -232,6 +235,8 @@ impl InlineScan<'_> {
         let reached = self.resolved_module(&pending);
         if reached.is_some() && reached != used {
             self.found.push(pending);
+        } else if reached.is_some() {
+            self.qualified.push(pending);
         }
     }
 

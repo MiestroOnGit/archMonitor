@@ -15,6 +15,7 @@ mod min_interface_implementations;
 mod missed_edits;
 mod no_duplicate_code;
 mod no_internal_imports;
+pub(crate) use no_internal_imports::rust::coverage as item_coverage;
 mod no_nested_types;
 mod no_package_cycles;
 mod no_unused_code;

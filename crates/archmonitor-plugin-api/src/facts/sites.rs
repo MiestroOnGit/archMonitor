@@ -6,6 +6,8 @@ use std::path::PathBuf;
 /// Targets are exact declaration spans, never symbols shared across indexes.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct FactSites {
+    pub uncertain_items: Vec<(crate::PackageId, PathBuf, u32, String)>,
+    pub crate_items: Vec<ItemUse>,
     pub declarations: HashMap<Site, TypeId>,
     pub data: HashSet<Site>,
     /// Index in `LanguageFacts::supertypes`.
@@ -18,4 +20,15 @@ pub struct FactSites {
     /// Ordinal across the remaining collaborators on this line of this type.
     /// Every declaration in a wrapper must carry data to exclude the parameter.
     pub parameters: HashMap<(TypeId, u32, usize), Vec<Site>>,
+}
+
+/// A reference and the declaration that proves the identity of its target.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ItemUse {
+    pub from: crate::PackageId,
+    pub file: PathBuf,
+    pub line: u32,
+    pub name: String,
+    pub declaration: PathBuf,
+    pub declared_at: u32,
 }

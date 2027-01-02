@@ -168,6 +168,9 @@ fn settings(rule: &ResolvedRule, policy: &ResolvedPolicy) -> Vec<String> {
     if rule.id == "no_internal_imports" {
         let names = policy.encapsulation.internal_names.join(", ");
         lines.push(format!("internal names: {names}"));
+        if params.rust_crate_items {
+            lines.push("Rust pub(crate) items stay in their module".into());
+        }
     }
     if !params.exclude.value.is_empty() {
         let excluded = params.exclude.value.join(", ");

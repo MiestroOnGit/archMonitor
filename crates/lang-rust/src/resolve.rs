@@ -42,6 +42,7 @@ pub fn resolve_facts(
         &mut unresolved,
         &mut seen_edges,
     );
+    crate::collect::visibility::resolve(index, collected, facts);
     resolve_impls(index, collected, facts, links);
     facts.edges = edges;
     facts.unresolved = unresolved;
