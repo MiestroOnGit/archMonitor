@@ -85,6 +85,7 @@ fn fan_in_counts_distinct_production_packages_against_the_targets_limit() {
         ("hub/lib.ts", "export {};"),
     ];
     let result = check("max_package_fan_in: {max: 1}", &files, 1);
+    assert_eq!(result["findings"][0]["line"], 1);
     let hit = &result["findings"][0];
     assert_eq!(hit["package"], "hub");
     assert_eq!(hit["value"], 2);
