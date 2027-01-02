@@ -9,6 +9,13 @@ pub(super) mod no_file_cycles;
 pub(super) mod no_package_cycles;
 pub(super) mod no_private_header_leaks;
 pub(super) mod no_unresolved_project_imports;
+mod cycle_evidence;
+mod hidden;
+pub(super) mod imports;
+pub(super) mod no_base_uses_derived;
+pub(super) mod no_file_cycles;
+pub(super) mod no_package_cycles;
+pub(super) mod no_type_cycles;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::hash::Hash;
 

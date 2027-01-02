@@ -36,6 +36,9 @@ pub fn all_cases() -> Vec<Case> {
         "max_package_fan_in",
         "no_file_cycles",
         "protected_dependencies",
+        "no_base_uses_derived",
+        "no_type_cycles",
+        "no_file_cycles",
         "no_duplicate_code",
         "no_unused_code",
     ];
@@ -113,6 +116,8 @@ fn skipped_rule(language: &str, rule: &str) -> bool {
         (lang, "max_go_exported_types") => !matches!(lang, "go"),
         (lang, "no_go_blank_imports") => !matches!(lang, "go"),
         (lang, "no_private_header_leaks") => !matches!(lang, "c" | "cpp"),
+        (lang, "no_base_uses_derived") => !matches!(lang, "csharp"),
+        (lang, "no_type_cycles") => !matches!(lang, "java" | "kotlin" | "csharp"),
         (lang, "no_file_cycles") => {
             !matches!(lang, "c" | "cpp" | "python" | "typescript" | "javascript")
         }

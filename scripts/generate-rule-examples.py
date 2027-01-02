@@ -1150,6 +1150,8 @@ RULES = [
 	"independent_packages",
 	"no_unresolved_project_imports",
 	"max_package_fan_in",
+	"no_base_uses_derived",
+	"no_type_cycles",
 	"no_file_cycles",
 	"protected_dependencies",
 	"min_interface_implementations",
@@ -1333,6 +1335,39 @@ def no_go_private_results_trees(lang):
 	return tree("Row"), tree("row"), "Callers should be able to name the result type."
 
 
+def no_type_cycles_trees(lang):
+	if lang not in {"java", "csharp", "kotlin"}:
+		return None
+	config_file = {"archmonitor.yaml": config("  no_type_cycles: true")}
+
+	def files(cycle):
+		if lang == "kotlin":
+			back = "(val order: Order)" if cycle else ""
+			return {
+				**config_file,
+				"src/api/Order.kt": "package api\n\nclass Order(val line: Line)\n",
+				"src/api/Line.kt": f"package api\n\nclass Line{back}\n",
+			}
+		source = java_source if lang == "java" else csharp_source
+		order = source("api", "Order", "    public Line line;")
+		line = source("api", "Line", "    public Order order;" if cycle else "")
+		return {**config_file, **dict([order, line])}
+
+	return files(False), files(True), "A reference from Line back to Order closes the cycle."
+
+
+def no_base_uses_derived_trees(lang):
+	if lang != "csharp":
+		return None
+	ok = {
+		"archmonitor.yaml": config("  no_base_uses_derived: true"),
+		"src/Base.cs": "namespace Shape;\npublic class Base {}\n",
+		"src/Leaf.cs": "namespace Shape;\npublic class Leaf : Base {}\n",
+	}
+	bad = {**ok, "src/Base.cs": "namespace Shape;\npublic class Base { public Leaf Make() => new Leaf(); }\n"}
+	return ok, bad, "The factory method couples Base to its subclass Leaf."
+
+
 def pair_for(rule: str, lang: str) -> dict:
 	if rule == "no_go_private_results":
 		return boundary_pair(rule, lang, no_go_private_results_trees(lang))
@@ -1350,6 +1385,10 @@ def pair_for(rule: str, lang: str) -> dict:
 		return boundary_pair(rule, lang, no_unresolved_project_imports_trees(lang))
 	if rule == "max_package_fan_in":
 		return boundary_pair(rule, lang, max_package_fan_in_trees(lang))
+	if rule == "no_base_uses_derived":
+		return boundary_pair(rule, lang, no_base_uses_derived_trees(lang))
+	if rule == "no_type_cycles":
+		return boundary_pair(rule, lang, no_type_cycles_trees(lang))
 	if rule == "no_file_cycles":
 		return boundary_pair(rule, lang, no_file_cycles_trees(lang))
 	if rule == "protected_dependencies":

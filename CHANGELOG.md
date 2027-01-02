@@ -14,6 +14,10 @@
 - Set `exhaustive: true` on `package_dependency_direction` to require every production package to match a declared layer.
 - Enable `no_unresolved_project_imports` to report missing relative imports, local aliases, quoted headers, and other imports the frontend identifies as local.
 - Set `max_package_fan_in` to cap the number of other production packages that depend on each package.
+- Enable `no_base_uses_derived` to find C# base classes that refer to a direct or indirect subclass.
+
+- Enable `no_type_cycles` to find mutually dependent types inside a JVM package or a C# namespace.
+
 - Enable `no_file_cycles` to check imports within one JS/TS, Python, or C/C++ package.
 - Use `protected_dependencies` to restrict access to a package or library.
 - Java, Kotlin, and C# now check qualified library names against `forbidden_dependencies`, including indirect bans. A matching source file can resolve a one-segment JVM package such as `infra.Db` across Java and Kotlin.

@@ -16,7 +16,7 @@ mod usage;
 pub use dependencies::{EdgeFact, UnresolvedDependency};
 pub use diagnostics::ParseDiagnostic;
 pub use functions::FunctionFact;
-pub use implementations::{ImplementationFact, SupertypeFact};
+pub use implementations::{ImplementationFact, SupertypeFact, TypeTarget, TypeUseFact};
 pub use injections::{InjectionFact, InjectionSite};
 pub use packages::PackageFact;
 pub use sites::FactSites;
@@ -41,6 +41,8 @@ pub struct LanguageFacts {
     pub types: Vec<TypeFact>,
     pub edges: Vec<EdgeFact>,
     pub implementations: Vec<ImplementationFact>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub type_uses: Vec<TypeUseFact>,
     pub injections: Vec<InjectionFact>,
     /// Qualified names in code that could name a library. Keep these separate
     /// from unresolved imports, since some can also be member expressions.

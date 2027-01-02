@@ -28,8 +28,8 @@ pub use pipeline::{for_each_parsed, for_each_read, run_frontend_pipeline, Fronte
 pub use plain::{is_plain_literal, PlainTypes};
 pub use tokens::{tokens_in, tokens_with};
 pub use ts::{
-    collect_error_diagnostics, has_error_nodes, language_from_fn, node_text, parse_source,
-    walk_named, ParseFailure,
+    collect_error_diagnostics, has_error_nodes, is_type_parameter, language_from_fn, node_text,
+    parse_source, walk_named, ParseFailure,
 };
 
 pub use tree_sitter::{Language, Node, Parser, Tree};

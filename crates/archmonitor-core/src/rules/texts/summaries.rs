@@ -20,6 +20,10 @@ const RULE_SUMMARIES: &[(&str, &str)] = &[
         "named layers may depend only in the configured direction",
     ),
     (
+        "no_base_uses_derived",
+        "a C# base class may not use one of its descendants",
+    ),
+    (
         "no_file_cycles",
         "files in a package may not form dependency cycles",
     ),
@@ -54,6 +58,8 @@ const RULE_SUMMARIES: &[(&str, &str)] = &[
     (
         "no_go_private_results",
         "Flag public Go functions that return a private type.",
+        "no_type_cycles",
+        "types in a package may not form dependency cycles",
     ),
     (
         "no_package_cycles",

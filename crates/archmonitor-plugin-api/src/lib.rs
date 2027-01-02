@@ -17,6 +17,9 @@ pub use facts::{
     AssertionFact, EdgeFact, FactSites, FunctionDeclaration, FunctionFact, GoFact, GoSite,
     ImplementationFact, InjectionFact, InjectionSite, LanguageFacts, NameUse, PackageFact,
     ParseDiagnostic, Strength, SupertypeFact, TestFact, TypeFact, TypeKind, UnresolvedDependency,
+    AssertionFact, EdgeFact, FactSites, FunctionDeclaration, FunctionFact, ImplementationFact,
+    InjectionFact, InjectionSite, LanguageFacts, NameUse, PackageFact, ParseDiagnostic, Strength,
+    SupertypeFact, TestFact, TypeFact, TypeKind, TypeTarget, TypeUseFact, UnresolvedDependency,
     UsageFacts, UseTarget,
 };
 pub use frontend::{

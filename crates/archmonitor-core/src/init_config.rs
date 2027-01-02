@@ -45,6 +45,8 @@ const RULES: &[Entry] = &[
     Off("protected_dependencies", Field("targets", "[]")),
     Off("no_go_private_results", Value("true")),
     Off("no_internal_imports", Value("true")),
+    Off("no_type_cycles", Value("true")),
+    Off("no_base_uses_derived", Value("true")),
     Off("no_nested_types", Field("allow_static_nested", "false")),
     Off("max_package_fan_out", Value("12")),
     Off("no_production_depends_on_test", Value("true")),

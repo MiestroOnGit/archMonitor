@@ -16,7 +16,7 @@ use crate::config::{LoadedConfig, RawConfig, CHANGE_RULE_IDS};
 use crate::discovery::Excluded;
 use crate::encapsulation::classify_visibility;
 use crate::graph::{
-    attach_file_metrics, attach_tokens, merge_graph, ArchGraph, Earlier, FunctionNames,
+    attach_file_metrics, attach_tokens, merge_with_links, ArchGraph, Earlier, FunctionNames,
 };
 use crate::policy::PolicyIndex;
 use crate::report::{CheckReport, Finding, OutputFormat};
@@ -219,7 +219,7 @@ impl CheckFacade {
         }
 
         crate::graph::resolve_peers(&mut facts, links);
-        let mut graph = merge_graph(&facts);
+        let mut graph = merge_with_links(&facts, links);
         let frontends: Vec<&dyn LanguageFrontend> =
             self.frontends.iter().map(|it| it.as_ref()).collect();
         attach_file_metrics(&mut graph, files, &frontends);

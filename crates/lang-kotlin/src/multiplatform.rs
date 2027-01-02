@@ -30,7 +30,10 @@ pub(crate) fn join_halves(files: &mut [PendingFile], facts: &mut LanguageFacts) 
         ty.is_contract &= !joined.contains_key(&ty.id) && !aliased.contains(&ty.id);
         ty.is_concrete &= !joined.contains_key(&ty.id);
     }
-    for supertype in files.iter_mut().flat_map(|file| &mut file.supertypes) {
+    for supertype in files
+        .iter_mut()
+        .flat_map(|file| file.supertypes.iter_mut().chain(&mut file.type_uses))
+    {
         if let Some(id) = joined.get(&supertype.implementor) {
             supertype.implementor = id.clone();
         }

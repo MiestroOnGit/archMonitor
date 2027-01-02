@@ -236,6 +236,22 @@ Enable `no_go_private_results` to check exported functions and methods for unexp
 ```yaml
 rules:
   no_go_private_results: true
+### `no_type_cycles`
+
+Enable `no_type_cycles` to check types within a Java or Kotlin package or a C# namespace. The rule follows resolved type references in declarations, base lists, signatures and bodies, including across Java and Kotlin. Each group gets one shortest cycle with use locations. Imports alone, test files and self-references do not count. An ambiguous target needs a matching SCIP declaration. Otherwise the report notes the missing coverage. The `skip_type_imports` option skips erased imports. Ordinary JVM and C# type references still count.
+
+```yaml
+rules:
+  no_type_cycles: true
+```
+
+### `no_base_uses_derived`
+
+Enable `no_base_uses_derived` to keep C# base classes independent of their descendants. A reference from a base to a derived class reports the use and the chain of class declarations leading back to the base. Interfaces, test files and uncertain parent links are skipped.
+
+```yaml
+rules:
+  no_base_uses_derived: true
 ```
 
 ### `no_package_cycles`

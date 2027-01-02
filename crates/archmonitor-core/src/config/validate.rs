@@ -167,6 +167,9 @@ pub(super) fn rule_fields(id: &str) -> &'static [&'static str] {
         "no_private_header_leaks" => &["indirect", "skip_tests"],
         "go_package_contents" => &["only"],
         "no_file_cycles" | "no_package_cycles" => &["skip_type_imports"],
+        "no_type_cycles" => &["skip_type_imports"],
+        "no_file_cycles" => &["skip_type_imports"],
+        "no_package_cycles" => &["skip_type_imports"],
         "no_production_depends_on_test" => &["test_paths"],
         "package_dependency_direction" => &[
             "indirect",

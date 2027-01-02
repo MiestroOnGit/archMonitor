@@ -41,6 +41,21 @@ pub(crate) fn resolve(
             resolve_import(file, import, &index, &java, links, facts);
         }
         resolve_references(file, &index, &java, links, facts);
+        for reference in &file.references {
+            let Some((target, name)) =
+                reference_target(&reference.name, &reference.sites, &index, &java)
+            else {
+                continue;
+            };
+            let Some(edge) = edge(file, target, reference.line, &name) else {
+                continue;
+            };
+            if edge.to_package.as_str().starts_with("java:") {
+                java.record_import(&edge, &reference.sites, links, facts);
+            }
+            facts.edges.push(edge);
+        }
+        record_type_uses(file, &index, &aliases, facts);
         for supertype in &file.supertypes {
             let target = supertype
                 .site
@@ -106,6 +121,32 @@ fn resolve_references(
             java.record_import(&edge, &reference.sites, links, facts);
         }
         facts.edges.push(edge);
+fn record_type_uses(
+    file: &PendingFile,
+    index: &TypeIndex,
+    aliases: &Aliases<'_>,
+    facts: &mut LanguageFacts,
+) {
+    use archmonitor_plugin_api::{TypeTarget, TypeUseFact};
+    for reference in &file.type_uses {
+        let (names, stars, _, alias_copies) =
+            resolve_supertype(file, reference, index, aliases, None);
+        let target = if alias_copies {
+            TypeTarget::Ambiguous
+        } else {
+            TypeTarget::Jvm {
+                names,
+                stars,
+                site: reference.site.clone(),
+            }
+        };
+        facts.type_uses.push(TypeUseFact {
+            owner: reference.implementor.clone(),
+            target,
+            file: file.path.clone(),
+            line: reference.line,
+            type_only: false,
+        });
     }
 }
 
@@ -119,14 +160,14 @@ fn resolve_injections(
     let mut data_types = DataTypes::default();
     let mut sites = Vec::new();
     for file in files {
+        facts
+            .sites
+            .declarations
+            .extend(file.declarations.iter().filter_map(|(site, at)| {
+                let id = &facts.types[*at].id;
+                (!joined.contains(id)).then(|| (site.clone(), id.clone()))
+            }));
         if java.present() && types.is_some() {
-            facts
-                .sites
-                .declarations
-                .extend(file.declarations.iter().filter_map(|(site, at)| {
-                    let id = &facts.types[*at].id;
-                    (!joined.contains(id)).then(|| (site.clone(), id.clone()))
-                }));
             facts
                 .sites
                 .data

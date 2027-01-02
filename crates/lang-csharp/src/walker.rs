@@ -8,6 +8,7 @@ pub(crate) struct ImplWalker<'a> {
     pub(crate) source: &'a str,
     pub(crate) file: &'a Path,
     pub(crate) package: String,
+    pub(crate) values: &'a crate::values::ValueNames<'a>,
     pub(crate) usings: &'a [UsingDirective],
     pub(crate) index: &'a TypeIndex,
     pub(crate) types: &'a TypeLookup<'a>,
