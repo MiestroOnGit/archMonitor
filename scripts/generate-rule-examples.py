@@ -1154,6 +1154,7 @@ RULES = [
 	"no_production_depends_on_test",
 	"no_undeclared_dependencies",
 	"no_relative_package_imports",
+	"no_private_python_imports",
 	"forbidden_dependencies",
 	"no_duplicate_code",
 	"no_unused_code",
@@ -1173,18 +1174,22 @@ def build_rule(rule: str) -> dict:
 	return {"rule": rule, "languages": languages}
 
 
+def unsupported(lang: str, base: dict, message: str) -> dict:
+	if lang in go_kotlin_examples.LANGUAGES:
+		base.update(go_kotlin_examples.tree(lang, ("app",)))
+		if lang == "go":
+			base["go.mod"] = go_kotlin_examples.GO_MOD
+	else:
+		path, content = unit(lang)
+		base[path] = content
+	skip = na(lang, base, message)
+	return {"pass": skip, "fail": skip, "expect_pass": False, "expect_fail": False}
+
+
 def npm_pair(rule: str, lang: str) -> dict:
 	base = {"archmonitor.yaml": config(f"  {rule}: true")}
 	if lang not in {"javascript", "typescript"}:
-		if lang in go_kotlin_examples.LANGUAGES:
-			base.update(go_kotlin_examples.tree(lang, ("app",)))
-			if lang == "go":
-				base["go.mod"] = go_kotlin_examples.GO_MOD
-		else:
-			path, content = unit(lang)
-			base[path] = content
-		skip = na(lang, base, "This check applies to JavaScript and TypeScript only.")
-		return {"pass": skip, "fail": skip, "expect_pass": False, "expect_fail": False}
+		return unsupported(lang, base, "This check applies to JavaScript and TypeScript only.")
 	ext = "js" if lang == "javascript" else "ts"
 	if rule == "no_relative_package_imports":
 		base.update({"src/app/package.json": '{}\n', "src/shop/package.json": '{"name":"shop","exports":"./index.js"}\n', "src/shop/index.js": "export {};\n"})
@@ -1207,7 +1212,25 @@ def npm_pair(rule: str, lang: str) -> dict:
 	}
 
 
+def python_api_pair(rule: str, lang: str) -> dict:
+	base = {"archmonitor.yaml": config(f"  {rule}: true")}
+	if lang != "python":
+		return unsupported(lang, base, "This check applies to Python only.")
+	base["src/shop/_data.py"] = "value = 1\n"
+	base["src/shop/__init__.py"] = "from ._data import value\n"
+	ok = {**base, "src/client/main.py": "from shop import value\n"}
+	fail = {**base, "src/client/main.py": "from shop._data import value\n"}
+	return {
+		"pass": example(lang, ok, "Import the re-exported name.", "**Result:** the check reports no finding."),
+		"fail": example(lang, fail, "The client imports a private module.", "**Result:** the check reports a finding."),
+		"expect_pass": True,
+		"expect_fail": True,
+	}
+
+
 def pair_for(rule: str, lang: str) -> dict:
+	if rule == "no_private_python_imports":
+		return python_api_pair(rule, lang)
 	if rule in {"no_undeclared_dependencies", "no_relative_package_imports"}:
 		return npm_pair(rule, lang)
 	if lang in go_kotlin_examples.LANGUAGES:

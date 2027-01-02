@@ -47,6 +47,16 @@ pub struct UnresolvedDependency {
     pub in_test: bool,
 }
 
+/// A name omitted from a Python module's static public surface.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PrivatePythonImport {
+    pub from_file: PathBuf,
+    pub line: u32,
+    pub to_file: PathBuf,
+    pub name: String,
+    pub declaration: PathBuf,
+}
+
 #[cfg(test)]
 mod tests {
     use super::{EdgeFact, UnresolvedDependency};

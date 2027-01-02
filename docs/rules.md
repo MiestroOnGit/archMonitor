@@ -285,6 +285,12 @@ Enable `no_undeclared_dependencies: true` under `rules` to check production Java
 
 Enable `no_relative_package_imports: true` under `rules` to require package names for JavaScript and TypeScript imports between npm packages. The check compares the nearest `package.json` of each file on a resolved relative import. It skips test code, type-only references and files without a readable manifest.
 
+### `no_private_python_imports`
+
+Enable `no_private_python_imports: true` under `rules` to keep `shop._data` and `shop._backend.sql` inside `shop` and its descendants. Dunder modules such as `__main__` are exempt.
+
+For a named `from` import from another package, a literal `__all__` list or tuple declares the public names. Without it, a simple `__init__.py` that re-exports names declares them by their local spelling, including aliases. Tests, wildcard imports for name checks, dynamic export lists and ambiguous multi-file name resolutions are skipped.
+
 ### `forbidden_dependencies`
 
 Use `forbidden` to block imports of specific project packages or external libraries.

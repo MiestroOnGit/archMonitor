@@ -988,6 +988,43 @@
           ],
           "description": "packages may not form dependency cycles"
         },
+        "no_private_python_imports": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "exclude": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                },
+                "severity": {
+                  "enum": [
+                    "error",
+                    "warn",
+                    "off",
+                    null
+                  ]
+                }
+              },
+              "type": "object"
+            }
+          ],
+          "description": "Keep private Python modules and names inside their package"
+        },
         "no_production_depends_on_test": {
           "anyOf": [
             {
@@ -2217,6 +2254,43 @@
                   }
                 ],
                 "description": "packages may not form dependency cycles"
+              },
+              "no_private_python_imports": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "enabled": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      },
+                      "exclude": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": [
+                          "array",
+                          "null"
+                        ]
+                      },
+                      "severity": {
+                        "enum": [
+                          "error",
+                          "warn",
+                          "off",
+                          null
+                        ]
+                      }
+                    },
+                    "type": "object"
+                  }
+                ],
+                "description": "Keep private Python modules and names inside their package"
               },
               "no_production_depends_on_test": {
                 "anyOf": [

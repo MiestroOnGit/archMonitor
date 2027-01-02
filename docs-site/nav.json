@@ -233,6 +233,14 @@
 					"mono": true
 				},
 				{
+					"title": "no_private_python_imports",
+					"page_title": "Private Python imports",
+					"description": "Keep private Python modules and names inside their package.",
+					"path": "rules/no-private-python-imports.html",
+					"content": "rules/no-private-python-imports.html",
+					"mono": true
+				},
+				{
 					"title": "no_relative_package_imports",
 					"page_title": "Relative imports across package roots",
 					"description": "Use a package name for imports between npm packages.",

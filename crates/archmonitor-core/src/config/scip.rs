@@ -38,6 +38,7 @@ pub(crate) const IMPORT_RULES: &[&str] = &[
     "no_production_depends_on_test",
     "no_undeclared_dependencies",
     "no_relative_package_imports",
+    "no_private_python_imports",
 ];
 
 impl super::LoadedConfig {

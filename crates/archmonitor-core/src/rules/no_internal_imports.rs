@@ -1,5 +1,7 @@
 mod npm;
+mod python;
 pub(super) use npm::{NoRelativePackageImports, NoUndeclaredDependencies};
+pub(super) use python::NoPrivatePythonImports;
 
 use super::support::{
     edge_is_resolved, file_name_is_entry, finding, header_in_include_or_root, import_rule,

@@ -36,6 +36,12 @@ pub(crate) fn collect_file(
         type_stack: Vec::new(),
         function_depth: 0,
     };
+    if let Some(names) = crate::exports::public_names(file, tree.root_node()) {
+        collector
+            .pending
+            .exports
+            .insert(file.relative_path.clone(), names);
+    }
     collector.collect_imports(tree.root_node());
     collector.walk(tree.root_node());
 }

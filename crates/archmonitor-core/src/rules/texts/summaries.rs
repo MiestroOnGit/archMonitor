@@ -1,5 +1,9 @@
 const RULE_SUMMARIES: &[(&str, &str)] = &[
     (
+        "no_private_python_imports",
+        "Keep private Python modules and names inside their package",
+    ),
+    (
         "no_relative_package_imports",
         "Use a package name for imports between npm packages",
     ),

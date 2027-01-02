@@ -27,6 +27,7 @@ pub struct ArchGraph {
     pub(crate) npm_packages: BTreeMap<PathBuf, archmonitor_plugin_api::NpmManifest>,
     pub(crate) type_only_external: Vec<(PathBuf, u32, String)>,
     pub(crate) import_access: Vec<archmonitor_plugin_api::ImportAccess>,
+    pub(crate) private_python_imports: Vec<archmonitor_plugin_api::PrivatePythonImport>,
     pub implementations: Vec<ImplementationFact>,
     pub injections: Vec<InjectionFact>,
     pub unresolved: Vec<UnresolvedDependency>,
@@ -215,6 +216,9 @@ fn absorb_language_facts(graph: &mut ArchGraph, item: &LanguageFacts) {
     graph.diagnostics.extend(item.diagnostics.clone());
     graph.unresolved.extend(item.unresolved.clone());
     graph.import_access.extend(item.import_access.clone());
+    graph
+        .private_python_imports
+        .extend(item.private_python_imports.clone());
     graph.npm_packages.extend(item.npm_packages.clone());
     graph
         .type_only_external
