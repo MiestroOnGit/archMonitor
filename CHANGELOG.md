@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Go dependency rules now count remote symbols named by `//go:linkname`.
 - C++ dependency rules now count named module imports and read `.cppm` and `.ixx` files.
 - Enable `no_private_header_leaks` to report a public C or C++ header that includes a private header or source file in its own package.
 - Use `independent_packages` to keep each feature and its descendants independent of sibling features.

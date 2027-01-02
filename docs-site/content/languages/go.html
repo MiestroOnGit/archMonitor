@@ -4,6 +4,7 @@
 <p>archMonitor resolves imports, matches interfaces by method set, and finds types declared inside functions. Function metrics cover functions, methods, and function literals.</p>
 
 <h2>Resolution</h2>
+<p>A two-name <code>//go:linkname</code> directive adds a dependency on the package of the remote symbol. A one-name directive only exposes a local symbol.</p>
 <p>For each import, archMonitor uses the longest matching module path from the <code>go.mod</code> files covering the project. This works across workspace modules and from a subdirectory of an enclosing module.</p>
 <p>A different package clause creates a separate package. Imports from <code>package store_test</code> beside <code>package store</code> do not put <code>store</code> in a cycle. The same applies to generators with <code>//go:build ignore</code> and <code>package main</code>.</p>
 

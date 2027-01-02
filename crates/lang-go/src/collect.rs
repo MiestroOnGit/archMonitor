@@ -1,5 +1,7 @@
 //! Read one file into pending declarations.
 
+mod imports;
+use self::imports::{collect_imports, linkname};
 use crate::methods::{EmbeddedType, Method, TypeShape};
 use crate::packages::{package_id, Packages};
 use crate::signatures::{aliases, Alias};
@@ -165,6 +167,7 @@ pub(crate) fn collect_file(file: &SourceFile, tree: &Tree, pending: &mut Pending
     };
     for child in children {
         match child.kind() {
+            "comment" => out.imports.extend(linkname(child, source, &out.path)),
             "import_declaration" => collect_imports(child, source, &mut out),
             "method_declaration" => out.methods.extend(declared_method(child, source)),
             "var_declaration" => collect_assertions(child, source, &mut out.assertions),
@@ -179,29 +182,6 @@ pub(crate) fn collect_file(file: &SourceFile, tree: &Tree, pending: &mut Pending
         .aliases
         .extend(aliases(root, source, &out.package, &out.path));
     pending.files.push(out);
-}
-
-fn collect_imports(node: Node<'_>, source: &str, out: &mut PendingFile) {
-    if node.kind() != "import_spec" {
-        for child in named_children(node) {
-            collect_imports(child, source, out);
-        }
-        return;
-    }
-    let Some(token) = node.child_by_field_name("path") else {
-        return;
-    };
-    let path = node_text(token, source);
-    out.imports.push(Import {
-        target: None,
-        site: Site::new(
-            &out.path,
-            token.start_byte() + 1..token.end_byte().saturating_sub(1),
-        ),
-        path: path.trim_matches(['"', '`']).to_string(),
-        alias: field_text(node, "name", source),
-        line: line_of(node),
-    });
 }
 
 fn collect_assertions(node: Node<'_>, source: &str, out: &mut Vec<Assertion>) {
