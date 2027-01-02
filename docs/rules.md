@@ -202,6 +202,15 @@ rules:
   no_private_header_leaks: { indirect: true }
 ```
 
+### `no_go_blank_imports`
+
+Enable `no_go_blank_imports` to flag a blank import outside `package main`. A blank import runs another package’s initialization code. Test files are exempt. Other dependency rules still see the import.
+
+```yaml
+rules:
+  no_go_blank_imports: true
+```
+
 ### `no_package_cycles`
 
 A package cannot depend on itself through another package. `init` enables this rule.

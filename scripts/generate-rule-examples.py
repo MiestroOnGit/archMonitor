@@ -1142,6 +1142,7 @@ def duplicate_files(lang: str, failing: bool) -> dict[str, str]:
 
 
 RULES = [
+	"no_go_blank_imports",
 	"no_private_header_leaks",
 	"independent_packages",
 	"no_unresolved_project_imports",
@@ -1286,7 +1287,17 @@ def no_private_header_leaks_trees(lang):
 
 
 
+def no_go_blank_imports_trees(lang):
+	if lang != "go":
+		return None
+	def tree(package):
+		return {"archmonitor.yaml": config("  no_go_blank_imports: true"), "src/app.go": f'package {package}\nimport _ "net/http/pprof"\n'}
+	return tree("main"), tree("app"), "Only the main package may import another package just for its initialization."
+
+
 def pair_for(rule: str, lang: str) -> dict:
+	if rule == "no_go_blank_imports":
+		return boundary_pair(rule, lang, no_go_blank_imports_trees(lang))
 	if rule == "no_private_header_leaks":
 		return boundary_pair(rule, lang, no_private_header_leaks_trees(lang))
 	if rule == "independent_packages":

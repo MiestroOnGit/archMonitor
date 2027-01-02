@@ -61,6 +61,7 @@ fn rules_lists_every_builtin_rule() {
         "no_unresolved_project_imports",
         "independent_packages",
         "no_private_header_leaks",
+        "no_go_blank_imports",
         "no_package_cycles",
         "max_package_fan_out",
         "no_internal_imports",

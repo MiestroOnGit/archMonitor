@@ -40,6 +40,10 @@ const RULE_SUMMARIES: &[(&str, &str)] = &[
         "Keep private includes out of public C and C++ headers.",
     ),
     (
+        "no_go_blank_imports",
+        "Keep blank Go imports in the main package.",
+    ),
+    (
         "no_package_cycles",
         "packages may not form dependency cycles",
     ),

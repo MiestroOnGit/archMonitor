@@ -3,6 +3,8 @@
 mod dependencies;
 mod diagnostics;
 mod functions;
+mod go;
+pub use go::{GoFact, GoSite};
 mod implementations;
 mod injections;
 mod packages;
@@ -33,6 +35,8 @@ pub struct LanguageFacts {
     #[serde(skip)]
     pub sites: FactSites,
     pub language: LanguageId,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub go: Vec<GoFact>,
     pub packages: Vec<PackageFact>,
     pub types: Vec<TypeFact>,
     pub edges: Vec<EdgeFact>,
