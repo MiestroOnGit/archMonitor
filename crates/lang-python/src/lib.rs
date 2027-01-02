@@ -15,6 +15,7 @@
 
 mod collect;
 mod contracts;
+mod exports;
 mod functions;
 mod lookup;
 mod modules;

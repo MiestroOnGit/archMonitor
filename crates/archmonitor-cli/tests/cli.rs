@@ -63,6 +63,7 @@ fn rules_lists_every_builtin_rule() {
         "no_production_depends_on_test",
         "no_undeclared_dependencies",
         "no_relative_package_imports",
+        "no_private_python_imports",
         "weakened_tests",
         "missed_edits",
         "forbidden_dependencies",

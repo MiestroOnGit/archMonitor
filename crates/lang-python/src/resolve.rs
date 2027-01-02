@@ -43,13 +43,14 @@ fn resolve_imports(
     let index = ModuleIndex::build(cx, files);
     let mut seen_edges: HashSet<(String, String, u32, String)> = HashSet::new();
     for import in &pending.imports {
-        record_import(&index, import, facts, &mut seen_edges, links);
+        record_import(&index, import, pending, facts, &mut seen_edges, links);
     }
 }
 
 fn record_import(
     index: &ModuleIndex,
     import: &PendingImport,
+    pending: &Pending,
     facts: &mut LanguageFacts,
     seen_edges: &mut HashSet<(String, String, u32, String)>,
     links: Option<&dyn SourceLinks>,
@@ -68,6 +69,9 @@ fn record_import(
             in_test: false,
         });
         return;
+    }
+    if let [target] = resolved.as_slice() {
+        crate::exports::check_import(pending, import, target, facts);
     }
     for target in resolved {
         push_import_edge(import, target, facts, seen_edges);

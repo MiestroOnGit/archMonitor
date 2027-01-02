@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add `no_private_python_imports` to check underscore modules, static `__all__` lists and explicit package re-exports.
+
 - Add `no_relative_package_imports` for production JavaScript and TypeScript imports crossing package roots.
 
 - `no_undeclared_dependencies` reports missing or development-only packages imported at runtime by JavaScript or TypeScript.

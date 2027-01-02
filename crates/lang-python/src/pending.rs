@@ -6,6 +6,7 @@ use std::path::PathBuf;
 #[derive(Default)]
 pub(crate) struct Pending {
     pub(crate) imports: Vec<PendingImport>,
+    pub(crate) exports: HashMap<PathBuf, std::collections::HashSet<String>>,
     pub(crate) bases: Vec<PendingBase>,
     pub(crate) registrations: Vec<PendingRegistration>,
     pub(crate) aliases: HashMap<PathBuf, HashMap<String, String>>,
