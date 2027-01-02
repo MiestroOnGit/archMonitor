@@ -13,6 +13,10 @@ pub struct GoFact {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum GoSite {
+    Return {
+        function: String,
+        name: String,
+    },
     Function,
     Value,
     NamedType {

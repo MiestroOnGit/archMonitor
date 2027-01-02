@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Enable `no_go_private_results` to check exported functions and methods for unexported result types declared in the same package.
 - Enable `go_package_contents` for a package with `overrides`.
 - Set `max_go_exported_types` to cap exported top-level types and aliases in each production Go package.
 - Enable `no_go_blank_imports` to flag a blank import outside `package main`.
