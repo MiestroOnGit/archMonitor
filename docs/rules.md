@@ -6,9 +6,9 @@ Rules inherit the top-level `severity`, which defaults to `warn`. Each rule can 
 
 ## SCIP and the architecture graph
 
-Eight rules can use [SCIP indexes](configuration.md#scip-indexes) even when `no_unused_code` is off.
+Architecture rules can use [SCIP indexes](configuration.md#scip-indexes) even when `no_unused_code` is off.
 
-- `no_package_cycles`, `forbidden_dependencies`, `max_package_fan_out`, `package_dependency_direction`, `no_internal_imports`, and `no_production_depends_on_test` use the file named by the import.
+- `no_package_cycles`, `forbidden_dependencies`, `max_package_fan_out`, `package_dependency_direction`, `no_internal_imports`, `no_production_depends_on_test`, `no_private_python_imports`, `no_relative_package_imports`, `no_undeclared_dependencies`, and `no_unreachable_files` use the file named by the import.
 - `min_interface_implementations` recognizes aliased contracts. Overriding a method adds no new implementing class.
 - `max_injected_dependencies` recognizes data types behind aliases. Two parameters of the same service type still count twice.
 
@@ -291,6 +291,20 @@ Enable `no_relative_package_imports: true` under `rules` to require package name
 Enable `no_private_python_imports: true` under `rules` to keep `shop._data` and `shop._backend.sql` inside `shop` and its descendants. Dunder modules such as `__main__` are exempt.
 
 For a named `from` import from another package, a literal `__all__` list or tuple declares the public names. Without it, a simple `__init__.py` that re-exports names declares them by their local spelling, including aliases. Tests, wildcard imports for name checks, dynamic export lists and ambiguous multi-file name resolutions are skipped.
+
+### `no_unreachable_files`
+
+Configure production entry files explicitly, including routes and scripts. Each glob is relative to the config that sets it and must match at least one checked production file. An empty list or unmatched glob is a configuration error. The function setting `entry_points` is separate.
+
+```yaml
+rules:
+  no_unreachable_files:
+    entry_files: [src/main.ts, "src/routes/**/*.ts"]
+```
+
+The rule checks each language group with an entry file. JavaScript and TypeScript share one group, C and C++ another. Python and Rust each have their own. It follows resolved imports, side effects, Python package initializers, and includes. Rust follows `mod`, `#[path]`, and literal `include!` loads. A `use` alone cannot load a file. Tests, TypeScript declaration files, `*.config.*`, `setup.py` and `conftest.py` are skipped.
+
+A cycle disconnected from the roots reports every file in the cycle. Possible targets of unresolved local imports and their dependencies remain unreported when the importer is reachable. Coverage notes name these imports. Computed imports and framework registration need explicit roots.
 
 ### `forbidden_dependencies`
 

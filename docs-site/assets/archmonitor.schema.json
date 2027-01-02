@@ -1146,6 +1146,86 @@
           ],
           "description": "runtime imports must be declared in the nearest package.json"
         },
+        "no_unreachable_files": {
+          "anyOf": [
+            {
+              "const": false
+            },
+            {
+              "additionalProperties": false,
+              "anyOf": [
+                {
+                  "properties": {
+                    "entry_files": {
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "entry_files"
+                  ]
+                },
+                {
+                  "properties": {
+                    "enabled": {
+                      "const": false
+                    }
+                  },
+                  "required": [
+                    "enabled"
+                  ]
+                },
+                {
+                  "properties": {
+                    "severity": {
+                      "const": "off"
+                    }
+                  },
+                  "required": [
+                    "severity"
+                  ]
+                }
+              ],
+              "properties": {
+                "enabled": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "entry_files": {
+                  "items": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "minItems": 1,
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                },
+                "exclude": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                },
+                "severity": {
+                  "enum": [
+                    "error",
+                    "warn",
+                    "off",
+                    null
+                  ]
+                }
+              },
+              "type": "object"
+            }
+          ],
+          "description": "Find production files that no configured entry file reaches"
+        },
         "no_unused_code": {
           "anyOf": [
             {
@@ -2412,6 +2492,54 @@
                   }
                 ],
                 "description": "runtime imports must be declared in the nearest package.json"
+              },
+              "no_unreachable_files": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "enabled": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      },
+                      "entry_files": {
+                        "items": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "minItems": 1,
+                        "type": [
+                          "array",
+                          "null"
+                        ]
+                      },
+                      "exclude": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": [
+                          "array",
+                          "null"
+                        ]
+                      },
+                      "severity": {
+                        "enum": [
+                          "error",
+                          "warn",
+                          "off",
+                          null
+                        ]
+                      }
+                    },
+                    "type": "object"
+                  }
+                ],
+                "description": "Find production files that no configured entry file reaches"
               },
               "no_unused_code": {
                 "anyOf": [

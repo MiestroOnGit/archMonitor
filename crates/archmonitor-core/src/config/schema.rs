@@ -120,7 +120,7 @@ fn override_schema(severity: &Value) -> Value {
 fn rules_schema(severity: &Value, in_override: bool) -> Value {
     let mut rules: Map<String, Value> = BUILTIN_RULE_IDS
         .iter()
-        .map(|id| (id.to_string(), rule_schema(id, severity)))
+        .map(|id| (id.to_string(), rule_schema(id, severity, in_override)))
         .collect();
     if in_override {
         rules.insert(
@@ -131,7 +131,7 @@ fn rules_schema(severity: &Value, in_override: bool) -> Value {
     json!({ "type": ["object", "null"], "additionalProperties": false, "properties": rules })
 }
 
-fn rule_schema(id: &str, severity: &Value) -> Value {
+fn rule_schema(id: &str, severity: &Value, in_override: bool) -> Value {
     let fields = rule_fields(id);
     let mut properties = Map::new();
     properties.insert("enabled".into(), json!({ "type": ["boolean", "null"] }));
@@ -139,6 +139,20 @@ fn rule_schema(id: &str, severity: &Value) -> Value {
     properties.insert("exclude".into(), strings());
     for field in fields {
         properties.insert(field.to_string(), field_schema(field));
+    }
+    if id == "no_unreachable_files" && !in_override {
+        return described(
+            json!({ "anyOf": [
+            {"const":false},
+            {"type":"object","additionalProperties":false,"properties":properties,
+             "anyOf":[
+                {"required":["entry_files"],"properties":{"entry_files":{"type":"array"}}},
+                {"required":["enabled"],"properties":{"enabled":{"const":false}}},
+                {"required":["severity"],"properties":{"severity":{"const":"off"}}}
+             ]}
+        ] }),
+            rule_summary(id),
+        );
     }
     let mut forms = vec![json!({ "type": "boolean" })];
     if fields.iter().any(|field| matches!(*field, "min" | "max")) {
@@ -156,6 +170,9 @@ fn field_schema(field: &str) -> Value {
     match field {
         "min" | "max" => json!({ "type": ["integer", "null"], "minimum": 0 }),
         "min_tokens" => json!({ "type": ["integer", "null"], "minimum": MIN_TOKENS }),
+        "entry_files" => {
+            json!({"type":["array","null"],"minItems":1,"items":{"type":"string","minLength":1}})
+        }
         "test_paths" => {
             json!({ "type": ["array", "null"], "minItems": 1, "items": { "type": "string" } })
         }

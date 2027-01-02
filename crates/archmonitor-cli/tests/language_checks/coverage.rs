@@ -31,6 +31,7 @@ pub fn all_cases() -> Vec<Case> {
         "no_undeclared_dependencies",
         "no_relative_package_imports",
         "no_private_python_imports",
+        "no_unreachable_files",
     ];
     cases.extend(own_cases.flat_map(|language| {
         let cases = rules.map(|rule| examples::cases_of(language, rule));
@@ -101,6 +102,10 @@ fn assert_language_matrix(language: &str, cases: &[Case]) {
 
 fn skipped_rule(language: &str, rule: &str) -> bool {
     match (language, rule) {
+        (_, "no_unreachable_files") => !matches!(
+            language,
+            "javascript" | "typescript" | "c" | "cpp" | "rust" | "python"
+        ),
         (_, "no_private_python_imports") => language != "python",
         (_, "no_undeclared_dependencies" | "no_relative_package_imports") => {
             !matches!(language, "typescript" | "javascript")

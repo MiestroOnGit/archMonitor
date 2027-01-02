@@ -123,6 +123,7 @@ rules:
 | `forbidden` | Pairs of `from` and either `to` or `external` for `forbidden_dependencies`. Add `indirect: true` to include paths through other packages. |
 | `min_tokens` | Shortest block `no_duplicate_code` checks. Defaults to `100` tokens, with a minimum of `20`. |
 | `ignore_names` | Let `no_duplicate_code` match blocks with different names and literals. Defaults to `false`. |
+| `entry_files` | Required production file globs for `no_unreachable_files`. Every glob must match. |
 | `entry_points` | Globs for externally called functions, such as `shop.api.**`. `no_unused_code` matches their full names. |
 
 `weakened_tests` and `missed_edits` only warn. Setting `severity: error` directly on either rule is a config error.
@@ -257,7 +258,7 @@ overrides:
 
 ## SCIP indexes
 
-[Eight architecture rules](rules.md#scip-and-the-architecture-graph) use SCIP to resolve imports, implementations, and injected types, even with [`no_unused_code`](rules.md#no_unused_code) off. `no_unused_code` uses indexes to identify the function a call reaches. In change checks, `weakened_tests` uses them to distinguish test helpers with the same name.
+[Architecture rules](rules.md#scip-and-the-architecture-graph) use SCIP to resolve imports, implementations, and injected types, even with [`no_unused_code`](rules.md#no_unused_code) off. `no_unused_code` uses indexes to identify the function a call reaches. In change checks, `weakened_tests` uses them to distinguish test helpers with the same name.
 
 ### Build and refresh indexes
 

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add `no_unreachable_files` with required production file roots. Missing roots stop the check. Unresolved references can withhold findings and add coverage notes.
+
 - Rust now follows literal `include!` loads and simple local `macro_rules!` file loads. Existing bans can report imports from the included file under the including module.
 
 - Add `no_private_python_imports` to check underscore modules, static `__all__` lists and explicit package re-exports.

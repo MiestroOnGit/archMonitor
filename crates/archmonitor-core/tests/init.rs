@@ -103,6 +103,7 @@ const RULES: &[&str] = &[
     "no_undeclared_dependencies",
     "no_relative_package_imports",
     "no_private_python_imports",
+    "no_unreachable_files",
     "weakened_tests",
     "missed_edits",
     "forbidden_dependencies",
