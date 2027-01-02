@@ -10,7 +10,9 @@ use std::path::{Path, PathBuf};
 #[derive(Default)]
 pub(super) struct Packages {
     roots: HashSet<PathBuf>,
+    pub(super) manifests: std::collections::BTreeMap<PathBuf, archmonitor_plugin_api::NpmManifest>,
     imports: HashMap<PathBuf, Value>,
+    pub(super) exports: HashMap<PathBuf, serde_yaml_ng::Value>,
     names: HashMap<String, Option<PathBuf>>,
     workspaces: HashMap<PathBuf, Vec<Pattern>>,
 }
@@ -42,12 +44,22 @@ impl Packages {
         // Even a malformed or unnamed nested package bounds its parent's scope.
         if manifest.is_file() {
             self.roots.insert(dir.to_owned());
+            let manifest = archmonitor_plugin_api::NpmManifest::from_json(&package);
+            self.manifests.insert(dir.to_owned(), manifest);
         }
         if let Some(name) = package["name"].as_str().filter(|name| !name.is_empty()) {
             self.names
                 .entry(name.to_string())
                 .and_modify(|owner| *owner = None)
                 .or_insert_with(|| Some(dir.to_owned()));
+        }
+        if package.get("exports").is_some() {
+            let json = std::fs::read_to_string(&manifest).unwrap_or_default();
+            // Match `exports` conditions in declaration order, not alphabetical order.
+            if let Ok(ordered) = serde_json::from_str::<serde_yaml_ng::Value>(&json) {
+                self.exports
+                    .insert(dir.to_owned(), ordered["exports"].clone());
+            }
         }
         if package["imports"].is_object() {
             self.imports
@@ -113,14 +125,7 @@ impl Packages {
     }
 
     fn local_owner(&self, from: &Path, specifier: &str) -> Option<&Path> {
-        if specifier.contains(':') || BUILTINS.contains(&specifier) {
-            return None;
-        }
-        let count = usize::from(specifier.starts_with('@'));
-        let name = specifier
-            .match_indices('/')
-            .nth(count)
-            .map_or(specifier, |(at, _)| &specifier[..at]);
+        let name = archmonitor_plugin_api::npm_package_name(specifier)?;
         let target = self.names.get(name)?.as_deref()?;
         if from == target || self.in_same_workspace(from, target) {
             return Some(target);
@@ -182,78 +187,6 @@ pub(super) fn vendor(path: &Path) -> bool {
         )
     })
 }
-
-// Node built-ins that can be imported without the node: prefix.
-const BUILTINS: &[&str] = &[
-    "_http_agent",
-    "_http_client",
-    "_http_common",
-    "_http_incoming",
-    "_http_outgoing",
-    "_http_server",
-    "_stream_duplex",
-    "_stream_passthrough",
-    "_stream_readable",
-    "_stream_transform",
-    "_stream_wrap",
-    "_stream_writable",
-    "_tls_common",
-    "_tls_wrap",
-    "assert",
-    "assert/strict",
-    "async_hooks",
-    "buffer",
-    "child_process",
-    "cluster",
-    "console",
-    "constants",
-    "crypto",
-    "dgram",
-    "diagnostics_channel",
-    "dns",
-    "dns/promises",
-    "domain",
-    "events",
-    "fs",
-    "fs/promises",
-    "http",
-    "http2",
-    "https",
-    "inspector",
-    "inspector/promises",
-    "module",
-    "net",
-    "os",
-    "path",
-    "path/posix",
-    "path/win32",
-    "perf_hooks",
-    "process",
-    "punycode",
-    "querystring",
-    "readline",
-    "readline/promises",
-    "repl",
-    "stream",
-    "stream/consumers",
-    "stream/promises",
-    "stream/web",
-    "string_decoder",
-    "sys",
-    "timers",
-    "timers/promises",
-    "tls",
-    "trace_events",
-    "tty",
-    "url",
-    "util",
-    "util/types",
-    "v8",
-    "vm",
-    "wasi",
-    "worker_threads",
-    "zlib",
-];
 
 #[derive(Default)]
 pub(super) struct Mapping<'a> {

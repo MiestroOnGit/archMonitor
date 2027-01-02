@@ -29,6 +29,21 @@
 - Check cycles, fan-out, layer direction, and bans on declared Cargo dependencies with the optional `build_rules` section. These policies leave source package counts unchanged.
 
 - Dependency checks now distinguish conditional imports in Go, Rust, C#, C, and C++. Set `build_configurations` to name the builds to check. Previously skipped C# branches can produce new findings.
+- Add `no_unreachable_files` with required production file roots. Missing roots stop the check. Unresolved references can withhold findings and add coverage notes.
+
+- Rust now follows literal `include!` loads and simple local `macro_rules!` file loads. Existing bans can report imports from the included file under the including module.
+
+- Add `no_private_python_imports` to check underscore modules, static `__all__` lists and explicit package re-exports.
+
+- Add `no_relative_package_imports` for production JavaScript and TypeScript imports crossing package roots.
+
+- `no_undeclared_dependencies` reports missing or development-only packages imported at runtime by JavaScript or TypeScript.
+
+- Workspace imports in JavaScript and TypeScript now follow `package.json` exports. `no_internal_imports` flags blocked or unlisted subpaths.
+
+- Vue and Svelte template tags can add dependencies on other components when a SCIP index resolves the tag.
+
+- JavaScript and TypeScript checks now follow JSDoc imports and triple-slash path references. `skip_type_imports` skips both.
 
 - All versions of the documentation now share the current layout and a button to copy commands, examples, and check output.
 - The Markdown guides and the site now use the same setup steps, rule descriptions, and examples.

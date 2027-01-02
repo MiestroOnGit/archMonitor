@@ -92,6 +92,14 @@ fn visit(
             visit_function(node, source, language, ctx, pending);
             return;
         }
+        "comment" => extract_common::ecma::comment_imports(
+            node,
+            source,
+            &ctx.file,
+            &ctx.package_id,
+            |span| ctx.site(span),
+            &mut pending.imports,
+        ),
         "import_statement" => {
             collect_import_statement(node, source, ctx, pending);
             return;

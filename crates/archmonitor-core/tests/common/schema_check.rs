@@ -34,13 +34,16 @@ fn holds(root: &Value, schema: &Value, keyword: &str, argument: &Value, value: &
         "enum" => list().contains(value),
         "anyOf" => matching(list()) > 0,
         "oneOf" => matching(list()) == 1,
-        "type" => match argument.as_array() {
-            Some(types) => types.iter().any(|name| has_type(name, value)),
-            None => has_type(argument, value),
-        },
+        "type" => matches_type(argument, value),
         "minimum" => value
             .as_f64()
             .is_none_or(|number| number >= argument.as_f64().unwrap()),
+        "minLength" => value
+            .as_str()
+            .is_none_or(|s| s.chars().count() as u64 >= argument.as_u64().unwrap()),
+        "minItems" => value
+            .as_array()
+            .is_none_or(|items| items.len() as u64 >= argument.as_u64().unwrap()),
         "items" => value
             .as_array()
             .is_none_or(|items| items.iter().all(|item| check(root, argument, item))),
@@ -88,5 +91,12 @@ fn has_type(name: &Value, value: &Value) -> bool {
         "array" => value.is_array(),
         "object" => value.is_object(),
         name => panic!("the validator does not know the type {name}"),
+    }
+}
+
+fn matches_type(argument: &Value, value: &Value) -> bool {
+    match argument.as_array() {
+        Some(types) => types.iter().any(|name| has_type(name, value)),
+        None => has_type(argument, value),
     }
 }

@@ -1164,6 +1164,10 @@ RULES = [
 	"no_internal_imports",
 	"no_nested_types",
 	"no_production_depends_on_test",
+	"no_undeclared_dependencies",
+	"no_relative_package_imports",
+	"no_private_python_imports",
+	"no_unreachable_files",
 	"forbidden_dependencies",
 	"no_duplicate_code",
 	"no_unused_code",
@@ -1200,6 +1204,39 @@ def boundary_pair(rule, lang, trees):
 	return {
 		"pass": example(lang, ok, note, "**Result:** the check reports no finding."),
 		"fail": example(lang, bad, note, "**Result:** the check reports a finding."),
+def unsupported(lang: str, base: dict, message: str) -> dict:
+	if lang in go_kotlin_examples.LANGUAGES:
+		base.update(go_kotlin_examples.tree(lang, ("app",)))
+		if lang == "go":
+			base["go.mod"] = go_kotlin_examples.GO_MOD
+	else:
+		path, content = unit(lang)
+		base[path] = content
+	skip = na(lang, base, message)
+	return {"pass": skip, "fail": skip, "expect_pass": False, "expect_fail": False}
+
+
+def npm_pair(rule: str, lang: str) -> dict:
+	base = {"archmonitor.yaml": config(f"  {rule}: true")}
+	if lang not in {"javascript", "typescript"}:
+		return unsupported(lang, base, "This check applies to JavaScript and TypeScript only.")
+	ext = "js" if lang == "javascript" else "ts"
+	if rule == "no_relative_package_imports":
+		base.update({"src/app/package.json": '{}\n', "src/shop/package.json": '{"name":"shop","exports":"./index.js"}\n', "src/shop/index.js": "export {};\n"})
+		ok = {**base, f"src/app/main.{ext}": "import 'shop';\n"}
+		fail = {**base, f"src/app/main.{ext}": "import '../shop/index.js';\n"}
+		return {
+			"pass": example(lang, ok, "Use the package name.", "**Result:** the check reports no finding."),
+			"fail": example(lang, fail, "A relative import leaves the package.", "**Result:** the check reports a finding."),
+			"expect_pass": True,
+			"expect_fail": True,
+		}
+	base[f"src/app.{ext}"] = "import 'shop';\n"
+	ok = {**base, "package.json": '{"dependencies":{"shop":"1"}}\n'}
+	fail = {**base, "package.json": '{"devDependencies":{"shop":"1"}}\n'}
+	return {
+		"pass": example(lang, ok, "The application declares its runtime dependency.", "**Result:** the check reports no finding."),
+		"fail": example(lang, fail, "The application uses a development dependency at runtime.", "**Result:** the check reports a finding."),
 		"expect_pass": True,
 		"expect_fail": True,
 	}
@@ -1368,6 +1405,49 @@ def no_base_uses_derived_trees(lang):
 	return ok, bad, "The factory method couples Base to its subclass Leaf."
 
 
+def python_api_pair(rule: str, lang: str) -> dict:
+	base = {"archmonitor.yaml": config(f"  {rule}: true")}
+	if lang != "python":
+		return unsupported(lang, base, "This check applies to Python only.")
+	base["src/shop/_data.py"] = "value = 1\n"
+	base["src/shop/__init__.py"] = "from ._data import value\n"
+	ok = {**base, "src/client/main.py": "from shop import value\n"}
+	fail = {**base, "src/client/main.py": "from shop._data import value\n"}
+	return {
+		"pass": example(lang, ok, "Import the re-exported name.", "**Result:** the check reports no finding."),
+		"fail": example(lang, fail, "The client imports a private module.", "**Result:** the check reports a finding."),
+		"expect_pass": True,
+		"expect_fail": True,
+	}
+
+
+def reachability_pair(rule: str, lang: str) -> dict:
+	layout = {
+		"typescript": ("main.ts", "part.ts", "import './part';", "export {};"),
+		"javascript": ("main.js", "part.js", "import './part.js';", "export {};"),
+		"python": ("main.py", "part.py", "import part", "value = 1"),
+		"rust": ("lib.rs", "part.rs", "mod part;", "pub struct Part;"),
+		"c": ("main.c", "part.h", '#include "part.h"', 'struct Part { int x; };'),
+		"cpp": ("main.cpp", "part.hpp", '#include "part.hpp"', 'struct Part { int x; };'),
+	}
+	if lang not in layout:
+		base = {"archmonitor.yaml": config(f"  {rule}: false")}
+		return unsupported(lang, base, "This rule requires file-level dependencies in a supported language.")
+	entry, other, use, source = layout[lang]
+	base = {
+		"archmonitor.yaml": config(f"  {rule}:\n    entry_files: [src/{entry}]"),
+		f"src/{other}": source + "\n",
+	}
+	ok = {**base, f"src/{entry}": use + "\n"}
+	fail = {**base, f"src/{entry}": "\n"}
+	return {
+		"pass": example(lang, ok, "The entry file loads the other file.", "**Result:** the check reports no finding."),
+		"fail": example(lang, fail, "The entry file loads nothing.", "**Result:** the check reports a finding."),
+		"expect_pass": True,
+		"expect_fail": True,
+	}
+
+
 def pair_for(rule: str, lang: str) -> dict:
 	if rule == "no_go_private_results":
 		return boundary_pair(rule, lang, no_go_private_results_trees(lang))
@@ -1393,6 +1473,12 @@ def pair_for(rule: str, lang: str) -> dict:
 		return boundary_pair(rule, lang, no_file_cycles_trees(lang))
 	if rule == "protected_dependencies":
 		return boundary_pair(rule, lang, protected_dependencies_trees(lang))
+	if rule == "no_unreachable_files":
+		return reachability_pair(rule, lang)
+	if rule == "no_private_python_imports":
+		return python_api_pair(rule, lang)
+	if rule in {"no_undeclared_dependencies", "no_relative_package_imports"}:
+		return npm_pair(rule, lang)
 	if lang in go_kotlin_examples.LANGUAGES:
 		return go_kotlin_examples.pair(rule, lang, config, example)
 	note = "This example lowers the limit so the files stay short."

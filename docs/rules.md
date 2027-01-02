@@ -6,9 +6,9 @@ Rules inherit the top-level `severity`, which defaults to `warn`. Each rule can 
 
 ## SCIP and the architecture graph
 
-Eight rules can use [SCIP indexes](configuration.md#scip-indexes) even when `no_unused_code` is off.
+Architecture rules can use [SCIP indexes](configuration.md#scip-indexes) even when `no_unused_code` is off.
 
-- `no_package_cycles`, `forbidden_dependencies`, `max_package_fan_out`, `package_dependency_direction`, `no_internal_imports`, and `no_production_depends_on_test` use the file named by the import.
+- `no_package_cycles`, `forbidden_dependencies`, `max_package_fan_out`, `package_dependency_direction`, `no_internal_imports`, `no_production_depends_on_test`, `no_private_python_imports`, `no_relative_package_imports`, `no_undeclared_dependencies`, and `no_unreachable_files` use the file named by the import.
 - `min_interface_implementations` recognizes aliased contracts. Overriding a method adds no new implementing class.
 - `max_injected_dependencies` recognizes data types behind aliases. Two parameters of the same service type still count twice.
 
@@ -328,7 +328,9 @@ An allowed parent can bypass the entry file. A file with its own internal name, 
 | C and C++ | Headers in the package root or under `include/` |
 | Java and C# | A type is internal if a parent directory holds other files in the same package or namespace. |
 
-For TypeScript, JavaScript, Python, and Rust, import through a listed entry file if one exists. Without one, only internal names restrict access. See [Encapsulation](configuration.md#encapsulation) for the defaults.
+A workspace package can declare public entries in `package.json` under `exports`. archMonitor resolves literal targets, subpaths, and wildcard patterns. It takes the first matching `node`, `import`, `require`, `types`, or `default` branch in declaration order. A `null` target blocks a subpath. Without `exports`, the existing entry-file and internal-name settings apply.
+
+For TypeScript, JavaScript, Python, and Rust without declared exports, import through a listed entry file if one exists. Without one, only internal names restrict access. See [Encapsulation](configuration.md#encapsulation) for the defaults.
 
 ### `no_nested_types`
 
@@ -340,7 +342,8 @@ This rule reports types declared inside another type or function.
 | C# | Nested classes, interfaces, structs, records, and enums. These count as static unless declared inside a function. |
 | Go | Types declared inside a function |
 | Kotlin | Nested, inner, local, and anonymous types. Companion objects do not count as separate types. |
-| TypeScript and JavaScript | Classes, interfaces, or enums inside a class, namespace, or function |
+| TypeScript | Classes, interfaces, or enums inside a class, namespace, or function |
+| JavaScript | Classes inside a class or function |
 | Python | Classes inside a class or function |
 | C and C++ | Nested structs, unions, and enums, plus types inside a function. C++ also counts nested classes. |
 | Rust | Types inside a type, function, or `impl` block. Nested modules count as packages. |
@@ -402,6 +405,34 @@ rules:
       - {to: store, allow: [adapter], include_children: true}
       - {external: sqlalchemy, allow: [adapter]}
 ```
+
+### `no_undeclared_dependencies`
+
+Enable `no_undeclared_dependencies: true` under `rules` to check production JavaScript and TypeScript imports against the nearest `package.json`. Declare runtime packages under `dependencies`, `peerDependencies`, or `optionalDependencies`. A `devDependencies` entry alone fails. Tests, type-only imports, local aliases, Node built-ins, package self-imports, and files without a readable manifest are skipped.
+
+### `no_relative_package_imports`
+
+Enable `no_relative_package_imports: true` under `rules` to require package names for JavaScript and TypeScript imports between npm packages. The check compares the nearest `package.json` of each file on a resolved relative import. It skips test code, type-only references and files without a readable manifest.
+
+### `no_private_python_imports`
+
+Enable `no_private_python_imports: true` under `rules` to keep `shop._data` and `shop._backend.sql` inside `shop` and its descendants. Dunder modules such as `__main__` are exempt.
+
+For a named `from` import from another package, a literal `__all__` list or tuple declares the public names. Without it, a simple `__init__.py` that re-exports names declares them by their local spelling, including aliases. Tests, wildcard imports for name checks, dynamic export lists and ambiguous multi-file name resolutions are skipped.
+
+### `no_unreachable_files`
+
+Configure production entry files explicitly, including routes and scripts. Each glob is relative to the config that sets it and must match at least one checked production file. An empty list or unmatched glob is a configuration error. The function setting `entry_points` is separate.
+
+```yaml
+rules:
+  no_unreachable_files:
+    entry_files: [src/main.ts, "src/routes/**/*.ts"]
+```
+
+The rule checks each language group with an entry file. JavaScript and TypeScript share one group, C and C++ another. Python and Rust each have their own. It follows resolved imports, side effects, Python package initializers, and includes. Rust follows `mod`, `#[path]`, and literal `include!` loads. A `use` alone cannot load a file. Tests, TypeScript declaration files, `*.config.*`, `setup.py` and `conftest.py` are skipped.
+
+A cycle disconnected from the roots reports every file in the cycle. Possible targets of unresolved local imports and their dependencies remain unreported when the importer is reachable. Coverage notes name these imports. Computed imports and framework registration need explicit roots.
 
 ### `forbidden_dependencies`
 

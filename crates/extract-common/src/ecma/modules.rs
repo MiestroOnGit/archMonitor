@@ -1,5 +1,7 @@
 //! Resolve relative paths, config aliases and indexed module literals.
 
+mod exports;
+
 use super::paths::{
     is_relative_specifier, looks_like_framework_alias, normalize_rel, package_name, parent_dir,
     slash_path,
@@ -43,6 +45,7 @@ pub struct PendingImport {
     pub specifier: String,
     /// The compiler drops the import, because it only names types.
     pub type_only: bool,
+    pub require: bool,
 }
 
 pub fn resolve_imports(
@@ -66,14 +69,24 @@ pub fn resolve_imports(
     };
     let mut configs = ConfigReader::new(&cx.project_root, configs);
     let index = FileIndex::new(&cx.files, extensions, index_files);
-    let packages = links.map(|_| Packages::load(cx));
+    let packages = Packages::load(cx);
     for import in imports {
         if import.type_only {
             if let Some((links, site)) = links.zip(import.site.as_ref()) {
                 links.type_only_import(site);
             }
         }
-        match resolve_specifier(&index, &mut configs, &import, links, packages.as_ref()) {
+        let found = resolve_specifier(&index, &mut configs, &import, links, &packages);
+        let resolved =
+            exports::resolve(&index, &packages, &import, found, &mut facts.import_access);
+        if import.type_only && matches!(resolved, ResolveResult::External) {
+            facts.type_only_external.push((
+                import.from_file.clone(),
+                import.line,
+                import.specifier.clone(),
+            ));
+        }
+        match resolved {
             ResolveResult::Project(target) => facts.edges.push(EdgeFact {
                 from_package: import.from_package,
                 from_file: import.from_file,
@@ -97,6 +110,7 @@ pub fn resolve_imports(
             }),
         }
     }
+    facts.npm_packages = packages.manifests;
 }
 
 enum ResolveResult {
@@ -110,7 +124,7 @@ fn resolve_specifier(
     configs: &mut ConfigReader,
     import: &PendingImport,
     links: Option<&dyn SourceLinks>,
-    packages: Option<&Packages>,
+    packages: &Packages,
 ) -> ResolveResult {
     let missing = |fallback, local| {
         links
@@ -153,9 +167,6 @@ fn resolve_specifier(
         ResolveResult::External
     };
     if import.specifier.starts_with('#') {
-        let Some(packages) = packages else {
-            return fallback;
-        };
         let Some(mapping) = packages.private_import(&import.from_file, &import.specifier) else {
             return missing(fallback, false);
         };
@@ -164,7 +175,7 @@ fn resolve_specifier(
     }
     if defined {
         if packages
-            .and_then(|p| p.local_package(&import.from_file, &import.specifier))
+            .local_package(&import.from_file, &import.specifier)
             .is_some()
         {
             return local_package(index, packages, import, links)
@@ -211,12 +222,11 @@ fn private_import(
 
 fn local_package(
     index: &FileIndex,
-    packages: Option<&Packages>,
+    packages: &Packages,
     import: &PendingImport,
     links: Option<&dyn SourceLinks>,
 ) -> Option<PathBuf> {
     let (links, site) = links.zip(import.site.as_ref())?;
-    let packages = packages?;
     let owner = packages.local_package(&import.from_file, &import.specifier)?;
     let target = links.project_module(site)?;
     if packages.owner(&target) != Some(owner) {

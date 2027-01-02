@@ -49,6 +49,7 @@ pub struct RuleParams {
     /// Globs of functions that something outside the code calls.
     pub entry_points: Vec<String>,
     pub test_only: bool,
+    pub entry_files: Scoped<Vec<String>>,
     pub exclude: Scoped<Vec<String>>,
 }
 
@@ -79,6 +80,7 @@ impl Default for RuleParams {
             ignore_names: false,
             entry_points: Vec::new(),
             test_only: false,
+            entry_files: Scoped::default(),
             exclude: Scoped::default(),
         }
     }
@@ -336,6 +338,7 @@ fn apply_table(params: &mut RuleParams, directory: &Path, table: &RuleTable) {
     overwrite_if_configured(&mut params.skip_comments, &table.skip_comments);
     overwrite_if_configured(&mut params.skip_tests, &table.skip_tests);
     overwrite_if_configured(&mut params.skip_type_imports, &table.skip_type_imports);
+    overwrite_scoped(&mut params.entry_files, directory, &table.entry_files);
     overwrite_scoped(&mut params.test_paths, directory, &table.test_paths);
     overwrite_scoped(&mut params.layers, directory, &table.layers);
     overwrite_scoped(&mut params.may_depend_on, directory, &table.may_depend_on);

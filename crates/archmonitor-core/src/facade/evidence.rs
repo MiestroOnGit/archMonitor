@@ -55,6 +55,7 @@ impl CheckFacade {
             synthetic,
         };
         let graph = self.indexed_graph(plan, &files, &mut bound, &mut notes)?;
+        check_entries(code, purpose, &graph, &config, &mut notes)?;
         if matches!(purpose, Purpose::Snapshot | Purpose::Query) {
             for note in &notes {
                 (self.note)(note);
@@ -384,4 +385,18 @@ fn type_coverage(config: &LoadedConfig, graph: &crate::ArchGraph, notes: &mut Ve
             ));
         }
     }
+fn check_entries(
+    code: &Code<'_>,
+    purpose: Purpose,
+    graph: &crate::ArchGraph,
+    config: &LoadedConfig,
+    notes: &mut Vec<String>,
+) -> Result<(), FacadeError> {
+    if code.has_all_roots
+        && matches!(purpose, Purpose::Check | Purpose::Change)
+        && config.turns_on("no_unreachable_files")
+    {
+        crate::rules::check_entry_files(graph, config, notes).map_err(FacadeError::Message)?;
+    }
+    Ok(())
 }

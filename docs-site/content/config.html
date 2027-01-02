@@ -124,6 +124,7 @@ rules:
 		<tr><td><code>min_tokens</code></td><td>Shortest block <code>no_duplicate_code</code> checks. Defaults to <code>100</code> tokens, with a minimum of <code>20</code>.</td></tr>
 		<tr><td><code>ignore_names</code></td><td>Let <code>no_duplicate_code</code> match blocks with different names and literals. Defaults to <code>false</code>.</td></tr>
 		<tr><td><code>test_only</code></td><td>Also report production functions used only by tests in <code>no_unused_code</code>. Defaults to <code>false</code>.</td></tr>
+		<tr><td><code>entry_files</code></td><td>Required production file globs for <code>no_unreachable_files</code>. Every glob must match.</td></tr>
 		<tr><td><code>entry_points</code></td><td>Globs for externally called functions, such as <code>shop.api.**</code>. <code>no_unused_code</code> matches their full names.</td></tr>
 	</tbody>
 </table>
@@ -197,7 +198,7 @@ rules:
 <p>Without named builds, archMonitor tries up to 64 assignments per language family. Beyond that limit it checks unconditional imports and notes which constraints need a named build. Text, JSON (<code>builds</code>), and SARIF (<code>properties.builds</code>) list matching builds on findings. Metrics still cover the full source.</p>
 
 <h2>SCIP indexes</h2>
-<p>Eight architecture rules use SCIP to resolve imports, implementations, and injected types, even with <a href="rules/no-unused-code.html#scip"><code>no_unused_code</code></a> off. <code>no_unused_code</code> uses indexes to identify the function a call reaches. In change checks, <a href="rules/weakened-tests.html"><code>weakened_tests</code></a> uses them to distinguish test helpers with the same name.</p>
+<p>Architecture rules use SCIP to resolve imports, implementations, and injected types, even with <a href="rules/no-unused-code.html#scip"><code>no_unused_code</code></a> off. <code>no_unused_code</code> uses indexes to identify the function a call reaches. In change checks, <a href="rules/weakened-tests.html"><code>weakened_tests</code></a> uses them to distinguish test helpers with the same name.</p>
 <p>Set <code>scip</code> in the root config. archMonitor ignores it in a <a href="nested.html">nested config</a> and prints a note.</p>
 
 <h3>Build and refresh indexes</h3>
@@ -281,7 +282,7 @@ archmonitor check</code></pre>
 		<tr><th>Language</th><th>Default visibility</th></tr>
 	</thead>
 	<tbody>
-		<tr><td>TypeScript and JavaScript</td><td>Public entries are <code>index.ts</code>, <code>index.js</code>, and <code>index.tsx</code>.</td></tr>
+		<tr><td>TypeScript and JavaScript</td><td>Without <code>package.json</code> exports, public entries are <code>index.ts</code>, <code>index.js</code>, and <code>index.tsx</code>.</td></tr>
 		<tr><td>Python</td><td>The public entry is <code>__init__.py</code>.</td></tr>
 		<tr><td>Rust</td><td>Public entries are <code>lib.rs</code>, <code>mod.rs</code>, and <code>main.rs</code>.</td></tr>
 		<tr><td>Go</td><td>Packages under <code>x</code> may import <code>x/internal</code>. Packages are otherwise public unless marked internal.</td></tr>

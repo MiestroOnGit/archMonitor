@@ -1,0 +1,12 @@
+<p>Declare production JavaScript and TypeScript imports in the nearest <code>package.json</code> under <code>dependencies</code>, <code>peerDependencies</code>, or <code>optionalDependencies</code>. A <code>devDependencies</code> entry alone fails.</p>
+<p>The check skips tests, type-only imports, local aliases, Node built-ins, self-imports, and files without a readable manifest.</p>
+<pre><code class="language-yaml">rules:
+  no_undeclared_dependencies: true</code></pre>
+
+<h2>Examples</h2>
+<section class="rule-examples" data-rule="no_undeclared_dependencies">
+	<h3>Passing example</h3>
+	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>
+	<h3>Failing example</h3>
+	<div class="example-body" data-outcome="fail"><p class="example-status">Loading examples.</p></div>
+</section>

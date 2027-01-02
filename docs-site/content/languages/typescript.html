@@ -1,5 +1,5 @@
 <p>The TypeScript frontend reads <code>.ts</code>, <code>.tsx</code>, <code>.mts</code>, and <code>.cts</code> files. A directory is one <a href="index.html#package-identity">package</a> for TypeScript and JavaScript dependency checks.</p>
-<p>In <code>.vue</code> and <code>.svelte</code> files, only <code>&lt;script&gt;</code> blocks contribute imports, types, and functions. A Vue <code>&lt;script src=&quot;./a.ts&quot;&gt;</code> imports that file. Template and style lines still count toward <code>max_lines_per_file</code>.</p>
+<p>In <code>.vue</code> and <code>.svelte</code> files, <code>&lt;script&gt;</code> blocks contribute imports, types, and functions. A template tag adds a dependency when a SCIP link identifies a checked component and the script does not already import it. A Vue <code>&lt;script src=&quot;./a.ts&quot;&gt;</code> imports that file. Template and style lines still count toward <code>max_lines_per_file</code>.</p>
 
 <h2>What it extracts</h2>
 <ul>
@@ -18,6 +18,7 @@
 </ul>
 
 <h2>Resolution</h2>
+<p>JSDoc <code>@import</code>, type queries such as <code>/** @type {import('./user').User} */</code>, and leading <code>/// &lt;reference path="types.ts" /&gt;</code> directives count as type-only imports. Reference paths start at the importing file's directory.</p>
 <p>ES imports can resolve to TypeScript or JavaScript. <code>./user.service</code> finds <code>user.service.ts</code>, and <code>./app.js</code> can resolve to <code>app.ts</code>.</p>
 <p>For aliases such as <code>$lib</code>, set <code>paths</code> in <code>tsconfig.json</code> or <code>jsconfig.json</code>.</p>
 <ul>
@@ -31,6 +32,7 @@
 <p>An import without <code>type</code> still counts, even if it only names types. With <code>verbatimModuleSyntax</code>, <code>import { type X }</code> still loads the module. Use <code>import type</code> to avoid loading it.</p>
 
 <h2>Encapsulation</h2>
+<p>A workspace package can declare public entries in <code>package.json</code> under <code>exports</code>. archMonitor resolves literal targets, subpaths, and wildcard patterns. It takes the first matching <code>node</code>, <code>import</code>, <code>require</code>, <code>types</code>, or <code>default</code> branch in declaration order. A <code>null</code> target blocks a subpath. Without <code>exports</code>, the existing entry-file and internal-name settings apply.</p>
 <p>The default public entry files are <code>index.ts</code>, <code>index.js</code>, and <code>index.tsx</code>. Without an entry file, the whole package is public. A path or package name that matches <code>encapsulation.internal_names</code> remains internal. The defaults are <code>internal</code> and <code>impl</code>.</p>
 
 <h2>Limits</h2>

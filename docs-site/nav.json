@@ -233,6 +233,38 @@
 					"mono": true
 				},
 				{
+					"title": "no_unreachable_files",
+					"page_title": "Unreachable files",
+					"description": "Find production files that no configured entry file reaches.",
+					"path": "rules/no-unreachable-files.html",
+					"content": "rules/no-unreachable-files.html",
+					"mono": true
+				},
+				{
+					"title": "no_private_python_imports",
+					"page_title": "Private Python imports",
+					"description": "Keep private Python modules and names inside their package.",
+					"path": "rules/no-private-python-imports.html",
+					"content": "rules/no-private-python-imports.html",
+					"mono": true
+				},
+				{
+					"title": "no_relative_package_imports",
+					"page_title": "Relative imports across package roots",
+					"description": "Use a package name for imports between npm packages.",
+					"path": "rules/no-relative-package-imports.html",
+					"content": "rules/no-relative-package-imports.html",
+					"mono": true
+				},
+				{
+					"title": "no_undeclared_dependencies",
+					"page_title": "Declare runtime dependencies",
+					"description": "runtime imports must be declared in the nearest package.json.",
+					"path": "rules/no-undeclared-dependencies.html",
+					"content": "rules/no-undeclared-dependencies.html",
+					"mono": true
+				},
+				{
 					"title": "no_production_depends_on_test",
 					"page_title": "Keep test dependencies out of production code",
 					"description": "Use no_production_depends_on_test to find production imports of test code.",

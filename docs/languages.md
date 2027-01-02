@@ -94,7 +94,11 @@ Partial declarations merge by qualified name. Nested types count as static unles
 
 ### TypeScript and JavaScript
 
-TypeScript and JavaScript can import each other. `./user.service` finds `user.service.ts`, and `./app.js` can resolve to `app.ts`. For Vue and Svelte, archMonitor reads only `<script>` blocks as TypeScript.
+TypeScript and JavaScript can import each other. `./user.service` finds `user.service.ts`, and `./app.js` can resolve to `app.ts`. For Vue and Svelte, archMonitor reads `<script>` blocks as TypeScript. A template tag adds a dependency when a SCIP link identifies a checked component and the script does not already import it.
+
+JSDoc `@import`, type queries such as `/** @type {import('./user').User} */`, and leading `/// <reference path="types.ts" />` directives count as type-only imports. Reference paths start at the importing file's directory.
+
+A workspace package can declare public entries in `package.json` under `exports`. archMonitor resolves literal targets, subpaths, and wildcard patterns. It takes the first matching `node`, `import`, `require`, `types`, or `default` branch in declaration order. A `null` target blocks a subpath. Without `exports`, the existing entry-file and internal-name settings apply.
 
 For aliases such as `$lib`, set `paths` in `tsconfig.json` or `jsconfig.json`.
 
@@ -125,6 +129,8 @@ Standard C, C++, and POSIX headers in angle brackets, such as `<string.h>`, neve
 ### Rust
 
 `crate::`, `super::`, and `self::` resolve within the current crate. This works in `use` statements and inline paths such as `crate::store::open()`.
+
+Literal `include!("body.rs")` paths resolve from the including file. The included code belongs to the including module, so existing dependency rules can now report its imports. archMonitor follows literal `mod` and `include!` items in a local macro with one empty-argument arm and a matching call. Other detected literal loads in macro definitions and computed includes remain unresolved. Procedural macros are never expanded.
 
 Each binary is a separate crate. In a package named `foo` with `src/lib.rs`, `src/main.rs` is `foo::bin::foo`. Both `src/bin/tool.rs` and `src/bin/tool/main.rs` name a binary crate called `tool`.
 

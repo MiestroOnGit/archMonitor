@@ -1,0 +1,12 @@
+<p>Keep <code>shop._data</code> and <code>shop._backend.sql</code> inside <code>shop</code> and its descendants. Dunder modules such as <code>__main__</code> are exempt.</p>
+<p>On a named <code>from</code> import from another package, the check reads a literal <code>__all__</code> list or tuple. Without it, a simple <code>__init__.py</code> that re-exports names declares them by their local spelling, including aliases. The rule skips tests. Name checks skip wildcards, dynamic export lists and ambiguous multi-file targets.</p>
+<pre><code class="language-yaml">rules:
+  no_private_python_imports: true</code></pre>
+
+<h2>Examples</h2>
+<section class="rule-examples" data-rule="no_private_python_imports">
+	<h3>Passing example</h3>
+	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>
+	<h3>Failing example</h3>
+	<div class="example-body" data-outcome="fail"><p class="example-status">Loading examples.</p></div>
+</section>

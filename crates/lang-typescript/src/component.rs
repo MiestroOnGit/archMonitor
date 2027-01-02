@@ -1,4 +1,5 @@
 //! Vue and Svelte components, reduced to the code in their `<script>` blocks.
+pub(crate) mod template;
 
 use archmonitor_plugin_api::{SourceComment, SourceFile};
 use std::collections::HashMap;

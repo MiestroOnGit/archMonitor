@@ -26,6 +26,10 @@ pub use facts::{
     InjectionFact, InjectionSite, ItemUse, LanguageFacts, NameUse, PackageFact, ParseDiagnostic,
     Strength, SupertypeFact, TestFact, TypeFact, TypeKind, UnresolvedDependency, UsageFacts,
     UseTarget,
+    npm_package_name, AssertionFact, EdgeFact, FactSites, FunctionDeclaration, FunctionFact,
+    ImplementationFact, ImportAccess, InjectionFact, InjectionSite, LanguageFacts, NameUse,
+    NpmManifest, PackageFact, ParseDiagnostic, PrivatePythonImport, Strength, SupertypeFact,
+    TestFact, TypeFact, TypeKind, UnresolvedDependency, UsageFacts, UseTarget,
 };
 pub use frontend::{
     FrontendError, LanguageFrontend, Site, SourceComment, SourceLinks, SourceToken, TokenKind,

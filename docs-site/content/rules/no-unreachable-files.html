@@ -1,0 +1,15 @@
+<p>List production entry files, including scripts and routes. Every glob must match at least one production file relative to the config that sets it. The function setting <code>entry_points</code> is separate.</p>
+<pre><code class="language-yaml">rules:
+  no_unreachable_files:
+    entry_files: [src/main.ts, "src/routes/**/*.ts"]</code></pre>
+<p>Each group with an entry file is checked. JavaScript and TypeScript share a group, C and C++ another. Python and Rust each have their own. Tests, TypeScript declarations, <code>*.config.*</code>, <code>setup.py</code> and <code>conftest.py</code> are skipped.</p>
+<p>Follow imports, side effects, Python package initializers and includes. Rust follows <code>mod</code>, <code>#[path]</code> and literal <code>include!</code> loads. A <code>use</code> alone cannot load a file.</p>
+<p>Disconnected cycles report each file. If a reachable unresolved import could lead to a file, the check withholds that finding and follows its dependencies too. Coverage notes name these imports. Add explicit roots for computed imports or framework registration.</p>
+
+<h2>Examples</h2>
+<section class="rule-examples" data-rule="no_unreachable_files">
+	<h3>Passing example</h3>
+	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>
+	<h3>Failing example</h3>
+	<div class="example-body" data-outcome="fail"><p class="example-status">Loading examples.</p></div>
+</section>

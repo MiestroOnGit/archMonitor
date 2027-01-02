@@ -257,4 +257,33 @@ fn mixed_rust_tests_and_custom_test_paths_do_not_supply_production_uses() {
         .check()
         .code(1)
         .stdout(contains("used only by tests"));
+fn disconnecting_a_file_is_a_change_even_when_the_file_itself_stays_put() {
+    let project = Project::new(
+        "severity: error\nrules:\n  no_unreachable_files: {entry_files: [src/main.ts]}",
+        &[
+            ("src/main.ts", "import './part';"),
+            ("src/part.ts", "export {};"),
+        ],
+    );
+    project
+        .run(&["rules", "--active"])
+        .success()
+        .stdout(contains("entry files: src/main.ts"));
+    project.commit();
+    project.write("src/main.ts", "export {};");
+    project
+        .check_change()
+        .code(1)
+        .stdout(contains("src/part.ts"));
+    project
+        .run(&["check", "--format", "sarif"])
+        .code(1)
+        .stdout(contains("no_unreachable_files"));
+    project.run(&["baseline"]).success();
+    project.check().success();
+    project.write(
+        "src/other.ts",
+        "// archmonitor:ignore-file no_unreachable_files -- framework route\nexport {};",
+    );
+    project.check().success();
 }

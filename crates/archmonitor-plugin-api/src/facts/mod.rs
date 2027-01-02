@@ -7,17 +7,19 @@ mod go;
 pub use go::{GoFact, GoSite};
 mod implementations;
 mod injections;
+mod npm;
 mod packages;
 mod sites;
 mod tests;
 mod types;
 mod usage;
 
-pub use dependencies::{EdgeFact, UnresolvedDependency};
+pub use dependencies::{EdgeFact, ImportAccess, PrivatePythonImport, UnresolvedDependency};
 pub use diagnostics::ParseDiagnostic;
 pub use functions::FunctionFact;
 pub use implementations::{ImplementationFact, SupertypeFact, TypeTarget, TypeUseFact};
 pub use injections::{InjectionFact, InjectionSite};
+pub use npm::{npm_package_name, NpmManifest};
 pub use packages::PackageFact;
 pub use sites::{FactSites, ItemUse};
 pub use tests::{AssertionFact, Strength, TestFact};
@@ -40,6 +42,14 @@ pub struct LanguageFacts {
     pub packages: Vec<PackageFact>,
     pub types: Vec<TypeFact>,
     pub edges: Vec<EdgeFact>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub import_access: Vec<ImportAccess>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub private_python_imports: Vec<PrivatePythonImport>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub npm_packages: BTreeMap<PathBuf, NpmManifest>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub type_only_external: Vec<(PathBuf, u32, String)>,
     pub implementations: Vec<ImplementationFact>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub type_uses: Vec<TypeUseFact>,

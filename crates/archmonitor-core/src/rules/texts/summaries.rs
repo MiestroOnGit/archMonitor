@@ -1,5 +1,21 @@
 const RULE_SUMMARIES: &[(&str, &str)] = &[
     (
+        "no_unreachable_files",
+        "Find production files that no configured entry file reaches",
+    ),
+    (
+        "no_private_python_imports",
+        "Keep private Python modules and names inside their package",
+    ),
+    (
+        "no_relative_package_imports",
+        "Use a package name for imports between npm packages",
+    ),
+    (
+        "no_undeclared_dependencies",
+        "runtime imports must be declared in the nearest package.json",
+    ),
+    (
         "min_interface_implementations",
         "each contract must have at least N concrete implementations",
     ),

@@ -117,6 +117,20 @@ fn record_mod_edge(
     seen_edges: &mut BTreeSet<(String, String, String, u32)>,
 ) {
     if let Some(child_file) = &edge.child_file {
+        // Multiple include! loads can share a module and line.
+        if edge.raw_target.starts_with("include!") {
+            edges.push(EdgeFact {
+                from_package: ModuleIndex::package_id(&edge.from_module),
+                from_file: edge.from_file.clone(),
+                to_package: ModuleIndex::package_id(&edge.child_module),
+                to_file: Some(child_file.clone()),
+                line: edge.line,
+                raw_target: edge.raw_target.clone(),
+                in_test: is_test_mod(index, edge),
+                type_only: false,
+            });
+            return;
+        }
         push_edge(
             edges,
             seen_edges,

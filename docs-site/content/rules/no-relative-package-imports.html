@@ -1,0 +1,11 @@
+<p>Use package names for JavaScript and TypeScript imports between npm packages. A relative import such as <code>../shop/main</code> fails if the two files have different nearest <code>package.json</code> files. The check skips test code, type-only references, unresolved imports and files without a readable manifest.</p>
+<pre><code class="language-yaml">rules:
+  no_relative_package_imports: true</code></pre>
+
+<h2>Examples</h2>
+<section class="rule-examples" data-rule="no_relative_package_imports">
+	<h3>Passing example</h3>
+	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>
+	<h3>Failing example</h3>
+	<div class="example-body" data-outcome="fail"><p class="example-status">Loading examples.</p></div>
+</section>

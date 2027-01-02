@@ -24,6 +24,15 @@ pub struct EdgeFact {
     pub type_only: bool,
 }
 
+/// Whether an import goes through an explicitly declared package entry.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ImportAccess {
+    pub from_file: PathBuf,
+    pub line: u32,
+    pub target: String,
+    pub public: bool,
+}
+
 /// Import, include, or `use` that could not be resolved to a project unit.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct UnresolvedDependency {
@@ -36,6 +45,16 @@ pub struct UnresolvedDependency {
     /// See [`EdgeFact::in_test`].
     #[serde(default)]
     pub in_test: bool,
+}
+
+/// A name omitted from a Python module's static public surface.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PrivatePythonImport {
+    pub from_file: PathBuf,
+    pub line: u32,
+    pub to_file: PathBuf,
+    pub name: String,
+    pub declaration: PathBuf,
 }
 
 #[cfg(test)]

@@ -28,6 +28,7 @@ mod texts;
 
 pub(crate) use forbidden_dependencies::open_paths;
 pub(crate) use layers::package_is_in_layer;
+pub(crate) use no_unused_code::files::check_entry_files;
 pub(crate) use support::{path_excluded, subject_matches_glob as package_matches_glob};
 pub(crate) use test_code::{is_test_file_of, test_files};
 pub(crate) use texts::add_remedies;
@@ -90,6 +91,10 @@ pub fn builtin_rules() -> Vec<Box<dyn Rule>> {
         Box::new(no_internal_imports::NoInternalImports),
         Box::new(no_nested_types::NoNestedTypes),
         Box::new(test_code::NoProductionDependsOnTest),
+        Box::new(no_internal_imports::NoUndeclaredDependencies),
+        Box::new(no_internal_imports::NoRelativePackageImports),
+        Box::new(no_internal_imports::NoPrivatePythonImports),
+        Box::new(no_unused_code::files::NoUnreachableFiles),
         Box::new(test_code::WeakenedTests),
         Box::new(missed_edits::MissedEdits),
         Box::new(forbidden_dependencies::protected::ProtectedDependencies),

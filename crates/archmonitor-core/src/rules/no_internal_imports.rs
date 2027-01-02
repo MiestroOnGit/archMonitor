@@ -1,4 +1,9 @@
 pub(super) mod rust;
+mod npm;
+mod python;
+pub(super) use npm::{NoRelativePackageImports, NoUndeclaredDependencies};
+pub(super) use python::NoPrivatePythonImports;
+
 use super::support::{
     edge_is_resolved, file_name_is_entry, finding, header_in_include_or_root, import_rule,
     internal_names_for, name_matches_internal, package_policy, path_has_internal_name,
@@ -8,7 +13,9 @@ use super::Rule;
 use crate::graph::{ArchGraph, GraphPackage, ResolvedEdge};
 use crate::policy::{PolicyIndex, ResolvedPolicy, RuleParams};
 use crate::report::Finding;
+use archmonitor_plugin_api::UnresolvedDependency;
 use archmonitor_plugin_api::{slash_path, LanguageId};
+use std::collections::HashMap;
 use std::path::Path;
 
 const GO_INTERNAL: &str = "internal";
@@ -21,7 +28,17 @@ impl Rule for NoInternalImports {
     }
 
     fn evaluate(&self, graph: &ArchGraph, policies: &PolicyIndex) -> Vec<Finding> {
-        let mut findings = Vec::new();
+        let access: HashMap<_, _> = graph
+            .import_access
+            .iter()
+            .map(|entry| ((&entry.from_file, entry.line, &entry.target), entry.public))
+            .collect();
+        let mut findings: Vec<_> = graph
+            .unresolved
+            .iter()
+            .filter(|item| access.get(&(&item.from_file, item.line, &item.target)) == Some(&false))
+            .filter_map(|item| blocked_export(graph, policies, item))
+            .collect();
         for edge in &graph.edges {
             if graph.is_same_package(&edge.from_package, &edge.to_package) {
                 continue;
@@ -47,6 +64,11 @@ impl Rule for NoInternalImports {
                     import_targets_internal(graph, from, target, edge, &target_policy, &rule.params)
                 });
             if hidden {
+            let published = access.get(&(&edge.from_file, edge.line, &edge.raw_target));
+            if published.map_or_else(
+                || import_targets_internal(graph, from, target, edge, &target_policy, &rule.params),
+                |public| !public,
+            ) {
                 findings.push(finding(
                     self.id(),
                     rule.severity,
@@ -69,6 +91,28 @@ impl Rule for NoInternalImports {
         );
         findings
     }
+}
+
+fn blocked_export(
+    graph: &ArchGraph,
+    policies: &PolicyIndex,
+    item: &UnresolvedDependency,
+) -> Option<Finding> {
+    let from = graph.packages.get(item.from_package.as_ref()?)?;
+    let id = NoInternalImports.id();
+    let rule = import_rule(policies, from, &item.from_file, id)?;
+    Some(finding(
+        id,
+        rule.severity,
+        format!(
+            "package {} imports {} outside the declared exports",
+            from.name, item.target
+        ),
+        Some(item.from_file.clone()),
+        Some(item.line),
+        Some(from.name.clone()),
+        None,
+    ))
 }
 
 fn import_targets_internal(

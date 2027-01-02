@@ -29,6 +29,7 @@ pub fn resolve_pending(
         })
         .collect();
     if let Some(links) = links {
+        crate::component::template::add_edges(cx, links, &pending.bindings, facts);
         for binding in &mut pending.bindings {
             let key = (binding.file.clone(), binding.specifier.clone());
             let Some(file) = resolved_imports.get(&key) else {

@@ -124,6 +124,7 @@ rules:
 | `min_tokens` | Shortest block `no_duplicate_code` checks. Defaults to `100` tokens, with a minimum of `20`. |
 | `ignore_names` | Let `no_duplicate_code` match blocks with different names and literals. Defaults to `false`. |
 | `test_only` | Also report production functions used only by tests in `no_unused_code`. Defaults to `false`. |
+| `entry_files` | Required production file globs for `no_unreachable_files`. Every glob must match. |
 | `entry_points` | Globs for externally called functions, such as `shop.api.**`. `no_unused_code` matches their full names. |
 
 `weakened_tests` and `missed_edits` only warn. Setting `severity: error` directly on either rule is a config error.
@@ -228,7 +229,7 @@ Run `archmonitor check` from the project root to apply all configs. Run it insid
 
 | Language | Default visibility |
 | --- | --- |
-| TypeScript and JavaScript | Public entries are `index.ts`, `index.js`, and `index.tsx`. |
+| TypeScript and JavaScript | Without `package.json` exports, public entries are `index.ts`, `index.js`, and `index.tsx`. |
 | Python | The public entry is `__init__.py`. |
 | Rust | Public entries are `lib.rs`, `mod.rs`, and `main.rs`. |
 | Go | Packages under `x` may import `x/internal`. Packages are otherwise public unless marked internal. |
@@ -314,7 +315,7 @@ Without named builds, archMonitor tries up to 64 assignments per language family
 
 ## SCIP indexes
 
-[Eight architecture rules](rules.md#scip-and-the-architecture-graph) use SCIP to resolve imports, implementations, and injected types, even with [`no_unused_code`](rules.md#no_unused_code) off. `no_unused_code` uses indexes to identify the function a call reaches. In change checks, `weakened_tests` uses them to distinguish test helpers with the same name.
+[Architecture rules](rules.md#scip-and-the-architecture-graph) use SCIP to resolve imports, implementations, and injected types, even with [`no_unused_code`](rules.md#no_unused_code) off. `no_unused_code` uses indexes to identify the function a call reaches. In change checks, `weakened_tests` uses them to distinguish test helpers with the same name.
 
 ### Build and refresh indexes
 
