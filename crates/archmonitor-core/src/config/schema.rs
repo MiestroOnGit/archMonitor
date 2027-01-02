@@ -149,6 +149,14 @@ fn rule_schema(id: &str, severity: &Value) -> Value {
         "additionalProperties": false,
         "properties": properties,
     }));
+    if id == "max_package_fan_in" {
+        forms[0] = json!({"const": false});
+        forms[2]["anyOf"] = json!([
+            {"required":["max"],"properties":{"max":{"type":"integer"}}},
+            {"required":["enabled"], "properties":{"enabled":{"const":false}}},
+            {"required":["severity"], "properties":{"severity":{"const":"off"}}}
+        ]);
+    }
     described(json!({ "anyOf": forms }), rule_summary(id))
 }
 

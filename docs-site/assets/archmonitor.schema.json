@@ -520,6 +520,86 @@
           ],
           "description": "a package may be nested at most N levels deep"
         },
+        "max_package_fan_in": {
+          "anyOf": [
+            {
+              "const": false
+            },
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "additionalProperties": false,
+              "anyOf": [
+                {
+                  "properties": {
+                    "max": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "max"
+                  ]
+                },
+                {
+                  "properties": {
+                    "enabled": {
+                      "const": false
+                    }
+                  },
+                  "required": [
+                    "enabled"
+                  ]
+                },
+                {
+                  "properties": {
+                    "severity": {
+                      "const": "off"
+                    }
+                  },
+                  "required": [
+                    "severity"
+                  ]
+                }
+              ],
+              "properties": {
+                "enabled": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "exclude": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                },
+                "max": {
+                  "minimum": 0,
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "severity": {
+                  "enum": [
+                    "error",
+                    "warn",
+                    "off",
+                    null
+                  ]
+                }
+              },
+              "type": "object"
+            }
+          ],
+          "description": "limit the number of packages depending on a package"
+        },
         "max_package_fan_out": {
           "anyOf": [
             {
@@ -1718,6 +1798,86 @@
                   }
                 ],
                 "description": "a package may be nested at most N levels deep"
+              },
+              "max_package_fan_in": {
+                "anyOf": [
+                  {
+                    "const": false
+                  },
+                  {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "anyOf": [
+                      {
+                        "properties": {
+                          "max": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "max"
+                        ]
+                      },
+                      {
+                        "properties": {
+                          "enabled": {
+                            "const": false
+                          }
+                        },
+                        "required": [
+                          "enabled"
+                        ]
+                      },
+                      {
+                        "properties": {
+                          "severity": {
+                            "const": "off"
+                          }
+                        },
+                        "required": [
+                          "severity"
+                        ]
+                      }
+                    ],
+                    "properties": {
+                      "enabled": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      },
+                      "exclude": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": [
+                          "array",
+                          "null"
+                        ]
+                      },
+                      "max": {
+                        "minimum": 0,
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "severity": {
+                        "enum": [
+                          "error",
+                          "warn",
+                          "off",
+                          null
+                        ]
+                      }
+                    },
+                    "type": "object"
+                  }
+                ],
+                "description": "limit the number of packages depending on a package"
               },
               "max_package_fan_out": {
                 "anyOf": [

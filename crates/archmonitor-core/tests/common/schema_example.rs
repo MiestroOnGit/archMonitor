@@ -35,7 +35,7 @@ fn example(schema: &Value, root: &Value, variant: usize) -> Value {
     if schema["enum"].is_array() {
         return pick(&schema["enum"]);
     }
-    if schema["anyOf"].is_array() {
+    if schema["anyOf"].is_array() && !schema["properties"].is_object() {
         return example(&pick(&schema["anyOf"]), root, variant);
     }
     // Settings that may be left empty are `["array", "null"]`.

@@ -70,6 +70,7 @@ pub fn builtin_rules() -> Vec<Box<dyn Rule>> {
         Box::new(max_injected_dependencies::MaxInjectedDependencies),
         Box::new(package_dependency_direction::PackageDependencyDirection),
         Box::new(dependencies::no_file_cycles::NoFileCycles),
+        Box::new(dependencies::max_package_fan_in::MaxPackageFanIn),
         Box::new(no_package_cycles::NoPackageCycles),
         Box::new(max_package_fan_out::MaxPackageFanOut),
         Box::new(no_internal_imports::NoInternalImports),

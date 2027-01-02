@@ -24,6 +24,10 @@ const RULE_SUMMARIES: &[(&str, &str)] = &[
         "files in a package may not form dependency cycles",
     ),
     (
+        "max_package_fan_in",
+        "limit the number of packages depending on a package",
+    ),
+    (
         "no_package_cycles",
         "packages may not form dependency cycles",
     ),

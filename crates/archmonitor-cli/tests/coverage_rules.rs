@@ -62,3 +62,30 @@ fn ignored_or_erased_imports_do_not_hide_another_route() {
         .contains("a.ts -> c.ts -> a.ts"));
     check("no_file_cycles: {skip_type_imports: true}", &[a, b, c], 0);
 }
+
+#[test]
+fn fan_in_counts_distinct_production_packages_against_the_targets_limit() {
+    let files = [
+        ("app/a.ts", "import '../hub/lib'; import '../hub/lib';"),
+        ("app/b.js", "import '../hub/lib';"),
+        ("web/w.ts", "import '../hub/lib';"),
+        ("tests/t.ts", "import '../hub/lib';"),
+        ("hub/helper.ts", "import './lib';"),
+        ("hub/lib.ts", "export {};"),
+    ];
+    let result = check("max_package_fan_in: {max: 1}", &files, 1);
+    let hit = &result["findings"][0];
+    assert_eq!(hit["package"], "hub");
+    assert_eq!(hit["value"], 2);
+    assert_eq!(hit["limit"], 1);
+    assert_eq!(hit["related"].as_array().unwrap().len(), 2);
+    check("max_package_fan_in: 2", &files, 0);
+    check(
+        "max_package_fan_in: {max: 1, exclude: ['web/**']}",
+        &files,
+        0,
+    );
+    check("max_package_fan_in: true", &files, 2);
+    check("max_package_fan_in: {severity: error}", &files, 2);
+    check("max_package_fan_in: false", &files, 0);
+}

@@ -162,6 +162,15 @@ rules:
   no_file_cycles: {skip_type_imports: true}
 ```
 
+### `max_package_fan_in`
+
+Set `max_package_fan_in` to cap the number of other production packages that depend on each package. The target sets the limit. There is no default cap. Repeated imports count once. Imports from tests, unresolved imports, and imports inside the package do not count. Use `exclude` for shared libraries or generated sources.
+
+```yaml
+rules:
+  max_package_fan_in: 8
+```
+
 ### `no_package_cycles`
 
 A package cannot depend on itself through another package. `init` enables this rule.
