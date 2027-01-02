@@ -67,3 +67,9 @@ flowchart TD
 <p>Use <code>independent_packages</code> to keep each feature and its descendants independent of sibling features. Give <code>parents</code> as full package names or directory paths relative to the config. New children join automatically. List common packages under <code>shared</code> and set <code>indirect: true</code> to follow paths through helpers, including shared packages. Tests are skipped by default.</p>
 <pre><code>rules:
   independent_packages: {parents: [features], shared: [features/kernel]}</code></pre>
+<section class="rule-examples" data-rule="independent_packages">
+	<h3>Passing example</h3>
+	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>
+	<h3>Failing example</h3>
+	<div class="example-body" data-outcome="fail"><p class="example-status">Loading examples.</p></div>
+</section>

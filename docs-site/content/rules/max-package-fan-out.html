@@ -40,3 +40,9 @@ flowchart LR
 <p>Set <code>max_package_fan_in</code> to cap the number of other production packages that depend on each package. The target sets the limit. There is no default cap. Repeated imports count once. Imports from tests, unresolved imports, and imports inside the package do not count. Use <code>exclude</code> for shared libraries or generated sources.</p>
 <pre><code>rules:
   max_package_fan_in: 8</code></pre>
+<section class="rule-examples" data-rule="max_package_fan_in">
+	<h3>Passing example</h3>
+	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>
+	<h3>Failing example</h3>
+	<div class="example-body" data-outcome="fail"><p class="example-status">Loading examples.</p></div>
+</section>

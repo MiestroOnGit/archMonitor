@@ -343,9 +343,9 @@
 		});
 	}).observe(sheet, { childList: true, subtree: true });
 
-	var exampleMount = document.querySelector(".rule-examples");
+	var exampleMounts = Array.from(document.querySelectorAll(".rule-examples"));
 	var diagramNodes = document.querySelectorAll(".rule-diagram .mermaid, pre.mermaid");
-	if (!exampleMount && !diagramNodes.length) {
+	if (!exampleMounts.length && !diagramNodes.length) {
 		return;
 	}
 
@@ -363,7 +363,7 @@
 			integrity: "sha384-TxQHtmX41zT7+Usuq2Lc2q3Scx8O5jnvSSzQp9Gc4i6ikEsihcZ8gi3eLehP3b5F"
 		}
 	};
-	var exampleData = null;
+	var examples = new Map();
 	var librariesReady = null;
 
 	function loadScript(entry) {
@@ -564,9 +564,10 @@
 	}
 
 	function fillExamples() {
-		if (!exampleMount || !exampleData) {
-			return;
-		}
+		examples.forEach(fillSection);
+	}
+
+	function fillSection(exampleData, exampleMount) {
 		var lang = languageSelect.value;
 		var pair = exampleData.languages[lang];
 		var passBody = exampleMount.querySelector('[data-outcome="pass"]');
@@ -586,6 +587,7 @@
 	function fillFinding() {
 		var mount = document.querySelector(".rule-finding");
 		var lang = languageSelect.value;
+		var exampleData = examples.get(exampleMounts[0]);
 		var pair = exampleData && exampleData.languages[lang];
 		if (!mount || !pair) {
 			return;
@@ -602,10 +604,7 @@
 		}
 	}
 
-	function showExampleError(message) {
-		if (!exampleMount) {
-			return;
-		}
+	function showExampleError(exampleMount, message) {
 		exampleMount.querySelectorAll("[data-outcome]").forEach(function (node) {
 			node.innerHTML = "";
 			var note = document.createElement("p");
@@ -627,10 +626,7 @@
 		return librariesReady;
 	}
 
-	function loadExamples() {
-		if (!exampleMount) {
-			return Promise.resolve();
-		}
+	function loadExamples(exampleMount) {
 		var rule = exampleMount.getAttribute("data-rule");
 		var root = document.body.getAttribute("data-root") || "";
 		return fetch(root + "examples/" + rule + ".json")
@@ -641,8 +637,13 @@
 				return response.json();
 			})
 			.then(function (payload) {
-				exampleData = payload;
-				fillFinding();
+				examples.set(exampleMount, payload);
+				if (exampleMount === exampleMounts[0]) {
+					fillFinding();
+				}
+			})
+			.catch(function (error) {
+				showExampleError(exampleMount, error.message);
 			});
 	}
 
@@ -653,13 +654,15 @@
 	};
 
 	rememberDiagrams();
-	Promise.all([loadExamples(), loadLibraries()])
+	Promise.all([Promise.all(exampleMounts.map(loadExamples)), loadLibraries()])
 		.then(function () {
 			fillExamples();
 			return renderDiagrams();
 		})
 		.catch(function (error) {
-			showExampleError(error.message || "Examples could not be rendered.");
+			exampleMounts.forEach(function (mount) {
+				showExampleError(mount, error.message || "Examples could not be rendered.");
+			});
 			renderDiagrams();
 		});
 })();
