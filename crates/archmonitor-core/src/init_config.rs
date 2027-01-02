@@ -34,6 +34,7 @@ const RULES: &[Entry] = &[
     On("max_injected_dependencies", Value("8")),
     On("no_package_cycles", Value("true")),
     Note("Extra rules stay commented until you enable them."),
+    Off("protected_dependencies", Field("targets", "[]")),
     Off("no_internal_imports", Value("true")),
     Off("no_nested_types", Field("allow_static_nested", "false")),
     Off("max_package_fan_out", Value("12")),

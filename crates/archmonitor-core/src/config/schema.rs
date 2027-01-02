@@ -154,6 +154,11 @@ fn rule_schema(id: &str, severity: &Value) -> Value {
 
 fn field_schema(field: &str) -> Value {
     match field {
+        "targets" => json!({"type":["array","null"],"items":{
+         "type":"object","additionalProperties":false,"required":["allow"],
+         "properties":{"to":{"type":"string"},"external":{"type":"string"},"include_children":{"type":"boolean"},"allow":{"type":"array","items":{"type":"string"}}},
+         "oneOf":[{"required":["to"]},{"required":["external"]}]
+        }}),
         "min" | "max" => json!({ "type": ["integer", "null"], "minimum": 0 }),
         "min_tokens" => json!({ "type": ["integer", "null"], "minimum": MIN_TOKENS }),
         "test_paths" => {

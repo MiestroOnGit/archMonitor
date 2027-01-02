@@ -75,3 +75,11 @@ flowchart LR
 	<h3>Failing example</h3>
 	<div class="example-body" data-outcome="fail"><p class="example-status">Loading examples.</p></div>
 </section>
+
+<h2 id="protected-dependencies"><code>protected_dependencies</code></h2>
+<p>Use <code>protected_dependencies</code> to restrict access to a package or library. Each target takes <code>to</code> or <code>external</code> with the same matching rules as dependency bans. List exact importer names, paths, or IDs in <code>allow</code>. Descendants require <code>include_children: true</code>. The importing package must satisfy every matching restriction. Tests are skipped by default.</p>
+<pre><code>rules:
+  protected_dependencies:
+    targets:
+      - {to: store, allow: [adapter], include_children: true}
+      - {external: sqlalchemy, allow: [adapter]}</code></pre>

@@ -31,6 +31,7 @@ pub struct ScipNeeds {
 
 pub(crate) const IMPORT_RULES: &[&str] = &[
     "no_package_cycles",
+    "protected_dependencies",
     "forbidden_dependencies",
     "max_package_fan_out",
     "package_dependency_direction",
