@@ -1,4 +1,5 @@
 mod active;
+mod builds;
 mod change;
 mod code;
 mod evidence;
@@ -204,6 +205,7 @@ impl CheckFacade {
             with_tests: plan.with_tests(),
         };
 
+        let groups = self.conditions(&extract_cx);
         let mut facts = Vec::new();
         for frontend in &self.frontends {
             let files: Vec<SourceFile> = files
@@ -214,7 +216,10 @@ impl CheckFacade {
             if files.is_empty() {
                 continue;
             }
-            let extracted = plan.read(frontend.as_ref(), &extract_cx, &files, links)?;
+            // Only active imports get to ask for required links.
+            let projected = groups.contains_key(&builds::family(&frontend.id()));
+            let use_links = links.filter(|_| !projected);
+            let extracted = plan.read(frontend.as_ref(), &extract_cx, &files, use_links)?;
             facts.push(normalize_facts(frontend.as_ref(), extracted));
         }
 
@@ -223,6 +228,13 @@ impl CheckFacade {
         let frontends: Vec<&dyn LanguageFrontend> =
             self.frontends.iter().map(|it| it.as_ref()).collect();
         attach_file_metrics(&mut graph, files, &frontends);
+        let inputs = builds::Conditional {
+            context: &extract_cx,
+            plan,
+            links,
+            named: &config.raw.build_configurations,
+        };
+        self.project_builds(inputs, &mut graph, facts, groups)?;
         if let Some(links) = test_links {
             let policies = PolicyIndex::new(config.clone());
             test_calls::TestCalls::resolve(&mut graph, files, &frontends, &policies, links);
@@ -291,6 +303,7 @@ fn ignored_config_notes(config: &LoadedConfig) -> Vec<String> {
             ("baseline", raw.baseline.is_some()),
             ("change_check", raw.change_check.is_some()),
             ("scip", raw.scip.is_some()),
+            ("build_configurations", !raw.build_configurations.is_empty()),
         ];
         for (setting, _) in settings.iter().filter(|(_, is_set)| *is_set) {
             notes.push(format!(

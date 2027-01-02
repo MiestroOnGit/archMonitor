@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Dependency checks now distinguish conditional imports in Go, Rust, C#, C, and C++. Set `build_configurations` to name the builds to check. Previously skipped C# branches can produce new findings.
+
 - All versions of the documentation now share the current layout and a button to copy commands, examples, and check output.
 - The Markdown guides and the site now use the same setup steps, rule descriptions, and examples.
 

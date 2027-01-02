@@ -52,6 +52,10 @@ impl LanguageFrontend for RustFrontend {
         LanguageId::rust()
     }
 
+    fn build_regions(&self, file: &SourceFile) -> Vec<archmonitor_plugin_api::BuildRegion> {
+        paths::build::regions(file)
+    }
+
     fn file_extensions(&self) -> &[&str] {
         &["rs"]
     }

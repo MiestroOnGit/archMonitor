@@ -3,6 +3,8 @@
 //! Frontends extract and resolve language facts. Core never sees a language AST.
 //! External plugins speak the same [`LanguageFacts`] JSON protocol.
 
+mod build;
+pub use build::{BuildRegion, Condition};
 mod context;
 mod facts;
 mod frontend;

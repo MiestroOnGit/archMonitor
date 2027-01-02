@@ -42,6 +42,10 @@ impl LanguageFrontend for CSharpFrontend {
         LanguageId::csharp()
     }
 
+    fn build_regions(&self, file: &SourceFile) -> Vec<archmonitor_plugin_api::BuildRegion> {
+        extract_common::conditions::directives(file, tree_sitter_c_sharp::LANGUAGE.into())
+    }
+
     fn file_extensions(&self) -> &[&str] {
         &["cs"]
     }

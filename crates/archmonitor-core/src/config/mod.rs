@@ -1,4 +1,6 @@
 mod baseline;
+mod builds;
+pub use builds::BuildConfiguration;
 mod change_check;
 mod error;
 mod normalize;

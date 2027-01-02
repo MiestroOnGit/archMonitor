@@ -109,6 +109,11 @@ pub trait LanguageFrontend: Send + Sync {
         files: &[SourceFile],
     ) -> Result<LanguageFacts, FrontendError>;
 
+    /// Source regions that only some builds compile.
+    fn build_regions(&self, _file: &SourceFile) -> Vec<crate::BuildRegion> {
+        Vec::new()
+    }
+
     /// A source-only frontend can reuse its facts when a comparison retries
     /// with fewer indexed answers. External JSON plugins cannot see the index.
     fn source_only(&self) -> bool {

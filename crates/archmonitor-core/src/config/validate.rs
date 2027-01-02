@@ -12,6 +12,9 @@ use std::collections::BTreeMap;
 const SUGGESTION_DISTANCE: usize = 4;
 
 pub(super) fn validate(raw: &RawConfig, exclude_patterns: &[String]) -> Result<(), String> {
+    for (name, build) in &raw.build_configurations {
+        build.validate(name)?;
+    }
     validate_globs("exclude", exclude_patterns)?;
     validate_rules("rules", &raw.rules)?;
     for (index, override_cfg) in raw.overrides.iter().enumerate() {

@@ -24,6 +24,7 @@ const NO_NAMES: &[&str] = &[
     "baseline",
     "change_check",
     "scip",
+    "build_configurations",
     "entry_points",
 ];
 
@@ -59,6 +60,8 @@ pub struct RawConfig {
     pub change_check: Option<ChangeCheckConfig>,
     #[serde(default)]
     pub scip: Option<ScipConfig>,
+    #[serde(default, deserialize_with = "unique_keys::deserialize")]
+    pub build_configurations: BTreeMap<String, super::BuildConfiguration>,
 }
 
 impl RawConfig {
@@ -174,6 +177,7 @@ impl Default for RawConfig {
             baseline: None,
             change_check: None,
             scip: None,
+            build_configurations: BTreeMap::new(),
         }
     }
 }

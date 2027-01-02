@@ -32,6 +32,9 @@ impl CheckFacade {
         let Some(path) = path else {
             let mut out = describe(&policies.for_everything(), None);
             let raw = &policies.config().raw;
+            for name in raw.build_configurations.keys() {
+                out.push_str(&format!("build configuration {name}\n"));
+            }
             if !raw.overrides.is_empty() || !policies.config().nested.is_empty() {
                 out.push_str("Overrides or nested configs change this for some paths. Name a path to see its rules.\n");
             }
