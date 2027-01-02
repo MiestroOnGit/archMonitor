@@ -147,7 +147,11 @@ fn package_self_imports_and_unique_workspace_members_need_matching_file_owners()
             .unwrap()
     };
     let plain = JavaScriptFrontend.extract(&cx, &cx.files[..2]).unwrap();
-    assert!(plain.edges.is_empty());
+    assert_eq!(
+        plain.edges.len(),
+        2,
+        "package exports resolve without an index"
+    );
     let facts = check(&cx);
     let destinations: Vec<_> = facts
         .edges

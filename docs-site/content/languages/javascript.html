@@ -14,4 +14,5 @@
 <p>Relative imports resolve against project files. For aliases, archMonitor reads <code>jsconfig.json</code> or <code>tsconfig.json</code> and follows the <a href="typescript.html#resolution">TypeScript lookup rules</a>. <a href="../limits.html#dynamic-import">Dynamic imports</a> need a quoted path or a template string without substitutions.</p>
 
 <h2>Encapsulation</h2>
+<p>A workspace package can declare public entries in <code>package.json</code> under <code>exports</code>. archMonitor resolves literal targets, subpaths, and wildcard patterns. It takes the first matching <code>node</code>, <code>import</code>, <code>require</code>, <code>types</code>, or <code>default</code> branch in declaration order. A <code>null</code> target blocks a subpath. Without <code>exports</code>, the existing entry-file and internal-name settings apply.</p>
 <p>The default public entry files are <code>index.ts</code>, <code>index.js</code>, and <code>index.tsx</code>. Without an entry file, the whole package is public. A path or package name that matches <code>encapsulation.internal_names</code> remains internal. The defaults are <code>internal</code> and <code>impl</code>.</p>

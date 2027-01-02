@@ -255,6 +255,7 @@ fn push_import(
 ) -> String {
     let specifier = unquote(node_text(source_node, source));
     pending.imports.push(PendingImport {
+        require: extract_common::ecma::is_require(source_node, source),
         from_file: ctx.file.clone(),
         site: ctx.site(source_node.byte_range()),
         from_package: ctx.package_id.clone(),

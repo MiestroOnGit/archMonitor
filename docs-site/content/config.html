@@ -236,7 +236,7 @@ archmonitor check</code></pre>
 		<tr><th>Language</th><th>Default visibility</th></tr>
 	</thead>
 	<tbody>
-		<tr><td>TypeScript and JavaScript</td><td>Public entries are <code>index.ts</code>, <code>index.js</code>, and <code>index.tsx</code>.</td></tr>
+		<tr><td>TypeScript and JavaScript</td><td>Without <code>package.json</code> exports, public entries are <code>index.ts</code>, <code>index.js</code>, and <code>index.tsx</code>.</td></tr>
 		<tr><td>Python</td><td>The public entry is <code>__init__.py</code>.</td></tr>
 		<tr><td>Rust</td><td>Public entries are <code>lib.rs</code>, <code>mod.rs</code>, and <code>main.rs</code>.</td></tr>
 		<tr><td>Go</td><td>Packages under <code>x</code> may import <code>x/internal</code>. Packages are otherwise public unless marked internal.</td></tr>

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Workspace imports in JavaScript and TypeScript now follow `package.json` exports. `no_internal_imports` flags blocked or unlisted subpaths.
+
 - Vue and Svelte template tags can add dependencies on other components when a SCIP index resolves the tag.
 
 - JavaScript and TypeScript checks now follow JSDoc imports and triple-slash path references. `skip_type_imports` skips both.

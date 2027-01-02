@@ -24,6 +24,7 @@ pub struct ArchGraph {
     pub packages: BTreeMap<PackageId, GraphPackage>,
     pub types: BTreeMap<TypeId, GraphType>,
     pub edges: Vec<ResolvedEdge>,
+    pub(crate) import_access: Vec<archmonitor_plugin_api::ImportAccess>,
     pub implementations: Vec<ImplementationFact>,
     pub injections: Vec<InjectionFact>,
     pub unresolved: Vec<UnresolvedDependency>,
@@ -211,6 +212,7 @@ pub fn merge_graph(facts: &[LanguageFacts]) -> ArchGraph {
 fn absorb_language_facts(graph: &mut ArchGraph, item: &LanguageFacts) {
     graph.diagnostics.extend(item.diagnostics.clone());
     graph.unresolved.extend(item.unresolved.clone());
+    graph.import_access.extend(item.import_access.clone());
     graph.implementations.extend(item.implementations.clone());
     graph.injections.extend(item.injections.clone());
     graph.import_paths.extend(item.import_paths.clone());

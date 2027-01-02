@@ -76,3 +76,51 @@ fn a_reference_path_is_relative_even_without_dot_slash() {
     );
     assert_eq!(report["findings"][0]["rule_id"], "no_package_cycles");
 }
+
+fn workspace(config: &str, source: &str, status: i32) -> Value {
+    check(
+        config,
+        &[
+            ("package.json", r#"{"workspaces":["pkg/*"]}"#),
+            ("pkg/client/package.json", r#"{"name":"client"}"#),
+            ("pkg/client/app.ts", source),
+            (
+                "pkg/shop/package.json",
+                r#"{"name":"@demo/shop","exports":{".":{"types":"./types/order.ts","require":"./old/order.js","import":"./esm/order.js","default":"./other/order.js"},"./view/*":"./esm/*.js","./view/hidden":null,"./blocked/*":null}}"#,
+            ),
+            ("pkg/shop/esm/order.js", "export {};"),
+            ("pkg/shop/esm/index.js", "export {};"),
+            ("pkg/shop/esm/hidden.js", "export {};"),
+            ("pkg/shop/old/order.js", "module.exports = {};"),
+            ("pkg/shop/types/order.ts", "export type Order = {};"),
+            ("pkg/shop/other/order.js", "export {};"),
+        ],
+        status,
+    )
+}
+
+#[test]
+fn exports_choose_conditions_in_manifest_order_and_block_private_subpaths() {
+    let source="import '@demo/shop';\nrequire('@demo/shop');\nimport type {Order} from '@demo/shop';\nimport '@demo/shop/view/order';\n";
+    let config = "severity: error\nrules: {no_internal_imports: true}";
+    workspace(config, source, 0);
+    let private="import '@demo/shop/unknown';\nimport '@demo/shop/view/hidden';\nimport '@demo/shop/blocked/private';\nimport '../shop/esm/hidden.js';";
+    let report = workspace(config, private, 1);
+    assert_eq!(report["findings"].as_array().unwrap().len(), 4);
+    for (target, expected) in [
+        ("esm", vec![1, 4]),
+        ("old", vec![2]),
+        ("types", vec![3]),
+        ("other", vec![]),
+    ] {
+        let config=format!("severity: error\nrules:\n  forbidden_dependencies:\n    forbidden: [{{from: client, to: {target}}}]");
+        let report = workspace(&config, source, i32::from(!expected.is_empty()));
+        let lines: Vec<_> = report["findings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|f| f["line"].as_u64().unwrap())
+            .collect();
+        assert_eq!(lines, expected);
+    }
+}

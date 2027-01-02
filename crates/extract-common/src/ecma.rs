@@ -20,6 +20,17 @@ pub use paths::{
 pub use type_comments::comment_imports;
 pub use usage::{AliasRoutes, EcmaUsage};
 
+pub fn is_require(literal: crate::Node<'_>, source: &str) -> bool {
+    let Some(parent) = literal.parent() else {
+        return false;
+    };
+    parent.kind() == "import_require_clause"
+        || parent
+            .parent()
+            .and_then(|n| n.child_by_field_name("function"))
+            .is_some_and(|n| crate::node_text(n, source) == "require")
+}
+
 /// The literal argument of `import()` or `require()`, including its delimiters.
 /// A webpack comment can precede it. Interpolation needs runtime values.
 pub fn import_literal<'a>(call: crate::Node<'a>, source: &str) -> Option<crate::Node<'a>> {

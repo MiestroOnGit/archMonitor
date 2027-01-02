@@ -267,6 +267,7 @@ fn collect_call_import(node: Node<'_>, source: &str, ctx: &WalkCtx, pending: &mu
 
 fn push_import(ctx: &WalkCtx, source_node: Node<'_>, source: &str, pending: &mut PendingFacts) {
     pending.imports.push(PendingImport {
+        require: extract_common::ecma::is_require(source_node, source),
         from_file: ctx.file.clone(),
         type_only: false,
         site: Some(Site::new(&ctx.file, source_node.byte_range())),
