@@ -66,6 +66,15 @@ fn edit_distance(left: &str, right: &str) -> usize {
 }
 
 fn validate_rule(scope: &str, id: &str, value: &RuleValue) -> Result<(), String> {
+    if id == "no_unreachable_files"
+        && scope.starts_with("rules.")
+        && value.turns_on()
+        && !matches!(value, RuleValue::Table(table) if table.entry_files.is_some())
+    {
+        return Err(format!(
+            "{scope}.entry_files needs at least one production file glob"
+        ));
+    }
     match value {
         RuleValue::Bool(_) => Ok(()),
         RuleValue::Number(_) if takes_number(id) => Ok(()),
@@ -95,10 +104,7 @@ fn validate_table(scope: &str, id: &str, table: &RuleTable) -> Result<(), String
         }
         validate_globs(&format!("{scope}.test_paths"), test_paths)?;
     }
-    validate_globs(
-        &format!("{scope}.entry_points"),
-        table.entry_points.as_deref().unwrap_or_default(),
-    )?;
+    validate_entries(scope, table)?;
     if table.min_tokens.is_some_and(|min| min < MIN_TOKENS) {
         return Err(format!("{scope}.min_tokens must be at least {MIN_TOKENS}"));
     }
@@ -116,6 +122,22 @@ fn validate_table(scope: &str, id: &str, table: &RuleTable) -> Result<(), String
     Ok(())
 }
 
+fn validate_entries(scope: &str, table: &RuleTable) -> Result<(), String> {
+    validate_globs(
+        &format!("{scope}.entry_points"),
+        table.entry_points.as_deref().unwrap_or_default(),
+    )?;
+    if let Some(entries) = &table.entry_files {
+        if entries.is_empty() || entries.iter().any(|item| item.trim().is_empty()) {
+            return Err(format!(
+                "{scope}.entry_files needs a nonempty production file glob"
+            ));
+        }
+        validate_globs(&format!("{scope}.entry_files"), entries)?;
+    }
+    Ok(())
+}
+
 /// Shorter blocks repeat everywhere, such as the head of a loop.
 pub(super) const MIN_TOKENS: u64 = 20;
 
@@ -124,6 +146,7 @@ pub(super) fn rule_fields(id: &str) -> &'static [&'static str] {
     match id {
         "max_lines_per_file" => &["max", "skip_comments"],
         "no_duplicate_code" => &["min_tokens", "ignore_names", "skip_tests"],
+        "no_unreachable_files" => &["entry_files"],
         "no_unused_code" => &["entry_points", "skip_tests"],
         "no_nested_types" => &["allow_static_nested"],
         "no_internal_imports" => &["allow_parent", "allow_within"],
@@ -138,7 +161,7 @@ pub(super) fn rule_fields(id: &str) -> &'static [&'static str] {
 }
 
 /// Every rule-specific setting and whether the config sets it.
-fn set_fields(table: &RuleTable) -> [(&'static str, bool); 15] {
+fn set_fields(table: &RuleTable) -> [(&'static str, bool); 16] {
     [
         ("min", table.min.is_some()),
         ("max", table.max.is_some()),
@@ -154,6 +177,7 @@ fn set_fields(table: &RuleTable) -> [(&'static str, bool); 15] {
         ("forbidden", table.forbidden.is_some()),
         ("min_tokens", table.min_tokens.is_some()),
         ("ignore_names", table.ignore_names.is_some()),
+        ("entry_files", table.entry_files.is_some()),
         ("entry_points", table.entry_points.is_some()),
     ]
 }

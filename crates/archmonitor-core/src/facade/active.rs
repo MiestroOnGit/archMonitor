@@ -158,6 +158,12 @@ fn settings(rule: &ResolvedRule, policy: &ResolvedPolicy) -> Vec<String> {
         };
         lines.push(format!("from {} tokens on{names}", params.min_tokens));
     }
+    if !params.entry_files.value.is_empty() {
+        lines.push(format!(
+            "entry files: {}",
+            params.entry_files.value.join(", ")
+        ));
+    }
     if !params.entry_points.is_empty() {
         let entry_points = params.entry_points.join(", ");
         lines.push(format!("called from outside: {entry_points}"));

@@ -121,6 +121,7 @@ rules:
 		<tr><td><code>forbidden</code></td><td>Pairs of <code>from</code> and either <code>to</code> or <code>external</code> for <code>forbidden_dependencies</code>. Add <code>indirect: true</code> to include paths through other packages.</td></tr>
 		<tr><td><code>min_tokens</code></td><td>Shortest block <code>no_duplicate_code</code> checks. Defaults to <code>100</code> tokens, with a minimum of <code>20</code>.</td></tr>
 		<tr><td><code>ignore_names</code></td><td>Let <code>no_duplicate_code</code> match blocks with different names and literals. Defaults to <code>false</code>.</td></tr>
+		<tr><td><code>entry_files</code></td><td>Required production file globs for <code>no_unreachable_files</code>. Every glob must match.</td></tr>
 		<tr><td><code>entry_points</code></td><td>Globs for externally called functions, such as <code>shop.api.**</code>. <code>no_unused_code</code> matches their full names.</td></tr>
 	</tbody>
 </table>
@@ -152,7 +153,7 @@ rules:
 <p>Use <a href="overrides.html">overrides</a> for languages and paths or <a href="nested.html">nested configs</a> for modules. <a href="policy.html">Policy resolution</a> explains which settings win.</p>
 
 <h2>SCIP indexes</h2>
-<p>Eight architecture rules use SCIP to resolve imports, implementations, and injected types, even with <a href="rules/no-unused-code.html#scip"><code>no_unused_code</code></a> off. <code>no_unused_code</code> uses indexes to identify the function a call reaches. In change checks, <a href="rules/weakened-tests.html"><code>weakened_tests</code></a> uses them to distinguish test helpers with the same name.</p>
+<p>Architecture rules use SCIP to resolve imports, implementations, and injected types, even with <a href="rules/no-unused-code.html#scip"><code>no_unused_code</code></a> off. <code>no_unused_code</code> uses indexes to identify the function a call reaches. In change checks, <a href="rules/weakened-tests.html"><code>weakened_tests</code></a> uses them to distinguish test helpers with the same name.</p>
 <p>Set <code>scip</code> in the root config. archMonitor ignores it in a <a href="nested.html">nested config</a> and prints a note.</p>
 
 <h3>Build and refresh indexes</h3>

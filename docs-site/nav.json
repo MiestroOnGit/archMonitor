@@ -233,6 +233,14 @@
 					"mono": true
 				},
 				{
+					"title": "no_unreachable_files",
+					"page_title": "Unreachable files",
+					"description": "Find production files that no configured entry file reaches.",
+					"path": "rules/no-unreachable-files.html",
+					"content": "rules/no-unreachable-files.html",
+					"mono": true
+				},
+				{
 					"title": "no_private_python_imports",
 					"page_title": "Private Python imports",
 					"description": "Keep private Python modules and names inside their package.",

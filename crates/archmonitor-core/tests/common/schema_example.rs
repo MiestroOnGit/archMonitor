@@ -35,7 +35,9 @@ fn example(schema: &Value, root: &Value, variant: usize) -> Value {
     if schema["enum"].is_array() {
         return pick(&schema["enum"]);
     }
-    if schema["anyOf"].is_array() {
+    // A typed object may constrain its fields with anyOf. The example
+    // needs all properties of the object, including the required ones.
+    if schema["anyOf"].is_array() && schema["type"] != "object" {
         return example(&pick(&schema["anyOf"]), root, variant);
     }
     // Settings that may be left empty are `["array", "null"]`.

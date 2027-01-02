@@ -1,5 +1,9 @@
 const RULE_SUMMARIES: &[(&str, &str)] = &[
     (
+        "no_unreachable_files",
+        "Find production files that no configured entry file reaches",
+    ),
+    (
         "no_private_python_imports",
         "Keep private Python modules and names inside their package",
     ),

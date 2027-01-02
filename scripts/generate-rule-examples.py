@@ -1155,6 +1155,7 @@ RULES = [
 	"no_undeclared_dependencies",
 	"no_relative_package_imports",
 	"no_private_python_imports",
+	"no_unreachable_files",
 	"forbidden_dependencies",
 	"no_duplicate_code",
 	"no_unused_code",
@@ -1228,7 +1229,36 @@ def python_api_pair(rule: str, lang: str) -> dict:
 	}
 
 
+def reachability_pair(rule: str, lang: str) -> dict:
+	layout = {
+		"typescript": ("main.ts", "part.ts", "import './part';", "export {};"),
+		"javascript": ("main.js", "part.js", "import './part.js';", "export {};"),
+		"python": ("main.py", "part.py", "import part", "value = 1"),
+		"rust": ("lib.rs", "part.rs", "mod part;", "pub struct Part;"),
+		"c": ("main.c", "part.h", '#include "part.h"', 'struct Part { int x; };'),
+		"cpp": ("main.cpp", "part.hpp", '#include "part.hpp"', 'struct Part { int x; };'),
+	}
+	if lang not in layout:
+		base = {"archmonitor.yaml": config(f"  {rule}: false")}
+		return unsupported(lang, base, "This rule requires file-level dependencies in a supported language.")
+	entry, other, use, source = layout[lang]
+	base = {
+		"archmonitor.yaml": config(f"  {rule}:\n    entry_files: [src/{entry}]"),
+		f"src/{other}": source + "\n",
+	}
+	ok = {**base, f"src/{entry}": use + "\n"}
+	fail = {**base, f"src/{entry}": "\n"}
+	return {
+		"pass": example(lang, ok, "The entry file loads the other file.", "**Result:** the check reports no finding."),
+		"fail": example(lang, fail, "The entry file loads nothing.", "**Result:** the check reports a finding."),
+		"expect_pass": True,
+		"expect_fail": True,
+	}
+
+
 def pair_for(rule: str, lang: str) -> dict:
+	if rule == "no_unreachable_files":
+		return reachability_pair(rule, lang)
 	if rule == "no_private_python_imports":
 		return python_api_pair(rule, lang)
 	if rule in {"no_undeclared_dependencies", "no_relative_package_imports"}:

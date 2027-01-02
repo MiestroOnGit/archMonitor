@@ -376,3 +376,17 @@ fn a_partial_occurrence_cannot_rule_out_the_other_overload() {
 
 #[path = "strict.rs"]
 mod strict;
+
+#[test]
+fn file_reachability_keeps_an_orphan_when_scip_resolves_a_different_path() {
+    let p = project();
+    p.write("src/unused.ts", b"export {};\n");
+    let rule = "no_unreachable_files: {entry_files: [src/orders/stripe.ts]}";
+    for mode in ["off", "auto"] {
+        configure(&p, rule, mode);
+        p.check(&[])
+            .code(1)
+            .stdout(contains("src/unused.ts"))
+            .stdout(contains("1 error(s)"));
+    }
+}

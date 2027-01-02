@@ -1,0 +1,263 @@
+{
+  "rule": "no_unreachable_files",
+  "languages": {
+    "java": {
+      "pass": {
+        "markdown": "This rule requires file-level dependencies in a supported language.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/One.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files: false\n```\n\n`src/api/One.java`\n\n```java\npackage api;\n\npublic class One {}\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files: false\n",
+          "src/api/One.java": "package api;\n\npublic class One {}\n"
+        },
+        "output": "note the config enables no rule; nothing was checked\n0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This rule requires file-level dependencies in a supported language.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/One.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files: false\n```\n\n`src/api/One.java`\n\n```java\npackage api;\n\npublic class One {}\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files: false\n",
+          "src/api/One.java": "package api;\n\npublic class One {}\n"
+        },
+        "output": "note the config enables no rule; nothing was checked\n0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "expect_pass": false,
+      "expect_fail": false
+    },
+    "csharp": {
+      "pass": {
+        "markdown": "This rule requires file-level dependencies in a supported language.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/One.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files: false\n```\n\n`src/api/One.cs`\n\n```csharp\nnamespace api;\n\npublic class One {}\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files: false\n",
+          "src/api/One.cs": "namespace api;\n\npublic class One {}\n"
+        },
+        "output": "note the config enables no rule; nothing was checked\n0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This rule requires file-level dependencies in a supported language.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/One.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files: false\n```\n\n`src/api/One.cs`\n\n```csharp\nnamespace api;\n\npublic class One {}\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files: false\n",
+          "src/api/One.cs": "namespace api;\n\npublic class One {}\n"
+        },
+        "output": "note the config enables no rule; nothing was checked\n0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "expect_pass": false,
+      "expect_fail": false
+    },
+    "typescript": {
+      "pass": {
+        "markdown": "The entry file loads the other file.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/main.ts\nsrc/part.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files:\n    entry_files: [src/main.ts]\n```\n\n`src/part.ts`\n\n```ts\nexport {};\n```\n\n`src/main.ts`\n\n```ts\nimport './part';\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files:\n    entry_files: [src/main.ts]\n",
+          "src/part.ts": "export {};\n",
+          "src/main.ts": "import './part';\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "The entry file loads nothing.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/main.ts\nsrc/part.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files:\n    entry_files: [src/main.ts]\n```\n\n`src/part.ts`\n\n```ts\nexport {};\n```\n\n`src/main.ts`\n\n```ts\n\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files:\n    entry_files: [src/main.ts]\n",
+          "src/part.ts": "export {};\n",
+          "src/main.ts": "\n"
+        },
+        "output": "error no_unreachable_files src/part.ts:1 no entry file reaches src/part.ts\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "javascript": {
+      "pass": {
+        "markdown": "The entry file loads the other file.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/main.js\nsrc/part.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files:\n    entry_files: [src/main.js]\n```\n\n`src/part.js`\n\n```js\nexport {};\n```\n\n`src/main.js`\n\n```js\nimport './part.js';\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files:\n    entry_files: [src/main.js]\n",
+          "src/part.js": "export {};\n",
+          "src/main.js": "import './part.js';\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "The entry file loads nothing.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/main.js\nsrc/part.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files:\n    entry_files: [src/main.js]\n```\n\n`src/part.js`\n\n```js\nexport {};\n```\n\n`src/main.js`\n\n```js\n\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files:\n    entry_files: [src/main.js]\n",
+          "src/part.js": "export {};\n",
+          "src/main.js": "\n"
+        },
+        "output": "error no_unreachable_files src/part.js:1 no entry file reaches src/part.js\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "python": {
+      "pass": {
+        "markdown": "The entry file loads the other file.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/main.py\nsrc/part.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files:\n    entry_files: [src/main.py]\n```\n\n`src/part.py`\n\n```python\nvalue = 1\n```\n\n`src/main.py`\n\n```python\nimport part\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files:\n    entry_files: [src/main.py]\n",
+          "src/part.py": "value = 1\n",
+          "src/main.py": "import part\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "The entry file loads nothing.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/main.py\nsrc/part.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files:\n    entry_files: [src/main.py]\n```\n\n`src/part.py`\n\n```python\nvalue = 1\n```\n\n`src/main.py`\n\n```python\n\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files:\n    entry_files: [src/main.py]\n",
+          "src/part.py": "value = 1\n",
+          "src/main.py": "\n"
+        },
+        "output": "error no_unreachable_files src/part.py:1 no entry file reaches src/part.py\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "c": {
+      "pass": {
+        "markdown": "The entry file loads the other file.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/main.c\nsrc/part.h\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files:\n    entry_files: [src/main.c]\n```\n\n`src/part.h`\n\n```c\nstruct Part { int x; };\n```\n\n`src/main.c`\n\n```c\n#include \"part.h\"\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files:\n    entry_files: [src/main.c]\n",
+          "src/part.h": "struct Part { int x; };\n",
+          "src/main.c": "#include \"part.h\"\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "The entry file loads nothing.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/main.c\nsrc/part.h\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files:\n    entry_files: [src/main.c]\n```\n\n`src/part.h`\n\n```c\nstruct Part { int x; };\n```\n\n`src/main.c`\n\n```c\n\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files:\n    entry_files: [src/main.c]\n",
+          "src/part.h": "struct Part { int x; };\n",
+          "src/main.c": "\n"
+        },
+        "output": "error no_unreachable_files src/part.h:1 no entry file reaches src/part.h\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "cpp": {
+      "pass": {
+        "markdown": "The entry file loads the other file.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/main.cpp\nsrc/part.hpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files:\n    entry_files: [src/main.cpp]\n```\n\n`src/part.hpp`\n\n```cpp\nstruct Part { int x; };\n```\n\n`src/main.cpp`\n\n```cpp\n#include \"part.hpp\"\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files:\n    entry_files: [src/main.cpp]\n",
+          "src/part.hpp": "struct Part { int x; };\n",
+          "src/main.cpp": "#include \"part.hpp\"\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "The entry file loads nothing.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/main.cpp\nsrc/part.hpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files:\n    entry_files: [src/main.cpp]\n```\n\n`src/part.hpp`\n\n```cpp\nstruct Part { int x; };\n```\n\n`src/main.cpp`\n\n```cpp\n\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files:\n    entry_files: [src/main.cpp]\n",
+          "src/part.hpp": "struct Part { int x; };\n",
+          "src/main.cpp": "\n"
+        },
+        "output": "error no_unreachable_files src/part.hpp:1 no entry file reaches src/part.hpp\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "rust": {
+      "pass": {
+        "markdown": "The entry file loads the other file.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/lib.rs\nsrc/part.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files:\n    entry_files: [src/lib.rs]\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/part.rs`\n\n```rust\npub struct Part;\n```\n\n`src/lib.rs`\n\n```rust\nmod part;\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files:\n    entry_files: [src/lib.rs]\n",
+          "src/part.rs": "pub struct Part;\n",
+          "src/lib.rs": "mod part;\n",
+          "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "The entry file loads nothing.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/lib.rs\nsrc/part.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files:\n    entry_files: [src/lib.rs]\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/part.rs`\n\n```rust\npub struct Part;\n```\n\n`src/lib.rs`\n\n```rust\n\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files:\n    entry_files: [src/lib.rs]\n",
+          "src/part.rs": "pub struct Part;\n",
+          "src/lib.rs": "\n",
+          "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+        },
+        "output": "error no_unreachable_files src/part.rs:1 no entry file reaches src/part.rs\n1 error(s), 0 warning(s) in 2 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "go": {
+      "pass": {
+        "markdown": "This rule requires file-level dependencies in a supported language.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/app/app.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files: false\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/app/app.go`\n\n```go\npackage app\n\nfunc Run() {}\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files: false\n",
+          "src/app/app.go": "package app\n\nfunc Run() {}\n",
+          "go.mod": "module example.com/demo\n\ngo 1.21\n"
+        },
+        "output": "note the config enables no rule; nothing was checked\n0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This rule requires file-level dependencies in a supported language.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/app/app.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files: false\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/app/app.go`\n\n```go\npackage app\n\nfunc Run() {}\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files: false\n",
+          "src/app/app.go": "package app\n\nfunc Run() {}\n",
+          "go.mod": "module example.com/demo\n\ngo 1.21\n"
+        },
+        "output": "note the config enables no rule; nothing was checked\n0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "expect_pass": false,
+      "expect_fail": false
+    },
+    "kotlin": {
+      "pass": {
+        "markdown": "This rule requires file-level dependencies in a supported language.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/app/App.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files: false\n```\n\n`src/app/App.kt`\n\n```kotlin\npackage app\n\nclass App\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files: false\n",
+          "src/app/App.kt": "package app\n\nclass App\n"
+        },
+        "output": "note the config enables no rule; nothing was checked\n0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This rule requires file-level dependencies in a supported language.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/app/App.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files: false\n```\n\n`src/app/App.kt`\n\n```kotlin\npackage app\n\nclass App\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files: false\n",
+          "src/app/App.kt": "package app\n\nclass App\n"
+        },
+        "output": "note the config enables no rule; nothing was checked\n0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "expect_pass": false,
+      "expect_fail": false
+    },
+    "stub": {
+      "pass": {
+        "markdown": "This rule requires file-level dependencies in a supported language.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files: false\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files: false\n",
+          "src/api/one.stub": "one\n"
+        },
+        "output": "note the config enables no rule; nothing was checked\n0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This rule requires file-level dependencies in a supported language.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files: false\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  no_unreachable_files: false\n",
+          "src/api/one.stub": "one\n"
+        },
+        "output": "note the config enables no rule; nothing was checked\n0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "expect_pass": false,
+      "expect_fail": false
+    }
+  }
+}

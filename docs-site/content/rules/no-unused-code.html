@@ -37,7 +37,7 @@
 
 <h2 id="scip">Use a SCIP index</h2>
 <p>A <a href="https://github.com/scip-code/scip">SCIP</a> index records what the compiler knows about names and types. It can distinguish overloads with the same number of arguments. Uses outside the indexed build, such as code for another platform, still count.</p>
-<p><a href="../config.html#scip-indexes">Eight architecture rules</a> can use the same indexes for imports, implementations, and injected types even when <code>no_unused_code</code> is off.</p>
+<p><a href="../config.html#scip-indexes">Architecture rules</a> can use the same indexes for imports, implementations, and injected types even when <code>no_unused_code</code> is off.</p>
 <p>In JavaScript and TypeScript, an index can track <code>import { pay as billing }</code>. The import alone can leave <code>pay</code> unused. Passing <code>billing</code> as a callback counts as a use.</p>
 <p>Restore dependencies, then run <code>archmonitor index</code> in a trusted checkout to build indexes and <a href="../config.html#scip-indexes">enable automatic refresh</a>. The command can install tools and run project build scripts.</p>
 <p>For Python, activate an environment with pip. For C and C++, put <code>compile_commands.json</code> in the project or its <code>build/</code> directory.</p>
