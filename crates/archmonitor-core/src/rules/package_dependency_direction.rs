@@ -135,6 +135,7 @@ fn unlayered(graph: &ArchGraph, policies: &PolicyIndex, rule_id: &str) -> Vec<Fi
             let message = format!("package {} matches no declared layer", package.name);
             let mut item = package_finding(&rule, package, message);
             item.file = Some(file.clone());
+            item.line = Some(1);
             Some(item)
         })
         .collect()

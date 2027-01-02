@@ -154,6 +154,7 @@ fn exhaustive_layers_include_packages_without_imports() {
     let report = check(rule, &files, 1);
     assert_eq!(report["findings"].as_array().unwrap().len(), 1);
     assert_eq!(report["findings"][0]["package"], "src/tools");
+    assert_eq!(report["findings"][0]["line"], 1);
     check(
         "package_dependency_direction: {layers: [domain]}",
         &files,
