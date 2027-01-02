@@ -3,6 +3,7 @@ use crate::graph::ArchGraph;
 use crate::policy::PolicyIndex;
 use crate::report::Finding;
 
+mod dependencies;
 mod forbidden_dependencies;
 mod layers;
 mod limits;
@@ -16,7 +17,7 @@ mod missed_edits;
 mod no_duplicate_code;
 mod no_internal_imports;
 mod no_nested_types;
-mod no_package_cycles;
+use dependencies::no_package_cycles;
 mod no_unused_code;
 mod package_dependency_direction;
 mod support;

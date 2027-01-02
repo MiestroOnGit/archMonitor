@@ -18,35 +18,35 @@ enum Place<'a> {
 }
 
 /// One import, with what every search needs to know about it.
-pub(super) struct Import<'a> {
-    pub(super) edge: &'a ResolvedEdge,
+pub(in crate::rules) struct Import<'a> {
+    pub(in crate::rules) edge: &'a ResolvedEdge,
     /// The package with the import, and the one it leads to. Packages that languages
     /// share count as one.
-    pub(super) from: PackageId,
-    pub(super) to: PackageId,
-    pub(super) in_test: bool,
+    pub(in crate::rules) from: PackageId,
+    pub(in crate::rules) to: PackageId,
+    pub(in crate::rules) in_test: bool,
     /// Whether a comment accepts it.
-    pub(super) is_accepted: bool,
+    pub(in crate::rules) is_accepted: bool,
     /// The places where a path goes on after it.
-    pub(super) targets: Vec<usize>,
+    pub(in crate::rules) targets: Vec<usize>,
 }
 
 /// The imports of the project. Files that the rule excludes have none.
-pub(super) struct Imports<'a> {
-    pub(super) rule_id: &'a str,
-    pub(super) graph: &'a ArchGraph,
-    pub(super) policies: &'a PolicyIndex,
+pub(in crate::rules) struct Imports<'a> {
+    pub(in crate::rules) rule_id: &'a str,
+    pub(in crate::rules) graph: &'a ArchGraph,
+    pub(in crate::rules) policies: &'a PolicyIndex,
     /// The files and lines of imports that a comment accepts.
     accepted: &'a BTreeSet<(PathBuf, u32)>,
-    pub(super) all: Vec<Import<'a>>,
+    pub(in crate::rules) all: Vec<Import<'a>>,
     /// The number of each place.
     places: HashMap<Place<'a>, usize>,
     /// The imports in each place, as indexes of `all`.
-    pub(super) at: Vec<Vec<usize>>,
+    pub(in crate::rules) at: Vec<Vec<usize>>,
 }
 
 impl<'a> Imports<'a> {
-    pub(super) fn new(
+    pub(in crate::rules) fn new(
         rule_id: &'a str,
         graph: &'a ArchGraph,
         policies: &'a PolicyIndex,
@@ -103,7 +103,11 @@ impl<'a> Imports<'a> {
     }
 
     /// The places that a path may have entered to get to an import in this file.
-    pub(super) fn places_of(&mut self, package: &PackageId, file: &'a Path) -> [usize; 2] {
+    pub(in crate::rules) fn places_of(
+        &mut self,
+        package: &PackageId,
+        file: &'a Path,
+    ) -> [usize; 2] {
         let package = self.graph.shared_id(package);
         [Place::File(file), Place::Package(package)].map(|place| self.number(place))
     }
@@ -118,14 +122,14 @@ impl<'a> Imports<'a> {
     }
 
     /// Whether a comment accepts the import on this line.
-    pub(super) fn is_accepted(&self, file: &Path, line: u32) -> bool {
+    pub(in crate::rules) fn is_accepted(&self, file: &Path, line: u32) -> bool {
         let place = (file.to_path_buf(), line);
         self.accepted.contains(&place)
     }
 
     /// Whether the `exclude` of the rule names the file, or its directory. Its imports
     /// are accepted then, so no path goes through them.
-    pub(super) fn is_excluded(&self, package: &PackageId, file: &Path) -> bool {
+    pub(in crate::rules) fn is_excluded(&self, package: &PackageId, file: &Path) -> bool {
         let package = self.graph.packages.get(package);
         let policy = package.map(|item| self.policies.for_package(item));
         let rule = policy.as_ref().and_then(|it| it.rule(self.rule_id));
@@ -138,4 +142,19 @@ fn is_use(graph: &ArchGraph, edge: &ResolvedEdge) -> bool {
     let from = graph.packages.get(&edge.from_package);
     edge_is_resolved(graph, &edge.to_package)
         && from.is_some_and(|from| !edge.is_rust_mod_declaration(from))
+}
+
+/// One import on a path, and the index of the one before it.
+pub(in crate::rules) struct Step {
+    pub(in crate::rules) import: usize,
+    pub(in crate::rules) previous: Option<usize>,
+}
+
+/// The imports from the start of a path to `step`.
+pub(in crate::rules) fn path_to(steps: &[Step], step: usize) -> Vec<usize> {
+    let previous = |index: &usize| steps[*index].previous;
+    let path = std::iter::successors(Some(step), previous);
+    let mut path: Vec<usize> = path.map(|index| steps[index].import).collect();
+    path.reverse();
+    path
 }
