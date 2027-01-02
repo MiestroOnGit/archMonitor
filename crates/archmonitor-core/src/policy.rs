@@ -16,6 +16,7 @@ use std::sync::{Arc, Mutex};
 
 #[derive(Clone, Debug)]
 pub struct RuleParams {
+    pub ports: Scoped<Vec<String>>,
     pub only: String,
     pub shared: Scoped<Vec<String>>,
     pub parents: Scoped<Vec<String>>,
@@ -57,6 +58,7 @@ impl Default for RuleParams {
             parents: Default::default(),
             shared: Default::default(),
             only: Default::default(),
+            ports: Default::default(),
             min: None,
             max: None,
             allow_static_nested: false,
@@ -314,6 +316,7 @@ fn apply_table(params: &mut RuleParams, directory: &Path, table: &RuleTable) {
     overwrite_scoped(&mut params.parents, directory, &table.parents);
     overwrite_scoped(&mut params.shared, directory, &table.shared);
     overwrite_if_configured(&mut params.only, &table.only);
+    overwrite_scoped(&mut params.ports, directory, &table.ports);
     overwrite_if_configured(&mut params.min_tokens, &table.min_tokens);
     overwrite_if_configured(&mut params.ignore_names, &table.ignore_names);
     overwrite_if_configured(&mut params.entry_points, &table.entry_points);

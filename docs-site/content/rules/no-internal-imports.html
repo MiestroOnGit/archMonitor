@@ -82,3 +82,8 @@ flowchart LR
 <p>Enable <code>no_go_private_results</code> to check exported functions and methods for unexported result types declared in the same package. The rule follows named results, pointers, and containers. It skips test files, imported names, and predeclared types without a local declaration.</p>
 <pre><code>rules:
   no_go_private_results: true</code></pre>
+
+<h2 id="go-interface-ownership"><code>go_interface_ownership</code></h2>
+<p>Enable <code>go_interface_ownership</code> to flag a qualified project interface declared outside its consumer. <code>ports</code> accepts package globs for shared interfaces. Exclude generated mocks with <code>exclude</code>. The rule uses resolved package imports and literal interface declarations, including renamed imports. Tests, unresolved names, and concrete dependencies are exempt.</p>
+<pre><code>rules:
+  go_interface_ownership: { ports: [src/ports, src/api], exclude: [&#x27;**/mocks/**&#x27;] }</code></pre>

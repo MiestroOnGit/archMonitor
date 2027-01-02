@@ -95,3 +95,15 @@ fn local_types<'a>(
         }
     }
 }
+
+pub(crate) fn qualified(root: Node<'_>, source: &str) -> Vec<(crate::syntax::TypeRef, u32)> {
+    let mut names = Vec::new();
+    extract_common::walk_named(root, &mut |node| {
+        if node.kind() == "qualified_type" {
+            if let Some(ty) = crate::syntax::TypeRef::read(node, source) {
+                names.push((ty, line_of(node)));
+            }
+        }
+    });
+    names
+}
