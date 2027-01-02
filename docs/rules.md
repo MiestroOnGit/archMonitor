@@ -115,6 +115,8 @@ Other classes and structs count as services. So does an ambiguous name shared by
 
 ### `package_dependency_direction`
 
+Set `exhaustive: true` on `package_dependency_direction` to require every production package to match a declared layer. With `layers: [api, domain]`, an isolated `tools` directory also fails unless excluded. Test-only and empty packages are skipped.
+
 Use `layers` to set the order of dependencies or `may_depend_on` to list allowed targets.
 
 This rule checks imports between project packages. It skips unresolved imports, external libraries, Rust `mod` declarations, and [test code](#no_production_depends_on_test). Set `skip_tests: false` to include test code.

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Set `exhaustive: true` on `package_dependency_direction` to require every production package to match a declared layer.
 - Enable `no_unresolved_project_imports` to report missing relative imports, local aliases, quoted headers, and other imports the frontend identifies as local.
 - Set `max_package_fan_in` to cap the number of other production packages that depend on each package.
 - Enable `no_file_cycles` to check imports within one JS/TS, Python, or C/C++ package.

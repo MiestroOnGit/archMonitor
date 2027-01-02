@@ -56,3 +56,6 @@ flowchart TD
 	<h3>Failing example</h3>
 	<div class="example-body" data-outcome="fail"><p class="example-status">Loading examples.</p></div>
 </section>
+
+<h2 id="exhaustive"><code>exhaustive</code></h2>
+<p>Set <code>exhaustive: true</code> on <code>package_dependency_direction</code> to require every production package to match a declared layer. With <code>layers: [api, domain]</code>, an isolated <code>tools</code> directory also fails unless excluded. Test-only and empty packages are skipped.</p>

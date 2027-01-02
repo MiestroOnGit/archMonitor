@@ -1,12 +1,15 @@
 use super::layers::{matching_layer, package_is_in_layer};
 use super::support::{edge_is_resolved, finding, import_rule};
+use super::support::{package_finding, package_rule, path_excluded};
 use super::test_code::InTestCode;
+use super::test_files;
 use super::Rule;
 use crate::graph::{ArchGraph, GraphPackage};
 use crate::policy::{PolicyIndex, RuleParams};
 use crate::report::Finding;
 use crate::scope::PackageNames;
 use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 
 pub struct PackageDependencyDirection;
 
@@ -16,7 +19,7 @@ impl Rule for PackageDependencyDirection {
     }
 
     fn evaluate(&self, graph: &ArchGraph, policies: &PolicyIndex) -> Vec<Finding> {
-        let mut findings = Vec::new();
+        let mut findings = unlayered(graph, policies, self.id());
         for edge in &graph.edges {
             if graph.is_same_package(&edge.from_package, &edge.to_package) {
                 continue;
@@ -102,4 +105,37 @@ fn matching_may_depend_on<'a>(
         .iter()
         .filter(|(key, _)| package_is_in_layer(package, key))
         .max_by_key(|(key, _)| key.len())
+}
+
+fn unlayered(graph: &ArchGraph, policies: &PolicyIndex, rule_id: &str) -> Vec<Finding> {
+    if !policies.config().turns_on(rule_id) {
+        return vec![];
+    }
+    let tests = test_files(graph, policies);
+    let mut seen = BTreeSet::new();
+    graph
+        .packages
+        .values()
+        .filter_map(|package| {
+            let rule = package_rule(policies, package, rule_id)?;
+            let layers = &rule.params.layers;
+            if !rule.params.exhaustive || layers.value.is_empty() {
+                return None;
+            }
+            let names = PackageNames::new(&layers.directory, package);
+            if matching_layer(&names, &layers.value).is_some() {
+                return None;
+            }
+            let file = package.files.iter().find(|p| {
+                !tests.contains(p.as_path()) && !path_excluded(p, &rule.params.exclude)
+            })?;
+            if !seen.insert(graph.shared_id(&package.id)) {
+                return None;
+            }
+            let message = format!("package {} matches no declared layer", package.name);
+            let mut item = package_finding(&rule, package, message);
+            item.file = Some(file.clone());
+            Some(item)
+        })
+        .collect()
 }
