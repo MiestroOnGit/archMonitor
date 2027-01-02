@@ -47,3 +47,23 @@ fn only_main_can_import_for_effect() {
         0,
     );
 }
+
+#[test]
+fn exported_types_include_aliases_but_ignore_local_and_test_types() {
+    let rule = "max_go_exported_types: 1";
+    let files = [
+        (
+            "a.go",
+            "package api\ntype État int\ntype helper struct{}\nfunc run(){type Local int}\n",
+        ),
+        ("b.go", "package api\ntype Name = string\n"),
+        ("c_test.go", "package api\ntype Fixture int\n"),
+    ];
+    let report = check(rule, &files, 1);
+    assert_eq!(
+        report["findings"][0]["related"].as_array().unwrap().len(),
+        2
+    );
+    check("max_go_exported_types: 2", &files, 0);
+    check("max_go_exported_types: true", &files, 2);
+}

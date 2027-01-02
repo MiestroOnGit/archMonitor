@@ -134,7 +134,12 @@ impl PendingFile {
     }
 }
 
-pub(crate) fn collect_file(file: &SourceFile, tree: &Tree, pending: &mut Pending) {
+pub(crate) fn collect_file(
+    file: &SourceFile,
+    tree: &Tree,
+    pending: &mut Pending,
+    facts: &mut archmonitor_plugin_api::LanguageFacts,
+) {
     let source = file.contents.as_str();
     let root = tree.root_node();
     let children = named_children(root);
@@ -155,6 +160,7 @@ pub(crate) fn collect_file(file: &SourceFile, tree: &Tree, pending: &mut Pending
         .entry(package.clone())
         .or_insert_with(|| clause.to_string());
 
+    crate::surface::collect(root, file, &package, facts);
     let mut out = PendingFile {
         clause: token.map(|name| Site::new(&file.relative_path, name.byte_range())),
         path: file.relative_path.clone(),

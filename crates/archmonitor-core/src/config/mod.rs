@@ -287,6 +287,7 @@ pub const BUILTIN_RULE_IDS: &[&str] = &[
     "independent_packages",
     "no_private_header_leaks",
     "no_go_blank_imports",
+    "max_go_exported_types",
     "no_package_cycles",
     "max_package_fan_out",
     "no_internal_imports",

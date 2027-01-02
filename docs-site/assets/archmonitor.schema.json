@@ -389,6 +389,86 @@
           ],
           "description": "a function or method may have at most N lines"
         },
+        "max_go_exported_types": {
+          "anyOf": [
+            {
+              "const": false
+            },
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "additionalProperties": false,
+              "anyOf": [
+                {
+                  "properties": {
+                    "max": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "max"
+                  ]
+                },
+                {
+                  "properties": {
+                    "enabled": {
+                      "const": false
+                    }
+                  },
+                  "required": [
+                    "enabled"
+                  ]
+                },
+                {
+                  "properties": {
+                    "severity": {
+                      "const": "off"
+                    }
+                  },
+                  "required": [
+                    "severity"
+                  ]
+                }
+              ],
+              "properties": {
+                "enabled": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "exclude": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                },
+                "max": {
+                  "minimum": 0,
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "severity": {
+                  "enum": [
+                    "error",
+                    "warn",
+                    "off",
+                    null
+                  ]
+                }
+              },
+              "type": "object"
+            }
+          ],
+          "description": "Limit exported types in a Go package."
+        },
         "max_injected_dependencies": {
           "anyOf": [
             {
@@ -1884,6 +1964,86 @@
                   }
                 ],
                 "description": "a function or method may have at most N lines"
+              },
+              "max_go_exported_types": {
+                "anyOf": [
+                  {
+                    "const": false
+                  },
+                  {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "anyOf": [
+                      {
+                        "properties": {
+                          "max": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "max"
+                        ]
+                      },
+                      {
+                        "properties": {
+                          "enabled": {
+                            "const": false
+                          }
+                        },
+                        "required": [
+                          "enabled"
+                        ]
+                      },
+                      {
+                        "properties": {
+                          "severity": {
+                            "const": "off"
+                          }
+                        },
+                        "required": [
+                          "severity"
+                        ]
+                      }
+                    ],
+                    "properties": {
+                      "enabled": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      },
+                      "exclude": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": [
+                          "array",
+                          "null"
+                        ]
+                      },
+                      "max": {
+                        "minimum": 0,
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "severity": {
+                        "enum": [
+                          "error",
+                          "warn",
+                          "off",
+                          null
+                        ]
+                      }
+                    },
+                    "type": "object"
+                  }
+                ],
+                "description": "Limit exported types in a Go package."
               },
               "max_injected_dependencies": {
                 "anyOf": [

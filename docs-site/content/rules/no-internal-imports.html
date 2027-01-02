@@ -67,3 +67,8 @@ flowchart LR
 <p>Enable <code>no_go_blank_imports</code> to flag a blank import outside <code>package main</code>. A blank import runs another package’s initialization code. Test files are exempt. Other dependency rules still see the import.</p>
 <pre><code>rules:
   no_go_blank_imports: true</code></pre>
+
+<h2 id="max-go-exported-types"><code>max_go_exported_types</code></h2>
+<p>Set <code>max_go_exported_types</code> to cap exported top-level types and aliases in each production Go package. Local types and tests do not count. Use <code>overrides</code> for public API packages with larger limits.</p>
+<pre><code>rules:
+  max_go_exported_types: 12</code></pre>
