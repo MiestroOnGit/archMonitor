@@ -48,6 +48,10 @@ const RULE_SUMMARIES: &[(&str, &str)] = &[
         "Limit exported types in a Go package.",
     ),
     (
+        "go_package_contents",
+        "Restrict the declarations in Go packages.",
+    ),
+    (
         "no_package_cycles",
         "packages may not form dependency cycles",
     ),

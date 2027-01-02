@@ -13,6 +13,14 @@ pub struct GoFact {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum GoSite {
-    NamedType { name: String },
-    BlankImport { path: String, main: bool },
+    Function,
+    Value,
+    NamedType {
+        name: String,
+        kind: Option<crate::TypeKind>,
+    },
+    BlankImport {
+        path: String,
+        main: bool,
+    },
 }

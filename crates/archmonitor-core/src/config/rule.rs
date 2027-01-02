@@ -107,6 +107,8 @@ impl<'de> Visitor<'de> for RuleValueVisitor {
 #[serde(deny_unknown_fields)]
 pub struct RuleTable {
     #[serde(default)]
+    pub only: Option<String>,
+    #[serde(default)]
     pub shared: Option<Vec<String>>,
     #[serde(default)]
     pub parents: Option<Vec<String>>,

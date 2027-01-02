@@ -226,6 +226,51 @@
           ],
           "description": "configured packages may not depend on other packages or libraries"
         },
+        "go_package_contents": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "exclude": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                },
+                "only": {
+                  "enum": [
+                    "structs",
+                    "interfaces",
+                    "no_functions",
+                    null
+                  ]
+                },
+                "severity": {
+                  "enum": [
+                    "error",
+                    "warn",
+                    "off",
+                    null
+                  ]
+                }
+              },
+              "type": "object"
+            }
+          ],
+          "description": "Restrict the declarations in Go packages."
+        },
         "independent_packages": {
           "anyOf": [
             {
@@ -1801,6 +1846,51 @@
                   }
                 ],
                 "description": "configured packages may not depend on other packages or libraries"
+              },
+              "go_package_contents": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "enabled": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      },
+                      "exclude": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": [
+                          "array",
+                          "null"
+                        ]
+                      },
+                      "only": {
+                        "enum": [
+                          "structs",
+                          "interfaces",
+                          "no_functions",
+                          null
+                        ]
+                      },
+                      "severity": {
+                        "enum": [
+                          "error",
+                          "warn",
+                          "off",
+                          null
+                        ]
+                      }
+                    },
+                    "type": "object"
+                  }
+                ],
+                "description": "Restrict the declarations in Go packages."
               },
               "independent_packages": {
                 "anyOf": [

@@ -65,7 +65,7 @@ impl Rule for MaxGoExportedTypes {
         use std::collections::BTreeMap;
         let mut exported = BTreeMap::new();
         for fact in &graph.go {
-            let GoSite::NamedType { name } = &fact.site else {
+            let GoSite::NamedType { name, .. } = &fact.site else {
                 continue;
             };
             if !name.starts_with(char::is_uppercase) {
@@ -112,5 +112,32 @@ impl Rule for MaxGoExportedTypes {
                 Some(hit)
             })
             .collect()
+    }
+}
+
+pub struct GoPackageContents;
+impl Rule for GoPackageContents {
+    fn id(&self) -> &'static str {
+        "go_package_contents"
+    }
+    fn evaluate(&self, graph: &ArchGraph, policies: &PolicyIndex) -> Vec<Finding> {
+        use archmonitor_plugin_api::TypeKind;
+        check(graph, policies, self.id(), |site, rule| {
+            let only = match rule.params.only.as_str() {
+                "" => "no_functions",
+                other => other,
+            };
+            let rejected = match site {
+                GoSite::Function => true,
+                GoSite::NamedType { kind, .. } => match only {
+                    "interfaces" => *kind != Some(TypeKind::Interface),
+                    "structs" => *kind != Some(TypeKind::Struct),
+                    _ => false,
+                },
+                GoSite::Value => only != "no_functions",
+                _ => false,
+            };
+            rejected.then(|| format!("Go declaration violates the {only} package restriction"))
+        })
     }
 }

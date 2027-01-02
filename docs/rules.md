@@ -220,6 +220,15 @@ rules:
   max_go_exported_types: 12
 ```
 
+### `go_package_contents`
+
+Enable `go_package_contents` for a package with `overrides`. The default `only: no_functions` rejects top-level functions and methods. `only: interfaces` and `only: structs` also reject constants, variables, and types other than literal declarations of the selected kind. Tests are exempt.
+
+```yaml
+rules:
+  go_package_contents: { only: interfaces }
+```
+
 ### `no_package_cycles`
 
 A package cannot depend on itself through another package. `init` enables this rule.
