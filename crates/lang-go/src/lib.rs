@@ -12,6 +12,7 @@ mod newer_syntax;
 mod packages;
 mod resolve;
 mod signatures;
+mod surface;
 mod syntax;
 mod usage;
 
@@ -122,9 +123,9 @@ impl FrontendHooks for GoHooks<'_> {
         _cx: &ExtractContext,
         file: &SourceFile,
         tree: &Tree,
-        _facts: &mut LanguageFacts,
+        facts: &mut LanguageFacts,
     ) -> Result<(), FrontendError> {
-        collect_file(file, tree, &mut self.pending.borrow_mut());
+        collect_file(file, tree, &mut self.pending.borrow_mut(), facts);
         Ok(())
     }
 

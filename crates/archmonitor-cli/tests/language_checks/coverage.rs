@@ -26,6 +26,7 @@ pub fn all_cases() -> Vec<Case> {
         .iter()
         .filter(|it| !["go", "kotlin"].contains(it));
     let rules = [
+        "max_go_exported_types",
         "no_go_blank_imports",
         "no_private_header_leaks",
         "independent_packages",
@@ -104,6 +105,7 @@ fn assert_language_matrix(language: &str, cases: &[Case]) {
 
 fn skipped_rule(language: &str, rule: &str) -> bool {
     match (language, rule) {
+        (lang, "max_go_exported_types") => !matches!(lang, "go"),
         (lang, "no_go_blank_imports") => !matches!(lang, "go"),
         (lang, "no_private_header_leaks") => !matches!(lang, "c" | "cpp"),
         (lang, "no_file_cycles") => {

@@ -66,7 +66,7 @@ fn edit_distance(left: &str, right: &str) -> usize {
 }
 
 fn validate_rule(scope: &str, id: &str, value: &RuleValue) -> Result<(), String> {
-    if id == "max_package_fan_in" && value.turns_on() {
+    if matches!(id, "max_package_fan_in" | "max_go_exported_types") && value.turns_on() {
         let capped = matches!(value, RuleValue::Number(_))
             || matches!(value, RuleValue::Table(table) if table.max.is_some());
         if !capped {

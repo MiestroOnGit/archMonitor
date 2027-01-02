@@ -211,6 +211,15 @@ rules:
   no_go_blank_imports: true
 ```
 
+### `max_go_exported_types`
+
+Set `max_go_exported_types` to cap exported top-level types and aliases in each production Go package. Local types and tests do not count. Use `overrides` for public API packages with larger limits.
+
+```yaml
+rules:
+  max_go_exported_types: 12
+```
+
 ### `no_package_cycles`
 
 A package cannot depend on itself through another package. `init` enables this rule.

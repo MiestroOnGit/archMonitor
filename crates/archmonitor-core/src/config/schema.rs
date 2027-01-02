@@ -149,7 +149,7 @@ fn rule_schema(id: &str, severity: &Value) -> Value {
         "additionalProperties": false,
         "properties": properties,
     }));
-    if id == "max_package_fan_in" {
+    if matches!(id, "max_package_fan_in" | "max_go_exported_types") {
         forms[0] = json!({"const": false});
         forms[2]["anyOf"] = json!([
             {"required":["max"],"properties":{"max":{"type":"integer"}}},

@@ -44,6 +44,10 @@ const RULE_SUMMARIES: &[(&str, &str)] = &[
         "Keep blank Go imports in the main package.",
     ),
     (
+        "max_go_exported_types",
+        "Limit exported types in a Go package.",
+    ),
+    (
         "no_package_cycles",
         "packages may not form dependency cycles",
     ),
