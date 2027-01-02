@@ -201,6 +201,21 @@ fn an_unlisted_helper_does_not_hide_the_target() {
 }
 
 #[test]
+fn a_parent_is_not_a_sibling_and_dotted_directories_stay_whole() {
+    let files = [
+        ("features.a/a.ts", "import '../features.b/b';"),
+        ("features.b/b.ts", "export {};"),
+    ];
+    check("independent_packages: {parents: ['.']}", &files, 1);
+    check("independent_packages: {parents: [features]}", &files, 0);
+    check(
+        "independent_packages: {parents: ['.']}",
+        &[("app.ts", "import './features.b/b';"), files[1]],
+        0,
+    );
+}
+
+#[test]
 fn every_immediate_child_is_a_slice() {
     let rule = "independent_packages: {parents: [features], shared: [features/kernel]}";
     let mut files = [
