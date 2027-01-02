@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Use `independent_packages` to keep each feature and its descendants independent of sibling features.
 - Set `indirect: true` on `package_dependency_direction` to check the shortest paths through other packages, including helpers outside the layers.
 - Set `exhaustive: true` on `package_dependency_direction` to require every production package to match a declared layer.
 - Enable `no_unresolved_project_imports` to report missing relative imports, local aliases, quoted headers, and other imports the frontend identifies as local.

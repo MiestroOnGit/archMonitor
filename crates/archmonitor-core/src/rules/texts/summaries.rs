@@ -32,6 +32,10 @@ const RULE_SUMMARIES: &[(&str, &str)] = &[
         "report missing imports that name project code",
     ),
     (
+        "independent_packages",
+        "children of a named package may not import their siblings",
+    ),
+    (
         "no_package_cycles",
         "packages may not form dependency cycles",
     ),

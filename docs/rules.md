@@ -184,6 +184,15 @@ rules:
   no_unresolved_project_imports: {project_prefixes: [com.shop, shop/]}
 ```
 
+### `independent_packages`
+
+Use `independent_packages` to keep each feature and its descendants independent of sibling features. Give `parents` as full package names or directory paths relative to the config. New children join automatically. List common packages under `shared` and set `indirect: true` to follow paths through helpers, including shared packages. Tests are skipped by default.
+
+```yaml
+rules:
+  independent_packages: {parents: [features], shared: [features/kernel]}
+```
+
 ### `no_package_cycles`
 
 A package cannot depend on itself through another package. `init` enables this rule.

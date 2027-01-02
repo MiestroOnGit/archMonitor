@@ -62,3 +62,8 @@ flowchart TD
 
 <h2 id="indirect"><code>indirect</code></h2>
 <p>Set <code>indirect: true</code> on <code>package_dependency_direction</code> to check the shortest paths through other packages, including helpers outside the layers. The starting package sets the allowed destinations. Each import on the path has its own location. Tests are skipped by default.</p>
+
+<h2 id="independent-packages"><code>independent_packages</code></h2>
+<p>Use <code>independent_packages</code> to keep each feature and its descendants independent of sibling features. Give <code>parents</code> as full package names or directory paths relative to the config. New children join automatically. List common packages under <code>shared</code> and set <code>indirect: true</code> to follow paths through helpers, including shared packages. Tests are skipped by default.</p>
+<pre><code>rules:
+  independent_packages: {parents: [features], shared: [features/kernel]}</code></pre>

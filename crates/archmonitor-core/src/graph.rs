@@ -163,6 +163,8 @@ impl ArchGraph {
             "package_dependency_direction",
             accepted("package_dependency_direction"),
         );
+        self.accepted_indirect
+            .insert("independent_packages", accepted("independent_packages"));
         self.accepted_paths = accepted("forbidden_dependencies");
         self.accepted_cycle_imports = accepted("no_package_cycles");
     }

@@ -102,6 +102,9 @@ fn validate_table(scope: &str, id: &str, table: &RuleTable) -> Result<(), String
         }
         validate_globs(&format!("{scope}.test_paths"), test_paths)?;
     }
+    if let Some(shared) = &table.shared {
+        validate_globs(&format!("{scope}.shared"), shared)?;
+    }
     validate_dependencies(scope, table)
 }
 
@@ -150,6 +153,7 @@ pub(super) fn rule_fields(id: &str) -> &'static [&'static str] {
         "no_internal_imports" => &["allow_parent", "allow_within"],
         "no_file_cycles" => &["skip_type_imports"],
         "no_unresolved_project_imports" => &["skip_tests", "project_prefixes"],
+        "independent_packages" => &["parents", "shared", "indirect", "skip_tests"],
         "no_package_cycles" => &["skip_type_imports"],
         "no_production_depends_on_test" => &["test_paths"],
         "package_dependency_direction" => &[
@@ -167,11 +171,13 @@ pub(super) fn rule_fields(id: &str) -> &'static [&'static str] {
 }
 
 /// Every rule-specific setting and whether the config sets it.
-fn set_fields(table: &RuleTable) -> [(&'static str, bool); 18] {
+fn set_fields(table: &RuleTable) -> [(&'static str, bool); 20] {
     [
         ("project_prefixes", table.project_prefixes.is_some()),
         ("exhaustive", table.exhaustive.is_some()),
         ("indirect", table.indirect.is_some()),
+        ("parents", table.parents.is_some()),
+        ("shared", table.shared.is_some()),
         ("min", table.min.is_some()),
         ("max", table.max.is_some()),
         ("allow_static_nested", table.allow_static_nested.is_some()),

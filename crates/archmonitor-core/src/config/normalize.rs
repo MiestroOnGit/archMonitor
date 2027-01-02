@@ -29,7 +29,13 @@ fn normalize_rules(rules: &mut BTreeMap<String, RuleValue>) {
 }
 
 fn normalize_table(table: &mut RuleTable) {
-    let lists = [&mut table.exclude, &mut table.layers, &mut table.test_paths];
+    let lists = [
+        &mut table.parents,
+        &mut table.shared,
+        &mut table.exclude,
+        &mut table.layers,
+        &mut table.test_paths,
+    ];
     for patterns in lists.into_iter().flatten() {
         normalize_patterns(patterns);
     }

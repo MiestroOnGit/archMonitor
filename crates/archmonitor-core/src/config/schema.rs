@@ -162,6 +162,8 @@ fn rule_schema(id: &str, severity: &Value) -> Value {
 
 fn field_schema(field: &str) -> Value {
     match field {
+        "shared" => strings(),
+        "parents" => strings(),
         "project_prefixes" => strings(),
         "min" | "max" => json!({ "type": ["integer", "null"], "minimum": 0 }),
         "min_tokens" => json!({ "type": ["integer", "null"], "minimum": MIN_TOKENS }),
