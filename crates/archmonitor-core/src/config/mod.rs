@@ -20,7 +20,9 @@ pub(crate) use error::config_in;
 pub use error::{ConfigError, ConfigFormat, CONFIG_FILES};
 pub use overrides::OverrideConfig;
 pub use raw::{FilesIn, LoadedConfig, NestedConfig, RawConfig};
-pub use rule::{EncapsulationConfig, ForbiddenDependency, RuleTable, RuleValue, Severity};
+pub use rule::{
+    EncapsulationConfig, ForbiddenDependency, PublicApi, RuleTable, RuleValue, Severity,
+};
 pub use schema::{config_schema, SCHEMA_URL};
 pub use scip::{ScipConfig, ScipMode, ScipNeeds};
 
