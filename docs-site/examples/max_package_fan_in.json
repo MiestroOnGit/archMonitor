@@ -1,0 +1,293 @@
+{
+  "rule": "max_package_fan_in",
+  "languages": {
+    "java": {
+      "pass": {
+        "markdown": "Adding a consumer takes the hub over its limit.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/hub/Hub.java\nsrc/orders/Orders.java\nsrc/sales/Sales.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n```\n\n`src/hub/Hub.java`\n\n```java\npackage hub;\n\npublic class Hub {}\n```\n\n`src/orders/Orders.java`\n\n```java\npackage orders;\n\nimport hub.Hub;\n\npublic class Orders {}\n```\n\n`src/sales/Sales.java`\n\n```java\npackage sales;\n\npublic class Sales {}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "src/hub/Hub.java": "package hub;\n\npublic class Hub {}\n",
+          "src/orders/Orders.java": "package orders;\n\nimport hub.Hub;\n\npublic class Orders {}\n",
+          "src/sales/Sales.java": "package sales;\n\npublic class Sales {}\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "Adding a consumer takes the hub over its limit.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/hub/Hub.java\nsrc/orders/Orders.java\nsrc/sales/Sales.java\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n```\n\n`src/hub/Hub.java`\n\n```java\npackage hub;\n\npublic class Hub {}\n```\n\n`src/orders/Orders.java`\n\n```java\npackage orders;\n\nimport hub.Hub;\n\npublic class Orders {}\n```\n\n`src/sales/Sales.java`\n\n```java\npackage sales;\n\nimport hub.Hub;\n\npublic class Sales {}\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "src/hub/Hub.java": "package hub;\n\npublic class Hub {}\n",
+          "src/orders/Orders.java": "package orders;\n\nimport hub.Hub;\n\npublic class Orders {}\n",
+          "src/sales/Sales.java": "package sales;\n\nimport hub.Hub;\n\npublic class Sales {}\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n"
+        },
+        "output": "error max_package_fan_in src/hub/Hub.java:1 package hub: 2 other package(s) depend on package hub; maximum fan-in is 1\n  at src/orders/Orders.java:3 orders depends on hub (hub.Hub)\n  at src/sales/Sales.java:3 sales depends on hub (hub.Hub)\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "csharp": {
+      "pass": {
+        "markdown": "Adding a consumer takes the hub over its limit.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/hub/Hub.cs\nsrc/orders/Orders.cs\nsrc/sales/Sales.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n```\n\n`src/hub/Hub.cs`\n\n```csharp\nnamespace hub;\n\npublic class Hub {}\n```\n\n`src/orders/Orders.cs`\n\n```csharp\nusing hub;\nnamespace orders;\n\npublic class Orders {}\n```\n\n`src/sales/Sales.cs`\n\n```csharp\nnamespace sales;\n\npublic class Sales {}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "src/hub/Hub.cs": "namespace hub;\n\npublic class Hub {}\n",
+          "src/orders/Orders.cs": "using hub;\nnamespace orders;\n\npublic class Orders {}\n",
+          "src/sales/Sales.cs": "namespace sales;\n\npublic class Sales {}\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "Adding a consumer takes the hub over its limit.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/hub/Hub.cs\nsrc/orders/Orders.cs\nsrc/sales/Sales.cs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n```\n\n`src/hub/Hub.cs`\n\n```csharp\nnamespace hub;\n\npublic class Hub {}\n```\n\n`src/orders/Orders.cs`\n\n```csharp\nusing hub;\nnamespace orders;\n\npublic class Orders {}\n```\n\n`src/sales/Sales.cs`\n\n```csharp\nusing hub;\nnamespace sales;\n\npublic class Sales {}\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "src/hub/Hub.cs": "namespace hub;\n\npublic class Hub {}\n",
+          "src/orders/Orders.cs": "using hub;\nnamespace orders;\n\npublic class Orders {}\n",
+          "src/sales/Sales.cs": "using hub;\nnamespace sales;\n\npublic class Sales {}\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n"
+        },
+        "output": "error max_package_fan_in src/hub/Hub.cs:1 package hub: 2 other package(s) depend on package hub; maximum fan-in is 1\n  at src/orders/Orders.cs:1 orders depends on hub (hub)\n  at src/sales/Sales.cs:1 sales depends on hub (hub)\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "typescript": {
+      "pass": {
+        "markdown": "Adding a consumer takes the hub over its limit.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/hub/api.ts\nsrc/orders/api.ts\nsrc/sales/api.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n```\n\n`src/hub/api.ts`\n\n```ts\nexport const value = 1;\n```\n\n`src/orders/api.ts`\n\n```ts\nimport '../hub/api.ts';\n```\n\n`src/sales/api.ts`\n\n```ts\nexport const value = 1;\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "src/hub/api.ts": "export const value = 1;\n",
+          "src/orders/api.ts": "import '../hub/api.ts';\n",
+          "src/sales/api.ts": "export const value = 1;\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "Adding a consumer takes the hub over its limit.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/hub/api.ts\nsrc/orders/api.ts\nsrc/sales/api.ts\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n```\n\n`src/hub/api.ts`\n\n```ts\nexport const value = 1;\n```\n\n`src/orders/api.ts`\n\n```ts\nimport '../hub/api.ts';\n```\n\n`src/sales/api.ts`\n\n```ts\nimport '../hub/api.ts';\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "src/hub/api.ts": "export const value = 1;\n",
+          "src/orders/api.ts": "import '../hub/api.ts';\n",
+          "src/sales/api.ts": "import '../hub/api.ts';\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n"
+        },
+        "output": "error max_package_fan_in src/hub/api.ts:1 package src/hub: 2 other package(s) depend on package src/hub; maximum fan-in is 1\n  at src/orders/api.ts:1 src/orders depends on src/hub (../hub/api.ts)\n  at src/sales/api.ts:1 src/sales depends on src/hub (../hub/api.ts)\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "javascript": {
+      "pass": {
+        "markdown": "Adding a consumer takes the hub over its limit.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/hub/api.js\nsrc/orders/api.js\nsrc/sales/api.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n```\n\n`src/hub/api.js`\n\n```js\nexport const value = 1;\n```\n\n`src/orders/api.js`\n\n```js\nimport '../hub/api.js';\n```\n\n`src/sales/api.js`\n\n```js\nexport const value = 1;\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "src/hub/api.js": "export const value = 1;\n",
+          "src/orders/api.js": "import '../hub/api.js';\n",
+          "src/sales/api.js": "export const value = 1;\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "Adding a consumer takes the hub over its limit.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/hub/api.js\nsrc/orders/api.js\nsrc/sales/api.js\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n```\n\n`src/hub/api.js`\n\n```js\nexport const value = 1;\n```\n\n`src/orders/api.js`\n\n```js\nimport '../hub/api.js';\n```\n\n`src/sales/api.js`\n\n```js\nimport '../hub/api.js';\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "src/hub/api.js": "export const value = 1;\n",
+          "src/orders/api.js": "import '../hub/api.js';\n",
+          "src/sales/api.js": "import '../hub/api.js';\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n"
+        },
+        "output": "error max_package_fan_in src/hub/api.js:1 package src/hub: 2 other package(s) depend on package src/hub; maximum fan-in is 1\n  at src/orders/api.js:1 src/orders depends on src/hub (../hub/api.js)\n  at src/sales/api.js:1 src/sales depends on src/hub (../hub/api.js)\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "python": {
+      "pass": {
+        "markdown": "Adding a consumer takes the hub over its limit.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/hub/api.py\nsrc/orders/api.py\nsrc/sales/api.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n```\n\n`src/hub/api.py`\n\n```python\nvalue = 1\n```\n\n`src/orders/api.py`\n\n```python\nfrom hub.api import value\n```\n\n`src/sales/api.py`\n\n```python\nvalue = 1\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "src/hub/api.py": "value = 1\n",
+          "src/orders/api.py": "from hub.api import value\n",
+          "src/sales/api.py": "value = 1\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "Adding a consumer takes the hub over its limit.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/hub/api.py\nsrc/orders/api.py\nsrc/sales/api.py\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n```\n\n`src/hub/api.py`\n\n```python\nvalue = 1\n```\n\n`src/orders/api.py`\n\n```python\nfrom hub.api import value\n```\n\n`src/sales/api.py`\n\n```python\nfrom hub.api import value\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "src/hub/api.py": "value = 1\n",
+          "src/orders/api.py": "from hub.api import value\n",
+          "src/sales/api.py": "from hub.api import value\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n"
+        },
+        "output": "error max_package_fan_in src/hub/api.py:1 package src/hub: 2 other package(s) depend on package src/hub; maximum fan-in is 1\n  at src/orders/api.py:1 src/orders depends on src/hub (hub.api)\n  at src/sales/api.py:1 src/sales depends on src/hub (hub.api)\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "c": {
+      "pass": {
+        "markdown": "Adding a consumer takes the hub over its limit.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/hub/api.h\nsrc/orders/api.h\nsrc/sales/api.h\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n```\n\n`src/hub/api.h`\n\n```c\nvoid save();\n```\n\n`src/orders/api.h`\n\n```c\n#include \"../hub/api.h\"\n```\n\n`src/sales/api.h`\n\n```c\nvoid save();\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "src/hub/api.h": "void save();\n",
+          "src/orders/api.h": "#include \"../hub/api.h\"\n",
+          "src/sales/api.h": "void save();\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "Adding a consumer takes the hub over its limit.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/hub/api.h\nsrc/orders/api.h\nsrc/sales/api.h\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n```\n\n`src/hub/api.h`\n\n```c\nvoid save();\n```\n\n`src/orders/api.h`\n\n```c\n#include \"../hub/api.h\"\n```\n\n`src/sales/api.h`\n\n```c\n#include \"../hub/api.h\"\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "src/hub/api.h": "void save();\n",
+          "src/orders/api.h": "#include \"../hub/api.h\"\n",
+          "src/sales/api.h": "#include \"../hub/api.h\"\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n"
+        },
+        "output": "error max_package_fan_in src/hub/api.h:1 package src/hub: 2 other package(s) depend on package src/hub; maximum fan-in is 1\n  at src/orders/api.h:1 src/orders depends on src/hub (../hub/api.h)\n  at src/sales/api.h:1 src/sales depends on src/hub (../hub/api.h)\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "cpp": {
+      "pass": {
+        "markdown": "Adding a consumer takes the hub over its limit.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/hub/api.hpp\nsrc/orders/api.hpp\nsrc/sales/api.hpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n```\n\n`src/hub/api.hpp`\n\n```cpp\nvoid save();\n```\n\n`src/orders/api.hpp`\n\n```cpp\n#include \"../hub/api.hpp\"\n```\n\n`src/sales/api.hpp`\n\n```cpp\nvoid save();\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "src/hub/api.hpp": "void save();\n",
+          "src/orders/api.hpp": "#include \"../hub/api.hpp\"\n",
+          "src/sales/api.hpp": "void save();\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "Adding a consumer takes the hub over its limit.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/hub/api.hpp\nsrc/orders/api.hpp\nsrc/sales/api.hpp\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n```\n\n`src/hub/api.hpp`\n\n```cpp\nvoid save();\n```\n\n`src/orders/api.hpp`\n\n```cpp\n#include \"../hub/api.hpp\"\n```\n\n`src/sales/api.hpp`\n\n```cpp\n#include \"../hub/api.hpp\"\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "src/hub/api.hpp": "void save();\n",
+          "src/orders/api.hpp": "#include \"../hub/api.hpp\"\n",
+          "src/sales/api.hpp": "#include \"../hub/api.hpp\"\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n"
+        },
+        "output": "error max_package_fan_in src/hub/api.hpp:1 package src/hub: 2 other package(s) depend on package src/hub; maximum fan-in is 1\n  at src/orders/api.hpp:1 src/orders depends on src/hub (../hub/api.hpp)\n  at src/sales/api.hpp:1 src/sales depends on src/hub (../hub/api.hpp)\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "rust": {
+      "pass": {
+        "markdown": "Adding a consumer takes the hub over its limit.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/hub.rs\nsrc/lib.rs\nsrc/orders.rs\nsrc/sales.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 2\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\nmod hub;\nmod orders;\nmod sales;\n```\n\n`src/hub.rs`\n\n```rust\npub struct Item;\n```\n\n`src/orders.rs`\n\n```rust\nuse crate::hub::Item;\n```\n\n`src/sales.rs`\n\n```rust\npub struct Item;\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "src/lib.rs": "mod hub;\nmod orders;\nmod sales;\n",
+          "src/hub.rs": "pub struct Item;\n",
+          "src/orders.rs": "use crate::hub::Item;\n",
+          "src/sales.rs": "pub struct Item;\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 2\n",
+          "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 4 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "Adding a consumer takes the hub over its limit.\n\nLayout:\n\n```text\nCargo.toml\narchmonitor.yaml\nsrc/hub.rs\nsrc/lib.rs\nsrc/orders.rs\nsrc/sales.rs\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 2\n```\n\n`Cargo.toml`\n\n```toml\n[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n```\n\n`src/lib.rs`\n\n```rust\nmod hub;\nmod orders;\nmod sales;\n```\n\n`src/hub.rs`\n\n```rust\npub struct Item;\n```\n\n`src/orders.rs`\n\n```rust\nuse crate::hub::Item;\n```\n\n`src/sales.rs`\n\n```rust\nuse crate::hub::Item;\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "src/lib.rs": "mod hub;\nmod orders;\nmod sales;\n",
+          "src/hub.rs": "pub struct Item;\n",
+          "src/orders.rs": "use crate::hub::Item;\n",
+          "src/sales.rs": "use crate::hub::Item;\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 2\n",
+          "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+        },
+        "output": "error max_package_fan_in src/hub.rs:1 package demo::hub: 3 other package(s) depend on package demo::hub; maximum fan-in is 2\n  at src/lib.rs:1 demo depends on demo::hub (mod hub)\n  at src/orders.rs:1 demo::orders depends on demo::hub (crate::hub::Item)\n  at src/sales.rs:1 demo::sales depends on demo::hub (crate::hub::Item)\n1 error(s), 0 warning(s) in 4 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "go": {
+      "pass": {
+        "markdown": "Adding a consumer takes the hub over its limit.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/hub/hub.go\nsrc/orders/orders.go\nsrc/sales/sales.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/hub/hub.go`\n\n```go\npackage hub\n\nfunc Run() {}\n```\n\n`src/orders/orders.go`\n\n```go\npackage orders\n\nimport \"example.com/demo/src/hub\"\n\nfunc Run() {\n\thub.Run()\n}\n```\n\n`src/sales/sales.go`\n\n```go\npackage sales\n\nfunc Run() {}\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "go.mod": "module example.com/demo\n\ngo 1.21\n",
+          "src/hub/hub.go": "package hub\n\nfunc Run() {}\n",
+          "src/orders/orders.go": "package orders\n\nimport \"example.com/demo/src/hub\"\n\nfunc Run() {\n\thub.Run()\n}\n",
+          "src/sales/sales.go": "package sales\n\nfunc Run() {}\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "Adding a consumer takes the hub over its limit.\n\nLayout:\n\n```text\narchmonitor.yaml\ngo.mod\nsrc/hub/hub.go\nsrc/orders/orders.go\nsrc/sales/sales.go\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n```\n\n`go.mod`\n\n```text\nmodule example.com/demo\n\ngo 1.21\n```\n\n`src/hub/hub.go`\n\n```go\npackage hub\n\nfunc Run() {}\n```\n\n`src/orders/orders.go`\n\n```go\npackage orders\n\nimport \"example.com/demo/src/hub\"\n\nfunc Run() {\n\thub.Run()\n}\n```\n\n`src/sales/sales.go`\n\n```go\npackage sales\n\nimport \"example.com/demo/src/hub\"\n\nfunc Run() {\n\thub.Run()\n}\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "go.mod": "module example.com/demo\n\ngo 1.21\n",
+          "src/hub/hub.go": "package hub\n\nfunc Run() {}\n",
+          "src/orders/orders.go": "package orders\n\nimport \"example.com/demo/src/hub\"\n\nfunc Run() {\n\thub.Run()\n}\n",
+          "src/sales/sales.go": "package sales\n\nimport \"example.com/demo/src/hub\"\n\nfunc Run() {\n\thub.Run()\n}\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n"
+        },
+        "output": "error max_package_fan_in src/hub/hub.go:1 package src/hub: 2 other package(s) depend on package src/hub; maximum fan-in is 1\n  at src/orders/orders.go:3 src/orders depends on src/hub (example.com/demo/src/hub)\n  at src/sales/sales.go:3 src/sales depends on src/hub (example.com/demo/src/hub)\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "kotlin": {
+      "pass": {
+        "markdown": "Adding a consumer takes the hub over its limit.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/hub/Hub.kt\nsrc/orders/Orders.kt\nsrc/sales/Sales.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n```\n\n`src/hub/Hub.kt`\n\n```kotlin\npackage hub\n\nclass Hub\n```\n\n`src/orders/Orders.kt`\n\n```kotlin\npackage orders\n\nimport hub.Hub\n\nclass Orders {\n    val hub = Hub()\n}\n```\n\n`src/sales/Sales.kt`\n\n```kotlin\npackage sales\n\nclass Sales\n```\n\n**Result:** the check reports no finding.\n",
+        "files": {
+          "src/hub/Hub.kt": "package hub\n\nclass Hub\n",
+          "src/orders/Orders.kt": "package orders\n\nimport hub.Hub\n\nclass Orders {\n    val hub = Hub()\n}\n",
+          "src/sales/Sales.kt": "package sales\n\nclass Sales\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "Adding a consumer takes the hub over its limit.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/hub/Hub.kt\nsrc/orders/Orders.kt\nsrc/sales/Sales.kt\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n```\n\n`src/hub/Hub.kt`\n\n```kotlin\npackage hub\n\nclass Hub\n```\n\n`src/orders/Orders.kt`\n\n```kotlin\npackage orders\n\nimport hub.Hub\n\nclass Orders {\n    val hub = Hub()\n}\n```\n\n`src/sales/Sales.kt`\n\n```kotlin\npackage sales\n\nimport hub.Hub\n\nclass Sales {\n    val hub = Hub()\n}\n```\n\n**Result:** the check reports a finding.\n",
+        "files": {
+          "src/hub/Hub.kt": "package hub\n\nclass Hub\n",
+          "src/orders/Orders.kt": "package orders\n\nimport hub.Hub\n\nclass Orders {\n    val hub = Hub()\n}\n",
+          "src/sales/Sales.kt": "package sales\n\nimport hub.Hub\n\nclass Sales {\n    val hub = Hub()\n}\n",
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n"
+        },
+        "output": "error max_package_fan_in src/hub/Hub.kt:1 package hub: 2 other package(s) depend on package hub; maximum fan-in is 1\n  at src/orders/Orders.kt:3 orders depends on hub (hub.Hub)\n  at src/sales/Sales.kt:3 sales depends on hub (hub.Hub)\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "exit_code": 1
+      },
+      "expect_pass": true,
+      "expect_fail": true
+    },
+    "stub": {
+      "pass": {
+        "markdown": "This check does not apply to this language.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 2\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 2\n",
+          "src/api/one.stub": "one\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "fail": {
+        "markdown": "This check does not apply to this language.\n\nLayout:\n\n```text\narchmonitor.yaml\nsrc/api/one.stub\n```\n\n`archmonitor.yaml`\n\n```yaml\nversion: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 2\n```\n\n`src/api/one.stub`\n\n```text\none\n```\n\n**Result:** this language does not produce the facts this check reads, so the check reports no finding.\n",
+        "files": {
+          "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 2\n",
+          "src/api/one.stub": "one\n"
+        },
+        "output": "0 error(s), 0 warning(s) in 1 file(s)\n",
+        "exit_code": 0
+      },
+      "expect_pass": false,
+      "expect_fail": false
+    }
+  }
+}
