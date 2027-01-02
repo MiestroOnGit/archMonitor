@@ -84,7 +84,9 @@ fn leaks(imports: &Imports, rule: &ResolvedRule, mut steps: Vec<Step>) -> Vec<Fi
         }
         let target = &graph.packages[&import.edge.to_package];
         let same = start.from == import.to;
-        if !public(imports.policies, target, file) && same == step.previous.is_none() {
+        if !public(imports.policies, target, file)
+            && ((same && step.previous.is_none()) || (!same && rule.params.indirect))
+        {
             let path = path_to(&steps, index);
             let first = imports.all[comment.unwrap_or(path[0])].edge;
             let mut hit = finding(
