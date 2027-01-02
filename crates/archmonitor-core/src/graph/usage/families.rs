@@ -1,25 +1,53 @@
 //! Functions that stand for each other in a call: a method, those that override it, and
 //! the symbols of an index for them.
 
+/// A possible production use rules out a test-only finding. An ambiguous
+/// reference in a test counts as a use but cannot prove a test-only caller.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) enum Use {
+    None,
+    PossibleTest,
+    Test,
+    Production,
+}
+
+impl Use {
+    pub(super) fn confirmed(
+        name: &archmonitor_plugin_api::NameUse,
+        candidates: &[usize],
+        facts: &archmonitor_plugin_api::UsageFacts,
+    ) -> bool {
+        use archmonitor_plugin_api::UseTarget;
+        let [index] = candidates else { return false };
+        match name.target {
+            UseTarget::Declarations(_) => true,
+            UseTarget::Unknown => {
+                name.arguments.is_some() && facts.declarations[*index].owner.is_none()
+            }
+            UseTarget::Outside | UseTarget::Mention => false,
+        }
+    }
+}
+
 /// Members are numbers. Two of them are in one family once they are joined.
 #[derive(Debug)]
 pub(super) struct Families {
     parents: Vec<usize>,
-    is_used: Vec<bool>,
+    uses: Vec<Use>,
 }
 
 impl Families {
     pub(super) fn new(members: usize) -> Self {
         Self {
             parents: (0..members).collect(),
-            is_used: vec![false; members],
+            uses: vec![Use::None; members],
         }
     }
 
     pub(super) fn join(&mut self, one: usize, other: usize) {
         let (one, other) = (self.find(one), self.find(other));
         self.parents[other] = one;
-        self.is_used[one] |= self.is_used[other];
+        self.uses[one] = self.uses[one].max(self.uses[other]);
     }
 
     /// The member that stands for the family of another one.
@@ -31,28 +59,30 @@ impl Families {
         member
     }
 
-    pub(super) fn mark_used(&mut self, member: usize) {
+    pub(super) fn mark_used(&mut self, member: usize, kind: Use) {
         let family = self.find(member);
-        self.is_used[family] = true;
+        self.uses[family] = self.uses[family].max(kind);
     }
 
-    pub(super) fn is_used(&mut self, member: usize) -> bool {
+    pub(super) fn usage(&mut self, member: usize) -> Use {
         let family = self.find(member);
-        self.is_used[family]
+        self.uses[family]
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::Families;
+    use super::{Families, Use};
 
     #[test]
     fn a_use_of_one_member_counts_for_its_family() {
         let mut families = Families::new(4);
         families.join(0, 1);
-        families.mark_used(1);
+        families.mark_used(1, Use::Test);
         families.join(2, 1);
-        let used: Vec<bool> = (0..4).map(|member| families.is_used(member)).collect();
-        assert_eq!(used, [true, true, true, false]);
+        assert_eq!(families.usage(2), Use::Test);
+        assert_eq!(families.usage(3), Use::None);
+        families.mark_used(2, Use::Production);
+        assert_eq!(families.usage(0), Use::Production);
     }
 }

@@ -198,3 +198,63 @@ fn an_unused_function_stays_known_when_its_package_gets_another_name() {
     let size = contains("function store.Cart.size() is never used");
     project.check_change().code(1).stdout(size);
 }
+
+#[test]
+fn test_only_reports_the_loss_of_the_last_production_use() {
+    let test = "package shop; class TestCart { void works() { new Cart().total(); } }";
+    let main = "package shop; class App { public static void main(String[] args) { new Cart().total(); } }";
+    let project = Project::new(
+        &with("test_only: true"),
+        &[
+            ("src/Cart.java", CART),
+            ("src/TestCart.java", test),
+            ("src/App.java", main),
+        ],
+    );
+    project.check().success().stdout(contains(PASSED));
+    project.commit();
+    project.write("src/App.java", "package shop; class App {}");
+    let message = "shop.Cart.total() is used only by tests";
+    project.check_change().code(1).stdout(contains(message));
+    project.run(&["baseline"]).success();
+    project.check().success().stdout(contains(PASSED));
+    project.write("src/TestCart.java", "package shop; class TestCart {}");
+    project
+        .check()
+        .code(1)
+        .stdout(contains(TOTAL).and(contains(message).not()));
+    project.write("src/TestCart.java", test);
+    project.write(
+        "archmonitor.yaml",
+        &with("test_only: true, entry_points: ['shop.Cart.total']"),
+    );
+    project
+        .run(&["check", "--no-baseline"])
+        .success()
+        .stdout(contains(PASSED));
+}
+
+#[test]
+fn mixed_rust_tests_and_custom_test_paths_do_not_supply_production_uses() {
+    let project = Project::new(
+        &with("test_only: true"),
+        &[("src/lib.rs", "fn read() {}\n#[test] fn works() { read(); }")],
+    );
+    project
+        .check()
+        .code(1)
+        .stdout(contains("used only by tests"));
+    let config = with("test_only: true")
+        + "  no_production_depends_on_test: {test_paths: ['src/verify/**']}\n";
+    let project = Project::new(
+        &config,
+        &[
+            ("src/cart.py", "def pay(): pass\n"),
+            ("src/verify/cart.py", "from cart import pay\npay()\n"),
+        ],
+    );
+    project
+        .check()
+        .code(1)
+        .stdout(contains("used only by tests"));
+}

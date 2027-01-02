@@ -111,7 +111,14 @@ impl CheckFacade {
             (testing && (paired || trace)).then_some(resolver),
         )?;
         if needs.usage {
-            self.add_usage(files, &mut graph, bound, notes, trace.then_some(decisions));
+            self.add_usage(
+                config,
+                files,
+                &mut graph,
+                bound,
+                notes,
+                trace.then_some(decisions),
+            );
         }
         if self.strict_links {
             decisions.require_test_pairs(&graph, code.root, files, bound, paired);
@@ -173,6 +180,7 @@ impl CheckFacade {
 
     fn add_usage(
         &self,
+        config: &LoadedConfig,
         files: &[SourceFile],
         graph: &mut crate::ArchGraph,
         bound: &mut BoundScip<'_>,
@@ -186,6 +194,8 @@ impl CheckFacade {
         if let Some(d) = decisions {
             bound.mask_uses(d.masked_uses());
         }
+        let policies = crate::policy::PolicyIndex::new(config.clone());
+        let tests = crate::rules::test_files(graph, &policies);
         let usage = match decisions {
             Some(decisions) => {
                 let traced = Traced {
@@ -196,15 +206,38 @@ impl CheckFacade {
                 };
                 find_unused(
                     files,
+                    &tests,
                     &self.frontends,
                     bound,
                     Some(&traced),
                     Some(&|request, found| traced.record(request, found)),
                 )
             }
-            None => find_unused(files, &self.frontends, bound, None, None),
+            None => find_unused(files, &tests, &self.frontends, bound, None, None),
         };
-        graph.unused_functions = usage.unused;
+        graph.unused_functions = usage
+            .unused
+            .into_iter()
+            .filter(|function| {
+                let policy = policies.for_language_path(&function.language, &function.file);
+                let report_tests = policy
+                    .rule("no_unused_code")
+                    .is_some_and(|r| r.enabled && r.params.test_only);
+                if function.ambiguous
+                    && report_tests
+                    && !function.in_test
+                    && !tests.contains(function.file.as_path())
+                {
+                    notes.push(format!(
+                        "no_unused_code skips {}:{} because the test reference to {} is ambiguous",
+                        function.file.display(),
+                        function.line,
+                        function.signature
+                    ));
+                }
+                !function.ambiguous && (!function.test_only || report_tests)
+            })
+            .collect();
         notes.extend(usage.without.iter().map(|language| {
             format!("no_unused_code skips {language}, because its plugin reports no uses")
         }));
