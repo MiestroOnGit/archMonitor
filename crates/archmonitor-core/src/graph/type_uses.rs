@@ -56,6 +56,7 @@ pub(super) fn resolve(
     facts: &[LanguageFacts],
     links: Option<&dyn SourceLinks>,
 ) {
+    graph.kotlin_internal = internal_names(facts);
     let mut jvm = Jvm::default();
     for ty in graph
         .types
@@ -142,4 +143,25 @@ impl<'a> Jvm<'a> {
             .and_then(|site| self.declarations.get(site).copied());
         Some(found.filter(|ty| choices.contains(ty)).ok_or(()))
     }
+}
+
+// A public overload or a public copy in another source tree makes a bare
+// import insufficient evidence of an internal dependency.
+fn internal_names(
+    facts: &[LanguageFacts],
+) -> std::collections::BTreeMap<String, archmonitor_plugin_api::VisibilityFact> {
+    let mut declarations = std::collections::BTreeMap::new();
+    for item in facts
+        .iter()
+        .filter(|item| item.language.as_str() == "kotlin")
+    {
+        for symbol in &item.visibility {
+            let found = declarations
+                .entry(symbol.qualified_name.clone())
+                .or_insert_with(|| symbol.clone());
+            found.internal &= symbol.internal;
+        }
+    }
+    declarations.retain(|_, symbol| symbol.internal);
+    declarations
 }

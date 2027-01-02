@@ -27,6 +27,7 @@ pub struct ArchGraph {
     pub packages: BTreeMap<PackageId, GraphPackage>,
     pub types: BTreeMap<TypeId, GraphType>,
     pub edges: Vec<ResolvedEdge>,
+    pub(crate) kotlin_internal: BTreeMap<String, archmonitor_plugin_api::VisibilityFact>,
     pub(crate) type_uses: Vec<type_uses::TypeEdge>,
     pub(crate) ambiguous_type_uses: BTreeSet<(PathBuf, u32)>,
     pub implementations: Vec<ImplementationFact>,

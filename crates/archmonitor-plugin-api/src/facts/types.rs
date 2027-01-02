@@ -34,3 +34,13 @@ pub enum TypeKind {
     AbstractClass,
     Union,
 }
+
+/// Kotlin classes and top-level declarations, including public overloads that
+/// make an import ambiguous.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct VisibilityFact {
+    pub qualified_name: String,
+    pub file: PathBuf,
+    pub line: u32,
+    pub internal: bool,
+}

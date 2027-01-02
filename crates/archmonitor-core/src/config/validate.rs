@@ -126,7 +126,7 @@ pub(super) fn rule_fields(id: &str) -> &'static [&'static str] {
         "no_duplicate_code" => &["min_tokens", "ignore_names", "skip_tests"],
         "no_unused_code" => &["entry_points", "skip_tests"],
         "no_nested_types" => &["allow_static_nested"],
-        "no_internal_imports" => &["allow_parent", "allow_within"],
+        "no_internal_imports" => &["allow_parent", "allow_within", "kotlin_internal"],
         "no_type_cycles" => &["skip_type_imports"],
         "no_file_cycles" => &["skip_type_imports"],
         "no_package_cycles" => &["skip_type_imports"],
@@ -140,13 +140,14 @@ pub(super) fn rule_fields(id: &str) -> &'static [&'static str] {
 }
 
 /// Every rule-specific setting and whether the config sets it.
-fn set_fields(table: &RuleTable) -> [(&'static str, bool); 15] {
+fn set_fields(table: &RuleTable) -> [(&'static str, bool); 16] {
     [
         ("min", table.min.is_some()),
         ("max", table.max.is_some()),
         ("allow_static_nested", table.allow_static_nested.is_some()),
         ("allow_parent", table.allow_parent.is_some()),
         ("allow_within", table.allow_within.is_some()),
+        ("kotlin_internal", table.kotlin_internal.is_some()),
         ("skip_comments", table.skip_comments.is_some()),
         ("skip_tests", table.skip_tests.is_some()),
         ("skip_type_imports", table.skip_type_imports.is_some()),

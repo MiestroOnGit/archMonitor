@@ -113,6 +113,7 @@ rules:
 | `min` and `max` | Lower and upper limits. |
 | `allow_static_nested` | Allow static nested types in `no_nested_types`. Defaults to `false`. |
 | `allow_parent` | Let a package import internal packages directly below it. Defaults to `true` for `no_internal_imports`. |
+| `kotlin_internal` | Restrict Kotlin `internal` declarations to their package. Defaults to `false` for `no_internal_imports`. |
 | `allow_within` | Let packages in the same internal package import each other. Defaults to `true` for `no_internal_imports`. |
 | `skip_comments` | Omit comment-only lines from `max_lines_per_file`. Defaults to `true`. |
 | `skip_tests` | Skip test code in `package_dependency_direction`, `forbidden_dependencies`, `no_duplicate_code`, and `no_unused_code`. Defaults to `true`. |

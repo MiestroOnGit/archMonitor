@@ -22,7 +22,7 @@
 <p>archMonitor measures functions, secondary constructors, <code>init</code> blocks, getters, and setters. A lambda counts toward its enclosing function. A lambda outside a function, such as a property initializer, gets its own metrics.</p>
 
 <h2>Encapsulation</h2>
-<p>Package names such as <code>internal</code> and <code>impl</code> mark internal code. The <code>internal</code> modifier has no effect.</p>
+<p>Package names such as <code>internal</code> and <code>impl</code> mark internal code. Enable <code>no_internal_imports.kotlin_internal</code> to restrict types and top-level declarations marked <code>internal</code> to their package.</p>
 
 <h2>Limits</h2>
 <p>A <code>parse_diagnostic</code> means the parser may have missed the enclosing class. Treat that class as unchecked. Use <code>--fail-on warn</code> to fail the check on parse warnings. See <a href="../limits.html">source-level limits</a>.</p>
