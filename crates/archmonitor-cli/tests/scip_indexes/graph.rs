@@ -1,6 +1,9 @@
 //! The three-file rootDirs project, with the spans emitted by scip-typescript.
 //! The literal points at the re-export. Both type names point through it.
 
+#[path = "rust.rs"]
+mod rust;
+
 use super::index::{file, index, relation, token, Document};
 use super::{commit, Project, PASSED};
 use assert_cmd::cargo::cargo_bin_cmd;

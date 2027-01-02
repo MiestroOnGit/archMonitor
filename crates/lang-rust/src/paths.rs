@@ -1,5 +1,6 @@
 pub(crate) mod build;
 mod gates;
+pub(crate) mod signatures;
 pub(crate) mod visibility;
 
 pub(crate) use self::gates::gated_children;

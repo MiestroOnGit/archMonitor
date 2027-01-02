@@ -894,6 +894,12 @@
                     "null"
                   ]
                 },
+                "rust_public_signatures": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
                 "severity": {
                   "enum": [
                     "error",
@@ -2414,6 +2420,12 @@
                         ]
                       },
                       "rust_crate_items": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      },
+                      "rust_public_signatures": {
                         "type": [
                           "boolean",
                           "null"

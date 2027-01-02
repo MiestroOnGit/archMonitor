@@ -81,6 +81,7 @@ pub struct MacroCall {
 
 #[derive(Default)]
 pub struct Collected {
+    pub(crate) signatures: crate::paths::signatures::Signatures,
     pub(crate) visibility: crate::paths::visibility::Visibility,
     pub(crate) qualified_uses: Vec<PendingUse>,
     pub types: Vec<TypeFact>,
