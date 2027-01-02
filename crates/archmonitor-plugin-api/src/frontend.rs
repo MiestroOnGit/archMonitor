@@ -109,14 +109,14 @@ pub trait LanguageFrontend: Send + Sync {
         files: &[SourceFile],
     ) -> Result<LanguageFacts, FrontendError>;
 
-    /// File-loading declarations in a projected source, identified by line and target.
-    fn module_loads(&self, _file: &SourceFile) -> Vec<(u32, String)> {
-        vec![]
-    }
-
     /// Source regions that only some builds compile.
     fn build_regions(&self, _file: &SourceFile) -> Vec<crate::BuildRegion> {
         Vec::new()
+    }
+
+    /// File-loading declarations in a projected source, identified by line and target.
+    fn module_loads(&self, _file: &SourceFile) -> Vec<(u32, String)> {
+        vec![]
     }
 
     /// A source-only frontend can reuse its facts when a comparison retries
