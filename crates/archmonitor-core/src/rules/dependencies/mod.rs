@@ -1,4 +1,5 @@
 //! Shared traversal for rules that select different units of a dependency graph.
+pub(super) mod go;
 mod hidden;
 pub(super) mod imports;
 pub(super) mod independent_packages;

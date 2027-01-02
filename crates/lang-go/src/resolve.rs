@@ -92,6 +92,17 @@ impl ImportResolver<'_> {
         links: Option<&dyn SourceLinks>,
     ) {
         for import in &mut file.imports {
+            if import.alias.as_deref() == Some("_") {
+                facts.go.push(archmonitor_plugin_api::GoFact {
+                    package: package_id(&file.package),
+                    file: file.path.clone(),
+                    line: import.line,
+                    site: archmonitor_plugin_api::GoSite::BlankImport {
+                        path: import.path.clone(),
+                        main: self.clauses.get(&file.package).is_some_and(|c| c == "main"),
+                    },
+                });
+            }
             let target = packages.resolve(import, modules, self.clauses, links);
             match target {
                 ImportTarget::Directory(dir) if self.clauses.contains_key(&dir) => {

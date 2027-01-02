@@ -21,6 +21,7 @@ use std::rc::Rc;
 
 #[derive(Clone, Debug, Default)]
 pub struct ArchGraph {
+    pub(crate) go: Vec<archmonitor_plugin_api::GoFact>,
     pub packages: BTreeMap<PackageId, GraphPackage>,
     pub types: BTreeMap<TypeId, GraphType>,
     pub edges: Vec<ResolvedEdge>,
@@ -226,6 +227,7 @@ fn absorb_language_facts(graph: &mut ArchGraph, item: &LanguageFacts) {
     graph.unresolved.extend(item.unresolved.clone());
     graph.implementations.extend(item.implementations.clone());
     graph.injections.extend(item.injections.clone());
+    graph.go.extend(item.go.clone());
     graph.import_paths.extend(item.import_paths.clone());
     let test_files = item.test_files.iter().cloned();
     graph

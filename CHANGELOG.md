@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Enable `no_go_blank_imports` to flag a blank import outside `package main`.
 - Go dependency rules now count remote symbols named by `//go:linkname`.
 - C++ dependency rules now count named module imports and read `.cppm` and `.ixx` files.
 - Enable `no_private_header_leaks` to report a public C or C++ header that includes a private header or source file in its own package.

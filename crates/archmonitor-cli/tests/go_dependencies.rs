@@ -31,3 +31,19 @@ fn linkname_reaches_the_remote_package_without_an_import() {
     files[2].1="package app\n//go:linkname fetch\nfunc fetch(){}\nvar s = \"//go:linkname fetch shop.example/app/db.load\"\n";
     check(rule, &files, 0);
 }
+
+#[test]
+fn only_main_can_import_for_effect() {
+    let rule = "no_go_blank_imports: true";
+    let file = "package server\nimport _ \"net/http/pprof\"\n";
+    let hit = check(rule, &[("cmd/main.go", file)], 1);
+    assert_eq!(hit["findings"][0]["line"], 2);
+    check(
+        rule,
+        &[
+            ("server_test.go", file),
+            ("cmd/run.go", "package main\nimport _ \"net/http/pprof\"\n"),
+        ],
+        0,
+    );
+}

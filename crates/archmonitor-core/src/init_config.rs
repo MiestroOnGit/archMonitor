@@ -39,6 +39,7 @@ const RULES: &[Entry] = &[
     Off("no_unresolved_project_imports", Value("true")),
     Off("independent_packages", Field("parents", "[]")),
     Off("no_private_header_leaks", Value("true")),
+    Off("no_go_blank_imports", Value("true")),
     Off("no_internal_imports", Value("true")),
     Off("no_nested_types", Field("allow_static_nested", "false")),
     Off("max_package_fan_out", Value("12")),
