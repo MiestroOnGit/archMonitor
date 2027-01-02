@@ -226,7 +226,8 @@ This rule reports types declared inside another type or function.
 | C# | Nested classes, interfaces, structs, records, and enums. These count as static unless declared inside a function. |
 | Go | Types declared inside a function |
 | Kotlin | Nested, inner, local, and anonymous types. Companion objects do not count as separate types. |
-| TypeScript and JavaScript | Classes, interfaces, or enums inside a class, namespace, or function |
+| TypeScript | Classes, interfaces, or enums inside a class, namespace, or function |
+| JavaScript | Classes inside a class or function |
 | Python | Classes inside a class or function |
 | C and C++ | Nested structs, unions, and enums, plus types inside a function. C++ also counts nested classes. |
 | Rust | Types inside a type, function, or `impl` block. Nested modules count as packages. |
