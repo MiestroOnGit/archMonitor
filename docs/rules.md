@@ -171,6 +171,15 @@ rules:
   max_package_fan_in: 8
 ```
 
+### `no_unresolved_project_imports`
+
+Enable `no_unresolved_project_imports` to report missing relative imports, local aliases, quoted headers, and other imports the frontend identifies as local. For Java, Kotlin, and C#, set `project_prefixes` to your package or namespace roots to avoid matching unrelated libraries. Prefixes also cover local angle includes. Tests are skipped by default.
+
+```yaml
+rules:
+  no_unresolved_project_imports: {project_prefixes: [com.shop, shop/]}
+```
+
 ### `no_package_cycles`
 
 A package cannot depend on itself through another package. `init` enables this rule.

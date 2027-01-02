@@ -28,6 +28,10 @@ const RULE_SUMMARIES: &[(&str, &str)] = &[
         "limit the number of packages depending on a package",
     ),
     (
+        "no_unresolved_project_imports",
+        "report missing imports that name project code",
+    ),
+    (
         "no_package_cycles",
         "packages may not form dependency cycles",
     ),

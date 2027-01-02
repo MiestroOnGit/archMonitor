@@ -102,6 +102,20 @@ fn validate_table(scope: &str, id: &str, table: &RuleTable) -> Result<(), String
         }
         validate_globs(&format!("{scope}.test_paths"), test_paths)?;
     }
+    validate_dependencies(scope, table)
+}
+
+fn validate_dependencies(scope: &str, table: &RuleTable) -> Result<(), String> {
+    if table
+        .project_prefixes
+        .iter()
+        .flatten()
+        .any(|p| p.trim().is_empty())
+    {
+        return Err(format!(
+            "{scope}.project_prefixes must not contain empty strings"
+        ));
+    }
     validate_globs(
         &format!("{scope}.entry_points"),
         table.entry_points.as_deref().unwrap_or_default(),
@@ -135,6 +149,7 @@ pub(super) fn rule_fields(id: &str) -> &'static [&'static str] {
         "no_nested_types" => &["allow_static_nested"],
         "no_internal_imports" => &["allow_parent", "allow_within"],
         "no_file_cycles" => &["skip_type_imports"],
+        "no_unresolved_project_imports" => &["skip_tests", "project_prefixes"],
         "no_package_cycles" => &["skip_type_imports"],
         "no_production_depends_on_test" => &["test_paths"],
         "package_dependency_direction" => &["layers", "may_depend_on", "skip_tests"],
@@ -146,8 +161,9 @@ pub(super) fn rule_fields(id: &str) -> &'static [&'static str] {
 }
 
 /// Every rule-specific setting and whether the config sets it.
-fn set_fields(table: &RuleTable) -> [(&'static str, bool); 15] {
+fn set_fields(table: &RuleTable) -> [(&'static str, bool); 16] {
     [
+        ("project_prefixes", table.project_prefixes.is_some()),
         ("min", table.min.is_some()),
         ("max", table.max.is_some()),
         ("allow_static_nested", table.allow_static_nested.is_some()),

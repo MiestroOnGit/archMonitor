@@ -58,6 +58,7 @@ fn rules_lists_every_builtin_rule() {
         "package_dependency_direction",
         "no_file_cycles",
         "max_package_fan_in",
+        "no_unresolved_project_imports",
         "no_package_cycles",
         "max_package_fan_out",
         "no_internal_imports",

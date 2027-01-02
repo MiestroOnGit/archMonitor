@@ -4,6 +4,7 @@ pub(super) mod imports;
 pub(super) mod max_package_fan_in;
 pub(super) mod no_file_cycles;
 pub(super) mod no_package_cycles;
+pub(super) mod no_unresolved_project_imports;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::hash::Hash;
 
