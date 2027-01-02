@@ -888,6 +888,12 @@
                     "null"
                   ]
                 },
+                "rust_crate_items": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
                 "severity": {
                   "enum": [
                     "error",
@@ -2404,6 +2410,12 @@
                         },
                         "type": [
                           "array",
+                          "null"
+                        ]
+                      },
+                      "rust_crate_items": {
+                        "type": [
+                          "boolean",
                           "null"
                         ]
                       },

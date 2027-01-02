@@ -17,7 +17,7 @@ pub use functions::FunctionFact;
 pub use implementations::{ImplementationFact, SupertypeFact};
 pub use injections::{InjectionFact, InjectionSite};
 pub use packages::PackageFact;
-pub use sites::FactSites;
+pub use sites::{FactSites, ItemUse};
 pub use tests::{AssertionFact, Strength, TestFact};
 pub use types::{TypeFact, TypeKind};
 pub use usage::{FunctionDeclaration, NameUse, UsageFacts, UseTarget};

@@ -122,6 +122,7 @@ impl CheckFacade {
         graph.accept_imports(|rule, file, line| suppressions.cover(rule, file, line));
 
         let mut notes = pipeline.notes;
+        crate::rules::item_coverage(&graph, &policies, &mut notes);
         if policies.config().turns_on("no_duplicate_code") {
             let without = attach_tokens(&mut graph, &pipeline.files, &self.frontends);
             notes.extend(without.iter().map(|language| {

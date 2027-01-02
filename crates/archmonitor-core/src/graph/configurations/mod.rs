@@ -83,3 +83,33 @@ impl ArchGraph {
         }
     }
 }
+
+use std::path::Path;
+impl ArchGraph {
+    /// Remember the imports that comments accept, where `accepts` gets a rule with a
+    /// file and a line.
+    pub(crate) fn accept_imports(&mut self, accepts: impl Fn(&str, &Path, u32) -> bool) {
+        let accepted = |rule: &str| {
+            let edges = self.edges.iter().map(|edge| (&edge.from_file, edge.line));
+            let libraries = self.unresolved.iter();
+            let libraries = libraries.map(|item| (&item.from_file, item.line));
+            edges
+                .chain(libraries)
+                .filter(|(file, line)| accepts(rule, file, *line))
+                .map(|(file, line)| (file.clone(), line))
+                .collect()
+        };
+        self.accepted_paths = accepted("forbidden_dependencies");
+        self.accepted_cycle_imports = accepted("no_package_cycles");
+        for projected in &mut self.projections {
+            projected
+                .graph
+                .accepted_cycle_imports
+                .clone_from(&self.accepted_cycle_imports);
+            projected
+                .graph
+                .accepted_paths
+                .clone_from(&self.accepted_paths);
+        }
+    }
+}

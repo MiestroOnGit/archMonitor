@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Set `no_internal_imports.rust_crate_items` to report other modules using a Rust `pub(crate)` item.
+
 - C# projects can check `ProjectReference` declarations with `build_rules`. The JSON graph lists project source files and root namespaces.
 
 - Check cycles, fan-out, layer direction, and bans on declared Cargo dependencies with the optional `build_rules` section. These policies leave source package counts unchanged.
