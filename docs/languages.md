@@ -94,7 +94,7 @@ Partial declarations merge by qualified name. Nested types count as static unles
 
 ### TypeScript and JavaScript
 
-TypeScript and JavaScript can import each other. `./user.service` finds `user.service.ts`, and `./app.js` can resolve to `app.ts`. For Vue and Svelte, archMonitor reads only `<script>` blocks as TypeScript.
+TypeScript and JavaScript can import each other. `./user.service` finds `user.service.ts`, and `./app.js` can resolve to `app.ts`. For Vue and Svelte, archMonitor reads `<script>` blocks as TypeScript. A template tag adds a dependency when a SCIP link identifies a checked component and the script does not already import it.
 
 JSDoc `@import`, type queries such as `/** @type {import('./user').User} */`, and leading `/// <reference path="types.ts" />` directives count as type-only imports. Reference paths start at the importing file's directory.
 

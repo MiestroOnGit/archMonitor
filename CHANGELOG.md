@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Vue and Svelte template tags can add dependencies on other components when a SCIP index resolves the tag.
+
 - JavaScript and TypeScript checks now follow JSDoc imports and triple-slash path references. `skip_type_imports` skips both.
 
 - All versions of the documentation now share the current layout and a button to copy commands, examples, and check output.
