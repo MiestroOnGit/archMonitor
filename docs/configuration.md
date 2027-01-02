@@ -117,7 +117,17 @@ rules:
 | `allow_within` | Let packages in the same internal package import each other. Defaults to `true` for `no_internal_imports`. |
 | `skip_comments` | Omit comment-only lines from `max_lines_per_file`. Defaults to `true`. |
 | `skip_tests` | Skip test code in `package_dependency_direction`, `forbidden_dependencies`, `no_duplicate_code`, and `no_unused_code`. Defaults to `true`. |
-| `skip_type_imports` | Omit type-only imports from `no_package_cycles`. Defaults to `false`. |
+| `indirect` | Follow paths through intermediate packages in `package_dependency_direction` and `independent_packages`, or through headers in `no_private_header_leaks`. |
+| `exhaustive` | Require each production package to match a layer. |
+| `parents` | Group each immediate child of a listed parent with its descendants in `independent_packages`. |
+| `shared` | Allow sibling packages to use these shared packages. |
+| `project_prefixes` | Treat these additional prefixes as local in `no_unresolved_project_imports`. |
+| `targets` | List each protected package or library with its allowed consumers and optional `include_children`. |
+| `ports` | Allow other Go packages to depend on interfaces in these packages. |
+| `only` | Restrict Go declarations to `interfaces`, `structs`, or `no_functions`. |
+| `rust_crate_items` | Restrict `pub(crate)` items to their declaring module in `no_internal_imports`. |
+| `rust_public_signatures` | Report public signatures that expose internal types from another workspace crate. |
+| `skip_type_imports` | Omit type-only imports from `no_package_cycles`, `no_file_cycles`, or `no_type_cycles`. Defaults to `false`. |
 | `test_paths` | Set globs on `no_production_depends_on_test` to replace the built-in test names for all rules that identify tests. |
 | `layers` | Layer order for `package_dependency_direction`. |
 | `may_depend_on` | Allowed dependencies by package for `package_dependency_direction`. |
@@ -130,7 +140,7 @@ rules:
 
 `weakened_tests` and `missed_edits` only warn. Setting `severity: error` directly on either rule is a config error.
 
-If you omit a limit, the rule inherits it or uses its default.
+Set an explicit cap for `max_package_fan_in` and `max_go_exported_types`. Other limits inherit their settings or use their defaults.
 
 | Rule | Default |
 | --- | --- |

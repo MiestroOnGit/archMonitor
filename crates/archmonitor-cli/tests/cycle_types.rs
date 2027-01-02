@@ -137,3 +137,80 @@ fn base_classes_may_not_use_direct_or_indirect_descendants() {
         0,
     );
 }
+
+#[test]
+fn kotlin_internal_visibility_distinguishes_declarations_sharing_a_file() {
+    let rule = "no_internal_imports: {kotlin_internal: true}";
+    let target = (
+        "api/Types.kt",
+        "package api\ninternal class Secret\nclass Public\ninternal fun hidden() = 1\n",
+    );
+    for source in [
+        (
+            "app/Caller.kt",
+            "package app\nimport api.Secret as Alias\nclass Caller(val x: Alias)",
+        ),
+        (
+            "app/Caller.java",
+            "package app;\nimport api.Secret;\nclass Caller { Secret x; }",
+        ),
+        (
+            "app/Caller.kt",
+            "package app\nimport api.hidden\nfun work() = hidden()",
+        ),
+        (
+            "app/Caller.kt",
+            "package app\nimport api.*\nclass Caller(val x: Secret)",
+        ),
+    ] {
+        let report = check(rule, &[target, source], 1);
+        let items = report["findings"].as_array().unwrap();
+        assert_eq!(items.len(), 1, "{report}");
+        assert_eq!(items[0]["rule_id"], "no_internal_imports");
+        assert_eq!(items[0]["file"], source.0);
+        assert_eq!(items[0]["related"][0]["file"], target.0);
+        check("no_internal_imports: true", &[target, source], 0);
+    }
+    check(
+        rule,
+        &[
+            target,
+            (
+                "app/Caller.kt",
+                "package app\nimport api.Public\nclass Caller(val x: Public)",
+            ),
+        ],
+        0,
+    );
+    check(
+        rule,
+        &[
+            target,
+            ("api/Caller.java", "package api; class Caller { Secret x; }"),
+        ],
+        0,
+    );
+    check(
+        rule,
+        &[
+            target,
+            (
+                "app/Caller.kt",
+                "package app\nimport api.*\nclass Caller(val x: Public)",
+            ),
+        ],
+        0,
+    );
+    check(
+        rule,
+        &[
+            target,
+            ("api/Other.kt", "package api\nfun hidden(x: Int) = x"),
+            (
+                "app/Caller.kt",
+                "package app\nimport api.hidden\nfun work() = hidden(1)",
+            ),
+        ],
+        0,
+    );
+}

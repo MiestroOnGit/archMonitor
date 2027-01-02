@@ -65,26 +65,61 @@ flowchart LR
 <p>Enable <code>no_private_header_leaks</code> to report a public C or C++ header that includes a private header or source file in its own package. Public headers live in the package root or under <code>include/</code> and avoid <code>encapsulation.internal_names</code>. With <code>indirect</code>, the rule also follows includes to private files in other packages and shows the shortest route. It skips tests by default.</p>
 <pre><code>rules:
   no_private_header_leaks: { indirect: true }</code></pre>
+<section class="rule-examples" data-rule="no_private_header_leaks">
+	<h3>Passing example</h3>
+	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>
+	<h3>Failing example</h3>
+	<div class="example-body" data-outcome="fail"><p class="example-status">Loading examples.</p></div>
+</section>
+
 
 <h2 id="no-go-blank-imports"><code>no_go_blank_imports</code></h2>
 <p>Enable <code>no_go_blank_imports</code> to flag a blank import outside <code>package main</code>. A blank import runs another package’s initialization code. Test files are exempt. Other dependency rules still see the import.</p>
 <pre><code>rules:
   no_go_blank_imports: true</code></pre>
+<section class="rule-examples" data-rule="no_go_blank_imports">
+	<h3>Passing example</h3>
+	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>
+	<h3>Failing example</h3>
+	<div class="example-body" data-outcome="fail"><p class="example-status">Loading examples.</p></div>
+</section>
+
 
 <h2 id="max-go-exported-types"><code>max_go_exported_types</code></h2>
 <p>Set <code>max_go_exported_types</code> to cap exported top-level types and aliases in each production Go package. Local types and tests do not count. Use <code>overrides</code> for public API packages with larger limits.</p>
 <pre><code>rules:
   max_go_exported_types: 12</code></pre>
+<section class="rule-examples" data-rule="max_go_exported_types">
+	<h3>Passing example</h3>
+	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>
+	<h3>Failing example</h3>
+	<div class="example-body" data-outcome="fail"><p class="example-status">Loading examples.</p></div>
+</section>
+
 
 <h2 id="go-package-contents"><code>go_package_contents</code></h2>
 <p>Enable <code>go_package_contents</code> for a package with <code>overrides</code>. The default <code>only: no_functions</code> rejects top-level functions and methods. <code>only: interfaces</code> and <code>only: structs</code> also reject constants, variables, and types other than literal declarations of the selected kind. Tests are exempt.</p>
 <pre><code>rules:
   go_package_contents: { only: interfaces }</code></pre>
+<section class="rule-examples" data-rule="go_package_contents">
+	<h3>Passing example</h3>
+	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>
+	<h3>Failing example</h3>
+	<div class="example-body" data-outcome="fail"><p class="example-status">Loading examples.</p></div>
+</section>
+
 
 <h2 id="no-go-private-results"><code>no_go_private_results</code></h2>
 <p>Enable <code>no_go_private_results</code> to check exported functions and methods for unexported result types declared in the same package. The rule follows named results, pointers, and containers. It skips test files, imported names, and predeclared types without a local declaration.</p>
 <pre><code>rules:
   no_go_private_results: true</code></pre>
+<section class="rule-examples" data-rule="no_go_private_results">
+	<h3>Passing example</h3>
+	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>
+	<h3>Failing example</h3>
+	<div class="example-body" data-outcome="fail"><p class="example-status">Loading examples.</p></div>
+</section>
+
 <h2>Declared module APIs</h2>
 <p>Set <code>encapsulation.modules</code> on the target to list a module's public API. Each <code>root</code> covers the package and its descendants. The longest matching root wins. Code inside it can use all its files. Outside it, <code>no_internal_imports</code> allows only the exact <code>packages</code> and <code>files</code> listed there. Use package names, Go import paths, or paths relative to the config. With no matching root the usual entry and name checks still apply.</p>
 <pre><code>rules:
@@ -99,3 +134,9 @@ encapsulation:
 <p>Enable <code>go_interface_ownership</code> to flag a qualified project interface declared outside its consumer. <code>ports</code> accepts package globs for shared interfaces. Exclude generated mocks with <code>exclude</code>. The rule uses resolved package imports and literal interface declarations, including renamed imports. Tests, unresolved names, and concrete dependencies are exempt.</p>
 <pre><code>rules:
   go_interface_ownership: { ports: [src/ports, src/api], exclude: [&#x27;**/mocks/**&#x27;] }</code></pre>
+<section class="rule-examples" data-rule="go_interface_ownership">
+	<h3>Passing example</h3>
+	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>
+	<h3>Failing example</h3>
+	<div class="example-body" data-outcome="fail"><p class="example-status">Loading examples.</p></div>
+</section>

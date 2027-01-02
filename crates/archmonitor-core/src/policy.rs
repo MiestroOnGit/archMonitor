@@ -371,35 +371,19 @@ fn fill_numeric_defaults(policy: &mut ResolvedPolicy) {
         if !rule.enabled {
             continue;
         }
-        match rule.id.as_str() {
-            "min_interface_implementations" if rule.params.min.is_none() => {
-                rule.params.min = Some(1);
-            }
-            "max_package_width" if rule.params.max.is_none() => {
-                rule.params.max = Some(20);
-            }
-            "max_package_depth" if rule.params.max.is_none() => {
-                rule.params.max = Some(8);
-            }
-            "max_injected_dependencies" if rule.params.max.is_none() => {
-                rule.params.max = Some(8);
-            }
-            "max_types_per_file" if rule.params.max.is_none() => {
-                rule.params.max = Some(8);
-            }
-            "max_lines_per_file" if rule.params.max.is_none() => {
-                rule.params.max = Some(400);
-            }
-            "max_function_lines" if rule.params.max.is_none() => {
-                rule.params.max = Some(80);
-            }
-            "max_nesting_depth" if rule.params.max.is_none() => {
-                rule.params.max = Some(4);
-            }
-            "max_cyclomatic_complexity" if rule.params.max.is_none() => {
-                rule.params.max = Some(15);
-            }
-            _ => {}
+        if rule.id == "min_interface_implementations" {
+            rule.params.min.get_or_insert(1);
+        }
+        if rule.params.max.is_none() {
+            rule.params.max = match rule.id.as_str() {
+                "max_package_width" => Some(20),
+                "max_package_depth" | "max_injected_dependencies" | "max_types_per_file" => Some(8),
+                "max_lines_per_file" => Some(400),
+                "max_function_lines" => Some(80),
+                "max_nesting_depth" => Some(4),
+                "max_cyclomatic_complexity" => Some(15),
+                _ => None,
+            };
         }
     }
 }

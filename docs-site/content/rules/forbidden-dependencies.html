@@ -80,6 +80,13 @@ flowchart LR
 <p>Enable <code>no_unresolved_project_imports</code> to report missing relative imports, local aliases, quoted headers, and other imports the frontend identifies as local. For Java, Kotlin, and C#, set <code>project_prefixes</code> to your package or namespace roots to avoid matching unrelated libraries. Prefixes also cover local angle includes. Tests are skipped by default.</p>
 <pre><code>rules:
   no_unresolved_project_imports: {project_prefixes: [com.shop, shop/]}</code></pre>
+<section class="rule-examples" data-rule="no_unresolved_project_imports">
+	<h3>Passing example</h3>
+	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>
+	<h3>Failing example</h3>
+	<div class="example-body" data-outcome="fail"><p class="example-status">Loading examples.</p></div>
+</section>
+
 <h2 id="protected-dependencies"><code>protected_dependencies</code></h2>
 <p>Use <code>protected_dependencies</code> to restrict access to a package or library. Each target takes <code>to</code> or <code>external</code> with the same matching rules as dependency bans. List exact importer names, paths, or IDs in <code>allow</code>. Descendants require <code>include_children: true</code>. The importing package must satisfy every matching restriction. Tests are skipped by default.</p>
 <pre><code>rules:
@@ -87,3 +94,9 @@ flowchart LR
     targets:
       - {to: store, allow: [adapter], include_children: true}
       - {external: sqlalchemy, allow: [adapter]}</code></pre>
+<section class="rule-examples" data-rule="protected_dependencies">
+	<h3>Passing example</h3>
+	<div class="example-body" data-outcome="pass"><p class="example-status">Loading examples.</p></div>
+	<h3>Failing example</h3>
+	<div class="example-body" data-outcome="fail"><p class="example-status">Loading examples.</p></div>
+</section>

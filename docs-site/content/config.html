@@ -117,7 +117,17 @@ rules:
 		<tr><td><code>allow_within</code></td><td>Let packages in the same internal package import each other. Defaults to <code>true</code> for <code>no_internal_imports</code>.</td></tr>
 		<tr><td><code>skip_comments</code></td><td>Omit comment-only lines from <code>max_lines_per_file</code>. Defaults to <code>true</code>.</td></tr>
 		<tr><td><code>skip_tests</code></td><td>Skip test code in <code>package_dependency_direction</code>, <code>forbidden_dependencies</code>, <code>no_duplicate_code</code>, and <code>no_unused_code</code>. Defaults to <code>true</code>.</td></tr>
-		<tr><td><code>skip_type_imports</code></td><td>Omit type-only imports from <code>no_package_cycles</code>. Defaults to <code>false</code>.</td></tr>
+		<tr><td><code>indirect</code></td><td>Follow paths through intermediate packages in <code>package_dependency_direction</code> and <code>independent_packages</code>, or through headers in <code>no_private_header_leaks</code>.</td></tr>
+		<tr><td><code>exhaustive</code></td><td>Require each production package to match a layer.</td></tr>
+		<tr><td><code>parents</code></td><td>Group each immediate child of a listed parent with its descendants in <code>independent_packages</code>.</td></tr>
+		<tr><td><code>shared</code></td><td>Allow sibling packages to use these shared packages.</td></tr>
+		<tr><td><code>project_prefixes</code></td><td>Treat these additional prefixes as local in <code>no_unresolved_project_imports</code>.</td></tr>
+		<tr><td><code>targets</code></td><td>List each protected package or library with its allowed consumers and optional <code>include_children</code>.</td></tr>
+		<tr><td><code>ports</code></td><td>Allow other Go packages to depend on interfaces in these packages.</td></tr>
+		<tr><td><code>only</code></td><td>Restrict Go declarations to <code>interfaces</code>, <code>structs</code>, or <code>no_functions</code>.</td></tr>
+		<tr><td><code>rust_crate_items</code></td><td>Restrict <code>pub(crate)</code> items to their declaring module in <code>no_internal_imports</code>.</td></tr>
+		<tr><td><code>rust_public_signatures</code></td><td>Report public signatures that expose internal types from another workspace crate.</td></tr>
+		<tr><td><code>skip_type_imports</code></td><td>Omit type-only imports from <code>no_package_cycles</code>, <code>no_file_cycles</code>, or <code>no_type_cycles</code>. Defaults to <code>false</code>.</td></tr>
 		<tr><td><code>test_paths</code></td><td>Set globs on <code>no_production_depends_on_test</code> to replace the built-in test names for all rules that identify tests.</td></tr>
 		<tr><td><code>layers</code></td><td>Layer order for <code>package_dependency_direction</code>.</td></tr>
 		<tr><td><code>may_depend_on</code></td><td>Allowed dependencies by package for <code>package_dependency_direction</code>.</td></tr>
@@ -130,7 +140,7 @@ rules:
 	</tbody>
 </table>
 <p><code>weakened_tests</code> and <code>missed_edits</code> only warn. Setting <code>severity: error</code> directly on either rule is a config error.</p>
-<p>If you omit a limit, the rule inherits it or uses its default.</p>
+<p>Set an explicit cap for <code>max_package_fan_in</code> and <code>max_go_exported_types</code>. Other limits inherit their settings or use their defaults.</p>
 <table>
 	<thead>
 		<tr><th>Rule</th><th>Default</th></tr>
