@@ -134,6 +134,8 @@ Test code includes items under `#[cfg(test)]`, `#[cfg(all(test, …))]`, or `#[t
 
 ### Go
 
+A two-name `//go:linkname` directive adds a dependency on the package of the remote symbol. A one-name directive only exposes a local symbol.
+
 archMonitor resolves imports using the longest matching module path from the `go.mod` files that cover the project. `package store_test` and `package store` are separate packages even in one directory.
 
 Methods must match by name, parameter count, and result count. Unexported methods must come from the same package. Methods from embedded project types count. A SCIP index can also distinguish project types in method signatures.
