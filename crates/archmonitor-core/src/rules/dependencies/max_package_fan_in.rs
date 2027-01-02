@@ -55,6 +55,7 @@ impl Rule for MaxPackageFanIn {
                 );
                 let mut item = package_finding(&rule, package, msg).measured(count, max);
                 item.file = Some(file.clone());
+                item.line = Some(1);
                 item.related = sources
                     .values()
                     .map(|edge| related_edge(graph, edge))

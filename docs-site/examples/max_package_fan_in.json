@@ -21,7 +21,7 @@
           "src/sales/Sales.java": "package sales;\n\nimport hub.Hub;\n\npublic class Sales {}\n",
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n"
         },
-        "output": "error max_package_fan_in src/hub/Hub.java package hub: 2 other package(s) depend on package hub; maximum fan-in is 1\n  at src/orders/Orders.java:3 orders depends on hub (hub.Hub)\n  at src/sales/Sales.java:3 sales depends on hub (hub.Hub)\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error max_package_fan_in src/hub/Hub.java:1 package hub: 2 other package(s) depend on package hub; maximum fan-in is 1\n  at src/orders/Orders.java:3 orders depends on hub (hub.Hub)\n  at src/sales/Sales.java:3 sales depends on hub (hub.Hub)\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -47,7 +47,7 @@
           "src/sales/Sales.cs": "using hub;\nnamespace sales;\n\npublic class Sales {}\n",
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n"
         },
-        "output": "error max_package_fan_in src/hub/Hub.cs package hub: 2 other package(s) depend on package hub; maximum fan-in is 1\n  at src/orders/Orders.cs:1 orders depends on hub (hub)\n  at src/sales/Sales.cs:1 sales depends on hub (hub)\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error max_package_fan_in src/hub/Hub.cs:1 package hub: 2 other package(s) depend on package hub; maximum fan-in is 1\n  at src/orders/Orders.cs:1 orders depends on hub (hub)\n  at src/sales/Sales.cs:1 sales depends on hub (hub)\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -73,7 +73,7 @@
           "src/sales/api.ts": "import '../hub/api.ts';\n",
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n"
         },
-        "output": "error max_package_fan_in src/hub/api.ts package src/hub: 2 other package(s) depend on package src/hub; maximum fan-in is 1\n  at src/orders/api.ts:1 src/orders depends on src/hub (../hub/api.ts)\n  at src/sales/api.ts:1 src/sales depends on src/hub (../hub/api.ts)\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error max_package_fan_in src/hub/api.ts:1 package src/hub: 2 other package(s) depend on package src/hub; maximum fan-in is 1\n  at src/orders/api.ts:1 src/orders depends on src/hub (../hub/api.ts)\n  at src/sales/api.ts:1 src/sales depends on src/hub (../hub/api.ts)\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -99,7 +99,7 @@
           "src/sales/api.js": "import '../hub/api.js';\n",
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n"
         },
-        "output": "error max_package_fan_in src/hub/api.js package src/hub: 2 other package(s) depend on package src/hub; maximum fan-in is 1\n  at src/orders/api.js:1 src/orders depends on src/hub (../hub/api.js)\n  at src/sales/api.js:1 src/sales depends on src/hub (../hub/api.js)\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error max_package_fan_in src/hub/api.js:1 package src/hub: 2 other package(s) depend on package src/hub; maximum fan-in is 1\n  at src/orders/api.js:1 src/orders depends on src/hub (../hub/api.js)\n  at src/sales/api.js:1 src/sales depends on src/hub (../hub/api.js)\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -125,7 +125,7 @@
           "src/sales/api.py": "from hub.api import value\n",
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n"
         },
-        "output": "error max_package_fan_in src/hub/api.py package src/hub: 2 other package(s) depend on package src/hub; maximum fan-in is 1\n  at src/orders/api.py:1 src/orders depends on src/hub (hub.api)\n  at src/sales/api.py:1 src/sales depends on src/hub (hub.api)\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error max_package_fan_in src/hub/api.py:1 package src/hub: 2 other package(s) depend on package src/hub; maximum fan-in is 1\n  at src/orders/api.py:1 src/orders depends on src/hub (hub.api)\n  at src/sales/api.py:1 src/sales depends on src/hub (hub.api)\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -151,7 +151,7 @@
           "src/sales/api.h": "#include \"../hub/api.h\"\n",
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n"
         },
-        "output": "error max_package_fan_in src/hub/api.h package src/hub: 2 other package(s) depend on package src/hub; maximum fan-in is 1\n  at src/orders/api.h:1 src/orders depends on src/hub (../hub/api.h)\n  at src/sales/api.h:1 src/sales depends on src/hub (../hub/api.h)\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error max_package_fan_in src/hub/api.h:1 package src/hub: 2 other package(s) depend on package src/hub; maximum fan-in is 1\n  at src/orders/api.h:1 src/orders depends on src/hub (../hub/api.h)\n  at src/sales/api.h:1 src/sales depends on src/hub (../hub/api.h)\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -177,7 +177,7 @@
           "src/sales/api.hpp": "#include \"../hub/api.hpp\"\n",
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n"
         },
-        "output": "error max_package_fan_in src/hub/api.hpp package src/hub: 2 other package(s) depend on package src/hub; maximum fan-in is 1\n  at src/orders/api.hpp:1 src/orders depends on src/hub (../hub/api.hpp)\n  at src/sales/api.hpp:1 src/sales depends on src/hub (../hub/api.hpp)\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error max_package_fan_in src/hub/api.hpp:1 package src/hub: 2 other package(s) depend on package src/hub; maximum fan-in is 1\n  at src/orders/api.hpp:1 src/orders depends on src/hub (../hub/api.hpp)\n  at src/sales/api.hpp:1 src/sales depends on src/hub (../hub/api.hpp)\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -207,7 +207,7 @@
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 2\n",
           "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
         },
-        "output": "error max_package_fan_in src/hub.rs package demo::hub: 3 other package(s) depend on package demo::hub; maximum fan-in is 2\n  at src/lib.rs:1 demo depends on demo::hub (mod hub)\n  at src/orders.rs:1 demo::orders depends on demo::hub (crate::hub::Item)\n  at src/sales.rs:1 demo::sales depends on demo::hub (crate::hub::Item)\n1 error(s), 0 warning(s) in 4 file(s)\n",
+        "output": "error max_package_fan_in src/hub.rs:1 package demo::hub: 3 other package(s) depend on package demo::hub; maximum fan-in is 2\n  at src/lib.rs:1 demo depends on demo::hub (mod hub)\n  at src/orders.rs:1 demo::orders depends on demo::hub (crate::hub::Item)\n  at src/sales.rs:1 demo::sales depends on demo::hub (crate::hub::Item)\n1 error(s), 0 warning(s) in 4 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -235,7 +235,7 @@
           "src/sales/sales.go": "package sales\n\nimport \"example.com/demo/src/hub\"\n\nfunc Run() {\n\thub.Run()\n}\n",
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n"
         },
-        "output": "error max_package_fan_in src/hub/hub.go package src/hub: 2 other package(s) depend on package src/hub; maximum fan-in is 1\n  at src/orders/orders.go:3 src/orders depends on src/hub (example.com/demo/src/hub)\n  at src/sales/sales.go:3 src/sales depends on src/hub (example.com/demo/src/hub)\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error max_package_fan_in src/hub/hub.go:1 package src/hub: 2 other package(s) depend on package src/hub; maximum fan-in is 1\n  at src/orders/orders.go:3 src/orders depends on src/hub (example.com/demo/src/hub)\n  at src/sales/sales.go:3 src/sales depends on src/hub (example.com/demo/src/hub)\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
@@ -261,7 +261,7 @@
           "src/sales/Sales.kt": "package sales\n\nimport hub.Hub\n\nclass Sales {\n    val hub = Hub()\n}\n",
           "archmonitor.yaml": "version: 1\nroots: [src]\nseverity: error\nrules:\n  max_package_fan_in: 1\n"
         },
-        "output": "error max_package_fan_in src/hub/Hub.kt package hub: 2 other package(s) depend on package hub; maximum fan-in is 1\n  at src/orders/Orders.kt:3 orders depends on hub (hub.Hub)\n  at src/sales/Sales.kt:3 sales depends on hub (hub.Hub)\n1 error(s), 0 warning(s) in 3 file(s)\n",
+        "output": "error max_package_fan_in src/hub/Hub.kt:1 package hub: 2 other package(s) depend on package hub; maximum fan-in is 1\n  at src/orders/Orders.kt:3 orders depends on hub (hub.Hub)\n  at src/sales/Sales.kt:3 sales depends on hub (hub.Hub)\n1 error(s), 0 warning(s) in 3 file(s)\n",
         "exit_code": 1
       },
       "expect_pass": true,
