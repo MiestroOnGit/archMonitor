@@ -2813,6 +2813,12 @@
                           "off",
                           null
                         ]
+                      },
+                      "skip_type_imports": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
                       }
                     },
                     "type": "object"
